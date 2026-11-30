@@ -66,23 +66,28 @@ const item = computed<LinkItem | null>(() => {
     }}</span>
     <FieldError v-else-if="error" data-testid="ade-link-error">{{ error }}</FieldError>
     <template v-else-if="target && item">
-      <div class="flex min-w-0 flex-wrap items-center gap-1.5" data-testid="ade-link-target">
+      <div class="flex min-w-0 items-center gap-1.5" data-testid="ade-link-target">
         <CodiconIcon
           :name="target.changeRequest ? 'git-pull-request' : 'git-branch'"
           :size="12"
           class="shrink-0 text-muted-foreground"
         />
         <ColourChip :hue="repoHue" class="shrink-0 font-medium">{{ repo }}</ColourChip>
-        <AdeLinkRow :item="item" as="span" class="max-w-80" data-testid="ade-link-target-pill" />
-        <BranchChip v-if="target.changeRequest" :name="target.branch" class="max-w-60" />
+        <AdeLinkRow
+          :item="item"
+          as="span"
+          class="max-w-80 flex-1"
+          data-testid="ade-link-target-pill"
+        />
+        <BranchChip v-if="target.changeRequest" :name="target.branch" class="max-w-60 shrink-0" />
         <Badge v-if="target.fork" data-testid="ade-link-fork">{{
           t('space.ade.add.link.fork.label', { owner: target.headOwner })
         }}</Badge>
-        <span v-if="target.author" class="text-kira-sm text-muted-foreground">{{
+        <span v-if="target.author" class="truncate text-kira-sm text-muted-foreground">{{
           t('space.ade.add.link.author.label', { author: target.author })
         }}</span>
         <Button
-          class="ml-auto"
+          class="ml-auto shrink-0"
           variant="dialog"
           size="kira"
           :pending="busy"
