@@ -174,8 +174,8 @@ repo badge assertion now checks chip (text-fg, band ground); shelf status test a
 color-rails tab paint accepts rest or hover band.
 Deviations: the screenshot script does not cover phone plan/needs, terminal script run tabs and the
 console, document, keyvalue, stream, browse, definition and gRPC heads; the UI specs assert those.
-Review points for the owner: a long expanded tree group reads as one tinted block (band on every row;
-banding only the connection row is a one-line change in `TreeRow.vue`); active tab and hover share
+Owner decision after review: every Studio tree row under a connection (databases, schemas, group folders, tables, columns) keeps the band ground and gains a 3px left stripe in the hue ink (`--band-ink`, `inkVar`), so an expanded connection reads as one tinted block; `tree.spec.ts` asserts ground and stripe on the sticky, connection and table rows, `studio-tree*.png` re-shot.
+Review points for the owner:  active tab and hover share
 the hover band, the active cue is fg text plus ring; requests tabs carry no colour while their head
 shows the environment colour (unchanged source). Visual baselines to re-record in PR CI: studio/*,
 api and variables, approvals, ade-repos, ade-plan-*, ade-needs, ade-later, ade-links, git-module,
