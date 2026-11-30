@@ -4,11 +4,8 @@ import { adeBoard, openDetails, openPlan, openTask } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 import { settleFonts } from './studio/support/settle';
 
-// P763: owner evidence of the links redesign. Realistic task, 14 links (plus a 24-link, 10-PR wide case), at deviceScaleFactor 2. Run on the
-// chapter tip before P763 for the before set and on the P763 tip for the after set, with --update-snapshots
-// both times; the PNGs are copied to docs/v0.3.27/plans/P763-shots/ and the local snapshot directory is
-// deleted. Never a baseline: PR CI records the repo's own baselines. Fields the old UI ignores (category,
-// face) are sent anyway so the same file runs in both trees.
+// Links redesign visuals: a realistic task with 14 links, plus a 24-link case with 10 PRs, at
+// deviceScaleFactor 2. Category and face are sent on every link, as the backend sends them.
 
 // The relaunch fixture reads the scale from its options, not from test.use, and a viewport set later
 // resets it; both go in at launch.

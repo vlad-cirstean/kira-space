@@ -22,11 +22,8 @@ import { IPC } from '../ui/support/ipcChannels';
 import { restoredRepoTabs } from '../ui/support/repoFiles';
 import { settleFonts } from './studio/support/settle';
 
-// P767: owner evidence of the colour band rollout. One shot per changed surface, element-scoped, at
-// deviceScaleFactor 2. Run on the P766 tip for the before set and on the P767 tip for the after set,
-// with --update-snapshots both times; the PNGs are copied to docs/v0.3.27/plans/P767-shots/ and the
-// local snapshot directory is deleted. Never a baseline: PR CI records the repo's own baselines.
-// Selectors are ids that exist before and after (no data-hue).
+// Colour band visuals: one shot per surface that paints an owner's band, element-scoped, at
+// deviceScaleFactor 2.
 
 test.use({ deviceScaleFactor: 2 });
 
