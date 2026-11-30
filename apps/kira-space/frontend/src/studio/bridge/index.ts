@@ -76,7 +76,6 @@ import {
   type MaskRulesChangedEvent,
   type SavedQueriesChangedEvent,
 } from '@shared/protocol/events';
-import { logWarn } from '@workbench/bridge/log';
 import { on, trust, unwrap, windowKey } from '@workbench/bridge/rpc';
 import type { FormEdit } from '@workbench/config/configForm';
 import { control as hubControl } from '../../bridge';

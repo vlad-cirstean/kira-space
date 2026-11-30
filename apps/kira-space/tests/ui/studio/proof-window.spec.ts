@@ -16,11 +16,9 @@ import {
   proofControl,
   RESULT_VIEWPORT,
   SESSION_ID,
-  session,
   shotFolder,
   shotLocation,
   stepSnapshot,
-  TASK_ID,
   threeSteps,
   viewState,
 } from './support/proof';

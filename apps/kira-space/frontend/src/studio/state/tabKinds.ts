@@ -56,7 +56,6 @@ import {
   streamTabStateSchema,
   type TabRecord,
 } from '../../state/tabDomain';
-import { useTabsStore } from '../../state/tabs';
 import { useApiTabCloseStore } from '../api/state/tabClose';
 import { useTreeStore } from '../project/state/tree';
 import { dropForTab as dropConsoleResultPagesForTab } from '../views/console/resultPages';
