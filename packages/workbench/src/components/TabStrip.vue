@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
-import { colorMarkClass } from '@theme/colour';
+import { bandStyle, hueOfName } from '@theme/colour';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { tabChipVariants } from '@theme/components/ui/tabs';
@@ -73,6 +73,7 @@ function onClick(e: MouseEvent, tab: TabLike, pinned = false): void {
 }
 
 const isSelected = (tab: TabLike): boolean => !!scope && selection.isMulti(scope, tab.id);
+const hueFor = (tab: TabLike) => hueOfName(host.railColorFor(tab));
 
 // The selected tabs in strip order when `tab` is in a set of two or more, else just `tab`.
 function groupFor(tab: TabLike): TabLike[] {
@@ -437,7 +438,11 @@ const tearCount = computed(() => {
         :key="tab.id"
         class="group"
         :class="[
-          tabChipVariants({ active: tab.active, selected: isSelected(tab) }),
+          tabChipVariants({
+            active: tab.active,
+            selected: isSelected(tab),
+            banded: hueFor(tab) !== null,
+          }),
           isDimmed(tab) && SORTABLE_GHOST_CLASS,
         ]"
         data-testid="tab"
@@ -448,8 +453,9 @@ const tearCount = computed(() => {
         :data-preview="isPreview(tab)"
         data-pinned="false"
         :data-color="host.railColorFor(tab)"
+        :data-hue="hueFor(tab) ?? ''"
+        :style="bandStyle(hueFor(tab))"
       >
-        <span :class="colorMarkClass('bar', host.railColorFor(tab))" />
         <button
           type="button"
           :aria-current="tab.active || undefined"
