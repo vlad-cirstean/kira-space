@@ -194,6 +194,31 @@ func TestConnectionConfigFile(t *testing.T) {
 	}
 }
 
+// A file naming the identity hue `sky` (new in P766) loads valid and lists that color.
+func TestConnectionFileSkyColor(t *testing.T) {
+	app := flowharness.New(t)
+	conn := createConn(t, app, sqliteInput("Sky", newSQLiteFile(t)))
+	file := filepath.Join(app.W.ConnectionFiles.Dir(), conn.File)
+	text, err := fileservice.Host().ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	edited := strings.Replace(string(text), "color: blue", "color: sky", 1)
+	if edited == string(text) {
+		t.Fatalf("the edit changed nothing in:\n%s", text)
+	}
+	if err := fileservice.Host().WriteFile(file, []byte(edited), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	testx.WaitUntil(t, waitFor, func() bool {
+		c, ok := connectionNamed(t, app, conn.ID)
+		return ok && c.Color == "sky"
+	})
+	if p := fileProblem(t, app, conn.File); p != nil {
+		t.Errorf("sky file problem = %+v, want none", p)
+	}
+}
+
 // Contract connection-files-removed-kind, read by tests/ui/connection-files.spec.ts: a file whose
 // kind Kira no longer supports (kibana, after migration 0111 removed its row) loads as a file
 // problem, lists no connection, and can be deleted from the file list.

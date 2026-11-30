@@ -96,9 +96,17 @@ Categorical `--kira-cat-*`, `--kira-lane-*`, `--kira-method-*` stay separate. Gu
 (check-ade-colours, U34, U129, U151, N18, theme classes) follow the module. ARCHITECTURE updated.
 Verified: Go flow tests (adeflow, repoflow, storage migration), contracts regenerated, typecheck,
 lint, knip, unit `colour-palette.spec.ts` (11), 179 UI specs in the changed files passing.
-Deviations: tinted-chip contrast floor is 3.5 (red, blue, purple miss 4.5 at the owner's 16% tint;
-plain ink keeps 4.5); `AutoRepoColor` starts at red, so repoflow contracts changed; connection-file
-sky flow assertion skipped; archived task mark is grey; `tests/ui/support/adeV2.ts` reads tokens
+Chip contrast (text ink on its 16% tint over the ground; chrome / bg / elevated / input):
+grey 5.58 / 5.13 / 4.76 / 4.35, red 4.84 / 4.44 / 4.13 / 3.84, orange 6.10 / 5.56 / 5.15 / 4.77,
+amber 7.99 / 7.32 / 6.76 / 6.26, green 7.81 / 7.07 / 6.56 / 6.07, cyan 8.52 / 7.80 / 7.23 / 6.71,
+blue 4.62 / 4.26 / 3.96 / 3.68, purple 4.76 / 4.37 / 4.06 / 3.77, pink 5.22 / 4.82 / 4.47 / 4.15.
+On the panel ground (`--kira-bg`), red 4.44, blue 4.26 and purple 4.37 miss 4.5; on elevated, red,
+blue, purple and pink miss; on input, grey, red, blue, purple and pink miss. Lowest is blue on input
+at 3.68. Colours unchanged.
+Deviations: tinted-chip contrast floor is 3.5, not 4.5: the nine chips above do not all reach 4.5
+at the owner's 16% tint, so the unit spec asserts 3.5 for chip text on tint; plain ink text keeps
+4.5. `AutoRepoColor` starts at red, so repoflow contracts changed; no assertion was skipped, and the
+connection-file `color: sky` check is the flow test `TestConnectionFileSkyColor`; archived task mark is grey; `tests/ui/support/adeV2.ts` reads tokens
 instead of literals. Visual baselines to re-record in PR CI: studio/*, ade-repos, ade-repo-gate,
 git-module, operations, ade-plan-*, ade-review-*, ade-task-files, ade-links, ade-sessions-menu,
 ade-task-tint, workflows status editor.
