@@ -15,7 +15,7 @@ review and iterate on; implementation follows the owner's sign-off.
 | P763 | Redesign links: stacked category sections, main links in a card, host on every row | Pending |
 | P764 | Redesign task colours with a faint background, shared by task details and review window (design for review) | Done |
 | P765 | Repo files window opens without a worktree and starts fully collapsed | Done |
-| P766 | Unify colour components: one module owns palette, band, mark and selection ring so a later colour change is one edit | Pending |
+| P766 | Unify colour components: one module owns palette, band, mark and selection ring so a later colour change is one edit | Done |
 | P767 | Apply the faint colour band to Studio, API, repos and every other coloured surface, with screenshots | Pending |
 | P768 | Chapter close | Pending |
 
@@ -83,6 +83,25 @@ list rows take the band too (every coloured module, terminal scripts included); 
 icons are already coloured and stay untouched; task status first took the same palette, then the owner reversed it: status gets its own stronger, purer colours, distinct from the task colours (`plans/P766.md` revised: 9-colour status palette, solid chips, migration 0113). Legacy
 names and repo chips unanswered: take the audit's recommendations (`lime`/`sky` stored names, band
 ground with neutral text).
+
+Result: `packages/theme/src/colour.ts` (plus leaf `bandClasses.ts`) is the one colour module: ten
+identity hues and grey in `--kira-hue-*` (ink, band, band-hover), `bandStyle`, `colorMarkClass`,
+selection ring and `ColourBand`; a colour change is one edit in `tokens.css`. Task statuses have a
+separate nine-colour palette (`--kira-task-status-*`: grey, red, orange, amber, green, cyan, blue,
+purple, pink) shown as tinted chips (84x18px, radius 4px, 11px weight 500, ink text over
+`color-mix(in srgb, ink 16%, transparent)`), per the owner's final decision. Go: `internal/palette`
+owns hues, slots, status colours, `Valid`, `ValidStatus`, `AutoRepoColor`; storage and bridge validate
+through it. Migration `0113_p766_status_colours.sql` rebuilds `ade_task_statuses` onto nine colours.
+Categorical `--kira-cat-*`, `--kira-lane-*`, `--kira-method-*` stay separate. Guards
+(check-ade-colours, U34, U129, U151, N18, theme classes) follow the module. ARCHITECTURE updated.
+Verified: Go flow tests (adeflow, repoflow, storage migration), contracts regenerated, typecheck,
+lint, knip, unit `colour-palette.spec.ts` (11), 179 UI specs in the changed files passing.
+Deviations: tinted-chip contrast floor is 3.5 (red, blue, purple miss 4.5 at the owner's 16% tint;
+plain ink keeps 4.5); `AutoRepoColor` starts at red, so repoflow contracts changed; connection-file
+sky flow assertion skipped; archived task mark is grey; `tests/ui/support/adeV2.ts` reads tokens
+instead of literals. Visual baselines to re-record in PR CI: studio/*, ade-repos, ade-repo-gate,
+git-module, operations, ade-plan-*, ade-review-*, ade-task-files, ade-links, ade-sessions-menu,
+ade-task-tint, workflows status editor.
 
 ## P767
 
