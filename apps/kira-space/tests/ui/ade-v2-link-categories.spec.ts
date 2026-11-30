@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { openDetails, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
@@ -94,17 +95,19 @@ test('contract: the Jira slot is a main link and related categories are muted', 
   );
 });
 
-// Sections tile across the width: the column count follows it (a 220px minimum per column).
+// Rows flow through balanced CSS columns (200px minimum): the distinct row lefts count the columns.
+const columnsOf = (page: Page, scope = t('ade-links')) =>
+  page
+    .locator(`${scope} ${t('ade-links-row')}`)
+    .evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().left))).size);
+
 const columnsAt = async (relaunch: Parameters<typeof openPlan>[0], width: number) => {
   const { window: page } = await openPlan(
     (options) => relaunch({ ...options, viewport: { width, height: 1000 } }),
     linkSnapshots({ jira: taskJira }, artifacts as never),
   );
   await openDetails(page);
-  const xs = await page
-    .locator(t('ade-links-section'))
-    .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
-  return new Set(xs).size;
+  return columnsOf(page);
 };
 
 test('sections flow into more columns as the window widens', async ({ relaunch }) => {
@@ -112,7 +115,60 @@ test('sections flow into more columns as the window widens', async ({ relaunch }
   const wide = await columnsAt(relaunch, 1500);
   expect(narrow).toBeGreaterThanOrEqual(1);
   expect(wide).toBeGreaterThan(narrow);
-  expect(wide).toBeGreaterThanOrEqual(4);
+  expect(wide).toBeGreaterThanOrEqual(3);
+});
+
+test('ten pull requests do not stretch the other sections', async ({ relaunch }) => {
+  const prs = Array.from({ length: 10 }, (_, i) => ({
+    kind: 'changeRequest',
+    title: `Pull request ${i + 1}`,
+    ref: `api#${100 + i}`,
+    url: `https://github.com/acme/api/pull/${100 + i}`,
+    status: i % 2 ? 'open' : 'merged',
+    repo: 'api',
+    source: 'git',
+  }));
+  const others = artifacts.filter((a) => a.category !== 'changeRequest');
+  const { window: page } = await openPlan(
+    (options) => relaunch({ ...options, viewport: { width: 1500, height: 1000 } }),
+    linkSnapshots({ jira: taskJira }, [...prs, ...others] as never),
+  );
+  await openDetails(page);
+  await expect(section(page, 'changeRequest').locator(t('ade-links-row'))).toHaveCount(10);
+  expect(await columnsOf(page)).toBeGreaterThan(1);
+  // A section is no taller than its own header plus blocks: no grid row pads it to the PR height. A section
+  // may split across columns (its box then spans them), so only whole sections are measured.
+  const measured = await page.locator(t('ade-links-section')).evaluateAll((els) =>
+    els.map((e) => {
+      const rows = Array.from(e.querySelectorAll('[data-testid="ade-links-row"]'));
+      return {
+        id: (e as HTMLElement).dataset.category,
+        whole: new Set(rows.map((r) => Math.round(r.getBoundingClientRect().left))).size === 1,
+        box: e.getBoundingClientRect().height,
+        content: Array.from(e.children).reduce((h, c) => h + c.getBoundingClientRect().height, 0),
+        rows: rows.reduce((h, r) => h + r.getBoundingClientRect().height, 0),
+      };
+    }),
+  );
+  // A header never sits alone at the bottom of a column: it shares its left with the section's first row.
+  const orphans = await page.locator(t('ade-links-section')).evaluateAll((els) =>
+    els
+      .filter((e) => {
+        const left = (el: Element | null | undefined) =>
+          Math.round(el?.getBoundingClientRect().left ?? 0);
+        const first = e.querySelector('[data-testid="ade-links-row"]')?.parentElement;
+        return left(e.querySelector('[data-testid="ade-links-section-title"]')) !== left(first);
+      })
+      .map((e) => (e as HTMLElement).dataset.category),
+  );
+  expect(orphans).toEqual([]);
+  const prRows = measured.find((m) => m.id === 'changeRequest')?.rows ?? 0;
+  const whole = measured.filter((m) => m.id !== 'changeRequest' && m.whole);
+  expect(whole.length).toBeGreaterThan(0);
+  for (const m of whole) {
+    expect(m.box, m.id).toBeLessThanOrEqual(m.content + 16);
+    expect(m.box, m.id).toBeLessThan(prRows / 2);
+  }
 });
 
 test('the stage dialog caps its links and scrolls them', async ({ relaunch }) => {

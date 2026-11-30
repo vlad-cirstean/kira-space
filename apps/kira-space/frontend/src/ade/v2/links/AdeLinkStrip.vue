@@ -21,9 +21,9 @@ import AdeLinkRow from './AdeLinkRow.vue';
 import { CATEGORY_ICON, CATEGORY_LABEL, type LinkItem, type LinkSection } from './linkGroups';
 import { useTaskLinks } from './useTaskLinks';
 
-// The task's links as stacked category sections (Pull requests, Tickets, Branches, Deployments, Docs,
-// Chat, Design, Other). Inside a section the task's own (main) links sit in a raised card; related links
-// follow on open ground, muted. A row click opens the link in the browser. Right-click, Space or Alt+Down
+// The task's links as category sections (Pull requests, Tickets, Branches, Deployments, Docs, Chat, Design,
+// Other) flowing through balanced CSS columns. Inside a section the task's own (main) links sit in a bordered
+// card; related links follow on open ground, muted. A row click opens the link in the browser. Right-click, Space or Alt+Down
 // open its card; the `+` opens the add popover. `edit` changes links (Details), `add` only adds (handoff
 // dialogs), `view` is read-only. Rows share one tab stop; arrows move through them in reading order.
 const props = withDefaults(
@@ -88,6 +88,9 @@ const rows = (): HTMLElement[] =>
 
 const allItems = (sections: readonly LinkSection[]): LinkItem[] =>
   sections.flatMap((s) => [...s.main, ...s.related]);
+
+const SPLIT_AFTER = 4;
+const rowCount = (s: LinkSection) => s.main.length + s.related.length;
 
 const blocks = (s: LinkSection) =>
   [
@@ -203,79 +206,94 @@ useEventListener(root, 'paste', (e: ClipboardEvent) => {
     >
     <RovingFocusGroup
       loop
-      :class="
-        cn(
-          'mt-1 grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] items-start gap-x-3 gap-y-2',
-          capped && 'max-h-72 overflow-y-auto',
-        )
-      "
+      :class="cn('mt-1', capped && 'max-h-72 overflow-y-auto')"
       :data-capped="capped ? 'true' : undefined"
       @keydown="onKeydown"
     >
-      <section
-        v-for="s in links.sections.value"
-        :key="s.id"
-        class="flex min-w-0 flex-col"
-        data-testid="ade-links-section"
-        :data-category="s.id"
-      >
-        <SectionHeading
-          flush
-          :label="t(CATEGORY_LABEL[s.id])"
-          data-testid="ade-links-section-title"
+      <!-- Multi-column flow: headers and rows fill balanced columns, the width sets the count. It sits
+           inside the scroller (not on it) so a height cap never turns the overflow into extra columns. -->
+      <div class="columns-[200px] gap-x-[14px]" data-testid="ade-links-flow">
+        <section
+          v-for="s in links.sections.value"
+          :key="s.id"
+          :class="
+            cn(
+              'mt-2 min-w-0 first:mt-0',
+              // A short section stays whole (WebKit leaves a header alone at a column foot otherwise);
+              // a long one splits at row edges, the card border and radius repeating.
+              rowCount(s) <= SPLIT_AFTER &&
+                'break-inside-avoid [-webkit-column-break-inside:avoid]',
+            )
+          "
+          data-testid="ade-links-section"
+          :data-category="s.id"
         >
-          <template #leading>
-            <CodiconIcon :name="CATEGORY_ICON[s.id]" :size="16" class="text-muted-foreground" />
-          </template>
-        </SectionHeading>
-        <component
-          :is="block.tier === 'main' ? Card : 'div'"
-          v-for="block in blocks(s)"
-          :key="block.tier"
-          :variant="block.tier === 'main' ? 'list' : undefined"
-          :class="cn('flex min-w-0 flex-col', block.tier === 'related' && 'px-1')"
-          :data-testid="block.tier === 'main' ? 'ade-links-main' : 'ade-links-related'"
-        >
-          <Popover
-            v-for="item in block.items"
-            :key="item.key"
-            :open="openKey === item.key"
-            @update:open="(v: boolean) => setOpen(item.key, v)"
+          <SectionHeading
+            flush
+            :label="t(CATEGORY_LABEL[s.id])"
+            class="break-after-avoid break-inside-avoid [-webkit-column-break-after:avoid] [-webkit-column-break-inside:avoid]"
+            data-testid="ade-links-section-title"
           >
-            <RovingFocusItem as-child>
-              <PopoverAnchor as-child>
-                <AdeLinkRow
-                  :item="item"
-                  aria-haspopup="dialog"
-                  :aria-expanded="openKey === item.key"
-                  :aria-describedby="hintId"
-                  :data-state="openKey === item.key ? 'open' : 'closed'"
-                  @click="openItem(item)"
-                  @contextmenu.prevent.stop="openCard(item)"
-                />
-              </PopoverAnchor>
-            </RovingFocusItem>
-            <PopoverContent
-              align="start"
-              class="w-80"
-              data-testid="ade-links-card"
-              @close-auto-focus="onCardClose($event, item)"
+            <template #leading>
+              <CodiconIcon :name="CATEGORY_ICON[s.id]" :size="16" class="text-muted-foreground" />
+            </template>
+          </SectionHeading>
+          <component
+            :is="block.tier === 'main' ? Card : 'div'"
+            v-for="block in blocks(s)"
+            :key="block.tier"
+            :variant="block.tier === 'main' ? 'list' : undefined"
+            :class="
+              cn(
+                'min-w-0',
+                block.tier === 'main'
+                  ? 'block border border-border bg-transparent [box-decoration-break:clone]'
+                  : 'px-1',
+              )
+            "
+            :data-testid="block.tier === 'main' ? 'ade-links-main' : 'ade-links-related'"
+          >
+            <Popover
+              v-for="item in block.items"
+              :key="item.key"
+              :open="openKey === item.key"
+              @update:open="(v: boolean) => setOpen(item.key, v)"
             >
-              <AdeLinkCard
-                :task="task"
-                :item="item"
-                :mode="mode"
-                :archived="archived"
-                :editing="editingKey === item.key"
-                :links="links"
-                @edit="editingKey = item.key"
-                @done="editingKey = null"
-                @open-session="emit('openSession', $event)"
-              />
-            </PopoverContent>
-          </Popover>
-        </component>
-      </section>
+              <RovingFocusItem as-child>
+                <PopoverAnchor as-child>
+                  <AdeLinkRow
+                    :item="item"
+                    aria-haspopup="dialog"
+                    :aria-expanded="openKey === item.key"
+                    :aria-describedby="hintId"
+                    :data-state="openKey === item.key ? 'open' : 'closed'"
+                    @click="openItem(item)"
+                    @contextmenu.prevent.stop="openCard(item)"
+                  />
+                </PopoverAnchor>
+              </RovingFocusItem>
+              <PopoverContent
+                align="start"
+                class="w-80"
+                data-testid="ade-links-card"
+                @close-auto-focus="onCardClose($event, item)"
+              >
+                <AdeLinkCard
+                  :task="task"
+                  :item="item"
+                  :mode="mode"
+                  :archived="archived"
+                  :editing="editingKey === item.key"
+                  :links="links"
+                  @edit="editingKey = item.key"
+                  @done="editingKey = null"
+                  @open-session="emit('openSession', $event)"
+                />
+              </PopoverContent>
+            </Popover>
+          </component>
+        </section>
+      </div>
     </RovingFocusGroup>
     <QueryState :query="links.query" variant="inline">
       <template #loading>
