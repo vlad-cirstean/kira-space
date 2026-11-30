@@ -29,7 +29,7 @@ const (
 	artPreview = "https://preview.example/1"
 )
 
-var artMask = flowharness.Mask("id", "createdAt", "ref", "taskId", "sessionId")
+var artMask = flowharness.Mask("id", "createdAt", "ref", "secondary", "taskId", "sessionId")
 
 // reportFiles is links.yaml with the slots the task already holds plus the items.
 func reportFiles(items ...map[string]any) map[string]string {
@@ -189,11 +189,18 @@ func TestTaskArtifacts(t *testing.T) {
 	if !ok || pr.Source != "host" || pr.Status != "open" || pr.URL != artPRURL || pr.Ref != "#7" || pr.ID != "" {
 		t.Fatalf("change request = %+v, want the detected PR #7 once", pr)
 	}
+	if pr.Category != "changeRequest" || pr.Face.Primary != "Fix login" || pr.Face.Mono || pr.Face.Secondary != "#7" {
+		t.Fatalf("change request face = %q %+v, want the titled row with #7 beside it", pr.Category, pr.Face)
+	}
 	if a, ok := findArtifact(res, "branch", artBranch); !ok || a.Source != "git" || a.Ref == "" || a.Status != "pushed" {
 		t.Fatalf("branch = %+v", a)
+	} else if a.Category != "branch" || a.Face.Primary != artBranch || !a.Face.Mono || a.Face.Host == "" {
+		t.Fatalf("branch face = %q %+v, want the branch name in data font over its host", a.Category, a.Face)
 	}
 	if a, ok := findArtifact(res, "deployment", "prod"); !ok || a.Source != "git" || a.Status != "deployed" || len(a.Ref) != 7 {
 		t.Fatalf("deployment = %+v", a)
+	} else if a.Category != "deployment" || a.Face.Primary != "prod" || a.Face.Mono || a.Face.Secondary != a.Ref || a.Face.HostKind != "repo" || a.Face.Host == "" {
+		t.Fatalf("deployment face = %q %+v, want env over repo, sha beside it", a.Category, a.Face)
 	}
 	if a, ok := findArtifact(res, "issue", "KIRA-12"); ok {
 		t.Fatalf("jira row = %+v, want none: the Jira slot is no artifact", a)

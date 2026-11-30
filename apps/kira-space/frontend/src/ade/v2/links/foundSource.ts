@@ -10,8 +10,3 @@ export function foundSourceLabel(f: ArtifactFound): string {
   if (f.fromTask) return t('space.ade.links.found.child.label', { task: f.fromTask });
   return t('space.ade.links.found.note.label', { date: formatDateTime(f.createdAt) });
 }
-
-/** The pill's tooltip: "Found in note of …, handover A to B". */
-export function foundTooltip(found: readonly ArtifactFound[]): string {
-  return t('space.ade.links.found.tooltip', { sources: found.map(foundSourceLabel).join(', ') });
-}

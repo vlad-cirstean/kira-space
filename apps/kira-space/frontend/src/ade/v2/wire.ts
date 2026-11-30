@@ -19,9 +19,13 @@ export interface TaskFileListing extends FileListing {
   root: string;
   main: boolean;
 }
-interface Jira {
+export interface Jira {
   key: string;
   url: string;
+}
+/** The task's Jira slot as the backend sends it: the key and url plus how the row reads. */
+export interface TaskJira extends Jira {
+  face: LinkFace;
 }
 interface DirtyEntry {
   code: string;
@@ -477,7 +481,7 @@ export interface Task {
   kind: 'task' | 'review' | 'parked' | 'orchestrator';
   title: string /* '' = default title */;
   owner: string;
-  jira: Jira | null;
+  jira: TaskJira | null;
   hostUrl: string;
   hostLink: HostLink | null /* hostUrl as a provider recognises it */;
   workflowId: string /* '' = none */;
@@ -550,6 +554,28 @@ export interface Artifact {
   createdAt: number;
   /** Where a found link (source `notes`) appears, newest first. */
   foundIn?: ArtifactFound[];
+  /** The Details section the link files under. */
+  category: LinkCategory;
+  /** How the row reads: host line, primary text; computed by the backend. */
+  face: LinkFace;
+}
+export type LinkCategory =
+  | 'changeRequest'
+  | 'issue'
+  | 'branch'
+  | 'deployment'
+  | 'docs'
+  | 'chat'
+  | 'design'
+  | 'other';
+/** How a link row reads. `hostKind` `repo` is a repo nickname, `jira` draws the tracker name. */
+export interface LinkFace {
+  host: string;
+  hostKind: 'web' | 'code' | 'repo' | 'jira' | '';
+  primary: string;
+  /** The primary text is an identifier (key, ref, branch, path): data font. */
+  mono: boolean;
+  secondary: string;
 }
 /** One note or handover that holds a found link. */
 export interface ArtifactFound {

@@ -1,7 +1,7 @@
 import type { MessageKey } from '@theme/i18n/types';
 import { artifactStatusTone } from '../artifacts/status';
 import type { Tone } from '../board/actions';
-import type { Artifact, ArtifactFound, Task } from '../wire';
+import type { Artifact, ArtifactFound, LinkCategory, LinkFace, Task } from '../wire';
 
 export interface LinkItem {
   key: string;
@@ -16,8 +16,8 @@ export interface LinkItem {
   editText: string;
   url: string;
   kind: Artifact['kind'];
-  /** `jira` and `host` are the task's own link fields; `stored` rows are the user's own; `found` links
-   *  come out of notes and handovers and are never main. */
+  /** `jira` and `host` are the task's own link fields; `stored` rows are the user's or the agent's;
+   *  `found` links come out of notes and handovers and are never main. */
   origin: 'jira' | 'host' | 'stored' | 'detected' | 'found';
   /** Where a found link appears. */
   foundIn?: ArtifactFound[];
@@ -26,6 +26,11 @@ export interface LinkItem {
   sessionId: string;
   status?: string;
   tone?: Tone;
+  /** How the row reads (host line, primary text); computed by the backend. */
+  face: LinkFace;
+  category: LinkCategory;
+  /** `main` links are the task's own (slots, detected, own change requests); the rest are related. */
+  tier: 'main' | 'related';
 }
 
 const norm = (url: string): string => url.trim().replace(/\/+$/, '');
@@ -43,7 +48,7 @@ function storedEditText(a: Artifact): string {
   return a.title && a.title !== a.url ? `${a.title} ${a.url}` : a.url;
 }
 
-function fromArtifact(a: Artifact): LinkItem {
+function fromArtifact(a: Artifact, tier: LinkItem['tier']): LinkItem {
   const stored = a.id !== '';
   const found = a.source === 'notes';
   const detectedKey = `detected:${a.kind}:${a.url}:${a.ref}:${a.title}:${a.repo}`;
@@ -62,25 +67,46 @@ function fromArtifact(a: Artifact): LinkItem {
     sessionId: a.sessionId,
     status: a.status || undefined,
     tone: a.status ? artifactStatusTone(a.status) : undefined,
+    face: a.face,
+    category: a.category,
+    tier,
   };
 }
 
-export type LinkCategory = 'issue' | 'changeRequest' | 'misc' | 'related';
+export type { LinkCategory };
 
-const LINK_CATEGORIES: readonly LinkCategory[] = ['issue', 'changeRequest', 'misc', 'related'];
+/** Section order, top to bottom. */
+export const CATEGORY_ORDER: readonly LinkCategory[] = [
+  'changeRequest',
+  'issue',
+  'branch',
+  'deployment',
+  'docs',
+  'chat',
+  'design',
+  'other',
+];
 
 export const CATEGORY_LABEL = {
-  issue: 'space.settings.updates.issue.title',
-  changeRequest: 'space.ade.details.group.changeRequest.label',
-  misc: 'space.ade.details.group.misc.label',
-  related: 'space.ade.details.group.related.label',
+  changeRequest: 'space.ade.links.category.changeRequest.label',
+  issue: 'space.ade.links.category.issue.label',
+  branch: 'common.module.branches.label',
+  deployment: 'space.ade.links.category.deployment.label',
+  docs: 'space.ade.links.category.docs.label',
+  chat: 'space.ade.links.category.chat.label',
+  design: 'space.ade.links.category.design.label',
+  other: 'space.ade.links.category.other.label',
 } as const satisfies Record<LinkCategory, MessageKey>;
 
 export const CATEGORY_ICON = {
-  issue: 'issues',
   changeRequest: 'git-pull-request',
-  misc: 'link',
-  related: 'note',
+  issue: 'issues',
+  branch: 'git-branch',
+  deployment: 'rocket',
+  docs: 'book',
+  chat: 'comment-discussion',
+  design: 'symbol-color',
+  other: 'link',
 } as const satisfies Record<LinkCategory, string>;
 
 export const KINDS: readonly Artifact['kind'][] = [
@@ -92,33 +118,68 @@ export const KINDS: readonly Artifact['kind'][] = [
   'link',
 ];
 
-/** A found link is related whatever its kind (the kind still draws its icon). */
-function linkCategory(item: LinkItem): LinkCategory {
-  if (item.origin === 'found') return 'related';
-  if (item.kind === 'issue' || item.kind === 'changeRequest') return item.kind;
-  return 'misc';
+export interface LinkSection {
+  id: LinkCategory;
+  main: LinkItem[];
+  related: LinkItem[];
 }
 
-/** Own: slots, detected change requests and issues, rows whose URL is in `ownUrls`. */
-function isOwn(a: Artifact, ownSet: ReadonlySet<string>): boolean {
-  if (a.source === 'notes') return false;
-  if (a.id === '' && (a.kind === 'changeRequest' || a.kind === 'issue')) return true;
-  return a.url !== '' && ownSet.has(norm(a.url));
+/** Main: slots, detected rows (no stored id, not found in notes) and stored rows whose URL is in
+ *  `ownUrls`. Related: every other stored row and every found link. */
+function tierOf(a: Artifact, ownSet: ReadonlySet<string>): LinkItem['tier'] {
+  if (a.source === 'notes') return 'related';
+  if (a.id === '') return 'main';
+  return a.url !== '' && ownSet.has(norm(a.url)) ? 'main' : 'related';
 }
 
-/** Links bucketed by category (issue, change request, misc, related; every bucket present, maybe empty).
- *  Order within a bucket: the task's own links (Jira and host slots, detected change requests and
- *  issues, rows whose URL is in `ownUrls`), then others, then detected branches (only with
- *  `branches`); input order inside each. Related holds the links found in notes and handovers only. */
+/** Slot row of the host link: borrows face, category, title and status from the artifact on the same URL
+ *  (the detected change request carries the host's title and state); before artifacts load it reads from
+ *  `task.hostLink`. */
+function hostSlot(task: Task, match: Artifact | undefined): LinkItem {
+  const url = task.hostUrl;
+  const ref = task.hostLink?.ref || '';
+  if (match) {
+    return {
+      ...fromArtifact(match, 'main'),
+      key: 'host',
+      kind: task.hostLink?.kind ?? match.kind,
+      editText: url,
+      origin: 'host',
+      source: 'host',
+      sessionId: '',
+      artifactId: undefined,
+      foundIn: undefined,
+    };
+  }
+  const kind = task.hostLink?.kind ?? 'link';
+  return {
+    key: 'host',
+    label: ref || url,
+    title: ref || url,
+    repo: '',
+    source: 'host',
+    editText: url,
+    url,
+    kind,
+    origin: 'host',
+    sessionId: '',
+    face: { host: '', hostKind: '', primary: ref || url, mono: ref !== '', secondary: '' },
+    category: kind === 'changeRequest' ? 'changeRequest' : kind === 'issue' ? 'issue' : 'other',
+    tier: 'main',
+  };
+}
+
+/** The task's links as sections in draw order (empty ones dropped). Inside a section the main links come
+ *  first, slots leading, then the related ones; input order inside each. */
 export function linkGroups(
   task: Task,
   artifacts: readonly Artifact[],
-  opts: { branches?: boolean; ownUrls?: readonly string[] } = {},
-): { id: LinkCategory; items: LinkItem[] }[] {
-  const own: LinkItem[] = [];
+  opts: { ownUrls?: readonly string[] } = {},
+): LinkSection[] {
+  const main: LinkItem[] = [];
   const jira = task.jira;
   if (jira) {
-    own.push({
+    main.push({
       key: 'jira',
       label: jira.key,
       title: jira.key,
@@ -129,41 +190,38 @@ export function linkGroups(
       kind: 'issue',
       origin: 'jira',
       sessionId: '',
+      face: jira.face,
+      category: 'issue',
+      tier: 'main',
     });
   }
   if (task.hostUrl) {
-    own.push({
-      key: 'host',
-      label: task.hostLink?.ref || task.hostUrl,
-      title: task.hostLink?.ref || task.hostUrl,
-      repo: '',
-      source: 'host',
-      editText: task.hostUrl,
-      url: task.hostUrl,
-      kind: task.hostLink?.kind ?? 'link',
-      origin: 'host',
-      sessionId: '',
-    });
+    const target = norm(task.hostUrl);
+    main.push(
+      hostSlot(
+        task,
+        artifacts.find((a) => a.url !== '' && norm(a.url) === target),
+      ),
+    );
   }
-  const seen = new Set(own.map((m) => norm(m.url)).filter(Boolean));
+  const seen = new Set(main.map((m) => norm(m.url)).filter(Boolean));
   const ownSet = new Set((opts.ownUrls ?? []).map(norm).filter(Boolean));
-  const others: LinkItem[] = [];
-  const branches: LinkItem[] = [];
-  const found: LinkItem[] = [];
+  const rest: LinkItem[] = [];
   for (const a of artifacts) {
-    const detectedBranch = a.kind === 'branch' && a.id === '';
-    if (detectedBranch && !opts.branches) continue;
     if (a.url && seen.has(norm(a.url))) continue;
     // A detected row for the Jira key the task already shows.
     if (a.kind === 'issue' && jira && (a.title === jira.key || a.ref === jira.key)) continue;
     if (a.url) seen.add(norm(a.url));
-    if (a.source === 'notes') found.push(fromArtifact(a));
-    else if (detectedBranch) branches.push(fromArtifact(a));
-    else (isOwn(a, ownSet) ? own : others).push(fromArtifact(a));
+    const item = fromArtifact(a, tierOf(a, ownSet));
+    (item.tier === 'main' ? main : rest).push(item);
   }
-  const all = [...own, ...others, ...branches, ...found];
-  return LINK_CATEGORIES.map((id) => ({
-    id,
-    items: all.filter((item) => linkCategory(item) === id),
-  }));
+  const all = [...main, ...rest];
+  return CATEGORY_ORDER.map((id) => {
+    const inSection = all.filter((item) => item.category === id);
+    return {
+      id,
+      main: inSection.filter((i) => i.tier === 'main'),
+      related: inSection.filter((i) => i.tier === 'related'),
+    };
+  }).filter((s) => s.main.length + s.related.length > 0);
 }

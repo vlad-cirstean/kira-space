@@ -57,9 +57,9 @@ func TestDetailsOpenExternal(t *testing.T) {
 		t.Fatalf("slots = jira %+v host %q, want %s and %s", tk.Jira, tk.HostURL, jiraURL, hostURL)
 	}
 	app.Contract(t, doScenario, "Task#links", struct {
-		Jira     *adewire.Jira `json:"jira"`
-		HostURL  string        `json:"hostUrl"`
-		HostLink *githost.Link `json:"hostLink"`
+		Jira     *adewire.TaskJira `json:"jira"`
+		HostURL  string            `json:"hostUrl"`
+		HostLink *githost.Link     `json:"hostLink"`
 	}{tk.Jira, tk.HostURL, tk.HostLink}, dlMask)
 	arts := artifactsOf(t, app, task.ID)
 	app.Contract(t, doScenario, "AdeTaskService.Artifacts", arts, dlMask)

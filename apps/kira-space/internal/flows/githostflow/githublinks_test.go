@@ -62,9 +62,9 @@ func TestGitHubLinksOpenInBrowser(t *testing.T) {
 		}
 	}
 	app.Contract(t, glScenario, "Task#links", struct {
-		Jira     *adewire.Jira `json:"jira"`
-		HostURL  string        `json:"hostUrl"`
-		HostLink *githost.Link `json:"hostLink"`
+		Jira     *adewire.TaskJira `json:"jira"`
+		HostURL  string            `json:"hostUrl"`
+		HostLink *githost.Link     `json:"hostLink"`
 	}{tk.Jira, tk.HostURL, tk.HostLink}, glMask)
 	arts, err := app.W.AdeTask.Artifacts(ctx, adewire.TaskArgs{TaskID: task.ID})
 	if err != nil {

@@ -5,7 +5,14 @@
   "owner": "",
   "jira": {
     "key": "PAY-121",
-    "url": "https://acme.atlassian.net/browse/PAY-121"
+    "url": "https://acme.atlassian.net/browse/PAY-121",
+    "face": {
+      "host": "acme.atlassian.net",
+      "hostKind": "web",
+      "mono": true,
+      "primary": "PAY-121",
+      "secondary": ""
+    }
   },
   "hostUrl": "",
   "hostLink": null,

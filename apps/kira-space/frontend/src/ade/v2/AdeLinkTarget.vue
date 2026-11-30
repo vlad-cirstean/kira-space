@@ -10,7 +10,7 @@ import ColourChip from '@workbench/components/ColourChip.vue';
 import { computed } from 'vue';
 import { useRepoLinksStore } from '../../repo/state/repoLinks';
 import { artifactStatusTone } from './artifacts/status';
-import AdeLinkPill from './links/AdeLinkPill.vue';
+import AdeLinkRow from './links/AdeLinkRow.vue';
 import type { LinkItem } from './links/linkGroups';
 import type { HostLinkTarget } from './wire';
 
@@ -27,7 +27,7 @@ const emit = defineEmits<{ add: [] }>();
 const repoLinks = useRepoLinksStore();
 const repoHue = computed(() => hueOfName(repoLinks.repoColorOf(props.target?.codeRepoId ?? '')));
 
-// The pasted target as the pill the strip will show once added.
+// The pasted target as the row the strip will show once added.
 const item = computed<LinkItem | null>(() => {
   const tg = props.target;
   if (!tg) return null;
@@ -41,12 +41,20 @@ const item = computed<LinkItem | null>(() => {
     source: 'host',
     editText: cr ? cr.url : tg.branch,
     url: cr ? cr.url : '',
-    ref: '',
     kind: cr ? 'changeRequest' : 'branch',
     origin: 'host',
     sessionId: '',
     status: status || undefined,
     tone: status ? artifactStatusTone(status) : undefined,
+    face: {
+      host: props.repo,
+      hostKind: 'repo',
+      primary: cr ? cr.title : tg.branch,
+      mono: !cr,
+      secondary: cr ? `#${cr.number}` : '',
+    },
+    category: cr ? 'changeRequest' : 'branch',
+    tier: 'main',
   };
 });
 </script>
@@ -65,7 +73,7 @@ const item = computed<LinkItem | null>(() => {
           class="shrink-0 text-muted-foreground"
         />
         <ColourChip :hue="repoHue" class="shrink-0 font-medium">{{ repo }}</ColourChip>
-        <AdeLinkPill :item="item" as="span" show-kind data-testid="ade-link-target-pill" />
+        <AdeLinkRow :item="item" as="span" class="max-w-80" data-testid="ade-link-target-pill" />
         <BranchChip v-if="target.changeRequest" :name="target.branch" class="max-w-60" />
         <Badge v-if="target.fork" data-testid="ade-link-fork">{{
           t('space.ade.add.link.fork.label', { owner: target.headOwner })

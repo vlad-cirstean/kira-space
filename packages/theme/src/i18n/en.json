@@ -8803,17 +8803,6 @@
         "empty": {
           "body": "No links yet."
         },
-        "group": {
-          "changeRequest": {
-            "label": "Change requests"
-          },
-          "misc": {
-            "label": "Misc"
-          },
-          "related": {
-            "label": "Related"
-          }
-        },
         "link": {
           "aria": "Link title",
           "placeholder": "Title and link"
@@ -9108,7 +9097,27 @@
       },
       "links": {
         "category": {
-          "tooltip": "{category}: {count} link | {category}: {count} links"
+          "changeRequest": {
+            "label": "Pull requests"
+          },
+          "chat": {
+            "label": "Chat"
+          },
+          "deployment": {
+            "label": "Deployments"
+          },
+          "design": {
+            "label": "Design"
+          },
+          "docs": {
+            "label": "Docs"
+          },
+          "issue": {
+            "label": "Tickets"
+          },
+          "other": {
+            "label": "Other"
+          }
         },
         "empty": {
           "hint": "Paste a link or press +."
@@ -9126,20 +9135,19 @@
           "note": {
             "label": "Note of {date}"
           },
-          "pill": {
-            "aria": "Found in notes"
-          },
           "promote": {
             "tooltip": "Add to links"
           },
-          "title": "Found in",
-          "tooltip": "Found in: {sources}"
+          "title": "Found in"
         },
         "kind": {
           "aria": "Link kind"
         },
-        "pill": {
-          "hint": "Enter opens the link in the browser. Space shows its details."
+        "row": {
+          "hint": "Enter opens the link in the browser. Space shows its details.",
+          "related": {
+            "aria": "Related link"
+          }
         },
         "source": {
           "notes": {

@@ -2,7 +2,15 @@
   "AdeTaskService.Artifacts#list": {
     "artifacts": [
       {
+        "category": "other",
         "createdAt": 0,
+        "face": {
+          "host": "wiki.example",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Runbook",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "link",
         "ref": "<masked>",

@@ -36,6 +36,12 @@ type RunState = string
 type LogKind = string
 
 type Jira struct {
+	Key string `json:"key"`
+	URL string `json:"url"`
+}
+
+// TaskJira is the task's Jira slot as the board sends it: the input plus how the row reads.
+type TaskJira struct {
 	Key  string   `json:"key"`
 	URL  string   `json:"url"`
 	Face LinkFace `json:"face"`
@@ -493,12 +499,12 @@ type ReviewEvent struct {
 }
 
 type Task struct {
-	ID      string `json:"id"`
-	Kind    string `json:"kind"` // 'task' | 'review' | 'parked' | 'orchestrator'
-	Title   string `json:"title"`
-	Owner   string `json:"owner"`
-	Jira    *Jira  `json:"jira"`
-	HostURL string `json:"hostUrl"`
+	ID      string    `json:"id"`
+	Kind    string    `json:"kind"` // 'task' | 'review' | 'parked' | 'orchestrator'
+	Title   string    `json:"title"`
+	Owner   string    `json:"owner"`
+	Jira    *TaskJira `json:"jira"`
+	HostURL string    `json:"hostUrl"`
 	// HostLink names HostURL when a registered provider recognises it.
 	HostLink   *githost.Link `json:"hostLink"`
 	WorkflowID string        `json:"workflowId"`

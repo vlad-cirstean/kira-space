@@ -65,6 +65,51 @@
       "workflowOutdated": false
     }
   },
+  "AdeTaskService.Artifacts#slot": {
+    "artifacts": [
+      {
+        "category": "changeRequest",
+        "createdAt": 0,
+        "face": {
+          "host": "github.com/acme/api",
+          "hostKind": "code",
+          "mono": true,
+          "primary": "api#11",
+          "secondary": ""
+        },
+        "id": "<masked>",
+        "kind": "changeRequest",
+        "ref": "<masked>",
+        "repo": "",
+        "sessionId": "",
+        "source": "task",
+        "status": "",
+        "title": "api#11",
+        "url": "https://github.com/acme/api/pull/11"
+      },
+      {
+        "category": "branch",
+        "createdAt": 0,
+        "face": {
+          "host": "github.com/acme/api",
+          "hostKind": "code",
+          "mono": true,
+          "primary": "feat/login",
+          "secondary": ""
+        },
+        "id": "<masked>",
+        "kind": "branch",
+        "ref": "<masked>",
+        "repo": "api",
+        "sessionId": "",
+        "source": "git",
+        "status": "pushed",
+        "title": "feat/login",
+        "url": "https://github.com/acme/api/tree/feat/login"
+      }
+    ],
+    "gaps": []
+  },
   "AdeTaskService.ResolveHostLink#fork": {
     "author": "sara",
     "branch": "forker/main",

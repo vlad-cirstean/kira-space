@@ -161,6 +161,20 @@ func TestHostLink(t *testing.T) {
 	if fi, err := os.Stat(br.Worktree); err != nil || !fi.IsDir() {
 		t.Fatalf("worktree %q: %v", br.Worktree, err)
 	}
+	// The host slot's row reads as its ref over the code host until the host cache names the change
+	// request: the face is untitled, mono, with the repo behind the link.
+	slot := artifactsOf(t, app, res.Task.ID)
+	app.Contract(t, "ade-host-link", "AdeTaskService.Artifacts#slot", slot, flowharness.Mask("id", "createdAt", "worktree", "ref"))
+	var onSlot []adewire.Artifact
+	for _, a := range slot.Artifacts {
+		if a.URL == res.Task.HostURL {
+			onSlot = append(onSlot, a)
+		}
+	}
+	want := adewire.LinkFace{Host: "github.com/acme/api", HostKind: "code", Primary: "api#11", Mono: true}
+	if len(onSlot) != 1 || onSlot[0].Category != "changeRequest" || onSlot[0].Face != want {
+		t.Fatalf("slot rows = %+v, want one change request with face %+v", onSlot, want)
+	}
 
 	again, err := f.resolve(t, pr11)
 	if err != nil || again.OnTaskID != res.Task.ID {

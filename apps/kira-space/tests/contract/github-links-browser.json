@@ -2,7 +2,15 @@
   "AdeTaskService.Artifacts": {
     "artifacts": [
       {
+        "category": "changeRequest",
         "createdAt": 0,
+        "face": {
+          "host": "github.com/acme/api",
+          "hostKind": "code",
+          "mono": true,
+          "primary": "api#12",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "changeRequest",
         "ref": "api#12",
@@ -14,7 +22,15 @@
         "url": "https://github.com/acme/api/pull/12/changes"
       },
       {
+        "category": "changeRequest",
         "createdAt": 0,
+        "face": {
+          "host": "github.com/acme/api",
+          "hostKind": "code",
+          "mono": true,
+          "primary": "api#13",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "changeRequest",
         "ref": "api#13",
@@ -26,7 +42,15 @@
         "url": "https://github.com/acme/api/pull/13/files/abc..def"
       },
       {
+        "category": "changeRequest",
         "createdAt": 0,
+        "face": {
+          "host": "github.com/acme/api",
+          "hostKind": "code",
+          "mono": true,
+          "primary": "api#14",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "changeRequest",
         "ref": "api#14",
@@ -38,7 +62,15 @@
         "url": "https://github.com/acme/api/pull/14/commits/abc123"
       },
       {
+        "category": "changeRequest",
         "createdAt": 0,
+        "face": {
+          "host": "github.com/acme/api",
+          "hostKind": "code",
+          "mono": true,
+          "primary": "api#15",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "changeRequest",
         "ref": "api#15",
@@ -50,7 +82,15 @@
         "url": "https://github.com/acme/api/pull/15"
       },
       {
+        "category": "changeRequest",
         "createdAt": 0,
+        "face": {
+          "host": "dev.azure.com/acme/Web App/api",
+          "hostKind": "code",
+          "mono": true,
+          "primary": "api!7",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "changeRequest",
         "ref": "api!7",
@@ -72,6 +112,13 @@
     },
     "hostUrl": "https://github.com/acme/api/pull/12/changes",
     "jira": {
+      "face": {
+        "host": "jira.example.com",
+        "hostKind": "web",
+        "mono": true,
+        "primary": "PAY-9",
+        "secondary": ""
+      },
       "key": "PAY-9",
       "url": "https://jira.example.com/browse/PAY-9"
     }

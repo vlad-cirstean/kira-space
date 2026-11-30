@@ -96,7 +96,7 @@ func TestArchivedTaskKeepsData(t *testing.T) {
 		t.Fatalf("ArchivedTask: %v", err)
 	}
 	wt := got.Task
-	if wt.Notes != notes || wt.Est != est || wt.Jira == nil || *wt.Jira != *jira || wt.HostLink == nil || *wt.HostLink != *before.HostLink ||
+	if wt.Notes != notes || wt.Est != est || wt.Jira == nil || wt.Jira.Key != jira.Key || wt.Jira.URL != jira.URL || wt.HostLink == nil || *wt.HostLink != *before.HostLink ||
 		wt.StatusID != before.StatusID || wt.Title != before.Title {
 		t.Fatalf("archived task = %+v, want the pre-archive notes, jira, link, estimate and status of %+v", wt, before)
 	}

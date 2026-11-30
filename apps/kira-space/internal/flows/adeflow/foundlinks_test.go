@@ -94,8 +94,13 @@ func TestFoundLinks(t *testing.T) {
 	f := found(res)
 	if d := f[flDesign]; d.Kind != "doc" || d.Title != "Design" || d.ID != "" || len(d.FoundIn) != 1 || d.FoundIn[0].State != "note" {
 		t.Fatalf("Design = %+v", d)
+	} else if want := (adewire.LinkFace{Host: "docs.google.com", HostKind: "web", Primary: "Design"}); d.Category != "docs" || d.Face != want {
+		t.Fatalf("Design face = %q %+v, want docs, the markdown title over its host", d.Category, d.Face)
 	}
-	if p := f[flPR]; p.Kind != "changeRequest" || p.Ref == "" || p.ID != "" {
+	if a := f[flA]; a.Category != "other" || a.Face != (adewire.LinkFace{Host: "ex.test", HostKind: "web", Primary: "a", Mono: true}) {
+		t.Fatalf("a face = %q %+v, want other, the path in data font over its host", a.Category, a.Face)
+	}
+	if p := f[flPR]; p.Kind != "changeRequest" || p.Ref == "" || p.ID != "" || p.Category != "changeRequest" {
 		t.Fatalf("PR = %+v, want a change request", p)
 	}
 	if a := f[flA]; len(a.FoundIn) != 2 || a.FoundIn[0].State != "handed" || a.FoundIn[0].ToStep != "Ship" || a.FoundIn[1].State != "note" {

@@ -2,7 +2,15 @@
   "AdeTaskService.Artifacts#dismissed": {
     "artifacts": [
       {
+        "category": "docs",
         "createdAt": 0,
+        "face": {
+          "host": "docs.google.com",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Spec",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "doc",
         "ref": "",
@@ -14,7 +22,15 @@
         "url": "https://docs.google.com/document/d/d0/edit"
       },
       {
+        "category": "docs",
         "createdAt": 0,
+        "face": {
+          "host": "docs.google.com",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Design",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "doc",
         "ref": "",
@@ -26,7 +42,15 @@
         "url": "https://docs.google.com/document/d/f1/edit"
       },
       {
+        "category": "other",
         "createdAt": 0,
+        "face": {
+          "host": "ex.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "a",
+          "secondary": ""
+        },
         "foundIn": [
           {
             "createdAt": 0,
@@ -56,7 +80,15 @@
         "url": "https://ex.test/a"
       },
       {
+        "category": "other",
         "createdAt": 0,
+        "face": {
+          "host": "ex.test",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "B",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "link",
         "ref": "",
@@ -73,7 +105,15 @@
   "AdeTaskService.Artifacts#initial": {
     "artifacts": [
       {
+        "category": "changeRequest",
         "createdAt": 0,
+        "face": {
+          "host": "forge.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "api!21",
+          "secondary": ""
+        },
         "foundIn": [
           {
             "createdAt": 0,
@@ -95,7 +135,15 @@
         "url": "https://forge.test/acme/api/-/merge_requests/21"
       },
       {
+        "category": "docs",
         "createdAt": 0,
+        "face": {
+          "host": "docs.google.com",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Spec",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "doc",
         "ref": "",
@@ -107,7 +155,15 @@
         "url": "https://docs.google.com/document/d/d0/edit"
       },
       {
+        "category": "docs",
         "createdAt": 0,
+        "face": {
+          "host": "docs.google.com",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Design",
+          "secondary": ""
+        },
         "foundIn": [
           {
             "createdAt": 0,
@@ -129,7 +185,15 @@
         "url": "https://docs.google.com/document/d/f1/edit"
       },
       {
+        "category": "other",
         "createdAt": 0,
+        "face": {
+          "host": "ex.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "a",
+          "secondary": ""
+        },
         "foundIn": [
           {
             "createdAt": 0,
@@ -159,7 +223,15 @@
         "url": "https://ex.test/a"
       },
       {
+        "category": "other",
         "createdAt": 0,
+        "face": {
+          "host": "ex.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "b",
+          "secondary": ""
+        },
         "foundIn": [
           {
             "createdAt": 0,
@@ -186,7 +258,15 @@
   "AdeTaskService.Artifacts#promoted": {
     "artifacts": [
       {
+        "category": "changeRequest",
         "createdAt": 0,
+        "face": {
+          "host": "forge.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "api!21",
+          "secondary": ""
+        },
         "foundIn": [
           {
             "createdAt": 0,
@@ -208,7 +288,15 @@
         "url": "https://forge.test/acme/api/-/merge_requests/21"
       },
       {
+        "category": "docs",
         "createdAt": 0,
+        "face": {
+          "host": "docs.google.com",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Spec",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "doc",
         "ref": "",
@@ -220,7 +308,15 @@
         "url": "https://docs.google.com/document/d/d0/edit"
       },
       {
+        "category": "docs",
         "createdAt": 0,
+        "face": {
+          "host": "docs.google.com",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Design",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "doc",
         "ref": "",
@@ -232,7 +328,15 @@
         "url": "https://docs.google.com/document/d/f1/edit"
       },
       {
+        "category": "other",
         "createdAt": 0,
+        "face": {
+          "host": "ex.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "a",
+          "secondary": ""
+        },
         "foundIn": [
           {
             "createdAt": 0,
@@ -262,7 +366,15 @@
         "url": "https://ex.test/a"
       },
       {
+        "category": "other",
         "createdAt": 0,
+        "face": {
+          "host": "ex.test",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "B",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "link",
         "ref": "",

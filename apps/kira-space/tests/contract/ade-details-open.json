@@ -2,7 +2,15 @@
   "AdeTaskService.Artifacts": {
     "artifacts": [
       {
+        "category": "changeRequest",
         "createdAt": 0,
+        "face": {
+          "host": "forge.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "api!8",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "changeRequest",
         "ref": "api!8",
@@ -14,7 +22,15 @@
         "url": "https://forge.test/acme/api/-/merge_requests/8"
       },
       {
+        "category": "changeRequest",
         "createdAt": 0,
+        "face": {
+          "host": "forge.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "api!9",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "changeRequest",
         "ref": "api!9",
@@ -26,7 +42,15 @@
         "url": "https://forge.test/acme/api/-/merge_requests/9"
       },
       {
+        "category": "issue",
         "createdAt": 0,
+        "face": {
+          "host": "",
+          "hostKind": "jira",
+          "mono": true,
+          "primary": "PAY-20",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "issue",
         "ref": "PAY-20",
@@ -38,7 +62,15 @@
         "url": ""
       },
       {
+        "category": "docs",
         "createdAt": 0,
+        "face": {
+          "host": "docs.google.com",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Design notes",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "doc",
         "ref": "",
@@ -60,6 +92,13 @@
     },
     "hostUrl": "https://forge.test/acme/api/-/merge_requests/8",
     "jira": {
+      "face": {
+        "host": "jira.example.com",
+        "hostKind": "web",
+        "mono": true,
+        "primary": "PAY-9",
+        "secondary": ""
+      },
       "key": "PAY-9",
       "url": "https://jira.example.com/browse/PAY-9"
     }
