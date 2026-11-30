@@ -89,14 +89,24 @@ const rows = (): HTMLElement[] =>
 const allItems = (sections: readonly LinkSection[]): LinkItem[] =>
   sections.flatMap((s) => [...s.main, ...s.related]);
 
-const SPLIT_AFTER = 4;
-const rowCount = (s: LinkSection) => s.main.length + s.related.length;
+const BOX_MAX = 5;
 
-const blocks = (s: LinkSection) =>
-  [
-    { tier: 'main' as const, items: s.main },
-    { tier: 'related' as const, items: s.related },
-  ].filter((b) => b.items.length > 0);
+// A category becomes whole boxes of at most BOX_MAX rows, split evenly (10 is 5+5, 7 is 4+3). Each box
+// repeats the header and holds its own main card, then its related rows, so no card is ever fragmented.
+const boxes = (s: LinkSection) => {
+  const items = [...s.main, ...s.related];
+  const size = Math.ceil(items.length / Math.ceil(items.length / BOX_MAX));
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, i) => {
+    const chunk = items.slice(i * size, (i + 1) * size);
+    return {
+      key: `${s.id}:${i}`,
+      blocks: [
+        { tier: 'main' as const, items: chunk.filter((it) => it.tier === 'main') },
+        { tier: 'related' as const, items: chunk.filter((it) => it.tier !== 'main') },
+      ].filter((blk) => blk.items.length > 0),
+    };
+  });
+};
 
 // A removed link leaves a gap: focus moves to the row that takes its place, else the `+`.
 let focusAfter: number | null = null;
@@ -216,82 +226,81 @@ useEventListener(root, 'paste', (e: ClipboardEvent) => {
         <section
           v-for="s in links.sections.value"
           :key="s.id"
-          :class="
-            cn(
-              'mt-2 min-w-0 first:mt-0',
-              // A short section stays whole (WebKit leaves a header alone at a column foot otherwise);
-              // a long one splits at row edges, the card border and radius repeating.
-              rowCount(s) <= SPLIT_AFTER &&
-                'break-inside-avoid [-webkit-column-break-inside:avoid]',
-            )
-          "
+          class="min-w-0"
           data-testid="ade-links-section"
           :data-category="s.id"
         >
-          <SectionHeading
-            flush
-            :label="t(CATEGORY_LABEL[s.id])"
-            class="break-after-avoid break-inside-avoid [-webkit-column-break-after:avoid] [-webkit-column-break-inside:avoid]"
-            data-testid="ade-links-section-title"
+          <!-- One edge for header icon, card border and related group; the same border plus padding on
+               both groups gives every row the same text indent. Padding (not margin) spaces boxes so
+               every header sits at the same offset in any column. -->
+          <div
+            v-for="box in boxes(s)"
+            :key="box.key"
+            class="break-inside-avoid pb-2 [-webkit-column-break-inside:avoid]"
+            data-testid="ade-links-box"
           >
-            <template #leading>
-              <CodiconIcon :name="CATEGORY_ICON[s.id]" :size="16" class="text-muted-foreground" />
-            </template>
-          </SectionHeading>
-          <component
-            :is="block.tier === 'main' ? Card : 'div'"
-            v-for="block in blocks(s)"
-            :key="block.tier"
-            :variant="block.tier === 'main' ? 'list' : undefined"
-            :class="
-              cn(
-                'min-w-0',
-                block.tier === 'main'
-                  ? 'block border border-border bg-transparent [box-decoration-break:clone]'
-                  : 'px-1',
-              )
-            "
-            :data-testid="block.tier === 'main' ? 'ade-links-main' : 'ade-links-related'"
-          >
-            <Popover
-              v-for="item in block.items"
-              :key="item.key"
-              :open="openKey === item.key"
-              @update:open="(v: boolean) => setOpen(item.key, v)"
+            <SectionHeading
+              flush
+              :label="t(CATEGORY_LABEL[s.id])"
+              data-testid="ade-links-section-title"
             >
-              <RovingFocusItem as-child>
-                <PopoverAnchor as-child>
-                  <AdeLinkRow
-                    :item="item"
-                    aria-haspopup="dialog"
-                    :aria-expanded="openKey === item.key"
-                    :aria-describedby="hintId"
-                    :data-state="openKey === item.key ? 'open' : 'closed'"
-                    @click="openItem(item)"
-                    @contextmenu.prevent.stop="openCard(item)"
-                  />
-                </PopoverAnchor>
-              </RovingFocusItem>
-              <PopoverContent
-                align="start"
-                class="w-80"
-                data-testid="ade-links-card"
-                @close-auto-focus="onCardClose($event, item)"
+              <template #leading>
+                <CodiconIcon :name="CATEGORY_ICON[s.id]" :size="16" class="text-muted-foreground" />
+              </template>
+            </SectionHeading>
+            <component
+              :is="block.tier === 'main' ? Card : 'div'"
+              v-for="block in box.blocks"
+              :key="block.tier"
+              :variant="block.tier === 'main' ? 'list' : undefined"
+              :class="
+                cn(
+                  'block min-w-0 border bg-transparent p-1',
+                  block.tier === 'main' ? 'border-border' : 'border-transparent',
+                )
+              "
+              :data-testid="block.tier === 'main' ? 'ade-links-main' : 'ade-links-related'"
+            >
+              <Popover
+                v-for="item in block.items"
+                :key="item.key"
+                :open="openKey === item.key"
+                @update:open="(v: boolean) => setOpen(item.key, v)"
               >
-                <AdeLinkCard
-                  :task="task"
-                  :item="item"
-                  :mode="mode"
-                  :archived="archived"
-                  :editing="editingKey === item.key"
-                  :links="links"
-                  @edit="editingKey = item.key"
-                  @done="editingKey = null"
-                  @open-session="emit('openSession', $event)"
-                />
-              </PopoverContent>
-            </Popover>
-          </component>
+                <RovingFocusItem as-child>
+                  <PopoverAnchor as-child>
+                    <AdeLinkRow
+                      :item="item"
+                      aria-haspopup="dialog"
+                      :aria-expanded="openKey === item.key"
+                      :aria-describedby="hintId"
+                      :data-state="openKey === item.key ? 'open' : 'closed'"
+                      @click="openItem(item)"
+                      @contextmenu.prevent.stop="openCard(item)"
+                    />
+                  </PopoverAnchor>
+                </RovingFocusItem>
+                <PopoverContent
+                  align="start"
+                  class="w-80"
+                  data-testid="ade-links-card"
+                  @close-auto-focus="onCardClose($event, item)"
+                >
+                  <AdeLinkCard
+                    :task="task"
+                    :item="item"
+                    :mode="mode"
+                    :archived="archived"
+                    :editing="editingKey === item.key"
+                    :links="links"
+                    @edit="editingKey = item.key"
+                    @done="editingKey = null"
+                    @open-session="emit('openSession', $event)"
+                  />
+                </PopoverContent>
+              </Popover>
+            </component>
+          </div>
         </section>
       </div>
     </RovingFocusGroup>

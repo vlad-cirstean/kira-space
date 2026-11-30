@@ -44,7 +44,7 @@ const aria = computed(() => {
     :class="
       cn(
         rowVariants({ layout: 'double', muted: !main }),
-        'w-full min-w-0 break-inside-avoid [-webkit-column-break-inside:avoid] flex-col items-stretch gap-0 rounded-kira-sm px-2 text-left data-[state=open]:ring-1 data-[state=open]:ring-select-edge',
+        'w-full min-w-0 flex-col items-stretch gap-0 rounded-kira-sm px-2 text-left data-[state=open]:ring-1 data-[state=open]:ring-select-edge',
       )
     "
     data-testid="ade-links-row"

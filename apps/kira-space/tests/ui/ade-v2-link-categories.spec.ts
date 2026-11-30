@@ -118,7 +118,7 @@ test('sections flow into more columns as the window widens', async ({ relaunch }
   expect(wide).toBeGreaterThanOrEqual(3);
 });
 
-test('ten pull requests do not stretch the other sections', async ({ relaunch }) => {
+test('ten pull requests make two whole boxes and stretch nothing', async ({ relaunch }) => {
   const prs = Array.from({ length: 10 }, (_, i) => ({
     kind: 'changeRequest',
     title: `Pull request ${i + 1}`,
@@ -135,39 +135,64 @@ test('ten pull requests do not stretch the other sections', async ({ relaunch })
   );
   await openDetails(page);
   await expect(section(page, 'changeRequest').locator(t('ade-links-row'))).toHaveCount(10);
+  const prBoxes = section(page, 'changeRequest').locator(t('ade-links-box'));
+  await expect(prBoxes).toHaveCount(2);
+  for (let i = 0; i < 2; i++) {
+    await expect(prBoxes.nth(i).locator(t('ade-links-main'))).toHaveCount(1);
+    await expect(prBoxes.nth(i).locator(t('ade-links-row'))).toHaveCount(5);
+  }
   expect(await columnsOf(page)).toBeGreaterThan(1);
-  // A section is no taller than its own header plus blocks: no grid row pads it to the PR height. A section
-  // may split across columns (its box then spans them), so only whole sections are measured.
-  const measured = await page.locator(t('ade-links-section')).evaluateAll((els) =>
+
+  const boxes = await page.locator(t('ade-links-box')).evaluateAll((els) =>
     els.map((e) => {
+      const r = (el: Element | null | undefined) => el?.getBoundingClientRect();
+      const box = e.getBoundingClientRect();
       const rows = Array.from(e.querySelectorAll('[data-testid="ade-links-row"]'));
+      const head = e.querySelector('[data-testid="ade-links-section-title"]');
+      const main = e.querySelector('[data-testid="ade-links-main"]');
       return {
-        id: (e as HTMLElement).dataset.category,
-        whole: new Set(rows.map((r) => Math.round(r.getBoundingClientRect().left))).size === 1,
-        box: e.getBoundingClientRect().height,
+        category: (e.parentElement as HTMLElement).dataset.category,
+        rows: rows.length,
+        height: box.height,
         content: Array.from(e.children).reduce((h, c) => h + c.getBoundingClientRect().height, 0),
-        rows: rows.reduce((h, r) => h + r.getBoundingClientRect().height, 0),
+        rowLefts: [...new Set(rows.map((x) => Math.round(r(x)?.left ?? 0) - Math.round(box.left)))],
+        rowInColumn: rows.every(
+          (x) => (r(x)?.left ?? 0) >= box.left && (r(x)?.right ?? 0) <= box.right,
+        ),
+        headLeft: Math.round((r(head)?.left ?? 0) - box.left),
+        headTop: Math.round((r(head)?.top ?? 0) - box.top),
+        headHeight: Math.round(r(head)?.height ?? 0),
+        cardLeft: main ? Math.round((r(main)?.left ?? 0) - box.left) : null,
+        cardWholeHeight: main ? Math.round(r(main)?.height ?? 0) : null,
+        mainRowsHeight: main
+          ? Array.from(main.querySelectorAll('[data-testid="ade-links-row"]')).reduce(
+              (h, x) => h + (r(x)?.height ?? 0),
+              0,
+            )
+          : null,
       };
     }),
   );
-  // A header never sits alone at the bottom of a column: it shares its left with the section's first row.
-  const orphans = await page.locator(t('ade-links-section')).evaluateAll((els) =>
-    els
-      .filter((e) => {
-        const left = (el: Element | null | undefined) =>
-          Math.round(el?.getBoundingClientRect().left ?? 0);
-        const first = e.querySelector('[data-testid="ade-links-row"]')?.parentElement;
-        return left(e.querySelector('[data-testid="ade-links-section-title"]')) !== left(first);
-      })
-      .map((e) => (e as HTMLElement).dataset.category),
+  expect(boxes.length).toBeGreaterThan(2);
+  // One left edge: the header and the card border sit on the box edge; every row (card or related) has
+  // the same indent; every header has the same height and top; no row leaves its box column.
+  expect(new Set(boxes.map((b) => b.headLeft))).toEqual(new Set([0]));
+  expect(new Set(boxes.map((b) => b.headTop))).toEqual(new Set([0]));
+  expect(new Set(boxes.map((b) => b.headHeight)).size).toBe(1);
+  expect(new Set(boxes.flatMap((b) => b.rowLefts)).size).toBe(1);
+  expect(new Set(boxes.map((b) => b.cardLeft).filter((x) => x !== null))).toEqual(new Set([0]));
+  expect(boxes.every((b) => b.rowInColumn)).toBe(true);
+  // A card is whole: it is as tall as its rows plus border and padding, never a clipped fragment.
+  for (const b of boxes.filter((x) => x.cardWholeHeight !== null)) {
+    expect(b.cardWholeHeight ?? 0, b.category).toBeGreaterThanOrEqual((b.mainRowsHeight ?? 0) + 8);
+  }
+  // No box is padded to a neighbour's height.
+  const tallest = Math.max(
+    ...boxes.filter((b) => b.category === 'changeRequest').map((b) => b.height),
   );
-  expect(orphans).toEqual([]);
-  const prRows = measured.find((m) => m.id === 'changeRequest')?.rows ?? 0;
-  const whole = measured.filter((m) => m.id !== 'changeRequest' && m.whole);
-  expect(whole.length).toBeGreaterThan(0);
-  for (const m of whole) {
-    expect(m.box, m.id).toBeLessThanOrEqual(m.content + 16);
-    expect(m.box, m.id).toBeLessThan(prRows / 2);
+  for (const b of boxes.filter((x) => x.rows <= 2)) {
+    expect(b.height, b.category).toBeLessThanOrEqual(b.content + 12);
+    expect(b.height, b.category).toBeLessThan(tallest);
   }
 });
 
