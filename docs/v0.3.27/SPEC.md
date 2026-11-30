@@ -12,7 +12,7 @@ review and iterate on; implementation follows the owner's sign-off.
 | # | Phase | Status |
 |---|-------|--------|
 | P762 | Branches MCP cannot target a worktree when a repo has several branches | Done |
-| P763 | Redesign links to show the host too (design for review, owner decision deferred) | Pending |
+| P763 | Redesign links: stacked category sections, main links in a card, host on every row | Pending |
 | P764 | Redesign task colours with a faint background, shared by task details and review window (design for review) | Done |
 | P765 | Repo files window opens without a worktree and starts fully collapsed | Done |
 | P766 | Unify colour components: one module owns palette, band, mark and selection ring so a later colour change is one edit | Pending |
@@ -34,8 +34,8 @@ typecheck:tests, biome, UI specs 3/3, real `claude` `TestAdeBranchRequest` green
 
 ## P763
 
-Links list shows only a title or URL. Show the host too. Design first: mockup and plan, no
-implementation until the owner approves.
+Links list shows only a title or URL. Show the host too. Owner signed off the design in
+`plans/P763-tiers-mockup.html` (idea only; build it in the app's own styling). Plan: `plans/P763.md`.
 
 ## P764
 
