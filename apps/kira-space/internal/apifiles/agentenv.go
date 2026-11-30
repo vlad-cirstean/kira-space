@@ -7,6 +7,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/kiraschema"
+	"github.com/kirathecat/kira-studio/internal/palette"
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
@@ -49,7 +50,7 @@ func (s *Store) EnvironmentList() ([]EnvironmentRef, error) {
 		if err != nil {
 			return nil, fmt.Errorf("apifiles: read environment %s: %w", stem, err)
 		}
-		out = append(out, EnvironmentRef{ID: id, Name: e.Value.Name, Description: e.Value.Description, Color: orDefault(e.Value.Color, "none"), File: *e.Value})
+		out = append(out, EnvironmentRef{ID: id, Name: e.Value.Name, Description: e.Value.Description, Color: palette.Normalize(orDefault(e.Value.Color, "none")), File: *e.Value})
 	}
 	return out, nil
 }

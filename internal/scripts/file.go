@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/kirathecat/kira-studio/internal/configfs"
+	"github.com/kirathecat/kira-studio/internal/palette"
 )
 
 // FileExt is a run file's extension.
@@ -116,7 +117,7 @@ type FileSchedule struct {
 // Fields converts the file to the validated shape. Conflicting command and prompt are the rule's job.
 func (f File) Fields() CustomScriptFields {
 	out := CustomScriptFields{
-		Name: f.Name, Command: f.Command, Collection: f.Collection, Color: f.Color,
+		Name: f.Name, Command: f.Command, Collection: f.Collection, Color: palette.Normalize(f.Color),
 		DirMode: f.Dir, WorkingDir: f.Path, Kind: f.Kind, UseAdeDir: f.UseAdeDir,
 	}
 	if f.Kind == KindSmart {

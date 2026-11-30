@@ -15,6 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/kiraschema"
 	"github.com/kirathecat/kira-studio/internal/kiratime"
+	"github.com/kirathecat/kira-studio/internal/palette"
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
@@ -447,7 +448,7 @@ func (s *Store) recordEnvironment(tx *sql.Tx, stem, valueJSON string, ch *Change
 	if err := json.Unmarshal([]byte(valueJSON), &f); err != nil {
 		return fmt.Errorf("apifiles: decode %s: %w", stem, err)
 	}
-	color := orDefault(f.Color, "none")
+	color := palette.Normalize(orDefault(f.Color, "none"))
 	now := kiratime.NowMs()
 	d := s.o.Dialect
 	c := kiraschema.APIEnvironments
