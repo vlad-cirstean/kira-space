@@ -70,11 +70,11 @@ interface PhaseSegment {
   bgClass: string;
 }
 const PHASE_SEGMENTS: readonly PhaseSegment[] = [
-  { key: 'dns', labelKey: 'studio.http.timeline.phase.dns.label', bgClass: 'bg-conn-violet' },
-  { key: 'connect', labelKey: 'common.action.connect.label', bgClass: 'bg-conn-blue' },
-  { key: 'tls', labelKey: 'studio.common.tls.label', bgClass: 'bg-conn-teal' },
-  { key: 'wait', labelKey: 'studio.http.timeline.phase.wait.label', bgClass: 'bg-conn-amber' },
-  { key: 'download', labelKey: 'common.action.download.label', bgClass: 'bg-conn-green' },
+  { key: 'dns', labelKey: 'studio.http.timeline.phase.dns.label', bgClass: 'bg-cat-violet' },
+  { key: 'connect', labelKey: 'common.action.connect.label', bgClass: 'bg-cat-blue' },
+  { key: 'tls', labelKey: 'studio.common.tls.label', bgClass: 'bg-cat-teal' },
+  { key: 'wait', labelKey: 'studio.http.timeline.phase.wait.label', bgClass: 'bg-cat-amber' },
+  { key: 'download', labelKey: 'common.action.download.label', bgClass: 'bg-cat-green' },
 ];
 // D12: a hop whose own total is a rounding sliver of the send still renders a visible bar, so a
 // sub-millisecond reused hop is seen rather than a hairline.
@@ -105,7 +105,7 @@ function hopSegments(hop: HttpTimelineHop): Array<{ bgClass: string; widthPct: n
   }));
   const measured = segs.reduce((sum, s) => sum + s.widthPct, 0);
   const residuePct = Math.max(0, 100 - measured);
-  return [...segs, { bgClass: 'bg-conn-grey', widthPct: residuePct }];
+  return [...segs, { bgClass: 'bg-cat-grey', widthPct: residuePct }];
 }
 
 function hopHeaders(hop: HttpTimelineHop): Array<{ name: string; value: string }> {
@@ -241,7 +241,7 @@ function hopNotes(hop: HttpTimelineHop): HopNote[] {
             {{ t(seg.labelKey) }}
           </span>
           <span class="inline-flex items-center gap-0.5">
-            <span class="inline-block h-2 w-2 rounded-kira-sm bg-conn-grey" />
+            <span class="inline-block h-2 w-2 rounded-kira-sm bg-cat-grey" />
             {{ t('studio.http.timeline.unattributed.label') }}
           </span>
         </div>

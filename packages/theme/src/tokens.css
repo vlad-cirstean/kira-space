@@ -158,6 +158,31 @@
   --kira-ease: cubic-bezier(0.4, 0, 0.2, 1);
   --kira-control-inline-h: 14px; /* drawn inside a control or a bar: checkbox box, toolbar separator, tab rail */
 
+  /* Categorical hues (engine kinds, charts, timeline); never identity: a palette change never
+     moves them. Muted oklch(0.72 0.075 h), one lightness and chroma for all eleven plus grey. */
+  --kira-cat-red: #d0938d;
+  --kira-cat-orange: #ca9877;
+  --kira-cat-amber: #baa16e;
+  --kira-cat-olive: #a3ab74;
+  --kira-cat-green: #83b28c;
+  --kira-cat-teal: #6db4a6;
+  --kira-cat-cyan: #68b3bb;
+  --kira-cat-blue: #81a9d2;
+  --kira-cat-indigo: #96a1d4;
+  --kira-cat-violet: #ac9acd;
+  --kira-cat-magenta: #c592b3;
+  --kira-cat-grey: var(--kira-fg-subtle);
+
+  /* Git graph lanes, literal categorical values. */
+  --kira-lane-0: #81a9d2;
+  --kira-lane-1: #ca9877;
+  --kira-lane-2: #83b28c;
+  --kira-lane-3: #ac9acd;
+  --kira-lane-4: #6db4a6;
+  --kira-lane-5: #d0938d;
+  --kira-lane-6: #baa16e;
+  --kira-lane-7: #68b3bb;
+
   /* §8.12 connection color palette — muted to oklch(0.72 0.075 h): one lightness
      and one chroma for all eleven hues plus a near-neutral grey, so no connection
      shouts louder than another (P16 design system). */
@@ -200,23 +225,15 @@
   --kira-status-purple: #cfa5e1;
   --kira-status-pink: #e69ec0;
 
-  /* P17 D19: eight method-colour aliases, borrowed from the connection palette above rather than
-     new hues — it was already tuned for "one lightness and one chroma for N things, so none
-     shouts louder than another", exactly the property seven HTTP methods need. GET/POST/PUT/DELETE
-     keep the hue family they read as today (blue/green/amber/red, ex-httpMethodClass's info/ok/
-     warn/err); PATCH moves off amber (shared with PUT under the old four-family map) onto violet,
-     which is what "each a distinct colour" requires. An indirection, not `var(--kira-conn-blue)`
-     at each call site: colour means *connection identity* in Studio, and a method is a different
-     vocabulary that happens to want the same hues (the same reasoning `--kira-search-match`
-     already applied to `--kira-warn`). */
-  --kira-method-get: var(--kira-conn-blue);
-  --kira-method-post: var(--kira-conn-green);
-  --kira-method-put: var(--kira-conn-amber);
-  --kira-method-patch: var(--kira-conn-violet);
-  --kira-method-delete: var(--kira-conn-red);
-  --kira-method-head: var(--kira-conn-teal);
-  --kira-method-options: var(--kira-conn-cyan);
-  --kira-method-other: var(--kira-conn-grey);
+  /* HTTP method colours: literal categorical values, one lightness and chroma so none shouts. */
+  --kira-method-get: #81a9d2;
+  --kira-method-post: #83b28c;
+  --kira-method-put: #baa16e;
+  --kira-method-patch: #ac9acd;
+  --kira-method-delete: #d0938d;
+  --kira-method-head: #6db4a6;
+  --kira-method-options: #68b3bb;
+  --kira-method-other: var(--kira-fg-subtle);
 
   /* Syntax tokens for CodeMirror (§3's editor surfaces: DDL, cell editor, document view,
      command preview, console). Dark Modern hue roles at lower chroma; each at least 4.5:1 on --kira-bg. */

@@ -68,6 +68,28 @@
   --color-syntax-function: var(--kira-syntax-function);
   --color-syntax-meta: var(--kira-syntax-meta);
 
+  --color-cat-red: var(--kira-cat-red);
+  --color-cat-orange: var(--kira-cat-orange);
+  --color-cat-amber: var(--kira-cat-amber);
+  --color-cat-olive: var(--kira-cat-olive);
+  --color-cat-green: var(--kira-cat-green);
+  --color-cat-teal: var(--kira-cat-teal);
+  --color-cat-cyan: var(--kira-cat-cyan);
+  --color-cat-blue: var(--kira-cat-blue);
+  --color-cat-indigo: var(--kira-cat-indigo);
+  --color-cat-violet: var(--kira-cat-violet);
+  --color-cat-magenta: var(--kira-cat-magenta);
+  --color-cat-grey: var(--kira-cat-grey);
+
+  --color-method-get: var(--kira-method-get);
+  --color-method-post: var(--kira-method-post);
+  --color-method-put: var(--kira-method-put);
+  --color-method-patch: var(--kira-method-patch);
+  --color-method-delete: var(--kira-method-delete);
+  --color-method-head: var(--kira-method-head);
+  --color-method-options: var(--kira-method-options);
+  --color-method-other: var(--kira-method-other);
+
   --color-conn-red: var(--kira-conn-red);
   --color-conn-orange: var(--kira-conn-orange);
   --color-conn-amber: var(--kira-conn-amber);
