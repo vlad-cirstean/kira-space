@@ -111,7 +111,7 @@ test('contract: the colour line sits under the dialog title, as wide as the cont
   await page.setViewportSize({ width: 1280, height: 900 });
   await pushApprovals(page, [item]);
   const line = page.locator('[data-testid="approvals-dialog"] [data-testid="approvals-conn-line"]');
-  await expect(line).toHaveAttribute('style', /var\(--kira-conn-red\)/);
+  await expect(line).toHaveClass(/\bbg-hue-red\b/);
   expect(await line.evaluate((el) => el.closest('[data-slot="dialog-header"]') !== null)).toBe(
     true,
   );

@@ -98,7 +98,7 @@ test('connection menu and lifecycle over files', async ({ relaunch }) => {
 
   const retiredRow = await connectionRow(page, 'Retired Colour Conn');
   await expect(retiredRow).toBeVisible();
-  await expect(retiredRow.locator('[data-testid="tree-rail"]')).toHaveClass(/\bbg-conn-orange\b/);
+  await expect(retiredRow.locator('[data-testid="tree-rail"]')).toHaveClass(/\bbg-hue-orange\b/);
 
   // New connection: engine and name only; the file dialog opens next.
   await page.click('[data-testid="add-connection"]');
@@ -123,7 +123,7 @@ test('connection menu and lifecycle over files', async ({ relaunch }) => {
 
   const row = await connectionRow(page, 'Test PG');
   await expect(row).toBeVisible();
-  await expect(row.locator('[data-testid="tree-rail"]')).toHaveClass(/\bbg-conn-green\b/);
+  await expect(row.locator('[data-testid="tree-rail"]')).toHaveClass(/\bbg-hue-green\b/);
   await expect(row.locator('.status-dot')).toHaveAttribute('data-status', 'disconnected');
 
   // The menu edits the file; colour and read-only are no longer menu items.

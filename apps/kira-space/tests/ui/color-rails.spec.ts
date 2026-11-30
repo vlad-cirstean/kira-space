@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import type { ConnectionSummary } from '@shared/domain/connection';
 import { expect, studioTest, test } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
-import { gotoAdeRepos } from './support/adeV2';
+import { gotoAdeRepos, hueInk } from './support/adeV2';
 import { installGitStreamMock } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
 import { restoredRepoTabs } from './support/repoFiles';
@@ -10,7 +10,7 @@ import { restoredRepoTabs } from './support/repoFiles';
 // P226: one colour mark across modules. Pins the same literal as the Studio modules' rails
 // (tests/ui/studio), so Studio and Space rails match by construction.
 
-const RAIL_CLASS = 'absolute inset-y-0 left-0 w-1 bg-conn-cyan';
+const RAIL_CLASS = 'absolute inset-y-0 left-0 w-1 bg-hue-sky';
 
 const REPO = {
   id: 'repo-rail-1',
@@ -93,6 +93,7 @@ test('repo, worktree, quick-command and dialog rails share one class, geometry a
   const repoRail = repoRow.locator('[data-testid="repo-rail"]');
   await expectRail(repoRail, repoRow);
   const paint = await paintOf(repoRail);
+  expect(paint).toBe(hueInk('sky'));
 
   await repoRow.locator('[data-testid="repo-row-expand"]').click();
   const worktreeRow = page.locator('[data-testid="repo-worktree-row"]').first();
@@ -168,7 +169,7 @@ studioTest.describe('databases module', () => {
   // rail share one class string and geometry; apps/kira-space/tests/ui/color-rails.spec.ts pins
   // the same literal for the Space rails.
 
-  const RAIL_CLASS = 'absolute inset-y-0 left-0 w-1 bg-conn-cyan';
+  const RAIL_CLASS = 'absolute inset-y-0 left-0 w-1 bg-hue-sky';
   const EMPTY_RAIL_CLASS = 'absolute inset-y-0 left-0 w-1';
 
   const CONNECTION: ConnectionSummary = {

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, openPlan, openTask } from './support/adeV2';
+import { adeBoard, openPlan, openTask, statusInk } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -77,6 +77,11 @@ test('the panel moves a task back and forth, by arrows and by picker', async ({ 
   const { window: page, control } = await openPlan(relaunch);
   await openTask(page, 'T_alerts');
   await expect(page.locator(t('ade-status-pick'))).toContainText('In progress');
+  // Tinted chip: status ink text (amber for in-progress).
+  await expect(page.locator(`${t('ade-chip')}[data-color="amber"]`).first()).toHaveCSS(
+    'color',
+    statusInk('amber'),
+  );
   const sent = () =>
     calls(control, IPC.adeTaskUpdateTask).map(
       (c) => (c.args as { patch: { statusId: string } }).patch.statusId,
@@ -134,7 +139,7 @@ test('the editor adds, renames and recolours a status', async ({ relaunch }) => 
   const added = sentSaves(control)[0] as SaveArgs;
   expect(added.statuses).toHaveLength(5);
   // The first palette colour no status uses yet.
-  expect(added.statuses[4]).toEqual({ id: '', name: 'New status', color: 'brown' });
+  expect(added.statuses[4]).toEqual({ id: '', name: 'New status', color: 'red' });
 
   const first = page.locator(`${t('ade-status-row')}[data-status-id="in-progress"]`);
   await first.locator(t('ade-status-name')).fill('Working');
@@ -148,7 +153,7 @@ test('the editor adds, renames and recolours a status', async ({ relaunch }) => 
   ]);
 
   await first.locator(t('ade-status-color')).click();
-  await expect(page.locator('[data-testid^="ade-status-color-"][role="radio"]')).toHaveCount(16);
+  await expect(page.locator('[data-testid^="ade-status-color-"][role="radio"]')).toHaveCount(9);
   await page.locator(t('ade-status-color-purple')).click();
   await expect.poll(() => sentSaves(control)).toHaveLength(3);
   expect(sentSaves(control)[2]?.statuses[1]?.color).toBe('purple');

@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import type { ContractJson } from '@workbench/testing/ui/contract';
-import { TASK_BAND, TASK_BAND_HOVER } from '../../../frontend/src/ade/v2/palette';
 import type { KiraApp, RelaunchOptions } from '../fixtures';
 import { contract } from './contract';
 import { calls } from './ipcCalls';
@@ -24,6 +23,33 @@ export function adeFixture<T = unknown>(name: string): T {
 export function rgbOf(hex: string): string {
   const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
   return `rgb(${r}, ${g}, ${b})`;
+}
+
+// Band hex per slot, read from the hue block in tokens.css (slot order = block order, guarded by
+// tests/unit/colour-palette.spec.ts).
+const TOKENS = readFileSync(
+  resolve(__dirname, '../../../../../packages/theme/src/tokens.css'),
+  'utf8',
+);
+const bandsOf = (suffix: string): string[] =>
+  [
+    ...TOKENS.matchAll(new RegExp(`--kira-hue-(?!grey)[a-z]+-${suffix}:\\s*(#[0-9a-f]{6});`, 'g')),
+  ].map((m) => m[1] as string);
+const TASK_BAND = bandsOf('band');
+const TASK_BAND_HOVER = bandsOf('band-hover');
+
+/** Computed ink of an identity hue (`--kira-hue-<name>`), as `getComputedStyle` prints it. */
+export function hueInk(name: string): string {
+  const m = TOKENS.match(new RegExp(`--kira-hue-${name}:\\s*(#[0-9a-f]{6});`));
+  if (!m?.[1]) throw new Error(`hue ${name} missing`);
+  return rgbOf(m[1]);
+}
+
+/** Computed ink of a task status colour (`--kira-task-status-<name>`). */
+export function statusInk(name: string): string {
+  const m = TOKENS.match(new RegExp(`--kira-task-status-${name}:\\s*(#[0-9a-f]{6});`));
+  if (!m?.[1]) throw new Error(`status colour ${name} missing`);
+  return rgbOf(m[1]);
 }
 
 /** Computed header band of a fixture task: rest and hover/selected. */

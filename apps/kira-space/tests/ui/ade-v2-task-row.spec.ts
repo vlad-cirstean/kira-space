@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { defaultLayout } from '@shared/domain/layout';
 import { expect, test } from './fixtures';
-import { adeBoard, bandOfTask, openPlan, RING_WIDTH, rgbOf } from './support/adeV2';
+import { adeBoard, bandOfTask, openPlan, RING_WIDTH } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -189,8 +189,7 @@ test('a task card has a neutral 1px edge and a head band in its colour, branch r
           top: cs.borderTopWidth,
           topStyle: cs.borderTopStyle,
           topColor: cs.borderTopColor,
-          band: (e as HTMLElement).style.getPropertyValue('--task-band'),
-          bandHover: (e as HTMLElement).style.getPropertyValue('--task-band-hover'),
+          band: (e as HTMLElement).style.getPropertyValue('--band'),
           outline: cs.outlineStyle === 'none' ? 'none' : cs.outlineWidth,
           leftColor: cs.borderLeftColor,
           bg: cs.backgroundColor,
@@ -215,7 +214,8 @@ test('a task card has a neutral 1px edge and a head band in its colour, branch r
     expect(c.marks).toBe(0);
     expect(c.swatches).toBe(0);
     // Rest band, or the hover band while the head is under the pointer or mid-transition.
-    if (c.headBg) expect([rgbOf(c.band), rgbOf(c.bandHover)]).toContain(c.headBg);
+    const band = bandOfTask(c.id as string);
+    if (c.headBg) expect([band.rest, band.hover]).toContain(c.headBg);
   }
   await expect(page.locator(head('T_bill'))).toHaveCSS(
     'background-color',

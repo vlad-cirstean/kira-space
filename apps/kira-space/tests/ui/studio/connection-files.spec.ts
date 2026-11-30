@@ -53,7 +53,7 @@ test('contract: the tree shows the file-backed connection with its color rail', 
   const { window: page } = await relaunch({ control: boot() });
   const row = await connectionRow(page, 'Local');
   await expect(row).toBeVisible();
-  await expect(row.locator('[data-testid="tree-rail"]')).toHaveClass(/\bbg-conn-blue\b/);
+  await expect(row.locator('[data-testid="tree-rail"]')).toHaveClass(/\bbg-hue-blue\b/);
   await expect(row.locator('[data-testid="tree-connection-problem"]')).toHaveCount(0);
 });
 
@@ -63,7 +63,7 @@ test('contract: a file edit repaints the row name and color', async ({ relaunch 
 
   await emitWailsEvent(page, IPC.connectionsChanged, edited());
   const row = await connectionRow(page, edited()[0]?.name ?? '');
-  await expect(row.locator('[data-testid="tree-rail"]')).toHaveClass(/\bbg-conn-green\b/);
+  await expect(row.locator('[data-testid="tree-rail"]')).toHaveClass(/\bbg-hue-green\b/);
 });
 
 test('contract: a bad edit marks the row as unreadable and keeps the last valid name and color', async ({
@@ -84,7 +84,7 @@ test('contract: a bad edit marks the row as unreadable and keeps the last valid 
   const marker = row.locator('[data-testid="tree-connection-problem"]');
   await expect(marker).toBeVisible();
   await expect(marker).toContainText('Can’t be read');
-  await expect(row.locator('[data-testid="tree-rail"]')).toHaveClass(/\bbg-conn-blue\b/);
+  await expect(row.locator('[data-testid="tree-rail"]')).toHaveClass(/\bbg-hue-blue\b/);
   await expect(await connectionRow(page, 'Local')).toBeVisible();
 });
 

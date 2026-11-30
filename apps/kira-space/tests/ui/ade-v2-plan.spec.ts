@@ -604,10 +604,10 @@ test('plan cards use colour only for the head band, status, problems and the rep
     /tone-amber|tone-green/,
   );
   const repoBadges = page.locator('[data-testid="ade-branch-repo"]');
-  await expect(repoBadges.first()).toHaveAttribute('style', /--repo: var\(--kira-conn-/);
-  await expect(page.locator('[data-testid="ade-branch-repo"]:not([style*="--repo"])')).toHaveCount(
-    0,
-  );
+  await expect(repoBadges.first()).toHaveClass(/\btext-hue-[a-z]+\b/);
+  await expect(
+    page.locator('[data-testid="ade-branch-repo"]:not([class*="text-hue-"])'),
+  ).toHaveCount(0);
 });
 
 test('the Plan scrolls inside the window instead of growing it', async ({ relaunch }) => {
