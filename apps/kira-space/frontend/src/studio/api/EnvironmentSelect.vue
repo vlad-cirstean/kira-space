@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { moduleShortcut } from '@shared/domain/moduleShortcuts';
+import { colorMarkClass } from '@theme/colour';
 import PickerTrigger from '@theme/components/PickerTrigger.vue';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@theme/components/ui/dropdown-menu';
-import { colorMarkClass } from '@theme/connColor';
 import { t } from '@theme/i18n';
 import MenuItems from '@workbench/components/MenuItems.vue';
 import type { MenuItem } from '@workbench/state/contextMenu';

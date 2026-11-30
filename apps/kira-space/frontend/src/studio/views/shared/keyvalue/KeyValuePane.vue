@@ -3,11 +3,11 @@
 // (the browse split's preview pane) only the content renders, since BrowseView gates the whole split.
 import { decodePath } from '@shared/domain/tree';
 import { SINGLE_ROW_MAX_BYTES } from '@shared/protocol/page';
+import { inkTextClass } from '@theme/colour';
 import EmptyState from '@theme/components/EmptyState.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Alert, AlertAction, AlertDescription } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
-import { connIconClass } from '@theme/connColor';
 import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
 import RunState from '@theme/RunState.vue';
@@ -62,7 +62,7 @@ usePublishEditDirty(
 
 const running = computed(() => rt.value?.status === 'loading');
 const connColor = computed(() => connRecord.value?.color);
-const iconClass = computed(() => connIconClass(connColor.value));
+const iconClass = computed(() => inkTextClass(connColor.value));
 const runState = useRunState(() => props.tab?.id);
 
 // "connection / dbN / " (redis) or "connection / bucket / " (s3): the path's top-level segment.

@@ -2,10 +2,10 @@
 import { moduleShortcut } from '@shared/domain/moduleShortcuts';
 import { pathTail } from '@shared/domain/tree';
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import { colorMarkClass, inkTextClass } from '@theme/colour';
 import SectionHeading from '@theme/components/SectionHeading.vue';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import { Button } from '@theme/components/ui/button';
-import { colorMarkClass, connIconClass } from '@theme/connColor';
 import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
 import { rowMeta, rowVariants } from '@theme/lib/rowVariants';
@@ -51,7 +51,7 @@ function iconFor(entry: RecentTableEntry): string {
 }
 
 function iconColorClass(entry: RecentTableEntry): string {
-  return connIconClass(connectionFor(entry)?.color);
+  return inkTextClass(connectionFor(entry)?.color);
 }
 
 function openRecent(entry: RecentTableEntry): void {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { bandStyle } from '@theme/colour';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import TruncatedText from '@theme/components/TruncatedText.vue';
@@ -144,7 +145,7 @@ const boxClass = computed(() => {
       :data-task-id="card.task.id"
       class="box-border flex min-w-0 flex-1 flex-col overflow-hidden in-[.sortable-fallback]:max-h-board-row in-[.sortable-fallback]:max-w-64 in-[.sortable-fallback]:shadow-kira"
       :class="boxClass"
-      :style="{ '--task-band': card.band, '--task-band-hover': card.bandHover }"
+      :style="bandStyle(card.hue)"
       :aria-current="selected || undefined"
       data-testid="ade-card"
       @contextmenu="taskMenu.open"
@@ -311,7 +312,7 @@ const boxClass = computed(() => {
         v-for="row in card.rows"
         :key="row.id"
         :row="row"
-        :color="card.color"
+        :hue="card.hue"
         :task-row="card.review"
         :draft-repo-ids="draftRepoIds"
         :editable="!card.review"

@@ -2,7 +2,9 @@
 import AdeActivityIcon from '@ade/AdeActivityIcon.vue';
 import AdeChip from '@ade/AdeChip.vue';
 import { activityKind, activityLabel } from '@ade/activity';
+import { SOLID_CLASS } from '@ade/tones';
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import { HUE_BG } from '@theme/colour';
 import SectionHeading from '@theme/components/SectionHeading.vue';
 import StatusDot from '@theme/components/StatusDot.vue';
 import { Button } from '@theme/components/ui/button';
@@ -69,7 +71,7 @@ const runLine = computed(() => {
       :aria-expanded="open"
       @click="$emit('toggle')"
     >
-      <StatusDot class="mt-1.5" :color="card.color" />
+      <StatusDot class="mt-1.5" :color-class="HUE_BG[card.hue]" />
       <span class="flex min-w-0 flex-1 flex-col gap-1">
         <span class="text-kira-md">{{ card.title }}</span>
         <span class="flex flex-wrap items-center gap-1.5 text-kira-sm">
@@ -169,7 +171,7 @@ const runLine = computed(() => {
         class="flex items-center gap-2 text-kira-sm"
         :data-state="block.state"
       >
-        <StatusDot :color="`var(--color-tone-${block.tone}-solid)`" />
+        <StatusDot :color-class="SOLID_CLASS[block.tone]" />
         <span
           class="min-w-0 flex-1 truncate"
           :class="block.state === 'now' ? 'font-medium text-fg' : 'text-muted-foreground'"

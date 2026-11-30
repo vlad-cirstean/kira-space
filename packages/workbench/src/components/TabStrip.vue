@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import { colorMarkClass } from '@theme/colour';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { tabChipVariants } from '@theme/components/ui/tabs';
 import { tooltipContentVariants } from '@theme/components/ui/tooltip';
-import { colorMarkClass } from '@theme/connColor';
 import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
 import { rowActions } from '@theme/lib/rowVariants';

@@ -1,4 +1,3 @@
-import type { StyleValue } from 'vue';
 import { matchesQuery } from '../behaviour/match';
 
 export interface PickerOption {
@@ -13,7 +12,6 @@ export interface PickerOption {
   /** Why the option is disabled; shown as a visible line. */
   reason?: string;
   labelClass?: string;
-  labelStyle?: StyleValue;
   /** Label in the data font (refs, keys, paths). */
   dataFont?: boolean;
   /** Test id suffix when `value` is not test-id safe. */

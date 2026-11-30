@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import { colorMarkClass, type Hue } from '@theme/colour';
 import { Badge } from '@theme/components/ui/badge';
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 import { TONE_BADGE } from '@theme/lib/statusTone';
 import { formatRelative } from '@workbench/behaviour/format';
-import ColorLine from '@workbench/components/ColorLine.vue';
 import { computed, ref } from 'vue';
 import type { Tone } from '../board/actions';
 import { type NeedsItem, needsActionLabel, needsKindLabel } from '../board/needsYou';
@@ -13,7 +13,7 @@ import { THEME_TONE } from '../tones';
 import { useNeedsAction } from './useNeedsAction';
 
 // One needs-you item (mockup `needs`): kind chip, age, its one action, scope, what, over the task.
-const props = defineProps<{ item: NeedsItem; taskTitle: string; taskColor: string }>();
+const props = defineProps<{ item: NeedsItem; taskTitle: string; taskHue: Hue }>();
 
 const { perform, busy } = useNeedsAction();
 const logOpen = ref(false);
@@ -91,7 +91,11 @@ const ROW_BG_CLASS: Record<Tone, string> = {
           }}</span
         >
         <span class="flex items-center gap-1 truncate text-kira-sm text-subtle">
-          <ColorLine data-testid="ade-task-line" variant="mark" :color="taskColor" />
+          <span
+            :class="colorMarkClass('line', taskHue)"
+            data-testid="ade-task-line"
+            aria-hidden="true"
+          />
           {{ taskTitle }}
         </span>
       </div>

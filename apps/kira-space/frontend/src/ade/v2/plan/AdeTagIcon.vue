@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import { STATUS_TEXT_CLASS } from '@theme/colour';
 import Spinner from '@theme/components/Spinner.vue';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/tooltip';
 import VarText from '@theme/components/VarText.vue';
 import type { TextPart } from '@theme/varText';
 import { computed } from 'vue';
 import type { Tone } from '../board/actions';
-import { STATUS_TEXT_CLASS } from '../statusColors';
 import { SOLID_CLASS, TONE_TEXT_CLASS } from '../tones';
 import type { StatusColor } from '../wire';
 import type { Glyph } from './glyphs';

@@ -3259,9 +3259,6 @@
       "blue": {
         "label": "Blue"
       },
-      "brown": {
-        "label": "Brown"
-      },
       "cyan": {
         "label": "Cyan"
       },
@@ -3270,9 +3267,6 @@
       },
       "grey": {
         "label": "Grey"
-      },
-      "indigo": {
-        "label": "Indigo"
       },
       "lime": {
         "label": "Lime"
@@ -3300,9 +3294,6 @@
       },
       "violet": {
         "label": "Violet"
-      },
-      "yellow": {
-        "label": "Yellow"
       }
     },
     "command": {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { STATUS_TEXT_CLASS } from '@theme/colour';
 import { Button } from '@theme/components/ui/button';
 import {
   DropdownMenu,
@@ -14,7 +15,6 @@ import { computed } from 'vue';
 import AdeChip from '../AdeChip.vue';
 import { taskPatch } from '../board/panelFacts';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
-import { STATUS_TEXT_CLASS } from '../statusColors';
 import { type CardModel, usePlanModel } from './usePlanModel';
 import { useTaskWrites } from './useTaskWrites';
 

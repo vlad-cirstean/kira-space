@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import { colorMarkClass } from '@theme/colour';
 import HighlightedText from '@theme/components/HighlightedText.vue';
 import Spinner from '@theme/components/Spinner.vue';
 import StatusDot from '@theme/components/StatusDot.vue';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import TruncatedText from '@theme/components/TruncatedText.vue';
-import { colorMarkClass } from '@theme/connColor';
 import { t } from '@theme/i18n';
 import { dropIndicator } from '@theme/lib/frames';
 import { rowIndent, rowMeta, rowVariants } from '@theme/lib/rowVariants';

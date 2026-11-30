@@ -2,10 +2,10 @@
 import type { EditorLanguageId } from '@shared/domain/editor';
 import type { AppMode } from '@shared/domain/mode';
 import { splitSqlStatements } from '@shared/domain/sqlSplit';
+import { colorMarkClass } from '@theme/colour';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import { Badge } from '@theme/components/ui/badge';
 import { Toggle } from '@theme/components/ui/toggle';
-import { colorMarkClass } from '@theme/connColor';
 import { type MessageKey, t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
 import { type AutomationOp, isAutomationOp } from '@workbench/automations/runs/runOps';

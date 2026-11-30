@@ -4,7 +4,8 @@ import TextTooltip from '@theme/components/TextTooltip.vue';
 import { RadioGroup, RadioGroupItem } from '@theme/components/ui/radio-group';
 import { cn } from '@theme/lib/utils';
 import type { HTMLAttributes } from 'vue';
-import { colourLabel, connSwatchClass } from './connColor';
+import { SWATCH_RING } from './bandClasses';
+import { colourLabel, swatchClass as hueSwatchClass } from './colour';
 
 // One colour choice: shadcn-vue radio group, a tooltip and a label per swatch. The tooltip trigger
 // wraps a span: on the item itself its data-state would overwrite the radio's checked state. A host `aria-label`
@@ -19,7 +20,7 @@ const props = withDefaults(
     class?: HTMLAttributes['class'];
   }>(),
   {
-    swatchClass: connSwatchClass,
+    swatchClass: hueSwatchClass,
     colorLabel: (color: string) => colourLabel(color as OfferedColor),
     testidPrefix: 'color',
     labelledby: undefined,
@@ -45,7 +46,8 @@ const model = defineModel<string>({ required: true });
           :data-testid="`${testidPrefix}-${c}`"
           :class="
             cn(
-              'size-4 border-transparent data-[state=checked]:border-transparent data-[state=checked]:outline-2 outline-offset-2 outline-fg',
+              'size-4 border-transparent data-[state=checked]:border-transparent',
+              SWATCH_RING,
               swatchClass(c),
             )
           "

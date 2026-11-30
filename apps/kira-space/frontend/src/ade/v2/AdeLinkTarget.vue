@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import { inkTextClass } from '@theme/colour';
 import BranchChip from '@theme/components/BranchChip.vue';
 import { Badge } from '@theme/components/ui/badge';
 import { Button } from '@theme/components/ui/button';
@@ -7,7 +8,6 @@ import { FieldError } from '@theme/components/ui/field';
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
 import { useRepoLinksStore } from '../../repo/state/repoLinks';
-import { repoText } from '../../state/coderepos';
 import { artifactStatusTone } from './artifacts/status';
 import AdeLinkPill from './links/AdeLinkPill.vue';
 import type { LinkItem } from './links/linkGroups';
@@ -24,7 +24,9 @@ const props = defineProps<{
 const emit = defineEmits<{ add: [] }>();
 
 const repoLinks = useRepoLinksStore();
-const repoTone = computed(() => repoText(repoLinks.repoColorOf(props.target?.codeRepoId ?? '')));
+const repoTone = computed(() =>
+  inkTextClass(repoLinks.repoColorOf(props.target?.codeRepoId ?? '')),
+);
 
 // The pasted target as the pill the strip will show once added.
 const item = computed<LinkItem | null>(() => {
@@ -63,14 +65,7 @@ const item = computed<LinkItem | null>(() => {
           :size="12"
           class="shrink-0 text-muted-foreground"
         />
-        <span
-          class="shrink-0 text-kira-sm font-medium"
-          :class="repoTone.class"
-          :style="repoTone.style"
-          >{{
-            repo
-          }}</span
-        >
+        <span class="shrink-0 text-kira-sm font-medium" :class="repoTone">{{ repo }}</span>
         <AdeLinkPill :item="item" as="span" show-kind data-testid="ade-link-target-pill" />
         <BranchChip v-if="target.changeRequest" :name="target.branch" class="max-w-60" />
         <Badge v-if="target.fork" data-testid="ade-link-fork">{{

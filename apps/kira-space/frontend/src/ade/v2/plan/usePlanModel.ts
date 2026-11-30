@@ -1,5 +1,6 @@
 import type { AgentActivity } from '@shared/domain/agent';
 import { replaceEqualDeep } from '@tanstack/vue-query';
+import { type Hue, hueOfSlot } from '@theme/colour';
 import { t } from '@theme/i18n';
 import { createSharedComposable, useIntervalFn } from '@vueuse/core';
 import { TIMING } from '@workbench/behaviour/timing';
@@ -47,7 +48,6 @@ import {
   WINDOW_DAYS,
 } from '../board/timeline';
 import { localIso, localIsoOfMs } from '../localDay';
-import { taskBand, taskColor } from '../palette';
 import { useBoard, useChangeRequests, useSessions, useWorkflows } from '../queries';
 import { useBoardHistory } from '../readQueries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
@@ -105,10 +105,8 @@ export interface ParentModel {
 export interface CardModel {
   task: Task;
   entry: TimelineEntry;
-  color: string;
-  /** Header band ground at rest and when hovered or selected. */
-  band: string;
-  bandHover: string;
+  /** Task colour; the head band and marks derive from it. */
+  hue: Hue;
   title: string;
   /** Title with no custom name set: the Name field placeholder. */
   defaultTitle: string;
@@ -278,9 +276,7 @@ function buildCard(c: Ctx, id: string): CardModel | null {
   return {
     task,
     entry,
-    color: taskColor(task.color),
-    band: taskBand(task.color).rest,
-    bandHover: taskBand(task.color).hover,
+    hue: hueOfSlot(task.color),
     title,
     defaultTitle: taskTitle({ ...task, title: '' }, first, first ? c.prTitle(first.id) : ''),
     progress,

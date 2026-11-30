@@ -78,22 +78,11 @@ export function explainThresholdOf(rows: number | undefined, appDefault: number)
 // P307 Part 2: whole seconds; 0 = off. 300 covers a browser-login tunnel; longer means run it by hand.
 export const PRECONNECT_DELAY_RANGE = { min: 0, max: 300 } as const;
 
-// Promoted to domain/color.ts as paletteColorSchema/PaletteColor/PALETTE_COLOR_CHOICES —
-// one palette *by construction* now that an environment's colour draws from the same set. These
-// three names stay as aliases so nothing in Studio (or its call sites' comments) has to change.
-export const connectionColorSchema = paletteColorSchema; // D18; matches --kira-conn-* in
-// tokens.css. 'none' is a real, stored value (the design system's own default — "no colour is the
-// default, the rail slot stays reserved either way") rather than the field being nullable, so no
-// DB/schema change is needed to add it.
+// Aliases of domain/color.ts: one palette by construction, an environment's colour draws from the same set.
+export const connectionColorSchema = paletteColorSchema;
 export type ConnectionColor = PaletteColor;
 
-/** The *offered* subset, not the storable one — `connectionColorSchema` above stays
- *  whole on purpose (a connection saved with a retired colour must keep parsing, listing and
- *  painting its own rail, or "trim the palette" silently deletes connections on next launch).
- *  Six hues chosen for a 42° minimum adjacent OKLCH hue gap at the app's one fixed
- *  lightness/chroma (`oklch(0.72 0.09 h)`) — roughly double the full eleven-hue ring's own worst
- *  gap (25.6°, blue↔indigo), which is what makes a 2px tab rail or a 5px status dot legible at
- *  all. Retired from the picker: `orange`, `olive`, `teal`, `indigo`, `violet`. */
+/** The offered subset (picker order); `connectionColorSchema` stays whole so retired names keep parsing. */
 export const CONNECTION_COLOR_CHOICES = PALETTE_COLOR_CHOICES;
 
 export const connectionModeSchema = /*#__PURE__*/ z.enum(['fields', 'uri']);

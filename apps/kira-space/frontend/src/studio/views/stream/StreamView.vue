@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { pathTail } from '@shared/domain/tree';
+import { inkTextClass } from '@theme/colour';
 import EmptyState from '@theme/components/EmptyState.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Badge } from '@theme/components/ui/badge';
 import { Button } from '@theme/components/ui/button';
-import { connIconClass } from '@theme/connColor';
 import { t } from '@theme/i18n';
 import ViewHead from '@workbench/components/ViewHead.vue';
 import { registerCommand } from '@workbench/shortcuts/commands';
@@ -29,7 +29,7 @@ const gate = useStreamGate(() => props.tab);
 const { connRecord, rt, page, isBatch, isKafka, isReadOnlyBatch, redriveLimit, hideDuration } =
   gate;
 
-const iconClass = computed(() => connIconClass(connRecord.value?.color));
+const iconClass = computed(() => inkTextClass(connRecord.value?.color));
 const pathPrefix = computed(() => (connRecord.value ? `${connRecord.value.name} / ` : ''));
 const railColor = computed(() => (connRecord.value ? (connRecord.value.color ?? null) : undefined));
 const targetTail = computed(() => pathTail(props.tab.path));

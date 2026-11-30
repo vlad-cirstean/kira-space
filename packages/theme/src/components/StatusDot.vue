@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-// P263 §2.2: one 8px status dot. `color` is a data colour (e.g. an ADE task colour) and wins over
-// `tone`; `pulse` marks a transitional state; `label` exposes it to assistive tech.
+// P263 §2.2: one 8px status dot. `colorClass` is a literal background class from a class map in
+// colour.ts (e.g. HUE_BG for a task colour) and wins over `tone`; `pulse` marks a transitional
+// state; `label` exposes it to assistive tech.
 const props = withDefaults(
   defineProps<{
     tone?: 'ok' | 'warn' | 'error' | 'info' | 'muted' | 'state-on';
-    color?: string;
+    colorClass?: string;
     pulse?: boolean;
     label?: string;
   }>(),
-  { tone: 'muted', color: undefined, pulse: false, label: undefined },
+  { tone: 'muted', colorClass: undefined, pulse: false, label: undefined },
 );
 
 const TONE_CLASS = {
@@ -22,7 +23,7 @@ const TONE_CLASS = {
   'state-on': 'bg-state-on',
 } as const;
 
-const toneClass = computed(() => (props.color ? undefined : TONE_CLASS[props.tone]));
+const toneClass = computed(() => props.colorClass ?? TONE_CLASS[props.tone]);
 </script>
 
 <template>
@@ -30,7 +31,6 @@ const toneClass = computed(() => (props.color ? undefined : TONE_CLASS[props.ton
     data-slot="status-dot"
     class="inline-block size-2 shrink-0 rounded-full"
     :class="[toneClass, pulse && 'animate-pulse']"
-    :style="color ? { backgroundColor: color } : undefined"
     :role="label ? 'img' : undefined"
     :aria-label="label"
   />

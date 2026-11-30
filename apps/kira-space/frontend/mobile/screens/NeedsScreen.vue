@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { needsKindLabel } from '@ade/board/needsYou';
 import { THEME_TONE } from '@ade/tones';
+import { HUE_BG } from '@theme/colour';
 import EmptyState from '@theme/components/EmptyState.vue';
 import StatusDot from '@theme/components/StatusDot.vue';
 import { Alert } from '@theme/components/ui/alert';
@@ -27,6 +28,10 @@ import { useAgentsModel } from '../state/useAgentsModel';
 // Everything that waits on you, most urgent first. An agent waiting in its Claude Code session
 // can be answered from here, or taken over when a run is stuck.
 const { model, boardQuery } = useAgentsModel();
+function dotClass(taskId: string): string | undefined {
+  const card = model.value?.cards.get(taskId);
+  return card ? HUE_BG[card.hue] : undefined;
+}
 const { permissions } = storeToRefs(useAuthStore());
 const { data: approvals } = useApprovals();
 const writes = useAdeWrites();
@@ -103,7 +108,7 @@ async function confirmTakeOver(): Promise<void> {
                   item.ageMs === null ? '' : formatRelative(0, item.ageMs)
                 }}</span>
                 <span class="ml-auto flex min-w-0 items-center gap-1.5 text-kira-sm text-subtle">
-                  <StatusDot :color="model.cards.get(item.taskId)?.color" />
+                  <StatusDot :color-class="dotClass(item.taskId)" />
                   <span class="truncate">{{ model.cards.get(item.taskId)?.title }}</span>
                 </span>
               </span>

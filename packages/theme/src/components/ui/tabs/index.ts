@@ -1,5 +1,6 @@
 import type { VariantProps } from 'class-variance-authority';
 import { cva } from 'class-variance-authority';
+import { BAND_ACTIVE, BAND_INTERACTIVE } from '../../../bandClasses';
 
 export { default as Tabs } from '@theme/components/ui/tabs/Tabs.vue';
 export { default as TabsContent } from '@theme/components/ui/tabs/TabsContent.vue';
@@ -13,19 +14,34 @@ export const tabChipVariants = cva(
   {
     variants: {
       active: {
-        true: 'is-active bg-elevated border-transparent text-fg',
+        true: 'is-active border-transparent text-fg',
         false: 'border-transparent',
       },
       // Multi-select (P727): grey selection tokens, never the accent (N18).
       selected: { true: 'is-selected', false: '' },
+      // On a hue band (--band, colour.ts): the tab takes the band, lifted when active.
+      banded: { true: '', false: '' },
       size: { default: 'px-1.5', icon: 'px-1', wide: 'px-3' },
     },
     compoundVariants: [
-      { active: false, selected: false, class: 'text-muted-foreground hover:bg-field' },
+      { active: true, banded: false, class: 'bg-elevated' },
+      {
+        active: false,
+        selected: false,
+        banded: false,
+        class: 'text-muted-foreground hover:bg-field',
+      },
+      {
+        active: false,
+        selected: false,
+        banded: true,
+        class: `text-muted-foreground ${BAND_INTERACTIVE}`,
+      },
+      { active: true, banded: true, class: BAND_ACTIVE },
       { active: false, selected: true, class: 'bg-select text-fg' },
       { active: true, selected: true, class: 'ring-1 ring-inset ring-select-edge' },
     ],
-    defaultVariants: { active: false, selected: false, size: 'default' },
+    defaultVariants: { active: false, selected: false, banded: false, size: 'default' },
   },
 );
 

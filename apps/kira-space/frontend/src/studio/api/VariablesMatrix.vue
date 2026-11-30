@@ -2,6 +2,7 @@
 import type { ApiVariableEdit } from '@shared/domain/apiConfig';
 import type { ApiVariable } from '@shared/domain/variables';
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import { colorMarkClass } from '@theme/colour';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Badge } from '@theme/components/ui/badge';
@@ -16,7 +17,6 @@ import {
   TableHeader,
   TableRow,
 } from '@theme/components/ui/table';
-import { colorMarkClass } from '@theme/connColor';
 import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
 import { useFocus } from '@vueuse/core';

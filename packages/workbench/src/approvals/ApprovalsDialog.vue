@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ApprovalItem } from '@shared/domain/approvals';
+import { colorMarkClass, hueOfName } from '@theme/colour';
 import SecondaryTabs, { type SecondaryTabItem } from '@theme/components/SecondaryTabs.vue';
 import { Badge } from '@theme/components/ui/badge';
 import { Button } from '@theme/components/ui/button';
@@ -12,10 +13,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@theme/components/ui/dialog';
-import { connColorVar } from '@theme/connColor';
 import { t } from '@theme/i18n';
 import { useResizeObserver, useScroll } from '@vueuse/core';
-import ColorLine from '@workbench/components/ColorLine.vue';
 import { shortcutKeydown } from '@workbench/shortcuts/useShortcut';
 import { useApprovalsStore } from '@workbench/state/approvals';
 import { computed, ref, useTemplateRef, watch } from 'vue';
@@ -69,7 +68,7 @@ watch(
   { immediate: true },
 );
 const current = computed(() => focused.value ?? (group.value.items[0] as ApprovalItem));
-const lineColor = computed(() => connColorVar(current.value.target.color));
+const lineHue = computed(() => hueOfName(current.value.target.color));
 const position = computed(() => group.value.items.findIndex((i) => i.id === current.value.id) + 1);
 const tabs = computed<SecondaryTabItem[]>(() =>
   groups.value.map((g) => {
@@ -138,12 +137,12 @@ function onChord(event: KeyboardEvent): void {
             {{ t('common.ofTotal.label', { value: position, total: group.items.length }) }}
           </Badge>
         </DialogDescription>
-        <ColorLine
-          v-if="lineColor"
-          variant="under"
-          :color="lineColor"
-          :inset="{ left: '0.75rem', right: `calc(0.75rem + ${gutter}px)` }"
+        <span
+          v-if="lineHue"
+          :class="colorMarkClass('under', lineHue)"
+          :style="{ left: '0.75rem', right: `calc(0.75rem + ${gutter}px)` }"
           data-testid="approvals-conn-line"
+          aria-hidden="true"
         />
       </DialogHeader>
 

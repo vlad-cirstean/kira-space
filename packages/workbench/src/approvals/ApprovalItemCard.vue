@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ApprovalItem } from '@shared/domain/approvals';
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import { colorMarkClass } from '@theme/colour';
 import { Badge } from '@theme/components/ui/badge';
 import { Button } from '@theme/components/ui/button';
 import {
@@ -9,7 +10,6 @@ import {
   CollapsibleTrigger,
 } from '@theme/components/ui/collapsible';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/tooltip';
-import { colorMarkClass } from '@theme/connColor';
 import { formatElapsed } from '@theme/format';
 import { t } from '@theme/i18n';
 import { TONE_TEXT } from '@theme/lib/statusTone';

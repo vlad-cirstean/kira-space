@@ -90,21 +90,29 @@
   --color-method-options: var(--kira-method-options);
   --color-method-other: var(--kira-method-other);
 
-  --color-conn-red: var(--kira-conn-red);
-  --color-conn-orange: var(--kira-conn-orange);
-  --color-conn-amber: var(--kira-conn-amber);
-  --color-conn-olive: var(--kira-conn-olive);
-  --color-conn-green: var(--kira-conn-green);
-  --color-conn-teal: var(--kira-conn-teal);
-  --color-conn-cyan: var(--kira-conn-cyan);
-  --color-conn-blue: var(--kira-conn-blue);
-  --color-conn-indigo: var(--kira-conn-indigo);
-  --color-conn-violet: var(--kira-conn-violet);
-  --color-conn-magenta: var(--kira-conn-magenta);
-  --color-conn-grey: var(--kira-conn-grey);
+  --color-hue-red: var(--kira-hue-red);
+  --color-hue-teal: var(--kira-hue-teal);
+  --color-hue-amber: var(--kira-hue-amber);
+  --color-hue-violet: var(--kira-hue-violet);
+  --color-hue-blue: var(--kira-hue-blue);
+  --color-hue-orange: var(--kira-hue-orange);
+  --color-hue-magenta: var(--kira-hue-magenta);
+  --color-hue-green: var(--kira-hue-green);
+  --color-hue-lime: var(--kira-hue-lime);
+  --color-hue-sky: var(--kira-hue-sky);
+  --color-hue-grey: var(--kira-hue-grey);
+
+  --color-task-status-grey: var(--kira-task-status-grey);
+  --color-task-status-red: var(--kira-task-status-red);
+  --color-task-status-orange: var(--kira-task-status-orange);
+  --color-task-status-amber: var(--kira-task-status-amber);
+  --color-task-status-green: var(--kira-task-status-green);
+  --color-task-status-cyan: var(--kira-task-status-cyan);
+  --color-task-status-blue: var(--kira-task-status-blue);
+  --color-task-status-purple: var(--kira-task-status-purple);
+  --color-task-status-pink: var(--kira-task-status-pink);
 
   --color-status-grey: var(--kira-status-grey);
-  --color-status-brown: var(--kira-status-brown);
   --color-status-red: var(--kira-status-red);
   --color-status-orange: var(--kira-status-orange);
   --color-status-amber: var(--kira-status-amber);
@@ -112,10 +120,8 @@
   --color-status-lime: var(--kira-status-lime);
   --color-status-green: var(--kira-status-green);
   --color-status-teal: var(--kira-status-teal);
-  --color-status-cyan: var(--kira-status-cyan);
   --color-status-sky: var(--kira-status-sky);
   --color-status-blue: var(--kira-status-blue);
-  --color-status-indigo: var(--kira-status-indigo);
   --color-status-violet: var(--kira-status-violet);
   --color-status-purple: var(--kira-status-purple);
   --color-status-pink: var(--kira-status-pink);

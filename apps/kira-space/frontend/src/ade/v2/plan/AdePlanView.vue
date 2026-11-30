@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import type { Hue } from '@theme/colour';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Alert, AlertAction, AlertDescription } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
@@ -102,8 +103,7 @@ interface BandProps {
   spans: {
     taskId: string;
     title: string;
-    band: string;
-    bandHover: string;
+    hue: Hue;
     note: string;
     merges: boolean;
     tip: string;
@@ -123,8 +123,7 @@ function spansOf(m: PlanModel, band: TimelineBand): BandProps['spans'] {
     return {
       taskId: s.taskId,
       title: card.title,
-      band: card.band,
-      bandHover: card.bandHover,
+      hue: card.hue,
       note: t(
         s.merges
           ? 'space.ade.plan.view.spanNoteMerges.label'

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import { chipClass, type Hue } from '@theme/colour';
 import BranchChip from '@theme/components/BranchChip.vue';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
@@ -15,7 +16,6 @@ import { useShortcut } from '@workbench/shortcuts/useShortcut';
 import { type MenuItem, useContextMenuStore } from '@workbench/state/contextMenu';
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useRepoLinksStore } from '../../../repo/state/repoLinks';
-import { repoTint } from '../../../state/coderepos';
 import { useRunAutomation } from '../automation/useRunAutomation';
 import { type BranchAction, tagLabel } from '../board/actions';
 import { fixItems } from '../board/menu';
@@ -50,7 +50,7 @@ import { useSharedRepos } from './useSharedRepos';
 const props = withDefaults(
   defineProps<{
     row: BranchRowModel;
-    color: string | null;
+    hue: Hue | null;
     taskRow?: boolean;
     testid?: string;
     /** `panel`: one row on the task panel's grid; `board`: the two-line plan row. */
@@ -72,7 +72,7 @@ const takeOver = useAdeTakeOverStore();
 const { model, liveNow } = usePlanModel();
 const repos = useSharedRepos();
 const repoLinks = useRepoLinksStore();
-const repoTintOf = computed(() => repoTint(repoLinks.repoColorOf(props.row.branch.codeRepoId)));
+const repoChip = computed(() => chipClass(repoLinks.repoColorOf(props.row.branch.codeRepoId)));
 const reviewCode = useReviewCode();
 const automation = useRunAutomation();
 const choice = computed(() => reviewCode.choiceOf(props.row));
@@ -298,17 +298,11 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
         />
         <AdeTagIcon v-bind="tagProps" />
       </span>
-      <AdeBranchTip v-model:open="tipOpen" :row="row" :color="color">
+      <AdeBranchTip v-model:open="tipOpen" :row="row" :hue="hue">
         <div data-slot="ade-row-body" :class="ADE_ROW_BODY">
-          <Badge
-            variant="chip"
-            :class="repoTintOf.class"
-            :style="repoTintOf.style"
-            data-testid="ade-branch-repo"
-            >{{
-              row.repo
-            }}</Badge
-          >
+          <Badge variant="chip" :class="repoChip" data-testid="ade-branch-repo">{{
+            row.repo
+          }}</Badge>
           <AdeOpStatus :task-id="row.branch.taskId" :branch-id="row.id" />
           <BranchChip
             v-if="row.base"
@@ -433,13 +427,12 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
         <Badge
           variant="chip"
           class="max-w-full justify-self-start"
-          :class="repoTintOf.class"
-          :style="repoTintOf.style"
+          :class="repoChip"
           data-testid="ade-branch-repo"
           ><span class="truncate">{{ row.repo }}</span></Badge
         >
         <div class="relative flex h-control min-w-0 items-center gap-1.5">
-          <AdeBranchTip v-model:open="tipOpen" :row="row" :color="color">
+          <AdeBranchTip v-model:open="tipOpen" :row="row" :hue="hue">
             <span class="flex min-w-0 shrink items-center gap-1.5">
               <Badge v-if="row.isReview" data-testid="ade-owner-pill">{{ row.branch.owner }}</Badge>
               <span
@@ -572,7 +565,7 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
         </div>
         <span :class="SLOT"><AdeBranchPr :row="row" /></span>
         <span :class="SLOT"><AdeTagIcon v-if="!tagRedundant" v-bind="tagProps" /></span>
-        <AdeBranchTip v-if="twoLine" :row="row" :color="color">
+        <AdeBranchTip v-if="twoLine" :row="row" :hue="hue">
           <div
             class="col-start-2 col-end-[-1] flex h-4.5 min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap"
             data-testid="ade-branch-line2"

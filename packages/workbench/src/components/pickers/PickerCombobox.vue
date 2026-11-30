@@ -117,13 +117,9 @@ const idOf = (o: PickerOption): string => o.testid ?? o.value;
         >
           <span class="flex min-w-0 flex-1 flex-col">
             <span class="flex min-w-0 items-baseline gap-2">
-              <span
-                :class="cn('min-w-0 truncate', o.dataFont && 'font-data', o.labelClass)"
-                :style="o.labelStyle"
-                >{{
-                  o.label
-                }}</span
-              >
+              <span :class="cn('min-w-0 truncate', o.dataFont && 'font-data', o.labelClass)">{{
+                o.label
+              }}</span>
               <span
                 v-if="o.detail"
                 class="ml-auto min-w-0 shrink-[2] truncate text-kira-sm text-muted-foreground"

@@ -2,6 +2,7 @@
 import { isDynamicName, isFakeName } from '@kira/api-core';
 import type { ApiVariable } from '@shared/domain/variables';
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import { colorMarkClass } from '@theme/colour';
 import MaskedValue from '@theme/components/MaskedValue.vue';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import TruncatedText from '@theme/components/TruncatedText.vue';
@@ -9,7 +10,6 @@ import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
 import { Input } from '@theme/components/ui/input';
 import { PopoverContent } from '@theme/components/ui/popover';
-import { colorMarkClass } from '@theme/connColor';
 import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
 import MenuIconButton from '@workbench/components/MenuIconButton.vue';

@@ -717,22 +717,15 @@ export interface StepDoneArgs {
   /** Closes the stage sessions of the move first. */
   closeSessions?: boolean;
 }
-/** The 16 status colours (`--color-status-*`). */
+/** The 9 task status colours (`--kira-task-status-*`, P766). */
 export type StatusColor =
   | 'grey'
-  | 'brown'
   | 'red'
   | 'orange'
   | 'amber'
-  | 'yellow'
-  | 'lime'
   | 'green'
-  | 'teal'
   | 'cyan'
-  | 'sky'
   | 'blue'
-  | 'indigo'
-  | 'violet'
   | 'purple'
   | 'pink';
 /** One status of the user's set: a label. Kira reads no meaning into its name, colour or order. */

@@ -2,17 +2,18 @@
 import { shortSha } from '@kira/git-core';
 import { useQuery } from '@tanstack/vue-query';
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import { hueOfSlot } from '@theme/colour';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Badge } from '@theme/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/tooltip';
 import { t } from '@theme/i18n';
+import ColourBand from '@workbench/components/ColourBand.vue';
 import Identifier from '@workbench/components/Identifier.vue';
 import TitleBarBase from '@workbench/components/TitleBar.vue';
 import TitleBarTitle from '@workbench/components/TitleBarTitle.vue';
 import { computed } from 'vue';
 import AdeRepoTag from '../AdeRepoTag.vue';
-import AdeTaskBand from '../AdeTaskBand.vue';
 import { taskTitle } from '../board/labels';
 import { useAdeReviewWindowStore } from '../state/adeReviewWindow';
 import type { ReviewWindowTarget } from '../wire';
@@ -27,6 +28,7 @@ const props = defineProps<{ target: ReviewWindowTarget }>();
 const store = useAdeReviewWindowStore();
 
 const { task, branch, repoLabel } = useReviewContext(() => props.target);
+const hue = computed(() => (task.value ? hueOfSlot(task.value.color) : null));
 const working = useReviewWorking(() => props.target.branchId);
 const title = computed(() =>
   task.value ? taskTitle(task.value, branch.value, '') : props.target.branch,
@@ -53,7 +55,7 @@ const headHint = computed(() => {
 </script>
 
 <template>
-  <AdeTaskBand :color-slot="task?.color">
+  <ColourBand :hue="hue" :data-testid="hue ? 'ade-task-band' : undefined">
     <TitleBarBase class="bg-transparent">
       <div class="flex min-w-0 flex-1 items-center gap-2" data-testid="ade-review-header">
         <TitleBarTitle data-testid="ade-review-title">{{ title }}</TitleBarTitle>
@@ -126,5 +128,5 @@ const headHint = computed(() => {
         />
       </div>
     </TitleBarBase>
-  </AdeTaskBand>
+  </ColourBand>
 </template>
