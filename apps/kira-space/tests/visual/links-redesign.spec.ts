@@ -4,7 +4,7 @@ import { adeBoard, openDetails, openPlan, openTask } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 import { settleFonts } from './studio/support/settle';
 
-// P763: owner evidence of the links redesign. Realistic task, 14 links, at deviceScaleFactor 2. Run on the
+// P763: owner evidence of the links redesign. Realistic task, 14 links (plus a 24-link, 10-PR wide case), at deviceScaleFactor 2. Run on the
 // chapter tip before P763 for the before set and on the P763 tip for the after set, with --update-snapshots
 // both times; the PNGs are copied to docs/v0.3.27/plans/P763-shots/ and the local snapshot directory is
 // deleted. Never a baseline: PR CI records the repo's own baselines. Fields the old UI ignores (category,
@@ -185,8 +185,21 @@ const ROWS: Row[] = [
   },
 ];
 
-const artifacts = () =>
-  ROWS.map((r, i) => ({
+// Eight more merged and open PRs on top of the two in ROWS: ten in all.
+const MORE_PRS: Row[] = Array.from({ length: 8 }, (_, i) => ({
+  kind: 'changeRequest',
+  category: 'changeRequest',
+  title: `Retry hardening ${i + 1}`,
+  url: `https://github.com/acme/api/pull/${420 + i}`,
+  status: i % 2 ? 'open' : 'merged',
+  source: 'git',
+  repo: 'api',
+  ref: `api#${420 + i}`,
+  face: face('github.com/acme/api', `Retry hardening ${i + 1}`),
+}));
+
+const artifacts = (rows: Row[] = ROWS) =>
+  rows.map((r, i) => ({
     id: r.source === 'git' ? '' : `a_${i}`,
     ref: '',
     repo: '',
@@ -195,7 +208,7 @@ const artifacts = () =>
     ...r,
   }));
 
-const control = (taskId: string) => [
+const control = (taskId: string, rows: Row[] = ROWS) => [
   {
     channel: IPC.adeTaskBoard,
     response: adeBoard((b) => {
@@ -203,7 +216,7 @@ const control = (taskId: string) => [
       void taskId;
     }),
   },
-  { channel: IPC.adeTaskArtifacts, response: { artifacts: artifacts(), gaps: [] } },
+  { channel: IPC.adeTaskArtifacts, response: { artifacts: artifacts(rows), gaps: [] } },
 ];
 
 async function shot(page: Page, target: Locator, name: string): Promise<void> {
@@ -224,10 +237,23 @@ test('links: wide Details tab', async ({ relaunch }) => {
     page.locator('[data-testid="ade-links-row"], [data-testid="ade-links-pill"]').first(),
   ).toBeVisible();
   const cols = await page
-    .locator('[data-testid="ade-links-section"]')
+    .locator('[data-testid="ade-links-row"]')
     .evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().left))).size);
   console.log(`COLUMNS wide ${cols}`);
   await shot(page, strip, 'links-wide-details');
+});
+
+test('links: wide Details tab, ten pull requests', async ({ relaunch }) => {
+  const rows = [...ROWS.slice(0, 2), ...MORE_PRS, ...ROWS.slice(2)];
+  const { window: page } = await open(relaunch, control('T_alerts', rows), {
+    width: 1500,
+    height: 1000,
+  });
+  await openDetails(page);
+  const strip = page.locator('[data-testid="ade-links"]');
+  await expect(strip).toBeVisible();
+  await expect(page.locator('[data-testid="ade-links-row"]').first()).toBeVisible();
+  await shot(page, strip, 'links-wide-details-10pr');
 });
 
 for (const [name, width] of [
@@ -244,7 +270,7 @@ for (const [name, width] of [
     const dialog = page.locator('[data-testid="ade-stage-dialog"]');
     await expect(dialog.locator('[data-testid="ade-stage-links"]')).toBeVisible();
     const cols = await dialog
-      .locator('[data-testid="ade-links-section"]')
+      .locator('[data-testid="ade-links-row"]')
       .evaluateAll(
         (els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().left))).size,
       );
