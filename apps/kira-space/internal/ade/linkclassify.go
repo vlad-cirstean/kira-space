@@ -67,25 +67,79 @@ func parseLinkText(text string) (p parsedLink, errCode string) {
 	return p, ""
 }
 
-// docHostSuffixes and docHosts name document sites; docExts name document files.
-var (
-	docHosts        = []string{"docs.google.com", "paper.dropbox.com"}
-	docHostSuffixes = []string{".notion.so", ".notion.site", ".sharepoint.com", ".readthedocs.io", ".gitbook.io"}
-	docExts         = []string{".md", ".mdx", ".pdf", ".doc", ".docx", ".rst", ".adoc", ".txt"}
+// Link categories (wire values, Details tab sections).
+const (
+	linkCatChangeRequest = "changeRequest"
+	linkCatIssue         = "issue"
+	linkCatBranch        = "branch"
+	linkCatDeployment    = "deployment"
+	linkCatDocs          = "docs"
+	linkCatChat          = "chat"
+	linkCatDesign        = "design"
+	linkCatOther         = "other"
 )
+
+// linkHostRule files a link host under a category: an exact host or a dot-suffix (".slack.com").
+type linkHostRule struct {
+	host, suffix, category string
+}
+
+var linkHostRules = []linkHostRule{
+	{host: "docs.google.com", category: linkCatDocs},
+	{host: "paper.dropbox.com", category: linkCatDocs},
+	{host: "notion.so", category: linkCatDocs}, {suffix: ".notion.so", category: linkCatDocs},
+	{suffix: ".notion.site", category: linkCatDocs},
+	{suffix: ".sharepoint.com", category: linkCatDocs},
+	{suffix: ".readthedocs.io", category: linkCatDocs}, {suffix: ".gitbook.io", category: linkCatDocs},
+	{host: "slack.com", category: linkCatChat}, {suffix: ".slack.com", category: linkCatChat},
+	{host: "teams.microsoft.com", category: linkCatChat}, {host: "teams.live.com", category: linkCatChat},
+	{host: "discord.com", category: linkCatChat}, {host: "discord.gg", category: linkCatChat},
+	{host: "figma.com", category: linkCatDesign}, {suffix: ".figma.com", category: linkCatDesign},
+	{host: "miro.com", category: linkCatDesign}, {suffix: ".miro.com", category: linkCatDesign},
+}
+
+// docExts name document files.
+var docExts = []string{".md", ".mdx", ".pdf", ".doc", ".docx", ".rst", ".adoc", ".txt"}
+
+// hostCategory is the table category of a lowercased host, "" when no rule matches.
+func hostCategory(host string) string {
+	host = strings.TrimPrefix(strings.ToLower(host), "www.")
+	for _, r := range linkHostRules {
+		if r.host != "" && host == r.host || r.suffix != "" && strings.HasSuffix(host, r.suffix) {
+			return r.category
+		}
+	}
+	return ""
+}
+
+// linkCategory files a link of kind under a Details section. Only kind link consults the host table, so
+// an agent- or user-assigned kind is honoured whatever its host.
+func linkCategory(kind, rawURL string) string {
+	switch kind {
+	case model.AdeArtifactChangeRequest:
+		return linkCatChangeRequest
+	case model.AdeArtifactIssue:
+		return linkCatIssue
+	case artifactBranch:
+		return linkCatBranch
+	case model.AdeArtifactDeployment:
+		return linkCatDeployment
+	case model.AdeArtifactDoc:
+		return linkCatDocs
+	}
+	if u, ok := httpURL(rawURL); ok {
+		if c := hostCategory(u.Hostname()); c != "" {
+			return c
+		}
+	}
+	return linkCatOther
+}
 
 // isDocURL applies the doc table. codeHost reports whether a code-host provider claims u's host.
 func isDocURL(u *url.URL, codeHost bool) bool {
 	host := strings.ToLower(u.Hostname())
-	for _, h := range docHosts {
-		if host == h {
-			return true
-		}
-	}
-	for _, s := range docHostSuffixes {
-		if strings.HasSuffix(host, s) {
-			return true
-		}
+	if hostCategory(host) == linkCatDocs {
+		return true
 	}
 	if strings.HasSuffix(host, ".atlassian.net") && strings.HasPrefix(u.Path, "/wiki/") {
 		return true
