@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
-import { colorMarkClass } from '@theme/colour';
 import EmptyState from '@theme/components/EmptyState.vue';
 import PickerTrigger from '@theme/components/PickerTrigger.vue';
 import SearchField from '@theme/components/SearchField.vue';
@@ -122,11 +121,17 @@ function findUsages(): void {
   matrix.renamed = null;
   openActivePanelSearch();
 }
+
+// A collection owner (or none) leaves the head plain; an environment paints it.
+const headColor = computed(() =>
+  model.shownOwner.value?.scope === 'environment' ? model.shownOwner.value.color : undefined,
+);
 </script>
 
 <template>
   <div ref="root" class="flex h-full min-h-0 flex-col" data-testid="variables-matrix">
     <ViewHead
+      :color="headColor"
       :icon="ICON.variables"
       :title="t('common.module.variables.label')"
       title-testid="variables-target"
@@ -153,12 +158,8 @@ function findUsages(): void {
       <DropdownMenu v-if="narrow && model.owners.value.length > 0" :modal="false">
         <DropdownMenuTrigger as-child>
           <PickerTrigger size="kira" data-testid="matrix-env-picker">
-            <template #leading>
-              <span
-                v-if="model.shownOwner.value?.scope === 'environment'"
-                :class="colorMarkClass('dot', model.shownOwner.value.color)"
-              />
-              <CodiconIcon v-else name="library" :size="13" />
+            <template v-if="model.shownOwner.value?.scope !== 'environment'" #leading>
+              <CodiconIcon name="library" :size="13" />
             </template>
             {{ model.shownOwner.value?.name }}
           </PickerTrigger>

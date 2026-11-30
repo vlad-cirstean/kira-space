@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { moduleShortcut } from '@shared/domain/moduleShortcuts';
-import { colorMarkClass } from '@theme/colour';
 import PickerTrigger from '@theme/components/PickerTrigger.vue';
 import {
   DropdownMenu,
@@ -84,9 +83,6 @@ const menuItems = computed<MenuItem[]>(() => [
           data-testid="api-environment-select"
           :data-value="activeEnvironmentId"
         >
-          <template #leading>
-            <span :class="colorMarkClass('dot', activeEnvironment?.color)" data-testid="conn-dot" />
-          </template>
           {{ activeEnvironment?.name ?? t('studio.api.environments.none.option') }}
         </PickerTrigger>
       </DropdownMenuTrigger>

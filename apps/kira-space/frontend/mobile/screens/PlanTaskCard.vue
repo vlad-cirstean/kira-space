@@ -4,7 +4,7 @@ import AdeChip from '@ade/AdeChip.vue';
 import { activityKind, activityLabel } from '@ade/activity';
 import { SOLID_CLASS } from '@ade/tones';
 import CodiconIcon from '@theme/CodiconIcon.vue';
-import { HUE_BG } from '@theme/colour';
+import { BAND, bandStyle } from '@theme/colour';
 import SectionHeading from '@theme/components/SectionHeading.vue';
 import StatusDot from '@theme/components/StatusDot.vue';
 import { Button } from '@theme/components/ui/button';
@@ -13,6 +13,7 @@ import { Progress } from '@theme/components/ui/progress';
 import { Textarea } from '@theme/components/ui/textarea';
 import { formatElapsed, formatPercent, formatRelative } from '@theme/format';
 import { t } from '@theme/i18n';
+import { cn } from '@theme/lib/utils';
 import ConfirmDialogView from '@workbench/components/ConfirmDialogView.vue';
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
@@ -67,11 +68,11 @@ const runLine = computed(() => {
   <li class="border-b border-border" data-testid="plan-task" :data-status="card.status.id">
     <button
       type="button"
-      class="flex w-full items-start gap-3 bg-transparent px-3 py-3 text-left text-fg"
+      :class="cn('flex w-full items-start gap-3 px-3 py-3 text-left text-fg', BAND)"
+      :style="bandStyle(card.hue)"
       :aria-expanded="open"
       @click="$emit('toggle')"
     >
-      <StatusDot class="mt-1.5" :color-class="HUE_BG[card.hue]" />
       <span class="flex min-w-0 flex-1 flex-col gap-1">
         <span class="text-kira-md">{{ card.title }}</span>
         <span class="flex flex-wrap items-center gap-1.5 text-kira-sm">

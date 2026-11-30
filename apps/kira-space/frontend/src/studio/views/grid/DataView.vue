@@ -249,8 +249,6 @@ function onCloseSearch(): void {
   <div ref="rootEl" class="h-full flex flex-col min-h-0">
     <ViewHead
       testid="view-head"
-      dot-testid="conn-dot"
-      band-testid="toolbar-rail"
       :color="railColor"
       :icon="targetIcon"
       :icon-class="iconClass"

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { colorMarkClass, type Hue } from '@theme/colour';
+import type { Hue } from '@theme/colour';
 import InlineState from '@theme/components/InlineState.vue';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
 import SectionHeading from '@theme/components/SectionHeading.vue';
 import { type MessageKey, t } from '@theme/i18n';
 import { compareNatural } from '@workbench/behaviour/match';
 import { useKeptState } from '@workbench/behaviour/viewState';
+import ColourBand from '@workbench/components/ColourBand.vue';
 import { computed } from 'vue';
 import AdeActivityIcon from '../AdeActivityIcon.vue';
 import { ACTIVITY_RANK, type ActivityKind } from '../activity';
@@ -126,15 +127,9 @@ const summary = computed(() => {
       class="flex flex-col gap-0.5"
       data-testid="ade-all-group"
     >
-      <SectionHeading :label="g.title">
-        <template #leading>
-          <span
-            :class="colorMarkClass('line', g.hue)"
-            data-testid="ade-task-line"
-            aria-hidden="true"
-          />
-        </template>
-      </SectionHeading>
+      <ColourBand :hue="g.hue" data-testid="ade-all-group-head">
+        <SectionHeading :label="g.title" />
+      </ColourBand>
       <AdeAllSessionRow v-for="r in g.rows" :key="r.session.id" :view="r" :archived="g.archived" />
     </section>
     <InlineState v-if="groups.length === 0" kind="empty" data-testid="ade-all-empty">{{

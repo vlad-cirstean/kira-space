@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
-import { colorMarkClass } from '@theme/colour';
+import { BAND, bandStyle, hueOfName } from '@theme/colour';
 import TruncatedText from '@theme/components/TruncatedText.vue';
 import { cn } from '@theme/lib/utils';
 import { computed } from 'vue';
 import ViewToolbar from './ViewToolbar.vue';
 
-// A view's head: connection colour dot, kind icon, title with a dim prefix, badges (default slot),
-// actions, then the colour band. `color` set draws the dot (an empty ring for no colour); the band
-// always renders. `lead` adds a leading icon before the kind icon (an engine icon); `title` replaces
-// the title text (a picker). Attrs (a `data-*` marker) go to the toolbar.
+// A view's head: kind icon, title with a dim prefix, badges (default slot), actions. `color` (the
+// owner's stored colour name) paints the whole head with the owner's faint band; no colour or
+// `none` leaves plain chrome. `lead` adds a leading icon before the kind icon (an engine icon);
+// `title` replaces the title text (a picker). Attrs (a `data-*` marker) go to the toolbar.
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
@@ -21,8 +21,6 @@ const props = withDefaults(
     title?: string;
     testid?: string;
     titleTestid?: string;
-    dotTestid?: string;
-    bandTestid?: string;
   }>(),
   {
     color: undefined,
@@ -31,21 +29,21 @@ const props = withDefaults(
     title: undefined,
     testid: undefined,
     titleTestid: undefined,
-    dotTestid: undefined,
-    bandTestid: undefined,
   },
 );
 
+const hue = computed(() => hueOfName(props.color));
 const fullTitle = computed(() => `${props.prefix ?? ''}${props.title ?? ''}`);
 </script>
 
 <template>
-  <ViewToolbar v-bind="$attrs" :data-testid="testid">
-    <span
-      v-if="color !== undefined"
-      :class="colorMarkClass('dot', color)"
-      :data-testid="dotTestid"
-    />
+  <ViewToolbar
+    v-bind="$attrs"
+    :class="cn(hue && BAND)"
+    :style="bandStyle(hue)"
+    :data-hue="hue ?? ''"
+    :data-testid="testid"
+  >
     <span v-if="$slots.lead" class="flex size-4 shrink-0 items-center justify-center"
       ><slot name="lead" /></span
     >
@@ -64,5 +62,4 @@ const fullTitle = computed(() => `${props.prefix ?? ''}${props.title ?? ''}`);
       <slot name="actions" />
     </div>
   </ViewToolbar>
-  <div :class="colorMarkClass('band', color)" :data-testid="bandTestid" />
 </template>
