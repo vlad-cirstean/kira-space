@@ -22,7 +22,7 @@
 # Guard U124: docs/HISTORY.md (v0.3.17).
 # Guards U146, U13, U36, U124 (extended): docs/HISTORY.md (v0.3.17). U124 exempts AdeTaskCard: D1 board card tone, rail and selected fill.
 # Guard U125: docs/HISTORY.md (v0.3.17).
-# Guards U147-U151: docs/HISTORY.md (v0.3.17).
+# Guards U147-U150: docs/HISTORY.md (v0.3.17).
 # Guard U126: docs/HISTORY.md (v0.3.17).
 # Guards U117 (extended), U152: docs/HISTORY.md (v0.3.17).
 # Guards U127-U132 and U88 steps 5-12: docs/HISTORY.md (v0.3.17).
@@ -225,7 +225,7 @@ U30@@v@@@@DropdownMenuContent width, or DropdownMenuItem height/padding/gap clas
 U31@@v@@@@hand-written resize cursor or handle look, or a separator without resizeHandleVariants@@${TOK}cursor-(?:col|row|ew|ns)-resize|<ResizeHandle\b(?&t)\s:?class="[^"]*${TOK}(?:w-|h-|bg-|shadow|cursor|outline)|(?s)\A(?!.*resizeHandleVariants).*role="separator"
 U32@@v@@@@scrollbar styling in a component (use scrollbar-none, base.css)@@\[scrollbar-|${TOK}scrollbar-(?!none(?![\w-]))[\w-]+|::-webkit-scrollbar
 U33@@v@@@@keyboard hint text (use Kbd)@@Cmd/Ctrl|\(\{\{\s*formatShortcut
-U34@@vt@@monacoTheme.ts|/setiFileIcon|/ade/v2/palette.ts@@colour literal in app code (use tokens)@@(?:["'\`\[(]|:\s*)#(?:[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?|(?=[0-9]*[a-fA-F])[0-9a-fA-F]{3,4}|(?<d>\d)\k<d>\k<d>\k<d>?)\b|${TOK}(?:bg|text|border)-(?:black|white)(?![\w-])
+U34@@vt@@monacoTheme.ts|/setiFileIcon@@colour literal in app code (use tokens)@@(?:["'\`\[(]|:\s*)#(?:[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?|(?=[0-9]*[a-fA-F])[0-9a-fA-F]{3,4}|(?<d>\d)\k<d>\k<d>\k<d>?)\b|${TOK}(?:bg|text|border)-(?:black|white)(?![\w-])
 U35@@v@@AutocompleteField.vue@@outline-none, border-focus, not-allowed cursor or odd disabled opacity (one focus and disabled recipe)@@${TOK}outline-(?:none|hidden|0)(?![\w-])|focus:outline|focus-visible:outline-|${TOK}focus(?:-visible|-within)?:border-focus|${TOK}cursor-not-allowed|${TOK}disabled:opacity-(?!50(?![\w-]))|data-\[off\]
 U36@@v@@PickerTrigger.vue@@hand-rolled box (use Card)@@\bclass="(?=[^"]*${TOK}rounded-kira(?:-sm)?(?![\w-]))(?=[^"]*${TOK}border(?![\w-]))(?=[^"]*${TOK}(?:p|px|py)-)|\bclass="(?![^"]*${TOK}inline-flex(?![\w-]))(?=[^"]*${TOK}rounded-kira(?:-sm)?(?![\w-]))(?=[^"]*${TOK}bg-(?:elevated|field)(?![\w-]))(?=[^"]*${TOK}(?:p|px|py)-)
 U37@@vt@@rowVariants.ts@@raw table markup, density formula, or hand-rolled row state (use Table, useRowHeight, rowVariants)@@<(?:table|thead|tbody|tr|th|td)\b|rowDensity\s*===|${TOK}(?:hover:)?bg-select(?![\w-])
@@ -339,7 +339,6 @@ U147@@v@@@@readable warn or note token outside Alert (use text-warn or text-info
 U148@@v@@@@spin attribute on CodiconIcon (use Spinner, RS.1)@@<CodiconIcon\b(?&t)\s:?spin\b
 U149@@v@@@@tone class or TONE_TEXT in a bound class on a toolbar button (use tone or data-tone)@@(?:<TooltipIconButton\b|<Button\b(?=(?&t)\svariant="toolbar"))(?&t)\s:?class="[^"]*${TOK}text-(?:ok|warn|error|info)(?![\w-])|(?:<TooltipIconButton\b|<Button\b(?=(?&t)\svariant="toolbar"))(?&t)\s:class="[^"]*(?:TONE_TEXT\[|'text-(?:ok|warn|error|info)')
 U150@@v@@@@toned action icon (action icons stay muted, RI.2)@@<CodiconIcon\b(?=(?&t)\sname="(?:play|debug-stop|debug-start|run-all|debug-restart|debug-pause)")(?&t)\s:?class="[^"]*${TOK}text-(?:ok|warn|error|info)(?![\w-])
-U151@@v@@@@StatusDot status through a theme var colour (use tone)@@<StatusDot\b(?&t)\scolor="var\(--kira-
 U153@@v@@OpLogPanel.vue@@hand depth indent (use rowIndent)@@paddingLeft:\s*\x60[^\x60]*\bdepth\b
 U154@@v@@@@Disclosure trigger or content class (use the meta prop; content spacing is built in)@@<Disclosure\b(?&t)\s:?(?:trigger-class|content-class)=
 U155@@v@@@@hand pane frame or window body (use paneFrame, windowBody)@@\bclass="(?=[^"]*${TOK}rounded-kira(?![\w-]))(?=[^"]*${TOK}bg-bg(?![\w-]))|\bclass="(?=[^"]*${TOK}bg-chrome(?![\w-]))(?=[^"]*${TOK}px-1\.5(?![\w.-]))(?=[^"]*${TOK}pb-0\.5(?![\w.-]))
