@@ -184,14 +184,14 @@ test('ten pull requests make two whole boxes and stretch nothing', async ({ rela
   expect(boxes.every((b) => b.rowInColumn)).toBe(true);
   // A card is whole: it is as tall as its rows plus border and padding, never a clipped fragment.
   for (const b of boxes.filter((x) => x.cardWholeHeight !== null)) {
-    expect(b.cardWholeHeight ?? 0, b.category).toBeGreaterThanOrEqual((b.mainRowsHeight ?? 0) + 8);
+    expect(b.cardWholeHeight ?? 0, b.category).toBeGreaterThanOrEqual((b.mainRowsHeight ?? 0) + 14);
   }
   // No box is padded to a neighbour's height.
   const tallest = Math.max(
     ...boxes.filter((b) => b.category === 'changeRequest').map((b) => b.height),
   );
   for (const b of boxes.filter((x) => x.rows <= 2)) {
-    expect(b.height, b.category).toBeLessThanOrEqual(b.content + 12);
+    expect(b.height, b.category).toBeLessThanOrEqual(b.content + 28);
     expect(b.height, b.category).toBeLessThan(tallest);
   }
 });

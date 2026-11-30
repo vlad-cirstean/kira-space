@@ -222,7 +222,7 @@ useEventListener(root, 'paste', (e: ClipboardEvent) => {
     >
       <!-- Multi-column flow: headers and rows fill balanced columns, the width sets the count. It sits
            inside the scroller (not on it) so a height cap never turns the overflow into extra columns. -->
-      <div class="columns-[200px] gap-x-[14px]" data-testid="ade-links-flow">
+      <div class="columns-[200px] gap-x-[28px]" data-testid="ade-links-flow">
         <section
           v-for="s in links.sections.value"
           :key="s.id"
@@ -231,17 +231,18 @@ useEventListener(root, 'paste', (e: ClipboardEvent) => {
           :data-category="s.id"
         >
           <!-- One edge for header icon, card border and related group; the same border plus padding on
-               both groups gives every row the same text indent. Padding (not margin) spaces boxes so
-               every header sits at the same offset in any column. -->
+               both groups gives every row the same text indent. Bottom padding (not margin) spaces boxes, 22px,
+               so every header sits at the same offset in any column. -->
           <div
             v-for="box in boxes(s)"
             :key="box.key"
-            class="break-inside-avoid pb-2 [-webkit-column-break-inside:avoid]"
+            class="break-inside-avoid pb-[22px] [-webkit-column-break-inside:avoid]"
             data-testid="ade-links-box"
           >
             <SectionHeading
               flush
               :label="t(CATEGORY_LABEL[s.id])"
+              class="mb-1"
               data-testid="ade-links-section-title"
             >
               <template #leading>
@@ -255,7 +256,7 @@ useEventListener(root, 'paste', (e: ClipboardEvent) => {
               :variant="block.tier === 'main' ? 'list' : undefined"
               :class="
                 cn(
-                  'block min-w-0 border bg-transparent p-1',
+                  'block min-w-0 border bg-transparent p-1.5',
                   block.tier === 'main' ? 'border-border' : 'border-transparent',
                 )
               "
