@@ -1,4 +1,4 @@
-import { type OfferedColor, PALETTE_COLOR_CHOICES } from '@shared/domain/color';
+import type { OfferedColor } from '@shared/domain/color';
 import { t } from './i18n/index.ts';
 
 // The one colour module. Two palettes, each edited in its own block of tokens.css:
@@ -23,11 +23,6 @@ export const TASK_HUES = [
   'sky',
 ] as const;
 export type Hue = (typeof TASK_HUES)[number] | 'grey';
-
-/** Picker order: chromatic hues by hue angle, grey last. */
-export const PICKER_HUES: readonly Hue[] = PALETTE_COLOR_CHOICES.filter(
-  (c): c is Hue => c !== 'none',
-);
 
 const LEGACY: Record<string, Hue> = { olive: 'lime', cyan: 'sky', indigo: 'blue' };
 

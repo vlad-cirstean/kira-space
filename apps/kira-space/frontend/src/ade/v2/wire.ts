@@ -12,6 +12,7 @@ import type {
 } from '@kira/git-ipc';
 import type { FileListing } from '@shared/domain/repo';
 import type { RunOutcome } from '@shared/domain/runOutcome';
+import type { StatusColour } from '@theme/colour';
 
 // ---- shared
 /** A branch's file listing, plus the root it lists; main when that root is the repo's main worktree. */
@@ -744,16 +745,7 @@ export interface StepDoneArgs {
   closeSessions?: boolean;
 }
 /** The 9 task status colours (`--kira-task-status-*`, P766). */
-export type StatusColor =
-  | 'grey'
-  | 'red'
-  | 'orange'
-  | 'amber'
-  | 'green'
-  | 'cyan'
-  | 'blue'
-  | 'purple'
-  | 'pink';
+export type StatusColor = StatusColour;
 /** One status of the user's set: a label. Kira reads no meaning into its name, colour or order. */
 export interface TaskStatusDef {
   id: TaskStatus;

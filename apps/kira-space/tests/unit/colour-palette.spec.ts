@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { paletteColorSchema } from '@shared/domain/color';
-import { hueOfName, PICKER_HUES, STATUS_COLORS, TASK_HUES } from '@theme/colour';
+import { PALETTE_COLOR_CHOICES, paletteColorSchema } from '@shared/domain/color';
+import { hueOfName, STATUS_COLORS, TASK_HUES } from '@theme/colour';
 
 // P766 guard for both palettes in tokens.css (the one editing point each): identity hues (task slots,
 // bands) and task status colours. Own OKLab and WCAG helpers, no dependency. Also pins the TS, Go and
@@ -160,7 +160,7 @@ describe('identity palette', () => {
   test('TASK_HUES order is the token block order and the Go slot order', () => {
     const hues: string[] = [...TASK_HUES];
     expect(hues).toEqual(blockNames('hue', /^(grey|band)$/));
-    expect(hues).toEqual(goNames('TaskHues'));
+    expect(hues).toEqual(goNames('taskHues'));
   });
 
   test('every name maps to a hue; the legacy three map as decided', () => {
@@ -175,7 +175,7 @@ describe('identity palette', () => {
       'blue',
     ]);
     expect(hueOfName('mauve')).toBeNull();
-    expect(PICKER_HUES.length).toBe(11);
+    expect(PALETTE_COLOR_CHOICES.length).toBe(12);
   });
 });
 
