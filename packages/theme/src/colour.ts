@@ -66,7 +66,7 @@ export {
   SWATCH_RING,
 } from './bandClasses';
 
-export const HUE_BG: Record<Hue, string> = {
+const HUE_BG: Record<Hue, string> = {
   red: 'bg-hue-red',
   teal: 'bg-hue-teal',
   amber: 'bg-hue-amber',
@@ -117,46 +117,19 @@ export function swatchClass(color: string): string {
   return hue ? HUE_SWATCH[hue] : color === 'none' ? SWATCH_NONE : '';
 }
 
-/** Tinted chip: 15% ink over the ground, ink text. */
-export const HUE_CHIP: Record<Hue, string> = {
-  red: 'bg-hue-red/15 text-hue-red',
-  teal: 'bg-hue-teal/15 text-hue-teal',
-  amber: 'bg-hue-amber/15 text-hue-amber',
-  violet: 'bg-hue-violet/15 text-hue-violet',
-  blue: 'bg-hue-blue/15 text-hue-blue',
-  orange: 'bg-hue-orange/15 text-hue-orange',
-  magenta: 'bg-hue-magenta/15 text-hue-magenta',
-  green: 'bg-hue-green/15 text-hue-green',
-  lime: 'bg-hue-lime/15 text-hue-lime',
-  sky: 'bg-hue-sky/15 text-hue-sky',
-  grey: 'bg-hue-grey/15 text-hue-grey',
-};
-
-/** Repo chip: the tinted hue chip; no colour reads neutral. */
-export function chipClass(color: string | null | undefined): string {
-  const hue = hueOfName(color);
-  return hue ? HUE_CHIP[hue] : 'bg-field text-muted-foreground';
-}
-
-export type ColorMark = 'rail' | 'bar' | 'dot' | 'band' | 'swatch' | 'line' | 'under';
+/** Picker swatch mark: the colour as a dot, an empty ring for no colour. Every other identity
+ *  surface paints the owner's band (`bandStyle`, the `banded` variants, `ColourChip`). */
+export type ColorMark = 'swatch';
 
 const MARK_SHAPE: Record<ColorMark, string> = {
-  rail: 'absolute inset-y-0 left-0 w-1',
-  bar: 'w-0.5 h-3.5 rounded-full shrink-0',
-  dot: 'size-1.25 rounded-full shrink-0',
-  band: 'h-0.5 shrink-0',
   swatch: 'size-2.5 rounded-full shrink-0',
-  line: 'inline-block h-0.75 w-4 shrink-0 rounded-full',
-  under: 'pointer-events-none absolute inset-x-0 bottom-0 h-0.75',
 };
 
-/** Every identity colour mark. No colour: an empty slot, or an empty ring for a dot or swatch. */
 export function colorMarkClass(mark: ColorMark, color: string | null | undefined): string {
   const hue = hueOfName(color);
-  if (hue) return `${MARK_SHAPE[mark]} ${HUE_BG[hue]}`;
-  return mark === 'dot' || mark === 'swatch'
-    ? `${MARK_SHAPE[mark]} bg-none border border-border`
-    : MARK_SHAPE[mark];
+  return hue
+    ? `${MARK_SHAPE[mark]} ${HUE_BG[hue]}`
+    : `${MARK_SHAPE[mark]} bg-none border border-border`;
 }
 
 /** Connection icon colour; no colour reads muted. */
