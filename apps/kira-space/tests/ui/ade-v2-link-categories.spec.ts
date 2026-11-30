@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { openDetails, openPlan } from './support/adeV2';
+import { openDetails, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { linkSnapshots, row, section } from './support/links';
 
@@ -92,4 +92,40 @@ test('contract: the Jira slot is a main link and related categories are muted', 
   await expect(page.locator(`${t('ade-links-related')} ${t('ade-links-row-state')}`)).toHaveCount(
     0,
   );
+});
+
+// Sections tile across the width: the column count follows it (a 220px minimum per column).
+const columnsAt = async (relaunch: Parameters<typeof openPlan>[0], width: number) => {
+  const { window: page } = await openPlan(
+    (options) => relaunch({ ...options, viewport: { width, height: 1000 } }),
+    linkSnapshots({ jira: taskJira }, artifacts as never),
+  );
+  await openDetails(page);
+  const xs = await page
+    .locator(t('ade-links-section'))
+    .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
+  return new Set(xs).size;
+};
+
+test('sections flow into more columns as the window widens', async ({ relaunch }) => {
+  const narrow = await columnsAt(relaunch, 700);
+  const wide = await columnsAt(relaunch, 1500);
+  expect(narrow).toBeGreaterThanOrEqual(1);
+  expect(wide).toBeGreaterThan(narrow);
+  expect(wide).toBeGreaterThanOrEqual(4);
+});
+
+test('the stage dialog caps its links and scrolls them', async ({ relaunch }) => {
+  const { window: page } = await openPlan(
+    (options) => relaunch({ ...options, viewport: { width: 560, height: 1400 } }),
+    linkSnapshots({ jira: taskJira }, artifacts as never),
+  );
+  await openTask(page, 'T_auth');
+  await page.locator(t('ade-step-back')).click();
+  const group = page.locator(`${t('ade-stage-links')} [data-capped="true"]`);
+  await expect(group).toBeVisible();
+  const box = await group.evaluate((e) => ({ h: e.clientHeight, s: e.scrollHeight }));
+  expect(box.h).toBeLessThanOrEqual(288);
+  expect(box.s).toBeGreaterThan(box.h);
+  await expect(page.locator(`${t('ade-stage-links')} ${t('ade-links-title')}`)).toBeVisible();
 });

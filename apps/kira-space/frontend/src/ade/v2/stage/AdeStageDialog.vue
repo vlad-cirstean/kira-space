@@ -150,7 +150,7 @@ onBeforeUnmount(() => {
           }}</FieldDescription>
         </Field>
         <div v-if="store.card" data-testid="ade-stage-links">
-          <AdeLinkStrip :task="store.card.task" mode="add" />
+          <AdeLinkStrip :task="store.card.task" mode="add" capped />
         </div>
         <Field v-if="store.closable.length" data-testid="ade-stage-sessions">
           <FieldLabel>

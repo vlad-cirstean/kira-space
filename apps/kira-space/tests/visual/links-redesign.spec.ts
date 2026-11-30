@@ -149,6 +149,15 @@ const ROWS: Row[] = [
   },
   {
     kind: 'link',
+    category: 'chat',
+    title: 'teams.microsoft.com/l/message/x',
+    url: 'https://teams.microsoft.com/l/message/x',
+    status: '',
+    source: 'user',
+    face: face('teams.microsoft.com', 'l/message/x', true),
+  },
+  {
+    kind: 'link',
     category: 'design',
     title: 'Retry dialog',
     url: 'https://www.figma.com/file/abc',
@@ -214,6 +223,10 @@ test('links: wide Details tab', async ({ relaunch }) => {
   await expect(
     page.locator('[data-testid="ade-links-row"], [data-testid="ade-links-pill"]').first(),
   ).toBeVisible();
+  const cols = await page
+    .locator('[data-testid="ade-links-section"]')
+    .evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().left))).size);
+  console.log(`COLUMNS wide ${cols}`);
   await shot(page, strip, 'links-wide-details');
 });
 
@@ -230,6 +243,12 @@ for (const [name, width] of [
     await page.locator('[data-testid="ade-step-back"]').click();
     const dialog = page.locator('[data-testid="ade-stage-dialog"]');
     await expect(dialog.locator('[data-testid="ade-stage-links"]')).toBeVisible();
+    const cols = await dialog
+      .locator('[data-testid="ade-links-section"]')
+      .evaluateAll(
+        (els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().left))).size,
+      );
+    console.log(`COLUMNS ${name} ${cols}`);
     await shot(page, dialog, `links-${name}-dialog`);
   });
 }

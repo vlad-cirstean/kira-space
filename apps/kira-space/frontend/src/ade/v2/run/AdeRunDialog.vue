@@ -212,7 +212,7 @@ async function send(): Promise<void> {
           data-testid="ade-run-setup"
         />
         <div v-if="card" data-testid="ade-run-links">
-          <AdeLinkStrip :task="card.task" mode="view" />
+          <AdeLinkStrip :task="card.task" mode="view" capped />
         </div>
         <div
           v-if="handoverIn || taskNotes"

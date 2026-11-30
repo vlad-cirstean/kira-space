@@ -56,7 +56,15 @@ sections tests and the old pill baselines are replaced: CI must record `ade-link
 `bridge`, `flows/...`, `adapters/...` (`TestADETaskEveryFailure` and `TestSmartRunSandboxed` flaked under
 load, pass alone), changed UI specs (one `ade-v2-details-links` flake under load, passes alone), unit
 specs, typechecks, lint, knip, guards.
-Deviations: the main/related tier rule is computed in the frontend, not the backend. `ade-v2-task-panel`
+Owner follow-up (stream P763b): sections were stacked one per row, and each section's inner grid only
+held that section's 1 to 3 rows, so a 1500px window showed at most 2 columns (the auto-fill minimum was
+never the cap). Sections now tile in one auto-fill grid (12rem minimum), rows stack inside a section:
+5 columns in the 1500px Details tab (strip about 1060px wide), 2 in a 1100px dialog, 1 at 420px.
+Section gaps shrank (`gap-y-2`); row and heading heights are unchanged (rowVariants double,
+`h-control-sm`). The stage and run dialogs pass `capped`: the sections scroll inside `max-h-72` with the
+header and add button fixed. UI spec `ade-v2-link-categories` gained column-count and cap tests; screenshots
+in `plans/P763-shots/` redone.
+Deviations: columns auto-fill at 12rem (about 190px), not 220px: at 220px the 1500px strip gets 4 columns, 12rem gives 5. Dialog links capped at 18rem (about 8 rows). The main/related tier rule is computed in the frontend, not the backend. `ade-v2-task-panel`
 spec title and expectation changed: a `link` kind row files under Other, not Docs. `go build ./...`
 needs `frontend/dist-mobile`, absent in this worktree; tests built what they need.
 

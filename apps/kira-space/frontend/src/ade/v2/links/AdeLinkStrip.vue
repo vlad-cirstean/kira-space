@@ -32,6 +32,8 @@ const props = withDefaults(
     mode: 'edit' | 'view' | 'add';
     /** Archived Details: the session button hands the id up instead of selecting. */
     archived?: boolean;
+    /** Dialogs: caps the sections' height; they scroll inside so the notes keep the room. */
+    capped?: boolean;
     /** False while a mounted tab is hidden: the links query pauses and refetches when shown again. */
     active?: boolean;
   }>(),
@@ -199,11 +201,21 @@ useEventListener(root, 'paste', (e: ClipboardEvent) => {
         t('space.ade.links.row.hint')
       }}</span
     >
-    <RovingFocusGroup loop class="mt-1 flex flex-col gap-4" @keydown="onKeydown">
+    <RovingFocusGroup
+      loop
+      :class="
+        cn(
+          'mt-1 grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] items-start gap-x-3 gap-y-2',
+          capped && 'max-h-72 overflow-y-auto',
+        )
+      "
+      :data-capped="capped ? 'true' : undefined"
+      @keydown="onKeydown"
+    >
       <section
         v-for="s in links.sections.value"
         :key="s.id"
-        class="flex flex-col gap-1.5"
+        class="flex min-w-0 flex-col"
         data-testid="ade-links-section"
         :data-category="s.id"
       >
@@ -221,12 +233,7 @@ useEventListener(root, 'paste', (e: ClipboardEvent) => {
           v-for="block in blocks(s)"
           :key="block.tier"
           :variant="block.tier === 'main' ? 'list' : undefined"
-          :class="
-            cn(
-              'grid grid-cols-[repeat(auto-fill,minmax(13.75rem,1fr))] gap-x-3',
-              block.tier === 'related' && 'px-1',
-            )
-          "
+          :class="cn('flex min-w-0 flex-col', block.tier === 'related' && 'px-1')"
           :data-testid="block.tier === 'main' ? 'ade-links-main' : 'ade-links-related'"
         >
           <Popover
