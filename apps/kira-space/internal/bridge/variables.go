@@ -6,6 +6,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
+	"github.com/kirathecat/kira-studio/internal/palette"
 )
 
 // VariablesService reads environments and variables from the rows the api config files project to,
@@ -34,7 +35,7 @@ func (s *VariablesService) CreateEnvironment(args VariablesCreateEnvironmentArgs
 	if args.Name == "" {
 		return model.Environment{}, ipcerr.T(ipcerr.CodeBadRequest, "backend.studio.validation.nameRequired.body", nil)
 	}
-	if !model.ValidPaletteColor(args.Color) {
+	if !palette.Valid(args.Color) {
 		return model.Environment{}, ipcerr.Contract("invalid color")
 	}
 	color := args.Color

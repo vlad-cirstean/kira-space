@@ -6,6 +6,7 @@ import (
 	"slices"
 	"unicode/utf8"
 
+	"github.com/kirathecat/kira-studio/internal/palette"
 	"github.com/kirathecat/kira-studio/internal/runoutcome"
 )
 
@@ -410,9 +411,6 @@ const (
 	AdeStatusByUser = "user"
 )
 
-// AdeStatusColors are ade_task_statuses.color's CHECK values, in display order.
-var AdeStatusColors = []string{"grey", "brown", "red", "orange", "amber", "yellow", "lime", "green", "teal", "cyan", "sky", "blue", "indigo", "violet", "purple", "pink"}
-
 // Slots of ade_task_status_defaults: the automatic status changes.
 const (
 	AdeStatusSlotNew      = "new"
@@ -452,7 +450,7 @@ func (s AdeTaskStatus) Validate() error {
 	if n := utf8.RuneCountInString(s.Name); n < 1 || n > AdeStatusNameMax {
 		return fmt.Errorf("model: ade task status %q: name needs 1-%d characters", s.ID, AdeStatusNameMax)
 	}
-	if !slices.Contains(AdeStatusColors, s.Color) {
+	if !palette.ValidStatus(s.Color) {
 		return fmt.Errorf("model: ade task status %q: invalid color %q", s.ID, s.Color)
 	}
 	return nil

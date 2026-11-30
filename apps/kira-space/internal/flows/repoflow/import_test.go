@@ -132,3 +132,20 @@ func TestImportEdgeCases(t *testing.T) {
 		}
 	})
 }
+
+// TestPaletteHueNames covers the stored identity names: lime and sky are new, olive stays storable.
+func TestPaletteHueNames(t *testing.T) {
+	app := flowharness.New(t)
+	r := app.NewRepo("proj")
+	r.Commit("init", map[string]string{"a.txt": "a\n"})
+	rec := importVia(t, app, r.Dir)
+	for _, c := range []string{"lime", "sky", "olive"} {
+		got, err := app.W.CodeWorkspace.SetRepoColor(bridge.CodeWorkspaceSetColorArgs{ID: rec.ID, Color: c})
+		if err != nil || got.Color != c {
+			t.Fatalf("SetRepoColor %s = %+v, %v", c, got, err)
+		}
+	}
+	if _, err := app.W.CodeWorkspace.SetRepoColor(bridge.CodeWorkspaceSetColorArgs{ID: rec.ID, Color: "mauve"}); errCode(err) != "E_CONTRACT" {
+		t.Fatalf("mauve err = %v, want E_CONTRACT", err)
+	}
+}

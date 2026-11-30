@@ -10,6 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/tableref"
 	"github.com/kirathecat/kira-studio/internal/configfs"
+	"github.com/kirathecat/kira-studio/internal/palette"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
@@ -84,7 +85,7 @@ func (f File) checkIdentity() *ValidationError {
 	if !model.ValidConnectionKind(f.Kind) {
 		return invalid("/kind")
 	}
-	if f.Color != "" && !model.ValidConnectionColor(f.Color) {
+	if f.Color != "" && !palette.Valid(f.Color) {
 		return invalid("/color")
 	}
 	if f.Mode != "" && !model.ValidConnectionMode(f.Mode) {
