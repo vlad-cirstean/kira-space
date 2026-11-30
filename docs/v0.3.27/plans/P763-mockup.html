@@ -1,469 +1,129 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>P763 Link Rows</title>
+<title>Task Links Layouts</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* Values copied from packages/theme/src/tokens.css (dark, the only theme the app ships). */
 :root {
-  --kira-bg: #1b1b1e;
-  --kira-bg-elevated: #212125;
-  --kira-bg-chrome: #131315;
-  --kira-bg-input: #27272c;
-  --kira-fg: #d4d4d8;
-  --kira-fg-muted: #a1a1aa;
-  --kira-fg-subtle: #8e8e97;
-  --kira-border: #323237;
-  --kira-focus: #a1a1aa;
-  --kira-select-edge: #71717a;
-  --kira-ok: #57bc8a;
-  --kira-info: #69a1e8;
-  --kira-warn: #d5b449;
-  --kira-error: #e66e68;
-  --kira-merged: #a78bdb;
-  --kira-shadow: 0 4px 16px rgb(0 0 0 / 0.24);
-  --kira-radius-sm: 4px;
-  --kira-radius: 6px;
-  --kira-t-xs: 10px;
-  --kira-t-sm: 11px;
-  --kira-t-md: 12px;
-  --kira-h-xs: 18px;
-  --kira-font-data: Menlo, "DejaVu Sans Mono", monospace;
-  --kira-font-ui: -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", system-ui, "Ubuntu", "Droid Sans", sans-serif;
-  --mock-accent: #3b6ed1;
+  --bg: #131315; --panel: #1b1b1e; --elev: #212125; --fg: #d4d4d8; --muted: #a1a1aa; --subtle: #8e8e97; --line: #323237;
+  --ok: #57bc8a; --info: #69a1e8; --warn: #d5b449; --merged: #a78bdb; --err: #e66e68;
+  --mono: Menlo, "DejaVu Sans Mono", monospace; --ui: -apple-system, "Segoe UI", system-ui, sans-serif;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; }
-body {
-  background: var(--kira-bg-chrome); color: var(--kira-fg);
-  font: var(--kira-t-md)/1.4 var(--kira-font-ui); padding: 24px 16px 48px;
-}
-.page { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
-header.top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-header.top h1 { font-size: 16px; font-weight: 600; margin: 0; }
-header.top p { margin: 0; color: var(--kira-fg-muted); flex: 1 1 320px; }
-.toggle {
-  font: inherit; color: var(--kira-fg); background: var(--kira-bg-input);
-  border: 1px solid var(--kira-border); border-radius: var(--kira-radius-sm);
-  height: 26px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px;
-}
+body { margin: 0; background: var(--bg); color: var(--fg); font: 12px/1.4 var(--ui); padding-block: 24px 48px; padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); }
+.page { max-width: 1100px; margin: 0 auto; display: grid; gap: 18px; }
+h1 { font-size: 16px; margin: 0; } p { margin: 0; color: var(--muted); }
+.v { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); overflow: hidden; }
+.v > .h { padding: 8px 12px; background: var(--elev); border-bottom: 1px solid var(--line); display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.v > .h b { font-size: 13px; } .v > .h span { color: var(--subtle); font-size: 11px; flex: 1 1 300px; }
+.v > .b { padding: 12px; display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .v > .b { grid-template-columns: minmax(0, 1fr); } }
+.note { font-size: 11px; color: var(--muted); display: grid; gap: 4px; }
+.note li { margin-left: 14px; }
+.sec { text-transform: uppercase; letter-spacing: .04em; font-size: 11px; color: var(--muted); height: 22px; display: flex; align-items: center; justify-content: space-between; }
+.sec i { font-style: normal; text-transform: none; letter-spacing: 0; color: var(--subtle); }
+.mono { font-family: var(--mono); }
+.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dim { color: var(--subtle); }
+.ok { color: var(--ok); } .info { color: var(--info); } .warn { color: var(--warn); } .merged { color: var(--merged); }
 
-section.variant { background: var(--kira-bg); border: 1px solid var(--kira-border); border-radius: var(--kira-radius); overflow: hidden; }
-.variant > .head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--kira-border); background: var(--kira-bg-elevated); }
-.variant > .head h2 { margin: 0; font-size: 13px; font-weight: 600; }
-.tag { font-size: var(--kira-t-xs); text-transform: uppercase; letter-spacing: .04em; padding: 1px 6px; border-radius: var(--kira-radius-sm); background: var(--kira-bg-input); color: var(--kira-fg-muted); }
-.tag.rec { background: color-mix(in srgb, var(--kira-ok) 15%, transparent); color: var(--kira-ok); }
-.variant > .head p { margin: 0; color: var(--kira-fg-subtle); font-size: var(--kira-t-sm); flex: 1 1 300px; }
-.body { padding: 10px 12px 12px; display: grid; gap: 16px; }
-.body.split { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
-@media (max-width: 900px) { .body.split { grid-template-columns: minmax(0, 1fr); } }
-.cap { color: var(--kira-fg-subtle); font-size: var(--kira-t-xs); margin: 0 0 4px; text-transform: uppercase; letter-spacing: .04em; }
-.col { display: grid; gap: 16px; min-width: 0; align-content: start; }
+/* A: typed grid, one fixed kind column */
+.a .r { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 8px; align-items: center; height: 24px; padding: 0 6px; border-radius: 4px; }
+.a .r:hover { background: var(--elev); }
+.a .k { font-family: var(--mono); font-size: 10px; color: var(--subtle); text-transform: uppercase; letter-spacing: .04em; }
+.a .rel .r { height: 22px; } .a .rel .t { color: var(--muted); }
+.a .more { color: var(--subtle); padding: 3px 6px; font-size: 11px; }
 
-/* Task panel frame: the Details tab at its default width */
-.panel { border: 1px solid var(--kira-border); border-radius: var(--kira-radius); background: var(--kira-bg); min-width: 0; }
-.panel .tabs { display: flex; gap: 12px; padding: 0 12px; height: 28px; align-items: center; border-bottom: 1px solid var(--kira-border); color: var(--kira-fg-muted); font-size: var(--kira-t-sm); }
-.panel .tabs .on { color: var(--kira-fg); box-shadow: inset 0 -1px 0 var(--kira-fg); height: 100%; display: flex; align-items: center; }
-.panel .inner { padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; }
-.chain { color: var(--kira-fg-subtle); font-size: var(--kira-t-sm); border-top: 1px dashed var(--kira-border); padding-top: 6px; }
-.w-details { max-width: 560px; }
-.w-dialog { max-width: 420px; }
+/* B: two-line main rows, related as one wrapped line of plain links */
+.b2 .m { padding: 5px 6px; border-radius: 4px; display: grid; gap: 1px; }
+.b2 .m:hover { background: var(--elev); }
+.b2 .m .l1 { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+.b2 .m .l1 .t { flex: 1; }
+.b2 .m .l2 { color: var(--subtle); font-size: 11px; display: flex; gap: 8px; }
+.b2 .strip { padding: 6px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.b2 .strip span { color: var(--fg); }
+.b2 .strip em { font-style: normal; color: var(--subtle); }
 
-svg.i { width: 12px; height: 12px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
-.section-heading { display: flex; align-items: center; justify-content: space-between; font-size: var(--kira-t-sm); color: var(--kira-fg-muted); text-transform: uppercase; letter-spacing: .04em; height: 22px; }
-.section-heading .add { width: 18px; height: 18px; display: grid; place-items: center; }
-.section-heading .count { text-transform: none; letter-spacing: 0; color: var(--kira-fg-subtle); margin-left: 6px; }
-.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.dot.ok { background: var(--kira-ok); } .dot.info { background: var(--kira-info); }
-.dot.muted { background: var(--kira-fg-subtle); } .dot.merged { background: var(--kira-merged); }
-.dot.warn { background: var(--kira-warn); }
-.data { font-family: var(--kira-font-data); }
-
-/* CURRENT: pill strip (AdeLinkStrip + AdeLinkPill today) */
-.line { display: flex; align-items: flex-start; gap: 4px; min-height: 24px; }
-.cat { width: 20px; min-height: 24px; flex: none; display: grid; place-items: center; color: var(--kira-fg-muted); }
-.pills { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px 0; min-width: 0; flex: 1; }
-.pill { display: inline-flex; align-items: center; gap: 4px; height: var(--kira-h-xs); padding: 0 6px; border-radius: var(--kira-radius-sm); background: var(--kira-bg-input); color: var(--kira-fg); font: var(--kira-t-sm)/1 var(--kira-font-ui); white-space: nowrap; border: 1px solid transparent; max-width: 192px; }
-.pill.dashed { background: transparent; border: 1px dashed var(--kira-border); color: var(--kira-fg-muted); }
-.pill .lbl { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.pill .ico { color: var(--kira-fg-muted); display: flex; }
-
-/* ROWS (B1 and B2 share the row shell) */
-.rows { display: grid; column-gap: 8px; min-width: 0; }
-.b1 .rows { grid-template-columns: 14px fit-content(38%) minmax(0, 1fr) 8px; }
-.b2 .rows { grid-template-columns: 14px minmax(0, 1fr) fit-content(36%) 8px; }
-.row {
-  grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center;
-  height: 22px; padding: 0 6px; margin: 0 -6px; border-radius: var(--kira-radius-sm);
-  font: var(--kira-t-sm)/1 var(--kira-font-ui); color: var(--kira-fg); background: transparent;
-  border: 1px solid transparent; text-align: left; cursor: pointer; min-width: 0;
-}
-.row:hover { background: var(--kira-bg-input); }
-.row:focus-visible, .more:focus-visible, .pill:focus-visible { outline: 1px solid var(--kira-focus); outline-offset: -1px; }
-.row.found { border: 1px dashed var(--kira-border); }
-.row .k { color: var(--kira-fg-muted); display: flex; justify-content: center; }
-.row .k.note { color: var(--kira-fg-subtle); }
-.grp { grid-column: 1 / -1; height: 5px; }
-.grp.rule { height: 9px; display: flex; align-items: center; }
-.grp.rule::after { content: ""; flex: 1; border-top: 1px solid var(--kira-border); opacity: .6; }
-
-/* host cell */
-.h { display: flex; min-width: 0; overflow: hidden; white-space: nowrap; font: var(--kira-t-sm)/1 var(--kira-font-data); color: var(--kira-fg-subtle); }
-.h .hn { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.h .rp { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--kira-fg-muted); }
-.h.repo, .h.jira { font-family: var(--kira-font-ui); gap: 3px; align-items: center; color: var(--kira-fg-muted); }
-.h.repo svg.i { width: 10px; height: 10px; }
-.h.rep { opacity: .45; }
-.b2 .h { justify-content: flex-end; }
-
-/* primary + secondary cell */
-.t { display: flex; align-items: baseline; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; }
-.t .p { flex: 0 1 auto; min-width: 6ch; overflow: hidden; text-overflow: ellipsis; }
-.t .p.id { font-family: var(--kira-font-data); }
-.t .p.path { font-family: var(--kira-font-data); color: var(--kira-fg-muted); }
-.t .s { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--kira-fg-subtle); font-family: var(--kira-font-data); }
-.nodot { width: 8px; }
-
-.more { grid-column: 1 / -1; justify-self: start; height: 20px; margin: 2px 0 0 16px; padding: 0 6px; border-radius: var(--kira-radius-sm); background: var(--kira-bg-input); color: var(--kira-fg-muted); border: 0; font: var(--kira-t-sm)/1 var(--kira-font-ui); cursor: pointer; }
-.rows.collapsed .row[data-extra] { display: none; }
-.rows.collapsed .grp[data-extra] { display: none; }
-
-/* Card (AdeLinkCard in PopoverContent w-80) */
-.card { width: 320px; max-width: 100%; background: var(--kira-bg-elevated); border: 1px solid var(--kira-border); border-radius: var(--kira-radius); box-shadow: var(--kira-shadow); padding: 10px; display: flex; flex-direction: column; gap: 6px; }
-.card .title { display: flex; gap: 6px; align-items: flex-start; }
-.card .ttl { color: var(--kira-info); font-weight: 500; flex: 1; min-width: 0; }
-.card .ttl.id { font-family: var(--kira-font-data); }
-.card .badge { font-size: var(--kira-t-sm); height: 18px; display: inline-flex; align-items: center; padding: 0 4px; border-radius: var(--kira-radius-sm); background: color-mix(in srgb, var(--kira-info) 15%, transparent); color: var(--kira-info); }
-.card .host { font: var(--kira-t-sm)/1.3 var(--kira-font-data); color: var(--kira-fg); }
-.card .url { font: var(--kira-t-sm)/1.3 var(--kira-font-data); color: var(--kira-fg-subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.card .meta { display: flex; gap: 6px; font-size: var(--kira-t-sm); color: var(--kira-fg-muted); flex-wrap: wrap; }
-.card .hint { font-size: var(--kira-t-sm); color: var(--kira-fg-subtle); }
-.card .acts { display: flex; gap: 8px; border-top: 1px solid var(--kira-border); padding-top: 6px; color: var(--kira-fg-muted); font-size: var(--kira-t-sm); }
-.tip { display: inline-block; background: var(--kira-bg-elevated); border: 1px solid var(--kira-border); border-radius: var(--kira-radius-sm); padding: 3px 6px; font: var(--kira-t-sm)/1.3 var(--kira-font-data); color: var(--kira-fg); box-shadow: var(--kira-shadow); max-width: 320px; overflow-wrap: anywhere; }
-
-/* Tiers: main rows full strength; related rows quieter under a toggle header */
-.tier {
-  grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; height: 22px; margin: 4px -6px 0; padding: 0 6px;
-  background: transparent; border: 0; border-top: 1px solid var(--kira-border); border-radius: 0;
-  font: var(--kira-t-sm)/1 var(--kira-font-ui); color: var(--kira-fg-subtle); cursor: pointer; text-align: left;
-}
-.tier:hover { color: var(--kira-fg-muted); }
-.tier:focus-visible { outline: 1px solid var(--kira-focus); outline-offset: -1px; }
-.tier .chev { width: 10px; height: 10px; transition: transform .1s; }
-.tier[aria-expanded="true"] .chev { transform: rotate(90deg); }
-.tier .n { color: var(--kira-fg-subtle); }
-.tier .peek { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--kira-font-data); opacity: .7; display: none; }
-.more.rel { margin-left: 16px; }
-.row.rel { color: var(--kira-fg-muted); }
-.row.rel .k { color: var(--kira-fg-subtle); }
-.row.rel .h { opacity: .75; }
-.row.rel .h.rep { opacity: .4; }
-.row.rel .t .p.path { color: var(--kira-fg-subtle); }
-.rows[data-related="collapsed"] .row.rel[data-extra] { display: none; }
-.rows[data-related="hidden"] .row.rel, .rows[data-related="hidden"] .more.rel { display: none; }
-.rows[data-related="hidden"] .tier .peek { display: block; }
-body.marks .new { outline: 1px dashed color-mix(in srgb, var(--mock-accent) 70%, transparent); outline-offset: 1px; border-radius: 2px; }
-.legend { margin: 0; padding-left: 18px; color: var(--kira-fg-muted); font-size: var(--kira-t-sm); display: grid; gap: 3px; }
-.legend code { font-family: var(--kira-font-data); color: var(--kira-fg); }
-.kv { font-size: var(--kira-t-sm); color: var(--kira-fg-muted); display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 0; }
-.kv dt { color: var(--kira-fg-subtle); }
-.kv dd { margin: 0; }
+/* C: grouped by kind, count header, state at right */
+.c .g { display: grid; grid-template-columns: 1fr; margin-bottom: 4px; }
+.c .gh { display: flex; justify-content: space-between; color: var(--subtle); font-size: 11px; height: 20px; align-items: center; padding: 0 6px; border-bottom: 1px solid var(--line); }
+.c .r { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 8px; height: 24px; align-items: center; padding: 0 6px; }
+.c .r .h2 { text-align: right; color: var(--subtle); }
+.c .r:hover { background: var(--elev); }
+.c .r .t b { font-weight: 500; }
 </style>
-</head>
-<body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-issue" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/></symbol>
-  <symbol id="i-pr" viewBox="0 0 16 16"><circle cx="4" cy="3.5" r="1.6"/><circle cx="4" cy="12.5" r="1.6"/><circle cx="12" cy="12.5" r="1.6"/><path d="M4 5.1v5.8M12 10.9V6.5a2 2 0 0 0-2-2H7.5M9 3l-1.5 1.5L9 6"/></symbol>
-  <symbol id="i-branch" viewBox="0 0 16 16"><circle cx="4.5" cy="3.5" r="1.6"/><circle cx="4.5" cy="12.5" r="1.6"/><circle cx="11.5" cy="5" r="1.6"/><path d="M4.5 5.1v5.8M11.5 6.6c0 3-7 2-7 4.3"/></symbol>
-  <symbol id="i-rocket" viewBox="0 0 16 16"><path d="M9.5 2.5c2 0 4 0 4 0s0 2 0 4L8 12l-4-4 5.5-5.5zM4 8l-2 .5 1.5 1.5M8 12l-.5 2-1.5-1.5M10.5 5.5h.01"/></symbol>
-  <symbol id="i-link" viewBox="0 0 16 16"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1"/></symbol>
-  <symbol id="i-file" viewBox="0 0 16 16"><path d="M4 1.5h5l3 3v10H4z M9 1.5v3h3"/></symbol>
-  <symbol id="i-note" viewBox="0 0 16 16"><path d="M3 2.5h10v8l-3 3H3z M10 13.5v-3h3 M5.5 6h5M5.5 8.5h3"/></symbol>
-  <symbol id="i-repo" viewBox="0 0 16 16"><path d="M4 2h8.5v10H5a1.5 1.5 0 0 0 0 3h7.5M4 13.5V2.5"/></symbol>
-  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M6 3.5l4.5 4.5L6 12.5"/></symbol>
-  <symbol id="i-add" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
-</svg>
 
 <div class="page">
-  <header class="top">
-    <h1>P763: link rows built for untitled links</h1>
-    <p>One task, 17 links, 12 of them untitled (Jira keys, bare refs, pasted URLs, branches, a deployment). Six are main (the task's own), eleven related. Today, then B1 (recommended), then B2. Click a row, then Up/Down/Home/End move; the Related header toggles. Tick "Mark new" to outline what changes.</p>
-    <label class="toggle"><input type="checkbox" id="marks"> Mark new</label>
-  </header>
+  <div>
+    <h1>Task links, at a glance</h1>
+    <p>Same 14 links in every layout: 5 main (PR, Jira, issue, branch, deployment), 9 related. No chips, no icons to decode, no host decoding.</p>
+  </div>
 
-  <!-- CURRENT -->
-  <section class="variant">
-    <div class="head"><h2>Today</h2><span class="tag">current</span><p>Pills, label only, max 192px. Untitled links show their ref or host+path, so most pills read as fragments with no hint where they go.</p></div>
-    <div class="body">
-      <div class="panel w-details">
-        <div class="tabs"><span class="on">Details</span><span>Branches</span><span>Runs</span></div>
-        <div class="inner">
-          <div>
-            <div class="section-heading">Links <span class="add"><svg class="i" aria-hidden="true"><use href="#i-add"/></svg></span></div>
-            <div class="line"><span class="cat"><svg class="i" aria-hidden="true"><use href="#i-issue"/></svg></span><div class="pills">
-              <button type="button" class="pill"><span class="lbl">PAY-130</span></button>
-              <button type="button" class="pill"><span class="lbl">PAY-141</span></button>
-              <button type="button" class="pill"><span class="lbl">PAY-12</span></button>
-              <button type="button" class="pill"><span class="lbl">api#77</span></button>
-            </div></div>
-            <div class="line"><span class="cat"><svg class="i" aria-hidden="true"><use href="#i-pr"/></svg></span><div class="pills">
-              <button type="button" class="pill"><span class="lbl">#482</span><span class="dot info"></span></button>
-              <button type="button" class="pill"><span class="lbl">Bump payments SDK to 4.2</span><span class="dot merged"></span></button>
-              <button type="button" class="pill"><span class="lbl">#1203</span></button>
-            </div></div>
-            <div class="line"><span class="cat"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg></span><div class="pills">
-              <button type="button" class="pill"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-branch"/></svg></span><span class="lbl">feat/retry-backoff</span><span class="dot info"></span></button>
-              <button type="button" class="pill dashed"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-branch"/></svg></span><span class="lbl">wip/spike</span><span class="dot muted"></span></button>
-              <button type="button" class="pill"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-rocket"/></svg></span><span class="lbl">staging</span><span class="dot ok"></span></button>
-              <button type="button" class="pill"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg></span><span class="lbl">Payments runbook</span></button>
-              <button type="button" class="pill"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg></span><span class="lbl">acme.atlassian.net/wiki/spaces/PAY/pages/88213/Retry+policy</span></button>
-              <button type="button" class="pill"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg></span><span class="lbl">storage.googleapis.com/acme-build-artifacts/release-2026.11.28/payments-api-linux-amd64.tar.gz</span></button>
-              <button type="button" class="pill"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg></span><span class="lbl">10.0.4.12:8080/health</span></button>
-              <button type="button" class="pill"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg></span><span class="lbl">status.acme.io</span></button>
-            </div></div>
-            <div class="line"><span class="cat"><svg class="i" aria-hidden="true"><use href="#i-note"/></svg></span><div class="pills">
-              <button type="button" class="pill dashed"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-note"/></svg></span><span class="lbl">Latency dashboard</span></button>
-              <button type="button" class="pill dashed"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-note"/></svg></span><span class="lbl">sentry.io/organizations/acme/issues/4410</span></button>
-            </div></div>
-          </div>
-          <div class="chain">Notes, handovers and proof follow here.</div>
-        </div>
+  <section class="v a">
+    <div class="h"><b>C1 Typed grid</b><span>One fixed kind column (PR, JIRA, ISSUE, BRANCH, ENV) down the left. Scan the column to find the thing. Title next, host at the right only where the kind does not say it. Related is a single folded line.</span></div>
+    <div class="b">
+      <div>
+        <div class="sec">Links <i>5 main · 9 related</i></div>
+        <div class="r"><span class="k">PR</span><span class="t">Fix task colour band hover <span class="dim">#482</span></span><span class="merged">merged</span></div>
+        <div class="r"><span class="k">Jira</span><span class="t mono">KIRA-1291</span><span class="dim">acme.atlassian.net</span></div>
+        <div class="r"><span class="k">Issue</span><span class="t">Band flickers on hover <span class="dim">#471</span></span><span class="ok">closed</span></div>
+        <div class="r"><span class="k">Branch</span><span class="t mono">feat/task-band</span><span class="dim">2 ahead</span></div>
+        <div class="r"><span class="k">Env</span><span class="t">staging</span><span class="ok">live</span></div>
+        <div class="more">▸ 9 related · Notion 3 · Slack 2 · Figma 1 · Docs 2 · Web 1</div>
       </div>
+      <ul class="note">
+        <li>Kind is plain text, not an icon. Same width every row, so titles align.</li>
+        <li>Jira without a title shows the key in mono. Nothing is invented.</li>
+        <li>State sits in one right-hand column (merged, closed, live), the only coloured text.</li>
+        <li>Related folds to one summary line grouped by source. Click expands to rows with the same grid.</li>
+        <li>One row = 24px. Five main links = 120px, related adds 22px folded.</li>
+      </ul>
     </div>
   </section>
 
-  <!-- B1 -->
-  <section class="variant b1">
-    <div class="head"><h2>B1: host first, then name; main above related</h2><span class="tag rec">recommended</span><p>22px row: kind icon, host column (sized to the widest host, max 38%), name, muted secondary, status dot. Main links (the task's own: Jira and host slots, its change requests, branches, deployments) sit on top at full strength. Related links (pasted, agent-added, found in notes) follow under a "Related" toggle, quieter. An untitled row reads like its URL split at the host.</p></div>
-    <div class="body split">
-      <div class="col">
-        <div>
-          <p class="cap">Details tab, default: main open, related shows 3 then "8 more"</p>
-          <div class="panel w-details">
-            <div class="tabs"><span class="on">Details</span><span>Branches</span><span>Runs</span></div>
-            <div class="inner">
-              <div>
-                <div class="section-heading"><span>Links<span class="count">17</span></span><span class="add"><svg class="i" aria-hidden="true"><use href="#i-add"/></svg></span></div>
-                <div class="rows" data-roving data-render="b1" data-related="collapsed" data-peek="3"></div>
-              </div>
-              <div class="chain">Notes, handovers and proof follow here.</div>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <p class="cap">Stage and run dialogs (420px): main only, related folded to its header with a host peek</p>
-          <div class="panel w-dialog">
-            <div class="inner">
-              <div>
-                <div class="section-heading"><span>Links<span class="count">17</span></span></div>
-                <div class="rows" data-roving data-render="b1" data-related="hidden" data-peek="0"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <ul class="legend">
-          <li>Tier rule (existing data, see plan section 3): main = Jira slot, host slot, every detected row (id empty, source not <code>notes</code>: change requests, issues, branches, deployments), and stored rows whose URL is one of the task's own change requests. Related = every other stored row (user paste, agent report) and every found link.</li>
-          <li>Main rows: text <code>fg</code>, host <code>fg-subtle</code>. Related rows: text <code>fg-muted</code>, host at 75%, kind icon subtle. Found rows keep the note icon; the dashed outline goes (detected rows are now main, so "dashed = detected" no longer holds).</li>
-          <li>Host column: code host <code>github.com/acme/api</code> (hostname gives way first when narrow); other links hostname, <code>www.</code> dropped, port kept, punycode kept; no URL: repo nickname with repo icon, or <code>Jira</code> for a key-only issue. Same host as the row above (same tier) dims.</li>
-          <li>Name: real title in UI font; else identifier in data font (<code>PAY-130</code>, <code>#77</code>, <code>feat/retry-backoff</code>); else URL rest after the host, muted; host-only URL shows <code>/</code>.</li>
-          <li>Secondary: ref beside a title (<code>#482</code>), URL rest beside a titled doc, short sha beside a deployment, <code>local</code> beside an unpushed branch. Truncation order: secondary, name (min 6ch), hostname part, repo part.</li>
-          <li>Kind order inside a tier: issue, change request, branch, deployment, doc, link; found links last in related. Main never collapses; related collapses above 3 rows.</li>
-        </ul>
+  <section class="v b2">
+    <div class="h"><b>C2 Main as two lines, related as a strip</b><span>Main links get a title line and a meta line (host, repo, state). Related links are plain words in one wrapped strip, source first. Fewest rows, clearest split between the two tiers.</span></div>
+    <div class="b">
+      <div>
+        <div class="sec">Links <i>5 main</i></div>
+        <div class="m"><div class="l1"><span class="t">Fix task colour band hover</span><span class="merged">merged</span></div><div class="l2"><span>Pull request #482</span><span>github.com/acme/api</span></div></div>
+        <div class="m"><div class="l1"><span class="t mono">KIRA-1291</span></div><div class="l2"><span>Jira</span><span>acme.atlassian.net</span></div></div>
+        <div class="m"><div class="l1"><span class="t">Band flickers on hover</span><span class="ok">closed</span></div><div class="l2"><span>Issue #471</span><span>github.com/acme/api</span></div></div>
+        <div class="m"><div class="l1"><span class="t mono">feat/task-band</span><span class="dim">2 ahead</span></div><div class="l2"><span>Branch</span></div></div>
+        <div class="m"><div class="l1"><span class="t">staging</span><span class="ok">live</span></div><div class="l2"><span>Deployment</span><span>staging.acme.net</span></div></div>
+        <div class="sec" style="margin-top:6px">Related <i>9</i></div>
+        <div class="strip"><span>Design notes <em>Notion</em></span><span>Q4 plan <em>Notion</em></span><span>Thread <em>Slack</em></span><span>Band spec <em>Figma</em></span><span>Tokens <em>Docs</em></span><span>+4</span></div>
       </div>
-
-      <div class="col">
-        <div>
-          <p class="cap">Hover tooltip (every row with a URL)</p>
-          <span class="tip new">https://acme.atlassian.net/wiki/spaces/PAY/pages/88213/Retry+policy</span>
-        </div>
-        <div>
-          <p class="cap">Card, main change request (host slot, title from host cache)</p>
-          <div class="card">
-            <div class="title"><span class="ttl">Fix retry backoff in payment client</span><span class="badge">Open</span></div>
-            <div class="host new">github.com/acme/api <span style="color:var(--kira-fg-subtle)">#482</span></div>
-            <div class="url">https://github.com/acme/api/pull/482</div>
-            <div class="meta"><span>api</span><span>Task link</span></div>
-            <div class="acts"><span>Open</span><span>Copy</span><span>Edit</span><span>Remove</span></div>
-          </div>
-        </div>
-        <div>
-          <p class="cap">Card, related untitled Jira link (edit mode)</p>
-          <div class="card">
-            <div class="title"><span class="ttl id">PAY-141</span></div>
-            <div class="host new">acme.atlassian.net</div>
-            <div class="url">https://acme.atlassian.net/browse/PAY-141</div>
-            <div class="hint new">No title. Edit to add one: <span class="data">Checkout retry storm https://…</span></div>
-            <div class="meta"><span>Related</span><span>You</span></div>
-            <div class="acts"><span>Open</span><span>Copy</span><span>Edit</span><span>Remove</span></div>
-          </div>
-        </div>
-        <div>
-          <p class="cap">Keyboard (one tab stop for the list)</p>
-          <dl class="kv">
-            <dt>Up / Down</dt><dd>previous / next row, across tiers and the Related header</dd>
-            <dt>Home / End</dt><dd>first / last visible row</dd>
-            <dt>Enter</dt><dd>open link (no URL: open card)</dd>
-            <dt>Space, Alt+Down</dt><dd>open card</dd>
-            <dt>F2 / Delete</dt><dd>edit / remove (edit mode, own rows)</dd>
-            <dt>+</dt><dd>add a link</dd>
-            <dt>Related header</dt><dd>Enter/Space toggle, Right expand, Left collapse</dd>
-            <dt>"N more"</dt><dd>Enter expands, focus moves to first new row</dd>
-          </dl>
-        </div>
-        <div>
-          <p class="cap">Height in the task panel (17 links: 6 main, 11 related)</p>
-          <dl class="kv">
-            <dt>Today</dt><dd>4 pill lines, about 120px with heading</dd>
-            <dt>B1 default</dt><dd>6 main + header + 3 related + more, about 270px</dd>
-            <dt>B1 related folded</dt><dd>6 main + header, about 180px</dd>
-            <dt>Typical (2 main, 1 related)</dt><dd>today 70px, B1 120px</dd>
-          </dl>
-        </div>
-      </div>
+      <ul class="note">
+        <li>Line 1 = what it is. Line 2 = where it lives. Always the same two questions, same positions.</li>
+        <li>Tier split is visible without a header icon: big rows vs one text strip.</li>
+        <li>Related shows the source word after each title (muted), so untitled links still say what they are.</li>
+        <li>Height: 5 x 38px = 190px plus ~50px related. Taller than C1, easiest to read.</li>
+      </ul>
     </div>
   </section>
 
-  <!-- B2 -->
-  <section class="variant b2">
-    <div class="head"><h2>B2: name first, host at the right; same tiers</h2><span class="tag">alternative</span><p>Same rows, fields, tiers and rules; only the column order differs. Titles lead, so titled main links scan by meaning. Untitled rows (most related links) read reversed: path left, host right.</p></div>
-    <div class="body">
-      <div class="panel w-details">
-        <div class="tabs"><span class="on">Details</span><span>Branches</span><span>Runs</span></div>
-        <div class="inner">
-          <div>
-            <div class="section-heading"><span>Links<span class="count">17</span></span><span class="add"><svg class="i" aria-hidden="true"><use href="#i-add"/></svg></span></div>
-            <div class="rows" data-roving data-render="b2" data-related="open" data-peek="3"></div>
-          </div>
-          <div class="chain">Notes, handovers and proof follow here.</div>
-        </div>
+  <section class="v c">
+    <div class="h"><b>C3 Grouped by kind</b><span>Headers per kind with a count (Pull requests, Tickets, Branches, Environments, Other). Rows inside hold title left, one muted detail right. Main vs related is just which groups come first.</span></div>
+    <div class="b">
+      <div>
+        <div class="g"><div class="gh"><span>Pull requests</span><span>1</span></div>
+          <div class="r"><span class="t">Fix task colour band hover <span class="dim">#482</span></span><span class="h2 merged">merged</span></div></div>
+        <div class="g"><div class="gh"><span>Tickets</span><span>2</span></div>
+          <div class="r"><span class="t mono">KIRA-1291</span><span class="h2">Jira</span></div>
+          <div class="r"><span class="t">Band flickers on hover <span class="dim">#471</span></span><span class="h2 ok">closed</span></div></div>
+        <div class="g"><div class="gh"><span>Code and deploys</span><span>2</span></div>
+          <div class="r"><span class="t mono">feat/task-band</span><span class="h2">2 ahead</span></div>
+          <div class="r"><span class="t">staging</span><span class="h2 ok">live</span></div></div>
+        <div class="g"><div class="gh"><span>Related</span><span>9</span></div>
+          <div class="r"><span class="t">Design notes</span><span class="h2">Notion</span></div>
+          <div class="r"><span class="t">Q4 plan</span><span class="h2">Notion</span></div>
+          <div class="r"><span class="t dim">+7 more</span><span class="h2"></span></div></div>
       </div>
+      <ul class="note">
+        <li>Group header answers "what kind" once, so rows need no kind label.</li>
+        <li>Right column is always the secondary fact: state, ahead count, or source name for untitled and related links.</li>
+        <li>Tallest of the three (4 headers). Best when a task has many links of the same kind.</li>
+        <li>No per-row host. Host appears only for related links, as the source name.</li>
+      </ul>
     </div>
   </section>
 </div>
-
-<script>
-(() => {
-  document.getElementById('marks').addEventListener('change', (e) => {
-    document.body.classList.toggle('marks', e.target.checked);
-  });
-
-  // h: [kind, hn, rp] where kind is web | code | repo | jira. p: [text, class]. tier: m main, r related.
-  const LINKS = [
-    { tier: 'm', k: 'issue', h: ['web', 'acme.atlassian.net'], p: ['PAY-130', 'id'], url: 'https://acme.atlassian.net/browse/PAY-130', why: 'Jira slot' },
-    { tier: 'm', k: 'pr', h: ['code', 'github.com/', 'acme/api'], p: ['Fix retry backoff in payment client', ''], s: '#482', dot: 'info', url: 'https://github.com/acme/api/pull/482', why: 'host slot, title from detected change request' },
-    { tier: 'm', k: 'pr', h: ['code', 'forge.test/', 'acme/platform/payments-gateway'], p: ['Bump payments SDK to 4.2', ''], s: '!9', dot: 'merged', url: 'https://forge.test/acme/platform/payments-gateway/-/merge_requests/9', why: 'detected change request' },
-    { tier: 'm', k: 'branch', h: ['code', 'github.com/', 'acme/api'], p: ['feat/retry-backoff', 'id'], dot: 'info', url: 'https://github.com/acme/api/tree/feat/retry-backoff', why: 'detected branch, pushed' },
-    { tier: 'm', k: 'branch', h: ['repo', 'payments-gateway'], p: ['wip/spike', 'id'], s: 'local', dot: 'muted', why: 'detected branch, local only' },
-    { tier: 'm', k: 'rocket', h: ['repo', 'api'], p: ['staging', ''], s: 'a1b2c3d', dot: 'ok', why: 'detected deployment' },
-    { tier: 'r', k: 'issue', h: ['web', 'acme.atlassian.net'], p: ['PAY-141', 'id'], url: 'https://acme.atlassian.net/browse/PAY-141', why: 'pasted Jira link (slot taken)' },
-    { tier: 'r', k: 'issue', h: ['jira', 'Jira'], p: ['PAY-12', 'id'], why: 'pasted Jira key, no URL' },
-    { tier: 'r', k: 'issue', h: ['code', 'github.com/', 'acme/api'], p: ['#77', 'id'], url: 'https://github.com/acme/api/issues/77', why: 'pasted code host issue' },
-    { tier: 'r', k: 'pr', h: ['code', 'github.com/', 'acme/web'], p: ['#1203', 'id'], url: 'https://github.com/acme/web/pull/1203', why: 'pasted PR of another repo' },
-    { tier: 'r', k: 'file', h: ['web', 'docs.google.com'], p: ['Payments runbook', ''], s: 'document/d/1x9FqP7/edit', url: 'https://docs.google.com/document/d/1x9FqP7/edit', why: 'agent-reported doc, titled' },
-    { tier: 'r', k: 'file', h: ['web', 'acme.atlassian.net'], p: ['wiki/spaces/PAY/pages/88213/Retry+policy', 'path'], url: 'https://acme.atlassian.net/wiki/spaces/PAY/pages/88213/Retry+policy', why: 'pasted Confluence page, untitled' },
-    { tier: 'r', k: 'link', h: ['web', 'storage.googleapis.com'], p: ['acme-build-artifacts/release-2026.11.28/payments-api-linux-amd64.tar.gz', 'path'], url: 'https://storage.googleapis.com/acme-build-artifacts/release-2026.11.28/payments-api-linux-amd64.tar.gz', why: 'pasted, untitled' },
-    { tier: 'r', k: 'link', h: ['web', '10.0.4.12:8080'], p: ['health', 'path'], url: 'http://10.0.4.12:8080/health', why: 'pasted, untitled, port kept' },
-    { tier: 'r', k: 'link', h: ['web', 'status.acme.io'], p: ['/', 'path'], url: 'https://status.acme.io/', why: 'pasted, host only' },
-    { tier: 'r', k: 'note', found: true, h: ['web', 'grafana.acme.io'], p: ['Latency dashboard', ''], s: 'd/latency', url: 'https://grafana.acme.io/d/latency', why: 'found in a handover, markdown title' },
-    { tier: 'r', k: 'note', found: true, h: ['web', 'sentry.io'], p: ['organizations/acme/issues/4410', 'path'], url: 'https://sentry.io/organizations/acme/issues/4410/', why: 'found in a note, bare URL' },
-  ];
-  const ICON = { issue: 'i-issue', pr: 'i-pr', branch: 'i-branch', rocket: 'i-rocket', file: 'i-file', link: 'i-link', note: 'i-note' };
-  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const svg = (id) => `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
-  const hostKey = (l) => l.h.slice(1).join('');
-
-  function hostCell(l, rep) {
-    const [kind, hn, rp] = l.h;
-    const cls = `h new${rep ? ' rep' : ''}`;
-    if (kind === 'repo') return `<span class="${cls} repo">${svg('i-repo')}${esc(hn)}</span>`;
-    if (kind === 'jira') return `<span class="${cls} jira">${esc(hn)}</span>`;
-    return `<span class="${cls}"><span class="hn">${esc(hn)}</span>${rp ? `<span class="rp">${esc(rp)}</span>` : ''}</span>`;
-  }
-  function nameCell(l) {
-    const [text, cls] = l.p;
-    return `<span class="t"><span class="p ${cls}">${esc(text)}</span>${l.s ? `<span class="s new">${esc(l.s)}</span>` : ''}</span>`;
-  }
-  function row(l, variant, rep, extra) {
-    const cls = `row${l.tier === 'r' ? ' rel' : ''}`;
-    const tip = l.url || `${l.p[0]} (no link)`;
-    const k = `<span class="k${l.found ? ' note' : ''}" title="${esc(l.why)}">${svg(ICON[l.k])}</span>`;
-    const dot = l.dot ? `<span class="dot ${l.dot}"></span>` : '<span class="nodot"></span>';
-    const mid = variant === 'b1' ? hostCell(l, rep) + nameCell(l) : nameCell(l) + hostCell(l, rep);
-    return `<button type="button" class="${cls}" tabindex="-1" title="${esc(tip)}" data-tier="${l.tier}"${extra ? ' data-extra' : ''}>${k}${mid}${dot}</button>`;
-  }
-
-  function render(list) {
-    const variant = list.dataset.render;
-    const peek = Number(list.dataset.peek);
-    const state = list.dataset.related;
-    const main = LINKS.filter((l) => l.tier === 'm');
-    const rel = LINKS.filter((l) => l.tier === 'r');
-    let html = '';
-    let prev = '';
-    main.forEach((l) => { html += row(l, variant, hostKey(l) === prev, false); prev = hostKey(l); });
-    const hosts = [...new Set(rel.map((l) => l.h[1].replace(/\/$/, '')))];
-    html += `<button type="button" class="tier new" tabindex="-1" aria-expanded="${state === 'hidden' ? 'false' : 'true'}"><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg><span>Related</span><span class="n">${rel.length}</span><span class="peek">${esc(hosts.join(' · '))}</span></button>`;
-    prev = '';
-    rel.forEach((l, i) => { html += row(l, variant, hostKey(l) === prev, state === 'collapsed' && i >= peek); prev = hostKey(l); });
-    if (state === 'collapsed' && rel.length > peek) html += `<button type="button" class="more rel new" tabindex="-1">${rel.length - peek} more</button>`;
-    list.innerHTML = html;
-    const first = list.querySelector('.row');
-    if (first) first.tabIndex = 0;
-  }
-
-  const visible = (list) => Array.from(list.querySelectorAll('.row, .more, .tier')).filter((el) => el.offsetParent !== null);
-  function focusTo(list, el) {
-    for (const x of list.querySelectorAll('[tabindex="0"]')) x.tabIndex = -1;
-    el.tabIndex = 0;
-    el.focus();
-  }
-  for (const list of document.querySelectorAll('[data-render]')) {
-    render(list);
-    list.addEventListener('keydown', (e) => {
-      const all = visible(list);
-      const at = all.indexOf(document.activeElement);
-      if (at < 0) return;
-      const cur = all[at];
-      let next = null;
-      if (e.key === 'ArrowDown') next = all[Math.min(at + 1, all.length - 1)];
-      else if (e.key === 'ArrowUp') next = all[Math.max(at - 1, 0)];
-      else if (e.key === 'Home') next = all[0];
-      else if (e.key === 'End') next = all[all.length - 1];
-      else if (cur.classList.contains('tier') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
-        e.preventDefault();
-        const open = e.key === 'ArrowRight';
-        if ((list.dataset.related !== 'hidden') !== open) cur.click();
-        return;
-      }
-      if (!next) return;
-      e.preventDefault();
-      focusTo(list, next);
-    });
-    list.addEventListener('click', (e) => {
-      const t = e.target.closest('.tier, .more');
-      if (!t) return;
-      if (t.classList.contains('tier')) {
-        const hidden = list.dataset.related === 'hidden';
-        list.dataset.related = hidden ? 'collapsed' : 'hidden';
-        t.setAttribute('aria-expanded', hidden ? 'true' : 'false');
-        if (hidden && !list.querySelector('.more.rel') && list.querySelector('.row.rel[data-extra]')) {
-          const extra = list.querySelectorAll('.row.rel[data-extra]').length;
-          list.insertAdjacentHTML('beforeend', `<button type="button" class="more rel" tabindex="-1">${extra} more</button>`);
-        }
-        if (hidden && list.dataset.peek === '0') list.dataset.related = 'open';
-        return;
-      }
-      const firstNew = list.querySelector('.row.rel[data-extra]');
-      list.dataset.related = 'open';
-      t.remove();
-      if (firstNew) focusTo(list, firstNew);
-    });
-  }
-})();
-</script>
-</body>
-</html>
