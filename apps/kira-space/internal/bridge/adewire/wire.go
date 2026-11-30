@@ -36,8 +36,9 @@ type RunState = string
 type LogKind = string
 
 type Jira struct {
-	Key string `json:"key"`
-	URL string `json:"url"`
+	Key  string   `json:"key"`
+	URL  string   `json:"url"`
+	Face LinkFace `json:"face"`
 }
 
 type DirtyEntry struct {
@@ -1621,6 +1622,20 @@ type Artifact struct {
 	CreatedAt int64  `json:"createdAt"`
 	// FoundIn lists where a found link (Source 'notes') appears, newest first; empty for every other source.
 	FoundIn []ArtifactFound `json:"foundIn,omitempty"`
+	// Category is the Details section: changeRequest | issue | branch | deployment | docs | chat | design | other.
+	Category string `json:"category"`
+	// Face is how the row reads (host line, primary text).
+	Face LinkFace `json:"face"`
+}
+
+// LinkFace is how a link row reads: a primary line and a host line, computed beside the classifier so
+// the frontend parses no URL.
+type LinkFace struct {
+	Host      string `json:"host"`      // line 2 left; '' none
+	HostKind  string `json:"hostKind"`  // web | code | repo | jira | ''
+	Primary   string `json:"primary"`   // line 1
+	Mono      bool   `json:"mono"`      // Primary is an identifier (key, ref, branch, path): data font
+	Secondary string `json:"secondary"` // line 2 right (ref, short sha); '' none
 }
 
 // ArtifactFound is one note or handover that holds a found link. State is note | draft | handed;

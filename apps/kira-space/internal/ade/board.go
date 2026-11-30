@@ -724,7 +724,7 @@ func (b *TaskBoard) toWireTask(t model.AdeTask, branchIDs []string, runs []model
 	}
 	out.BranchIDs = append(out.BranchIDs, branchIDs...)
 	if t.JiraKey != "" || t.JiraURL != "" {
-		out.Jira = &adewire.Jira{Key: t.JiraKey, URL: t.JiraURL}
+		out.Jira = &adewire.Jira{Key: t.JiraKey, URL: t.JiraURL, Face: b.jiraFace(t.JiraKey, t.JiraURL)}
 	}
 	if t.SinceJSON != "" {
 		if err := json.Unmarshal([]byte(t.SinceJSON), &out.Since); err != nil || out.Since == nil {
