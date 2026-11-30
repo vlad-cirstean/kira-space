@@ -2,7 +2,7 @@
 import { isDynamicName, isFakeName } from '@kira/api-core';
 import type { ApiVariable } from '@shared/domain/variables';
 import CodiconIcon from '@theme/CodiconIcon.vue';
-import { colorMarkClass } from '@theme/colour';
+import { hueOfName } from '@theme/colour';
 import MaskedValue from '@theme/components/MaskedValue.vue';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import TruncatedText from '@theme/components/TruncatedText.vue';
@@ -12,6 +12,7 @@ import { Input } from '@theme/components/ui/input';
 import { PopoverContent } from '@theme/components/ui/popover';
 import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
+import ColourChip from '@workbench/components/ColourChip.vue';
 import MenuIconButton from '@workbench/components/MenuIconButton.vue';
 import type { MenuItem } from '@workbench/state/contextMenu';
 import { computed, ref } from 'vue';
@@ -173,8 +174,10 @@ function openAll(): void {
         }}</span>
         <span class="ml-auto flex items-center gap-1.5 text-kira-sm text-muted-foreground">
           {{ t('studio.api.variables.request.resolvedWith.label') }}
-          <span v-if="environment" :class="colorMarkClass('dot', environment.color)" />
-          {{ environment?.name ?? t('studio.api.environments.none.option') }}
+          <ColourChip v-if="environment" :hue="hueOfName(environment.color)">{{
+            environment.name
+          }}</ColourChip>
+          <template v-else>{{ t('studio.api.environments.none.option') }}</template>
         </span>
       </div>
       <Alert v-if="matrix.error" variant="error" strip data-testid="request-variables-error">
@@ -254,12 +257,16 @@ function openAll(): void {
             </button>
             <TextTooltip :text="sourceTooltip(row)">
               <span class="flex items-center gap-1 text-kira-sm text-subtle">
-                <span
+                <ColourChip
                   v-if="row.state === 'environment'"
-                  :class="colorMarkClass('dot', environment?.color)"
-                />
-                <CodiconIcon v-else name="library" :size="12" />
-                {{ row.state === 'environment' ? environment?.name : collectionName }}
+                  :hue="hueOfName(environment?.color)"
+                  >{{
+                    environment?.name
+                  }}</ColourChip
+                >
+                <template v-else
+                  ><CodiconIcon name="library" :size="12" />{{ collectionName }}</template
+                >
               </span>
             </TextTooltip>
           </template>

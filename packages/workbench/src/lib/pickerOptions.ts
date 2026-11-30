@@ -11,7 +11,6 @@ export interface PickerOption {
   disabled?: boolean;
   /** Why the option is disabled; shown as a visible line. */
   reason?: string;
-  labelClass?: string;
   /** Label in the data font (refs, keys, paths). */
   dataFont?: boolean;
   /** Test id suffix when `value` is not test-id safe. */
