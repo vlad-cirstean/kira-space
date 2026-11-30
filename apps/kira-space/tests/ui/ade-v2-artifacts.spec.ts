@@ -3,7 +3,7 @@ import { adeBoard, archivedTaskFx, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { addLine, line, openCard } from './support/links';
+import { addLine, openCard, section } from './support/links';
 import type { ControlSnapshot } from './support/types';
 
 // Task artifacts: the Details tab links, manual add and remove, gap warnings, the Done dialog list and
@@ -53,11 +53,10 @@ test('contract: the Details tab lists every link with kind and status', async ({
   await expect.poll(() => calls(control, IPC.adeTaskArtifacts)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskArtifacts)[0]?.args).toEqual({ taskId: 'T_alerts' });
 
-  const rows = page.locator(t('ade-links-pill'));
-  const nonBranch = res.artifacts.filter((a) => a.kind !== 'branch').length;
-  // Jira PAY-130 is the task's own link slot, one row beside the artifacts.
-  await expect(rows).toHaveCount(nonBranch + 1);
-  const pr = line(page, 'changeRequest').locator(t('ade-links-pill'), { hasText: 'Fix login' });
+  const rows = page.locator(t('ade-links-row'));
+  // Jira PAY-130 is the task's own link slot, one row beside the artifacts (branches show in every mount).
+  await expect(rows).toHaveCount(res.artifacts.length + 1);
+  const pr = section(page, 'changeRequest').locator(t('ade-links-row'), { hasText: 'Fix login' });
   await expect(pr).toHaveAttribute('data-kind', 'changeRequest');
   await expect(pr).toHaveAttribute('data-origin', 'detected');
   const prCard = await openCard(page, 'Fix login');
@@ -67,7 +66,7 @@ test('contract: the Details tab lists every link with kind and status', async ({
   await expect(rows.filter({ hasText: 'prod' })).toContainText('Deployed');
 
   const stored = res.artifacts.filter((a) => a.id).length;
-  await expect(page.locator(`${t('ade-links-pill')}[data-origin="stored"]`)).toHaveCount(stored);
+  await expect(page.locator(`${t('ade-links-row')}[data-origin="stored"]`)).toHaveCount(stored);
   const storedCard = await openCard(page, 'Design notes');
   await expect(storedCard.locator(t('ade-links-card-remove'))).toHaveCount(1);
   await page.keyboard.press('Escape');
@@ -120,7 +119,7 @@ test('contract: a failed source shows a warning above the list', async ({ relaun
   await expect(gaps).toHaveCount(1);
   const host = res.gaps[0];
   await expect(gaps.first()).toContainText(`Couldn’t read ${host?.source} for ${host?.repo}`);
-  await expect(page.locator(t('ade-links-pill'))).not.toHaveCount(0);
+  await expect(page.locator(t('ade-links-row'))).not.toHaveCount(0);
 });
 
 test('an empty task shows the hint', async ({ relaunch }) => {
@@ -151,7 +150,7 @@ test('moving a task to Done lists its artifacts, read-only', async ({ relaunch }
   const list = dialog.locator(t('ade-stage-links'));
   await expect(list.locator(t('ade-links'))).toHaveAttribute('data-mode', 'add');
   // Jira slot plus every artifact, detected branches included.
-  await expect(list.locator(t('ade-links-pill'))).toHaveCount(res.artifacts.length + 1);
+  await expect(list.locator(t('ade-links-row'))).toHaveCount(res.artifacts.length + 1);
   await openCard(list, 'Design notes');
   await expect(page.locator(t('ade-links-card-remove'))).toHaveCount(0);
 });
@@ -165,7 +164,7 @@ test('an archived task shows the links read-only', async ({ relaunch }) => {
   await page.locator(t('ade-archived-find')).click();
   await page.locator(`${t('ade-archived-find-item')}[data-task-id="H_1"]`).click();
   await page.locator(t('ade-panel-tab-details')).click();
-  await expect(page.locator(t('ade-links-pill'))).not.toHaveCount(0);
+  await expect(page.locator(t('ade-links-row'))).not.toHaveCount(0);
   await expect(page.locator(t('ade-links-add'))).toHaveCount(0);
   const card = await openCard(page, 'Runbook');
   await expect(card.locator(t('ade-links-card-edit'))).toHaveCount(0);

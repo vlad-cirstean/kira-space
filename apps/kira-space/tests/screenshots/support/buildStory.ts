@@ -242,19 +242,43 @@ export function storyBoardWithDraft() {
   return board;
 }
 
-const artifact = (id: string, kind: string, title: string, over: Rec = {}): Rec => ({
-  createdAt: CAPTURE_NOW - 3_600_000,
-  id,
-  kind,
-  ref: id,
-  repo: '',
-  sessionId: '',
-  source: 'host',
-  status: '',
-  title,
-  url: '',
-  ...over,
-});
+const ARTIFACT_CATEGORY: Rec = {
+  changeRequest: 'changeRequest',
+  issue: 'issue',
+  branch: 'branch',
+  deployment: 'deployment',
+  doc: 'docs',
+  link: 'other',
+};
+
+const artifact = (id: string, kind: string, title: string, over: Rec = {}): Rec => {
+  const row: Rec = {
+    createdAt: CAPTURE_NOW - 3_600_000,
+    id,
+    kind,
+    ref: id,
+    repo: '',
+    sessionId: '',
+    source: 'host',
+    status: '',
+    title,
+    url: '',
+    ...over,
+  };
+  const url = String(row.url);
+  const host = url ? new URL(url).host : '';
+  return {
+    ...row,
+    category: ARTIFACT_CATEGORY[kind],
+    face: {
+      host: host || row.repo,
+      hostKind: host ? 'web' : row.repo ? 'repo' : '',
+      primary: title,
+      mono: kind === 'branch',
+      secondary: '',
+    },
+  };
+};
 
 /** Artifacts of the story task: PR, issue, proof, branches and a deployment. */
 export function storyArtifacts(): { artifacts: Rec[]; gaps: Rec[] } {

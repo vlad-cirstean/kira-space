@@ -5,7 +5,7 @@ import { detailsEditItem, seedApprovals } from './support/approvals';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { pill } from './support/links';
+import { row } from './support/links';
 import type { ControlSnapshot } from './support/types';
 
 // Task files: notes, the agent's link and draft, its edits that wait for the user, and the disk banner.
@@ -79,7 +79,7 @@ test('contract: the chain shows the note and the agent draft; Add note sends the
   expect(calls(control, IPC.adeTaskAddNote)[0]?.args).toEqual(args);
 });
 
-test('contract: the link an agent filed in links.yaml shows as a pill', async ({ relaunch }) => {
+test('contract: the link an agent filed in links.yaml shows as a row', async ({ relaunch }) => {
   const listed = contract<{ artifacts: ArtifactFx[] }>(SCENARIO, 'AdeTaskService.Artifacts#link');
   const agent = listed.artifacts.find((a) => a.source === 'agent');
   if (!agent) throw new Error('contract has no agent link');
@@ -87,7 +87,7 @@ test('contract: the link an agent filed in links.yaml shows as a pill', async ({
     { channel: IPC.adeTaskArtifacts, response: { artifacts: listed.artifacts, gaps: [] } },
   ]);
   await openDetails(page, TASK);
-  await expect(pill(page, agent.title)).toBeVisible();
+  await expect(row(page, agent.title)).toBeVisible();
 });
 
 test('contract: an edit of another agent content that waits shows its cause and files; Approve sends the paths', async ({

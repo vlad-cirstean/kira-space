@@ -4,9 +4,9 @@ import { openDetails, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { line, openCard, pill } from './support/links';
+import { openCard, row, section } from './support/links';
 
-// Links found in notes and handovers: the Related line, provenance, promote and dismiss. UI half of
+// Links found in notes and handovers: the category sections, provenance, promote and dismiss. UI half of
 // contract ade-found-links; backend half: flows/adeflow TestFoundLinks (foundlinks_test.go).
 
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -33,25 +33,28 @@ const initial = () => ({
   response: result('AdeTaskService.Artifacts#initial'),
 });
 
-const related = (page: Page) => line(page, 'related').locator(t('ade-links-pill'));
+const found = (page: Page) => page.locator(`${t('ade-links-row')}[data-origin="found"]`);
 
-test('contract: found links draw in the Related line with where they were found', async ({
+test('contract: found links draw as related rows in their category sections', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [initial()]);
   await openDetails(page);
-  await expect(related(page)).toHaveCount(4);
-  await expect(page.locator(`${t('ade-links-pill')}[data-origin="found"]`)).toHaveCount(4);
-  for (const title of ['Design', 'api!21', 'ex.test/a', 'ex.test/b']) {
-    await expect(pill(line(page, 'related'), title)).toHaveCount(1);
+  await expect(found(page)).toHaveCount(4);
+  await expect(found(page).and(page.locator('[data-tier="related"]'))).toHaveCount(4);
+  const where: [string, string][] = [
+    ['https://docs.google.com/document/d/f1/edit', 'docs'],
+    ['https://forge.test/acme/api/-/merge_requests/21', 'changeRequest'],
+    ['https://ex.test/a', 'other'],
+    ['https://ex.test/b', 'other'],
+  ];
+  for (const [url, category] of where) {
+    await expect(row(section(page, category), url)).toHaveAttribute('data-origin', 'found');
   }
-  // Main links stay in their own lines: the user's Spec doc is Misc, no found pill is there.
-  await expect(line(page, 'misc').locator(t('ade-links-pill'))).toHaveCount(1);
-  await expect(pill(line(page, 'misc'), 'Spec')).toHaveAttribute('data-origin', 'stored');
-  await expect(line(page, 'changeRequest')).toHaveCount(0);
-
-  await pill(page, 'ex.test/a').locator(t('ade-links-pill-found')).hover();
-  await expect(page.getByRole('tooltip')).toContainText('Found in: Handover Work to Ship, Note of');
+  // The user's Spec doc is stored and not the task's own: related too, but a stored row.
+  await expect(row(section(page, 'docs'), 'Spec')).toHaveAttribute('data-origin', 'stored');
+  // A found link has no main card: only slots, detected rows and own change requests do.
+  await expect(section(page, 'changeRequest').locator(t('ade-links-main'))).toHaveCount(0);
 });
 
 test('contract: the card lists the sources; adding to links sends AddLink and main takes over', async ({
@@ -63,7 +66,7 @@ test('contract: the card lists the sources; adding to links sends AddLink and ma
   );
   const { window: page, control } = await openPlan(relaunch, [initial()]);
   await openDetails(page);
-  const card = await openCard(page, 'ex.test/a');
+  const card = await openCard(page, 'https://ex.test/a');
   await expect(card.locator(t('ade-links-card-found')).locator('li')).toHaveCount(2);
   await expect(card.locator(t('ade-links-card-found'))).toContainText('Handover Work to Ship');
   await expect(card.locator(t('ade-links-card-edit'))).toHaveCount(0);
@@ -77,16 +80,15 @@ test('contract: the card lists the sources; adding to links sends AddLink and ma
   await expect.poll(() => calls(control, IPC.adeTaskAddLink)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskAddLink)[0]?.args).toEqual({ ...sent, taskId: 'T_alerts' });
 
-  await expect(related(page)).toHaveCount(2);
-  await expect(pill(line(page, 'related'), 'Design')).toHaveCount(0);
-  // Design (the user's) and B (the agent's) are Misc now.
-  await expect(pill(line(page, 'misc'), 'Design')).toHaveAttribute('data-origin', 'stored');
-  await expect(pill(line(page, 'misc'), 'B')).toHaveAttribute('data-origin', 'stored');
+  await expect(found(page)).toHaveCount(2);
+  // Design (the user's) and B (the agent's) are stored rows now, no longer found.
+  await expect(row(section(page, 'docs'), 'Design')).toHaveAttribute('data-origin', 'stored');
+  await expect(row(section(page, 'other'), 'B')).toHaveAttribute('data-origin', 'stored');
   const b = await openCard(page, 'B');
   await expect(b.locator(t('ade-links-card-source'))).toHaveText('Agent');
 });
 
-test('contract: dismiss sends DismissFoundLink and the link leaves Related', async ({
+test('contract: dismiss sends DismissFoundLink and the link leaves the list', async ({
   relaunch,
 }) => {
   const sent = Object.keys(
@@ -105,7 +107,7 @@ test('contract: dismiss sends DismissFoundLink and the link leaves Related', asy
   const args = calls(control, IPC.adeTaskDismissFoundLink)[0]?.args as Record<string, unknown>;
   expect(args).toEqual({ taskId: 'T_alerts', url });
   expect(Object.keys(args).sort()).toEqual([...sent].sort());
-  await expect(pill(page, 'api!21')).toHaveCount(0);
+  await expect(row(page, 'api!21')).toHaveCount(0);
 });
 
 test('an archived task shows found links with no promote or dismiss', async ({ relaunch }) => {
@@ -113,7 +115,7 @@ test('an archived task shows found links with no promote or dismiss', async ({ r
   await page.locator(t('ade-archived-find')).click();
   await page.locator(`${t('ade-archived-find-item')}[data-task-id="H_1"]`).click();
   await page.locator(t('ade-panel-tab-details')).click();
-  await expect(related(page)).toHaveCount(4);
+  await expect(found(page)).toHaveCount(4);
   const card = await openCard(page, 'Design');
   await expect(card.locator(t('ade-links-card-found'))).toBeVisible();
   await expect(card.locator(t('ade-links-card-promote'))).toHaveCount(0);
