@@ -5,7 +5,7 @@ One-off evidence, not baselines. Script: `apps/kira-space/tests/visual/links-red
 - `before/`: chapter tip c16a5a0c6 (P767), old pill strip.
 - `after/`: P763 tip, stacked category sections, main card, related rows, host on every row.
 
-Scenario: one task, 12 listed rows plus the Jira slot (14 with the detected ones counted as in the real list): PRs (merged, open), Jira key with no title (PAY-130), closed issue, branch, deployment, Notion, Confluence, Slack, Figma and two other links. Data is hand-built with `category` and `face` (the old UI ignores both).
+Scenario: one task with 12 listed rows plus the Jira slot: PRs (merged, open), Jira key with no title (PAY-130), closed issue, branch, deployment, Notion, Confluence, Slack, Figma and two other links. Data is hand-built with `category` and `face` (the old UI ignores both).
 
 Pairs (same file name in `before/` and `after/`):
 

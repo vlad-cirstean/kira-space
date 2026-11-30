@@ -12,7 +12,7 @@ review and iterate on; implementation follows the owner's sign-off.
 | # | Phase | Status |
 |---|-------|--------|
 | P762 | Branches MCP cannot target a worktree when a repo has several branches | Done |
-| P763 | Redesign links: stacked category sections, main links in a card, host on every row | Pending |
+| P763 | Redesign links: stacked category sections, main links in a card, host on every row | Done |
 | P764 | Redesign task colours with a faint background, shared by task details and review window (design for review) | Done |
 | P765 | Repo files window opens without a worktree and starts fully collapsed | Done |
 | P766 | Unify colour components: one module owns palette, band, mark and selection ring so a later colour change is one edit | Done |
@@ -36,6 +36,29 @@ typecheck:tests, biome, UI specs 3/3, real `claude` `TestAdeBranchRequest` green
 
 Links list shows only a title or URL. Show the host too. Owner signed off the design in
 `plans/P763-tiers-mockup.html` (idea only; build it in the app's own styling). Plan: `plans/P763.md`.
+
+Result: commits `2d7225de5` (host table and `linkCategory` in `linkclassify.go`), `642356dc7` (wire
+`Artifact.category`/`face`, `TaskJira{key,url,face}`, `linkface.go`, flow test `TestLinkCategories`,
+contract `ade-link-categories`, Wails bindings), `2c21f9189` (frontend), `f72257d95` (UI specs),
+`f1b5c8cd8` (ARCHITECTURE), `0149fca10` (screenshots). Links render as stacked sections (Pull requests,
+Tickets, Branches, Deployments, Docs, Chat, Design, Other; empty ones hidden). Main rows (Jira and host
+slots, detected change requests and issues, stored rows matching a task branch change request) sit in a
+raised `Card variant="list"` and show status; related rows sit muted on open ground with no status.
+`AdeLinkRow` replaces `AdeLinkPill` (deleted) in the Details tab, stage dialog, run dialog and
+`AdeLinkTarget`; every row shows its host. The backend computes `category` and `face`; the tier rule
+lives in `linkGroups.ts`. `foundTooltip.ts` renamed `foundSource.ts`. Tests: `TestLinkCategories` and
+UI spec `ade-v2-link-categories.spec.ts` run the same scenario; existing link specs rewritten to the
+row/section testids (none dropped). Visual specs `ade-links.spec.ts` gained wide and narrow stage-dialog
+sections tests and the old pill baselines are replaced: CI must record `ade-links.png`,
+`ade-links-card.png`, `ade-links-related.png`, `ade-links-sections-wide.png`,
+`ade-links-sections-narrow.png`; no baseline was updated locally. Evidence: before/after pairs in
+`plans/P763-shots/` (wide Details, medium dialog, narrow dialog, DSF 2). Verified: Go tests for `ade`,
+`bridge`, `flows/...`, `adapters/...` (`TestADETaskEveryFailure` and `TestSmartRunSandboxed` flaked under
+load, pass alone), changed UI specs (one `ade-v2-details-links` flake under load, passes alone), unit
+specs, typechecks, lint, knip, guards.
+Deviations: the main/related tier rule is computed in the frontend, not the backend. `ade-v2-task-panel`
+spec title and expectation changed: a `link` kind row files under Other, not Docs. `go build ./...`
+needs `frontend/dist-mobile`, absent in this worktree; tests built what they need.
 
 ## P764
 

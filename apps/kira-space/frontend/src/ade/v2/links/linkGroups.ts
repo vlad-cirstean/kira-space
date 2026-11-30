@@ -76,7 +76,7 @@ function fromArtifact(a: Artifact, tier: LinkItem['tier']): LinkItem {
 export type { LinkCategory };
 
 /** Section order, top to bottom. */
-export const CATEGORY_ORDER: readonly LinkCategory[] = [
+const CATEGORY_ORDER: readonly LinkCategory[] = [
   'changeRequest',
   'issue',
   'branch',
