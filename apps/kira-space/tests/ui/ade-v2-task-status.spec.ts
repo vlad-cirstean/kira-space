@@ -98,6 +98,19 @@ test('the panel moves a task back and forth, by arrows and by picker', async ({ 
   expect(sent()[2]).toBe('done');
 });
 
+test('on a banded shelf row the status text keeps its status colour, not the task band', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch);
+  await page.locator(t('ade-tab-later')).click();
+  await page.locator(t('ade-later')).waitFor();
+  const row = page.locator(t('ade-shelf-row')).first();
+  await expect(row).toHaveAttribute('data-hue', /.+/);
+  const status = row.locator(t('ade-row-status'));
+  await expect(status).toHaveClass(/\btext-task-status-[a-z]+\b/);
+  await expect(status).not.toHaveClass(/text-hue-|--band/);
+});
+
 test('back is off on the first status', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.locator(t('ade-load-all')).click();

@@ -114,13 +114,13 @@ test('contract: the target colour fills the dialog header edge to edge', async (
   await expect(header).toHaveCSS('background-color', hueBand('red').rest);
   await expect(header).toHaveAttribute('data-hue', 'red');
   await expect(dialog.locator('[data-testid="approvals-conn-line"]')).toHaveCount(0);
-  // The band reaches both dialog edges, also while the body scrolls.
+  // The band reaches both dialog edges (inside the 1px border), also while the body scrolls.
   const spans = async () => {
     const h = await header.boundingBox();
     const d = await dialog.boundingBox();
     return Math.abs((h?.x ?? 0) - (d?.x ?? 99)) + Math.abs((h?.width ?? 0) - (d?.width ?? 0));
   };
-  expect(await spans()).toBeLessThanOrEqual(2);
+  expect(await spans()).toBeLessThanOrEqual(3);
   await pushApprovals(page, [
     dbItem({ cls: 'read', sql: LONG_SQL, enforcement: 'session', color: 'red' }),
   ]);
@@ -128,7 +128,7 @@ test('contract: the target colour fills the dialog header edge to edge', async (
     'data-more-below',
     'true',
   );
-  expect(await spans()).toBeLessThanOrEqual(2);
+  expect(await spans()).toBeLessThanOrEqual(3);
   // Colour "none" leaves the header plain.
   await pushApprovals(page, [dbItem({ cls: 'read', sql: READ_SQL, color: 'none' })]);
   await expect(header).toHaveAttribute('data-hue', '');
