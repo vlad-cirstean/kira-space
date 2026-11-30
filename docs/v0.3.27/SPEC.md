@@ -12,12 +12,12 @@ review and iterate on; implementation follows the owner's sign-off.
 | # | Phase | Status |
 |---|-------|--------|
 | P762 | Branches MCP cannot target a worktree when a repo has several branches | Done |
-| P763 | Redesign links: stacked category sections, main links in a card, host on every row | Done |
+| P763 | Redesign links: category sections flow in columns of whole boxes (at most 5 rows), border-only main card, host on every row | Done |
 | P764 | Redesign task colours with a faint background, shared by task details and review window (design for review) | Done |
 | P765 | Repo files window opens without a worktree and starts fully collapsed | Done |
 | P766 | Unify colour components: one module owns palette, band, mark and selection ring so a later colour change is one edit | Done |
 | P767 | Apply the faint colour band to Studio, API, repos and every other coloured surface, with screenshots | Done |
-| P768 | Chapter close | Pending |
+| P768 | Chapter close | Done |
 
 ## P762
 
@@ -34,40 +34,47 @@ typecheck:tests, biome, UI specs 3/3, real `claude` `TestAdeBranchRequest` green
 
 ## P763
 
-Links list shows only a title or URL. Show the host too. Owner signed off the design in
-`plans/P763-tiers-mockup.html` (idea only; build it in the app's own styling). Plan: `plans/P763.md`.
+Links list shows only a title or URL. Show the host too. Owner signed off the design idea in
+`plans/P763-tiers-mockup.html`, then reworked it through the flow mockups (build it in the app's own
+styling). Plan: `plans/P763.md`.
 
 Result: commits `2d7225de5` (host table and `linkCategory` in `linkclassify.go`), `642356dc7` (wire
 `Artifact.category`/`face`, `TaskJira{key,url,face}`, `linkface.go`, flow test `TestLinkCategories`,
-contract `ade-link-categories`, Wails bindings), `2c21f9189` (frontend), `f72257d95` (UI specs),
-`f1b5c8cd8` (ARCHITECTURE), `0149fca10` (screenshots). Links render as stacked sections (Pull requests,
-Tickets, Branches, Deployments, Docs, Chat, Design, Other; empty ones hidden). Main rows (Jira and host
-slots, detected change requests and issues, stored rows matching a task branch change request) sit in a
-raised `Card variant="list"` and show status; related rows sit muted on open ground with no status.
-`AdeLinkRow` replaces `AdeLinkPill` (deleted) in the Details tab, stage dialog, run dialog and
-`AdeLinkTarget`; every row shows its host. The backend computes `category` and `face`; the tier rule
-lives in `linkGroups.ts`. `foundTooltip.ts` renamed `foundSource.ts`. Tests: `TestLinkCategories` and
-UI spec `ade-v2-link-categories.spec.ts` run the same scenario; existing link specs rewritten to the
-row/section testids (none dropped). Visual specs `ade-links.spec.ts` gained wide and narrow stage-dialog
-sections tests and the old pill baselines are replaced: CI must record `ade-links.png`,
-`ade-links-card.png`, `ade-links-related.png`, `ade-links-sections-wide.png`,
-`ade-links-sections-narrow.png`; no baseline was updated locally. Evidence: before/after pairs in
-`plans/P763-shots/` (wide Details, medium dialog, narrow dialog, DSF 2). Verified: Go tests for `ade`,
-`bridge`, `flows/...`, `adapters/...` (`TestADETaskEveryFailure` and `TestSmartRunSandboxed` flaked under
-load, pass alone), changed UI specs (one `ade-v2-details-links` flake under load, passes alone), unit
-specs, typechecks, lint, knip, guards.
-Owner follow-up (stream P763b): sections were stacked one per row, and each section's inner grid only
-held that section's 1 to 3 rows, so a 1500px window showed at most 2 columns (the auto-fill minimum was
-never the cap). Sections now tile in one auto-fill grid (12rem minimum), rows stack inside a section:
-5 columns in the 1500px Details tab (strip about 1060px wide), 2 in a 1100px dialog, 1 at 420px.
-Section gaps shrank (`gap-y-2`); row and heading heights are unchanged (rowVariants double,
-`h-control-sm`). The stage and run dialogs pass `capped`: the sections scroll inside `max-h-72` with the
-header and add button fixed. UI spec `ade-v2-link-categories` gained column-count and cap tests; screenshots
-in `plans/P763-shots/` redone.
-Owner rework (streams P763c, P763d): the grid row was as tall as the tallest section (10 PRs padded every other section). `AdeLinkStrip` is one CSS multi-column flow (`columns-[200px]`, `gap-x-[28px]`). A category becomes whole boxes of at most 5 rows, split evenly (10 PRs are 5+5, 7 are 4+3): each box is `break-inside-avoid`, repeats the category header and holds its own border-only main card, then its related rows, so no card or section ever fragments and no header is orphaned. One left edge: header icon and card border share it; card and related groups both carry a 1px border (related transparent) and `p-1`, so every row has the same text indent. Boxes are spaced with `pb-[22px]` (28px column gap, `mb-1` under the header, `p-1.5` card and related padding after owner feedback that boxes nearly touched), so every header sits at the same offset in any column. The flow sits inside the `capped` scroller so a height cap never makes extra columns. UI spec `ade-v2-link-categories` counts columns by row left; its 10-PR test asserts two whole PR boxes, aligned headers and rows, no orphan, no stretched box. `plans/P763-shots/after/` redone with a 10-PR wide shot. Deviations: category titles keep `SectionHeading` (uppercase, 16px icon), not 13px semibold: guard U11 bans `font-semibold` and headings go through SectionHeading. Gaps are arbitrary values (guard U88 bans `gap-x-7` and `pb-5`/`pb-6`). Tier blocks are plain blocks, not flex (WebKit ignores column breaks through flex).
-Deviations: columns auto-fill at 12rem (about 190px), not 220px: at 220px the 1500px strip gets 4 columns, 12rem gives 5. Dialog links capped at 18rem (about 8 rows). The main/related tier rule is computed in the frontend, not the backend. `ade-v2-task-panel`
-spec title and expectation changed: a `link` kind row files under Other, not Docs. `go build ./...`
-needs `frontend/dist-mobile`, absent in this worktree; tests built what they need.
+contract `ade-link-categories`, Wails bindings), frontend and UI specs, ARCHITECTURE, screenshots. Links
+group by category (Pull requests, Tickets, Branches, Deployments, Docs, Chat, Design, Other; empty ones
+hidden). Main rows (Jira and host slots, detected change requests and issues, stored rows matching a task
+branch change request) sit in a border-only main card and show status; related rows sit on open ground
+with no status. `AdeLinkRow` replaces `AdeLinkPill` (deleted) in the Details tab, stage dialog, run dialog
+and `AdeLinkTarget`; every row shows its host. The backend computes `category` and `face`; the tier rule
+lives in `linkGroups.ts`. `foundTooltip.ts` renamed `foundSource.ts`.
+Final design (owner rework, streams P763b to P763d): `AdeLinkStrip` is one CSS multi-column flow
+(`columns-[200px]`, 28px column gap). A category becomes whole boxes of at most 5 rows, split evenly (10
+PRs are 5+5, 7 are 4+3): each box is `break-inside-avoid`, repeats the category header and holds its own
+border-only main card, then its related rows, so no card or section fragments and no header is orphaned.
+One left edge: header icon and card border share it; card and related groups both carry a 1px border
+(related transparent) and `p-1`, so every row has the same text indent. Boxes are spaced with a 22px
+stacked gap (`pb-[22px]`, `mb-1` under the header, `p-1.5` card and related padding), so every header sits
+at the same offset in any column. The flow sits inside the `capped` scroller (stage and run dialogs,
+`max-h-72`, header and add button fixed) so a height cap never makes extra columns. Tier blocks are plain
+blocks, not flex (WebKit ignores column breaks through flex). Columns auto-fill at 12rem (about 190px):
+5 in the 1500px Details tab, 2 in a 1100px dialog, 1 at 420px.
+Tests: `TestLinkCategories` and UI spec `ade-v2-link-categories.spec.ts` run the same scenario; its 10-PR
+test asserts two whole PR boxes, aligned headers and rows, no orphan, no stretched box, and counts columns
+by row left. Existing link specs rewritten to the row and box testids (none dropped). Visual specs
+`ade-links.spec.ts` gained wide and narrow stage-dialog tests and the old pill baselines are replaced: CI
+must record `ade-links.png`, `ade-links-card.png`, `ade-links-related.png`,
+`ade-links-sections-wide.png`, `ade-links-sections-narrow.png`; no baseline was updated locally. Evidence:
+before/after pairs in `plans/P763-shots/` (wide Details, medium dialog, narrow dialog, DSF 2, 10-PR wide).
+Verified: Go tests for `ade`, `bridge`, `flows/...`, `adapters/...` (`TestADETaskEveryFailure` and
+`TestSmartRunSandboxed` flaked under load, pass alone), changed UI specs (one `ade-v2-details-links` flake
+under load, passes alone), unit specs, typechecks, lint, knip, guards.
+Deviations: category titles keep `SectionHeading` (uppercase, 16px icon), not 13px semibold: guard U11
+bans `font-semibold` and headings go through `SectionHeading`. Gaps are arbitrary values (28px column gap,
+22px stacked gap): guard U88 bans `gap-x-7` and `pb-5`/`pb-6`. Columns at 12rem, not 220px: at 220px the
+1500px strip gets 4 columns. Dialog links capped at 18rem (about 8 rows). The main/related tier rule is
+computed in the frontend, not the backend. `ade-v2-task-panel` spec title and expectation changed: a
+`link` kind row files under Other, not Docs. `go build ./...` needs `frontend/dist-mobile`, absent in this
+worktree; tests built what they need.
 
 ## P764
 
@@ -184,3 +191,17 @@ operations, automations, tabs.
 ## P768
 
 Chapter close, by hand per `CLAUDE.md`, after P763, P764, P766 and P767 ship.
+
+Result: one non-UI full run (`plans/full-run.md`): typecheck, lint, lint:go, knip, unit (2414 pass),
+`go test ./...` (150 packages) and `test:flows` green. Four biome warnings fixed. One flaky Go test
+root-caused and fixed: `TestDetailsStateFile` failed about 1 in 15 under load because
+`fileservice.Pending.Commit` took `Lstat` after the rename, so a write between rename and stat was
+recorded as the accepted size; the temp file is now stat-ed before the rename (60 reruns pass; full run
+repeated since the fix touched shared code). Docker-backed suites, UI suites, `test:claude*`, `e2e-real`
+and site Playwright not run here. One code review round (`plans/review-findings.md`, base `fab871c5d`): 1
+important plus 5 nits, all addressed. R1 migration `0114_p767_legacy_colours.sql` rewrites `cyan`,
+`olive`, `indigo` to `sky`, `lime`, `blue` and file loaders normalise them via `palette.Normalize`. R2
+dropped `StatusColors()` and `PICKER_HUES` and unexported `TaskHues`. R3 one status colour union. R5 link
+boxes and band hues computed once per change. R6 visual spec headers rewritten. R4 (`ade_tasks.color`
+CHECK allows 0-19) needs a table rebuild and stays a Known open item in ARCHITECTURE. PR CI records the
+visual baselines named in P763, P765, P766 and P767.
