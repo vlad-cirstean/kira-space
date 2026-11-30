@@ -73,7 +73,11 @@ function onClick(e: MouseEvent, tab: TabLike, pinned = false): void {
 }
 
 const isSelected = (tab: TabLike): boolean => !!scope && selection.isMulti(scope, tab.id);
-const hueFor = (tab: TabLike) => hueOfName(host.railColorFor(tab));
+// One rail-colour lookup per tab per change, not three per render.
+const hueById = computed(
+  () => new Map(scrollingTabs.value.map(({ tab }) => [tab.id, hueOfName(host.railColorFor(tab))])),
+);
+const hueFor = (tab: TabLike) => hueById.value.get(tab.id) ?? null;
 
 // The selected tabs in strip order when `tab` is in a set of two or more, else just `tab`.
 function groupFor(tab: TabLike): TabLike[] {

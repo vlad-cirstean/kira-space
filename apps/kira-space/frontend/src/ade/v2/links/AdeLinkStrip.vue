@@ -12,7 +12,7 @@ import { cn } from '@theme/lib/utils';
 import { useEventListener } from '@vueuse/core';
 import QueryState from '@workbench/components/QueryState.vue';
 import { RovingFocusGroup, RovingFocusItem } from 'reka-ui';
-import { nextTick, ref, useId, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue';
 import { gapText } from '../artifacts/gapText';
 import type { Task } from '../wire';
 import AdeLinkAdd from './AdeLinkAdd.vue';
@@ -93,7 +93,7 @@ const BOX_MAX = 5;
 
 // A category becomes whole boxes of at most BOX_MAX rows, split evenly (10 is 5+5, 7 is 4+3). Each box
 // repeats the header and holds its own main card, then its related rows, so no card is ever fragmented.
-const boxes = (s: LinkSection) => {
+const boxesOf = (s: LinkSection) => {
   const items = [...s.main, ...s.related];
   const size = Math.ceil(items.length / Math.ceil(items.length / BOX_MAX));
   return Array.from({ length: Math.ceil(items.length / size) }, (_, i) => {
@@ -107,6 +107,8 @@ const boxes = (s: LinkSection) => {
     };
   });
 };
+
+const boxesById = computed(() => new Map(links.sections.value.map((s) => [s.id, boxesOf(s)])));
 
 // A removed link leaves a gap: focus moves to the row that takes its place, else the `+`.
 let focusAfter: number | null = null;
@@ -234,7 +236,7 @@ useEventListener(root, 'paste', (e: ClipboardEvent) => {
                both groups gives every row the same text indent. Bottom padding (not margin) spaces boxes, 22px,
                so every header sits at the same offset in any column. -->
           <div
-            v-for="box in boxes(s)"
+            v-for="box in boxesById.get(s.id)"
             :key="box.key"
             class="break-inside-avoid pb-[22px] [-webkit-column-break-inside:avoid]"
             data-testid="ade-links-box"

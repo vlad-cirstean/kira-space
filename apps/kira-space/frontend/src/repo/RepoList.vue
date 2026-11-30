@@ -91,6 +91,7 @@ const filteredRepos = computed<RepoSummary[]>(() => {
   const topLevel = visibility.listed;
   return topLevel.filter((r) => matchesQuery(r.name, props.search));
 });
+const hueById = computed(() => new Map(filteredRepos.value.map((r) => [r.id, hueOfName(r.color)])));
 
 // P107 T2-19: shared in-app substitute for window.prompt() (Electron's renderer doesn't implement
 // it) — see packages/workbench/src/prompt/useTextPrompt.ts.
@@ -441,14 +442,14 @@ useTreeShortcuts(nav, {
               layout: 'tree',
               selected: isActive(repo.id),
               muted: repo.hidden,
-              banded: hueOfName(repo.color) !== null,
+              banded: !!hueById.get(repo.id),
             }),
             'h-row',
           ),
           { active: isActive(repo.id) },
         ]"
-        :style="{ ...rowIndent(0), ...bandStyle(hueOfName(repo.color)) }"
-        :data-hue="hueOfName(repo.color) ?? ''"
+        :style="{ ...rowIndent(0), ...bandStyle(hueById.get(repo.id)) }"
+        :data-hue="hueById.get(repo.id) ?? ''"
         data-testid="repo-row"
         :data-repo-id="repo.id"
         role="option"
