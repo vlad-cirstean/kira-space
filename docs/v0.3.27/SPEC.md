@@ -16,7 +16,7 @@ review and iterate on; implementation follows the owner's sign-off.
 | P764 | Redesign task colours with a faint background, shared by task details and review window (design for review) | Done |
 | P765 | Repo files window opens without a worktree and starts fully collapsed | Done |
 | P766 | Unify colour components: one module owns palette, band, mark and selection ring so a later colour change is one edit | Done |
-| P767 | Apply the faint colour band to Studio, API, repos and every other coloured surface, with screenshots | Pending |
+| P767 | Apply the faint colour band to Studio, API, repos and every other coloured surface, with screenshots | Done |
 | P768 | Chapter close | Pending |
 
 ## P762
@@ -116,6 +116,38 @@ ade-task-tint, workflows status editor.
 Owner request: apply the P764 faint-band design to the other parts of the app: Studio, API, repos,
 and any other coloured surface the audit finds. Deliver screenshots of every changed surface.
 Runs after P766.
+
+Result: every coloured surface takes the P764 band from the P766 colour module; no rail, bar, dot or
+line remains. View heads (`ViewHead`, approvals dialog header, All sessions group heads, Variables
+view) use `bandStyle` plus `BAND`; tabs (`tabChipVariants`) and list rows (`rowVariants` `banded`
+compounds: Studio tree, repos, worktrees, ADE repos page, script rows, Studio start, later shelf) use
+the `banded` variant. New `ColourChip.vue` renders inline owner references (repo tags, branch rows,
+link target, branch tip, needs rows, request variables, variables matrix, operations rows, approval
+target, phone needs and plan cards): band ground, `text-fg`; grey uses `bg-field`; null uses muted.
+`HUE_CHIP`, `chipClass` and the rail/bar/dot/band/line/under marks left `colour.ts` (`ColorMark` is
+`'swatch'`); `PickerCombobox` `labelClass`, the `EnvironmentSelect` dot and guard U162 went with them.
+Engine and connection icons and the status palette are untouched. ARCHITECTURE updated.
+Verified: typecheck, lint (all guards), knip, biome green; changed and new UI and mobile specs pass
+(color-rails, ade-repos, ade-v2-task-row, ade-v2-plan, ade-v2-task-status, studio connections,
+connection-files, tree, api-ui-consistency, tabs, dbmcp-approval, mobile tabs, new
+`studio/view-head-band.spec.ts`). Greps: remaining `tree-rail`, `approvals-conn-line` and
+`*-rail` ids appear only in `toHaveCount(0)` assertions.
+Screenshots: `plans/P767-shots/before` (P766 tip) and `after` (P767 tip), 31 same-name pairs from
+`tests/visual/colour-band.spec.ts` at deviceScaleFactor 2, listed in its README. One-off evidence,
+not baselines; the spec stays committed and its snapshots were not.
+Tests changed (rewritten to new behaviour, none skipped or dropped): dot, rail and bar test ids became
+`data-hue` plus computed band background or absence assertions; `adeV2.ts` gained `hueBand`; ade-v2-plan
+repo badge assertion now checks chip (text-fg, band ground); shelf status test asserts the
+`text-task-status-*` class; dbmcp-approval header span tolerance is 3px (1px dialog border);
+color-rails tab paint accepts rest or hover band.
+Deviations: the screenshot script does not cover phone plan/needs, terminal script run tabs and the
+console, document, keyvalue, stream, browse, definition and gRPC heads; the UI specs assert those.
+Review points for the owner: a long expanded tree group reads as one tinted block (band on every row;
+banding only the connection row is a one-line change in `TreeRow.vue`); active tab and hover share
+the hover band, the active cue is fg text plus ring; requests tabs carry no colour while their head
+shows the environment colour (unchanged source). Visual baselines to re-record in PR CI: studio/*,
+api and variables, approvals, ade-repos, ade-plan-*, ade-needs, ade-later, ade-links, git-module,
+operations, automations, tabs.
 
 ## P768
 
