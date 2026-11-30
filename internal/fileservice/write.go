@@ -36,6 +36,13 @@ func (p *Pending) Commit() (Info, error) {
 		return Info{}, wrapErr("commit", p.disp, os.ErrClosed)
 	}
 	defer p.release()
+	// Stat the temp file before the rename: it is the same inode afterwards, and a write racing in
+	// after the rename must not be taken for what this commit wrote.
+	fi, err := p.pf.File.Stat()
+	if err != nil {
+		_ = p.pf.Cleanup()
+		return Info{}, wrapErr("commit", p.disp, err)
+	}
 	commit := p.pf.CloseAtomicallyReplace
 	if p.exclusive {
 		commit = p.linkExclusive
@@ -44,20 +51,10 @@ func (p *Pending) Commit() (Info, error) {
 		_ = p.pf.Cleanup()
 		return Info{}, wrapErr("commit", p.disp, err)
 	}
-	var (
-		fi  fs.FileInfo
-		err error
-	)
 	if p.sub != nil {
 		err = syncDir(func() (*os.File, error) { return p.sub.Open(".") })
-		if err == nil {
-			fi, err = p.sub.Lstat(p.base)
-		}
 	} else {
 		err = syncDir(func() (*os.File, error) { return os.Open(p.dir) })
-		if err == nil {
-			fi, err = os.Lstat(filepath.Join(p.dir, p.base))
-		}
 	}
 	if err != nil {
 		return Info{}, wrapErr("commit", p.disp, err)
