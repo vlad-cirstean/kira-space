@@ -45,6 +45,16 @@ export function hueInk(name: string): string {
   return rgbOf(m[1]);
 }
 
+/** Computed rest and hover band of an identity hue (`--kira-hue-<name>-band[-hover]`). */
+export function hueBand(name: string): { rest: string; hover: string } {
+  const pick = (suffix: string): string => {
+    const m = TOKENS.match(new RegExp(`--kira-hue-${name}-${suffix}:\\s*(#[0-9a-f]{6});`));
+    if (!m?.[1]) throw new Error(`hue band ${name}-${suffix} missing`);
+    return rgbOf(m[1]);
+  };
+  return { rest: pick('band'), hover: pick('band-hover') };
+}
+
 /** Computed ink of a task status colour (`--kira-task-status-<name>`). */
 export function statusInk(name: string): string {
   const m = TOKENS.match(new RegExp(`--kira-task-status-${name}:\\s*(#[0-9a-f]{6});`));

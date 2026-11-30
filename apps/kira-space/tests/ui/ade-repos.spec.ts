@@ -1,7 +1,7 @@
 import { type RepoSummary, repoSummarySchema } from '@shared/domain/repo';
 import { replaceCodeEditorText } from '@workbench/testing/ui/codeEditor';
 import { expect, test } from './fixtures';
-import { adeFixture, adeV2Control, hueInk, openAdeRepos, type openPlan } from './support/adeV2';
+import { adeFixture, adeV2Control, hueBand, openAdeRepos, type openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -263,13 +263,18 @@ test('picking a swatch sends SetRepoColor and the nav dot follows', async ({ rel
     id: 'repo-web-app',
     color: 'red',
   });
-  await expect(
-    page.locator(`${t('ade-repos-repo')}[data-repo-id="repo-web-app"] ${t('ade-repos-repo-rail')}`),
-  ).toHaveClass(/bg-hue-red/);
+  await expect(page.locator(`${t('ade-repos-repo')}[data-repo-id="repo-web-app"]`)).toHaveAttribute(
+    'data-hue',
+    'red',
+  );
+  await expect(page.locator(t('ade-repos-repo-head'))).toHaveCSS(
+    'background-color',
+    hueBand('red').rest,
+  );
 });
 
 // UI half of repoflow TestPaletteHueNames: `lime` is a stored name and paints its own ink.
-test('picking lime sends SetRepoColor and the repo rail paints the lime ink', async ({
+test('picking lime sends SetRepoColor and the repo head paints the lime band', async ({
   relaunch,
 }) => {
   const { window: page, control } = await openPage(relaunch, [
@@ -293,9 +298,14 @@ test('picking lime sends SetRepoColor and the repo rail paints the lime ink', as
     id: 'repo-web-app',
     color: 'lime',
   });
-  await expect(
-    page.locator(`${t('ade-repos-repo')}[data-repo-id="repo-web-app"] ${t('ade-repos-repo-rail')}`),
-  ).toHaveCSS('background-color', hueInk('lime'));
+  await expect(page.locator(`${t('ade-repos-repo')}[data-repo-id="repo-web-app"]`)).toHaveAttribute(
+    'data-hue',
+    'lime',
+  );
+  await expect(page.locator(t('ade-repos-repo-head'))).toHaveCSS(
+    'background-color',
+    hueBand('lime').rest,
+  );
 });
 
 // Contract repos. Backend half: repoflow TestImportViaFolderPicker. The imported record is what the

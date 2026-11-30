@@ -2,15 +2,14 @@ import type { Locator } from '@playwright/test';
 import type { ConnectionSummary } from '@shared/domain/connection';
 import { expect, studioTest, test } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
-import { gotoAdeRepos, hueInk } from './support/adeV2';
+import { gotoAdeRepos, hueBand } from './support/adeV2';
 import { installGitStreamMock } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
 import { restoredRepoTabs } from './support/repoFiles';
 
-// P226: one colour mark across modules. Pins the same literal as the Studio modules' rails
-// (tests/ui/studio), so Studio and Space rails match by construction.
-
-const RAIL_CLASS = 'absolute inset-y-0 left-0 w-1 bg-hue-sky';
+// P767: one colour band across modules. Repo, worktree, script and nav rows and repo tabs share one
+// ground (the hue's rest band, hover band on the active tab), and no rail, bar or dot remains. File
+// name kept for history.
 
 const REPO = {
   id: 'repo-rail-1',
@@ -63,18 +62,9 @@ const WORKTREE_LIST_RESULT = {
   ],
 };
 
-async function expectRail(rail: Locator, row: Locator): Promise<void> {
-  await expect(rail).toHaveAttribute('class', RAIL_CLASS);
-  const box = await rail.boundingBox();
-  const rowBox = await row.boundingBox();
-  expect(box?.width).toBe(4);
-  expect(box?.x).toBe(rowBox?.x);
-  expect(box?.height).toBe(rowBox?.height);
-}
-
 const paintOf = (el: Locator) => el.evaluate((n) => getComputedStyle(n).backgroundColor);
 
-test('repo, worktree, quick-command and dialog rails share one class, geometry and paint', async ({
+test('repo, worktree, script and nav rows and the repo tab share one band ground', async ({
   relaunch,
 }) => {
   const { window: page } = await relaunch({
@@ -88,32 +78,33 @@ test('repo, worktree, quick-command and dialog rails share one class, geometry a
     'repo.open': undefined,
     'worktree.list': WORKTREE_LIST_RESULT,
   });
+  const sky = hueBand('sky');
 
   const repoRow = page.locator(`[data-testid="repo-row"][data-repo-id="${REPO.id}"]`);
-  const repoRail = repoRow.locator('[data-testid="repo-rail"]');
-  await expectRail(repoRail, repoRow);
-  const paint = await paintOf(repoRail);
-  expect(paint).toBe(hueInk('sky'));
+  // Active repo row: selected on the band is the hover band plus the neutral ring.
+  await page.mouse.move(2, 2);
+  const repoPaint = await paintOf(repoRow);
+  expect([sky.rest, sky.hover]).toContain(repoPaint);
+  await expect(repoRow).toHaveAttribute('data-hue', 'sky');
+  await expect(repoRow.locator('[data-testid="repo-rail"]')).toHaveCount(0);
 
   await repoRow.locator('[data-testid="repo-row-expand"]').click();
   const worktreeRow = page.locator('[data-testid="repo-worktree-row"]').first();
-  await expectRail(worktreeRow.locator('[data-testid="repo-worktree-rail"]'), worktreeRow);
+  expect([sky.rest, sky.hover]).toContain(await paintOf(worktreeRow));
+  await expect(worktreeRow.locator('[data-testid="repo-worktree-rail"]')).toHaveCount(0);
 
   await gotoAdeRepos(page);
   const navRow = page.locator(`[data-testid="ade-repos-repo"][data-repo-id="${REPO.id}"]`);
-  const navRail = navRow.locator('[data-testid="ade-repos-repo-rail"]');
-  await expect(navRail).toHaveAttribute('class', RAIL_CLASS);
-  const navBox = await navRail.boundingBox();
-  expect(navBox?.width).toBe(4);
-  expect(navBox?.x).toBe((await navRow.boundingBox())?.x);
-  expect(await paintOf(navRail)).toBe(paint);
+  await expect(navRow).toHaveAttribute('data-hue', 'sky');
+  expect([sky.rest, sky.hover]).toContain(await paintOf(navRow));
+  await expect(navRow.locator('[data-testid="ade-repos-repo-rail"]')).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   await page.locator('[data-testid="mode-tab"][data-mode="automations"]').click();
   const scriptRow = page.locator(`[data-testid="script-${SCRIPT.id}"]`);
-  const scriptRail = scriptRow.locator('[data-testid="script-rail"]');
-  await expectRail(scriptRail, scriptRow);
-  expect(await paintOf(scriptRail)).toBe(paint);
+  await expect(scriptRow).toHaveAttribute('data-hue', 'sky');
+  expect([sky.rest, sky.hover]).toContain(await paintOf(scriptRow));
+  await expect(scriptRow.locator('[data-testid="script-rail"]')).toHaveCount(0);
 
   await page.locator('[data-testid="mode-tab"][data-mode="git"]').click();
   await repoRow.click();
@@ -121,7 +112,9 @@ test('repo, worktree, quick-command and dialog rails share one class, geometry a
     '[data-testid="tab-strip-wrapper"] [data-testid="tab"][data-tab-kind="repo-file"]',
   );
   await expect(tab).toHaveAttribute('data-color', 'cyan');
-  expect(await paintOf(tab.locator('span').first())).toBe(paint);
+  await expect(tab).toHaveAttribute('data-hue', 'sky');
+  // The active tab sits on the hover band; the legacy `cyan` name keeps painting `sky`.
+  expect(await paintOf(tab)).toBe(sky.hover);
 });
 
 test('a linked worktree tab takes its anchor repo colour', async ({ relaunch }) => {
@@ -165,12 +158,7 @@ test('a linked worktree tab takes its anchor repo colour', async ({ relaunch }) 
 });
 
 studioTest.describe('databases module', () => {
-  // P226: one colour mark across modules. The Studio connection tree rail and the script
-  // rail share one class string and geometry; apps/kira-space/tests/ui/color-rails.spec.ts pins
-  // the same literal for the Space rails.
-
-  const RAIL_CLASS = 'absolute inset-y-0 left-0 w-1 bg-hue-sky';
-  const EMPTY_RAIL_CLASS = 'absolute inset-y-0 left-0 w-1';
+  // The Studio connection tree and the script rows share one band ground, no rail.
 
   const CONNECTION: ConnectionSummary = {
     file: 'fixture.yaml',
@@ -222,7 +210,7 @@ studioTest.describe('databases module', () => {
     };
   }
 
-  studioTest('tree and script rails share one class, geometry and paint', async ({ relaunch }) => {
+  studioTest('tree and script rows share one band ground', async ({ relaunch }) => {
     const { window: page } = await relaunch({
       control: [
         { channel: IPC.connectionsList, response: [CONNECTION] },
@@ -232,39 +220,25 @@ studioTest.describe('databases module', () => {
         },
       ],
     });
+    const sky = hueBand('sky');
 
     const treeRow = page
       .locator('[data-testid="tree-row"][data-kind="connection"]')
       .filter({ hasText: CONNECTION.name });
-    const treeRail = treeRow.locator('[data-testid="tree-rail"]');
-    await expect(treeRail).toHaveAttribute('class', RAIL_CLASS);
-    const treeBox = await treeRail.boundingBox();
-    const treeRowBox = await treeRow.boundingBox();
-    const treePaint = await treeRail.evaluate((el) => getComputedStyle(el).backgroundColor);
+    await page.mouse.move(2, 2);
+    await expect(treeRow).toHaveAttribute('data-hue', 'sky');
+    await expect(treeRow.locator('[data-testid="tree-rail"]')).toHaveCount(0);
+    const treePaint = await paintOf(treeRow);
+    expect([sky.rest, sky.hover]).toContain(treePaint);
 
     await modeTab(page, 'automations').click();
     const row = page.locator('[data-testid="script-a"]');
-    const rail = row.locator('[data-testid="script-rail"]');
-    await expect(rail).toHaveAttribute('class', RAIL_CLASS);
-    const box = await rail.boundingBox();
-    const rowBox = await row.boundingBox();
-    const paint = await rail.evaluate((el) => getComputedStyle(el).backgroundColor);
+    await expect(row.locator('[data-testid="script-rail"]')).toHaveCount(0);
+    expect([sky.rest, sky.hover]).toContain(await paintOf(row));
 
-    for (const [b, r] of [
-      [treeBox, treeRowBox],
-      [box, rowBox],
-    ] as const) {
-      expect(b?.width).toBe(4);
-      expect(b?.x).toBe(r?.x);
-      expect(b?.height).toBe(r?.height);
-    }
-    expect(paint).toBe(treePaint);
-
+    // No colour: no band, neutral row.
     const plain = page.locator('[data-testid="script-b"]');
-    await expect(plain.locator('[data-testid="script-rail"]')).toHaveAttribute(
-      'class',
-      EMPTY_RAIL_CLASS,
-    );
+    await expect(plain).toHaveAttribute('data-hue', '');
     await expect(plain.locator('.codicon-play')).toBeVisible();
   });
 });

@@ -3,6 +3,7 @@ import type { ConnectionConfigView, ConnectionFileDetail } from '@shared/domain/
 import { expectHighlighted, replaceCodeEditorText } from '@workbench/testing/ui/codeEditor';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
+import { hueBand } from '../support/adeV2';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
@@ -47,13 +48,13 @@ function boot(extra: ControlSnapshot[] = []): ControlSnapshot[] {
   ];
 }
 
-test('contract: the tree shows the file-backed connection with its color rail', async ({
+test('contract: the tree shows the file-backed connection with its color band', async ({
   relaunch,
 }) => {
   const { window: page } = await relaunch({ control: boot() });
   const row = await connectionRow(page, 'Local');
   await expect(row).toBeVisible();
-  await expect(row.locator('[data-testid="tree-rail"]')).toHaveClass(/\bbg-hue-blue\b/);
+  await expect(row).toHaveCSS('background-color', hueBand('blue').rest);
   await expect(row.locator('[data-testid="tree-connection-problem"]')).toHaveCount(0);
 });
 
@@ -63,7 +64,7 @@ test('contract: a file edit repaints the row name and color', async ({ relaunch 
 
   await emitWailsEvent(page, IPC.connectionsChanged, edited());
   const row = await connectionRow(page, edited()[0]?.name ?? '');
-  await expect(row.locator('[data-testid="tree-rail"]')).toHaveClass(/\bbg-hue-green\b/);
+  await expect(row).toHaveCSS('background-color', hueBand('green').rest);
 });
 
 test('contract: a bad edit marks the row as unreadable and keeps the last valid name and color', async ({
@@ -84,7 +85,7 @@ test('contract: a bad edit marks the row as unreadable and keeps the last valid 
   const marker = row.locator('[data-testid="tree-connection-problem"]');
   await expect(marker).toBeVisible();
   await expect(marker).toContainText('Can’t be read');
-  await expect(row.locator('[data-testid="tree-rail"]')).toHaveClass(/\bbg-hue-blue\b/);
+  await expect(row).toHaveCSS('background-color', hueBand('blue').rest);
   await expect(await connectionRow(page, 'Local')).toBeVisible();
 });
 

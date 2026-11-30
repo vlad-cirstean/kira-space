@@ -1,5 +1,6 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, apiTest as test } from '../fixtures';
+import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { grpcTab, modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { stableBoundingBox } from './support/editorText';
@@ -1232,7 +1233,7 @@ test('the environment select opens an app-drawn menu carrying each environment�
 
   const select = page.locator('[data-testid="api-environment-select"]');
   await expect(select).toBeVisible();
-  await expect(select.locator('[data-testid="conn-dot"]')).toBeVisible();
+  await expect(select.locator('[data-testid="conn-dot"]')).toHaveCount(0);
 
   // P16 D6's own rule, extended: the closed control's height matches its neighbours in the same
   // toolbar row, unaffected by the native-<select> -> app-drawn-<button> swap.
@@ -1272,11 +1273,11 @@ test('the environment select opens an app-drawn menu carrying each environment�
   await expect(select).toHaveAttribute('data-value', 'env-a');
 });
 
-// P18 D17: an environment's colour reaches the request view's toolbar cap and head dot, and
+// P18 D17: an environment's colour reaches the request view's head band, and
 // changes live when the active environment changes — LAW 07's rail/dot, the exact analogue of a
 // query console's own connection indicator, filling the slot F20 #6 found reserved-but-empty.
 
-test('an environment’s colour reaches the request view’s toolbar cap and head dot, and changes when the active environment changes (P18 D17)', async ({
+test('an environment’s colour reaches the request view’s head band, and changes when the active environment changes (P18 D17)', async ({
   relaunch,
 }) => {
   const CONTROL: ControlSnapshot[] = [
@@ -1296,17 +1297,16 @@ test('an environment’s colour reaches the request view’s toolbar cap and hea
   ];
   const { window: page } = await relaunch({ control: CONTROL });
 
-  const rail = page.locator('[data-testid="http-request-view"] [data-testid="toolbar-rail"]');
-  await expect(rail).toHaveClass(/\bbg-hue-blue\b/);
-
-  const headDot = page.locator('[data-testid="view-head"] [data-testid="conn-dot"]');
-  await expect(headDot).not.toHaveClass(/none/);
-  await expect(headDot).toHaveClass(/\bbg-hue-blue\b/);
+  const head = page.locator('[data-testid="http-request-view"] [data-testid="view-head"]');
+  await expect(head).toHaveCSS('background-color', hueBand('blue').rest);
+  await expect(head).toHaveAttribute('data-hue', 'blue');
+  await expect(head.locator('[data-testid="conn-dot"]')).toHaveCount(0);
 
   await page.click('[data-testid="api-environment-select"]');
   await page.click('[data-testid="api-environment-option"][data-value="env-b"]');
 
-  await expect(headDot).toHaveClass(/none/);
+  // A `none` environment leaves the head plain chrome.
+  await expect(head).toHaveAttribute('data-hue', '');
 });
 
 // One grid, one column per file: a secret row's reveal affordance must not shift its neighbours.

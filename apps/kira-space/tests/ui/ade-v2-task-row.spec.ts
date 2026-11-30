@@ -132,7 +132,8 @@ test('a Later shelf row leads with the slot, shows status text and sends the pat
   await page.locator(t('ade-later')).waitFor();
   await expect(page.locator(t('ade-shelf-dot'))).toHaveCount(0);
   const row = page.locator(t('ade-shelf-row')).first();
-  await expect(row.locator(t('ade-task-line'))).toHaveCount(1);
+  await expect(row).toHaveAttribute('data-hue', /.+/);
+  await expect(row.locator(t('ade-task-line'))).toHaveCount(0);
   // Shelf rows have no branch rows, so the repo label stays in their facts.
   await expect(row.locator(t('ade-shelf-facts'))).toHaveCount(1);
   expect(await firstChildTestId(page, t('ade-shelf-row'))).toBe('ade-row-lead');

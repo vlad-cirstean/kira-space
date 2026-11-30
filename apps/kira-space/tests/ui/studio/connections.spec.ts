@@ -1,6 +1,7 @@
 import type { ConnectionSummary } from '@shared/domain/connection';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
+import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { createConnection, newConnectionArgs } from './support/connect';
@@ -50,7 +51,7 @@ function summary(over: Partial<ConnectionSummary> & Pick<ConnectionSummary, 'id'
   return { ...base, ...over };
 }
 
-// A colour retired from the picker still paints its own rail.
+// A colour retired from the picker still paints its own band.
 const RETIRED = summary({ id: 'conn-retired', name: 'Retired Colour Conn', color: 'orange' });
 const TEST_PG = summary({ id: 'conn-test-pg', name: 'Test PG', color: 'green', sortOrder: 1 });
 const URI_CONNECTION = summary({
@@ -98,7 +99,8 @@ test('connection menu and lifecycle over files', async ({ relaunch }) => {
 
   const retiredRow = await connectionRow(page, 'Retired Colour Conn');
   await expect(retiredRow).toBeVisible();
-  await expect(retiredRow.locator('[data-testid="tree-rail"]')).toHaveClass(/\bbg-hue-orange\b/);
+  await expect(retiredRow).toHaveCSS('background-color', hueBand('orange').rest);
+  await expect(retiredRow.locator('[data-testid="tree-rail"]')).toHaveCount(0);
 
   // New connection: engine and name only; the file dialog opens next.
   await page.click('[data-testid="add-connection"]');
@@ -123,7 +125,7 @@ test('connection menu and lifecycle over files', async ({ relaunch }) => {
 
   const row = await connectionRow(page, 'Test PG');
   await expect(row).toBeVisible();
-  await expect(row.locator('[data-testid="tree-rail"]')).toHaveClass(/\bbg-hue-green\b/);
+  await expect(row).toHaveCSS('background-color', hueBand('green').rest);
   await expect(row.locator('.status-dot')).toHaveAttribute('data-status', 'disconnected');
 
   // The menu edits the file; colour and read-only are no longer menu items.
