@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
-import { colorMarkClass } from '@theme/colour';
+import { bandStyle, hueOfName } from '@theme/colour';
 import HighlightedText from '@theme/components/HighlightedText.vue';
 import Spinner from '@theme/components/Spinner.vue';
 import StatusDot from '@theme/components/StatusDot.vue';
@@ -39,8 +39,11 @@ const props = withDefaults(
   { sticky: false, dragging: false, dropEdge: null },
 );
 
-// A pinned band row needs an opaque background; selected still wins (rowVariants selected).
-const stickyClass = computed(() => (props.sticky && !props.selected ? 'bg-bg' : undefined));
+// A pinned row needs an opaque background; selected still wins (rowVariants selected). A banded
+// row is already opaque.
+const stickyClass = computed(() =>
+  props.sticky && !props.selected && !hue.value ? 'bg-bg' : undefined,
+);
 const emit = defineEmits<{
   select: [row: TreeRowVm];
   toggle: [row: TreeRowVm];
@@ -79,11 +82,11 @@ const statusTitle = computed(() => {
   return props.row.statusDetail ?? undefined;
 });
 
-// P16 design system LAW: the connection colour is a 4px rail running the length
-// of the connection's whole group in the tree, not a badge on one row — so it
-// is looked up per-row from the connection record (row.color is only ever set
-// on the connection row itself) and drawn at every depth.
-const railColor = computed(() => connectionsStore.connectionRecord(props.row.connectionId)?.color);
+// The connection colour bands every row of the connection's group, at every depth. It is looked up
+// per row from the connection record (row.color is only set on the connection row itself).
+const hue = computed(() =>
+  hueOfName(connectionsStore.connectionRecord(props.row.connectionId)?.color),
+);
 
 // The connection row's own kind ("postgres", "mongodb", ...), shown as a badge
 // instead of a second icon — the state dot already occupies the icon slot.
@@ -136,14 +139,15 @@ function onKeydown(e: KeyboardEvent): void {
   <div
     :class="
       cn(
-        rowVariants({ layout: 'tree', selected }),
+        rowVariants({ layout: 'tree', selected, banded: hue !== null }),
         'h-row',
         stickyClass,
         dragging && SORTABLE_GHOST_CLASS,
         props.class,
       )
     "
-    :style="rowIndent(row.depth)"
+    :style="{ ...rowIndent(row.depth), ...bandStyle(hue) }"
+    :data-hue="hue ?? ''"
     :data-testid="sticky ? 'tree-sticky-row' : 'tree-row'"
     :data-path="row.path"
     :data-kind="row.kind"
@@ -161,7 +165,6 @@ function onKeydown(e: KeyboardEvent): void {
     @keydown="onKeydown"
     @contextmenu.prevent.stop="onContextMenu"
   >
-    <div :class="colorMarkClass('rail', railColor)" data-testid="tree-rail" />
     <div
       v-if="dropEdge"
       aria-hidden="true"

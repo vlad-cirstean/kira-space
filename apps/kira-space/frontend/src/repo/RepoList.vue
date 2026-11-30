@@ -3,7 +3,7 @@ import type { WorktreeEntry } from '@kira/git-ipc';
 import { PALETTE_COLOR_CHOICES } from '@shared/domain/color';
 import type { RepoSummary } from '@shared/domain/repo';
 import CodiconIcon from '@theme/CodiconIcon.vue';
-import { colorMarkClass, colourLabel } from '@theme/colour';
+import { bandStyle, colourLabel, hueOfName } from '@theme/colour';
 import EmptyState from '@theme/components/EmptyState.vue';
 import InlineState from '@theme/components/InlineState.vue';
 import TextTooltip from '@theme/components/TextTooltip.vue';
@@ -437,12 +437,18 @@ useTreeShortcuts(nav, {
       <div
         :class="[
           cn(
-            rowVariants({ layout: 'tree', selected: isActive(repo.id), muted: repo.hidden }),
+            rowVariants({
+              layout: 'tree',
+              selected: isActive(repo.id),
+              muted: repo.hidden,
+              banded: hueOfName(repo.color) !== null,
+            }),
             'h-row',
           ),
           { active: isActive(repo.id) },
         ]"
-        :style="rowIndent(0)"
+        :style="{ ...rowIndent(0), ...bandStyle(hueOfName(repo.color)) }"
+        :data-hue="hueOfName(repo.color) ?? ''"
         data-testid="repo-row"
         :data-repo-id="repo.id"
         role="option"
@@ -453,11 +459,6 @@ useTreeShortcuts(nav, {
         @click="onRowClick(repo.id)"
         @contextmenu.prevent="onRowContextMenu($event, { key: repo.id, kind: 'repo', repo })"
       >
-        <span
-          :class="colorMarkClass('rail', repo.color)"
-          data-testid="repo-rail"
-          aria-hidden="true"
-        />
         <!-- P110 I2-13: AdeFileTreeRow.vue's own twisty, shared via TreeTwisty. -->
         <TreeTwisty
           :expanded="worktreesStore.isWorktreesExpanded(repo.id)"

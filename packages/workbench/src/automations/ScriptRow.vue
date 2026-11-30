@@ -2,7 +2,7 @@
 import type { ScriptRun } from '@shared/domain/scriptRuns';
 import type { CustomScript, ScriptFileProblem } from '@shared/domain/scripts';
 import CodiconIcon from '@theme/CodiconIcon.vue';
-import { colorMarkClass } from '@theme/colour';
+import { bandStyle, hueOfName } from '@theme/colour';
 import Spinner from '@theme/components/Spinner.vue';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
@@ -10,12 +10,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/to
 import { t } from '@theme/i18n';
 import { rowIndent, rowVariants } from '@theme/lib/rowVariants';
 import { cn } from '@theme/lib/utils';
+import { computed } from 'vue';
 import RunElapsed from './runs/RunElapsed.vue';
 import ScriptScheduleLine from './schedule/ScriptScheduleLine.vue';
 import SmartBadge from './smart/SmartBadge.vue';
 
 defineOptions({ inheritAttrs: false });
-defineProps<{
+const props = defineProps<{
   script: CustomScript;
   depth: 0 | 1;
   liveRun?: ScriptRun;
@@ -26,6 +27,8 @@ defineProps<{
   live: boolean;
 }>();
 const emit = defineEmits<{ run: []; open: []; menu: [event: MouseEvent] }>();
+
+const hue = computed(() => hueOfName(props.script.color));
 
 function problemText(): string {
   return t('common.configForm.unreadable.status');
@@ -45,17 +48,18 @@ function firstLine(command: string): string {
         v-bind="$attrs"
         role="treeitem"
         :aria-selected="selected"
-        :class="cn(rowVariants({ layout: 'double', selected }), 'w-full items-center text-left')"
-        :style="rowIndent(depth)"
+        :class="
+          cn(
+            rowVariants({ layout: 'double', selected, banded: hue !== null }),
+            'w-full items-center text-left',
+          )
+        "
+        :style="{ ...rowIndent(depth), ...bandStyle(hue) }"
+        :data-hue="hue ?? ''"
         :data-testid="`script-${script.id}`"
         @dblclick="emit('open')"
         @contextmenu.prevent.stop="emit('menu', $event)"
       >
-        <span
-          :class="colorMarkClass('rail', script.color)"
-          data-testid="script-rail"
-          aria-hidden="true"
-        />
         <div class="flex-1 min-w-0 flex flex-col">
           <span class="flex min-w-0 items-center gap-1">
             <SmartBadge v-if="script.kind === 'smart'" />

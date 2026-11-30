@@ -2,7 +2,7 @@
 import type { WorktreeEntry } from '@kira/git-ipc';
 import type { RepoSummary } from '@shared/domain/repo';
 import CodiconIcon from '@theme/CodiconIcon.vue';
-import { colorMarkClass } from '@theme/colour';
+import { bandStyle, hueOfName } from '@theme/colour';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import TruncatedText from '@theme/components/TruncatedText.vue';
 import { t } from '@theme/i18n';
@@ -25,8 +25,17 @@ const props = defineProps<{
 const emit = defineEmits<{ focus: []; click: []; menu: [event: MouseEvent] }>();
 
 const terminalsStore = useTerminalsStore();
+const hue = computed(() => hueOfName(props.color));
 const rowClass = computed(() => [
-  cn(rowVariants({ layout: 'tree', selected: props.active, muted: props.dimmed }), 'h-row'),
+  cn(
+    rowVariants({
+      layout: 'tree',
+      selected: props.active,
+      muted: props.dimmed,
+      banded: hue.value !== null,
+    }),
+    'h-row',
+  ),
   { active: props.active },
 ]);
 </script>
@@ -35,7 +44,8 @@ const rowClass = computed(() => [
   <!-- biome-ignore lint/a11y/useKeyWithClickEvents: Enter, Space and the arrows come from useListNavigation on the list. -->
   <div
     :class="rowClass"
-    :style="rowIndent(1)"
+    :style="{ ...rowIndent(1), ...bandStyle(hue) }"
+    :data-hue="hue ?? ''"
     data-testid="repo-worktree-row"
     :data-worktree-path="wt.path"
     role="option"
@@ -46,11 +56,6 @@ const rowClass = computed(() => [
     @click.stop="emit('click')"
     @contextmenu.prevent.stop="emit('menu', $event)"
   >
-    <span
-      :class="colorMarkClass('rail', color)"
-      data-testid="repo-worktree-rail"
-      aria-hidden="true"
-    />
     <CodiconIcon name="git-branch" :size="13" class="shrink-0" />
     <span class="min-w-0 flex-1"
       ><TruncatedText :text="wt.path">{{ worktreeLabel(wt) }}</TruncatedText></span
