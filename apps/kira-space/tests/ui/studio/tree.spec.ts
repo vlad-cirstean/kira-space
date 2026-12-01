@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
-import { hueBand, hueInk } from '../support/adeV2';
+import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { connectionCreateArgs, createConnection } from './support/connect';
 import { acceptConfirm } from './support/dialogs';
@@ -165,16 +165,16 @@ function menuItemIds(page: Page): Promise<string[]> {
     );
 }
 
-// A row under a 'blue' connection: the band ground (rest or hover) and a left ink stripe.
+// A row under a 'blue' connection: the band ground (rest or hover) and no left stripe.
 async function expectConnectionTint(row: Locator): Promise<void> {
   await expect(row).toHaveAttribute('data-hue', 'blue');
   const paint = await row.evaluate((el) => getComputedStyle(el).backgroundColor);
   expect([hueBand('blue').rest, hueBand('blue').hover]).toContain(paint);
   const stripe = await row.evaluate((el) => {
     const s = getComputedStyle(el, '::before');
-    return { color: s.backgroundColor, width: s.width };
+    return { content: s.content, border: getComputedStyle(el).borderLeftWidth };
   });
-  expect(stripe).toEqual({ color: hueInk('blue'), width: '3px' });
+  expect(stripe).toEqual({ content: 'none', border: '0px' });
 }
 
 test('project tree — expansion, caching, disconnect/reconnect, search, filters, menus', async ({
@@ -472,7 +472,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await stickyRows.last().locator('[data-testid="tree-twisty"]').click();
   await expect(stickyRows).toHaveCount(0);
   await expandRow(page, APP_PATH); // restore for the assertions that follow
-  // Depth does not change the colour: a table row carries the same band ground and ink stripe as
+  // Depth does not change the colour: a table row carries the same band ground as
   // the connection head.
   await expectConnectionTint(await findRow(page, WIDE_TABLE_PATH));
 
