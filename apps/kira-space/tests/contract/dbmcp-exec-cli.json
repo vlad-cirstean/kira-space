@@ -20,6 +20,27 @@
       }
     }
   },
+  "args:SettingsService.Set#ghAllowRule": {
+    "patch": {
+      "dbMcp": {
+        "execRules": [
+          {
+            "action": "allow",
+            "effects": [
+              "write"
+            ],
+            "targets": [
+              "github.com/acme/*"
+            ],
+            "tool": "gh",
+            "verbs": [
+              "pr"
+            ]
+          }
+        ]
+      }
+    }
+  },
   "cliList": {
     "tools": [
       {
@@ -124,6 +145,64 @@
           "rmi",
           "kill",
           "system"
+        ]
+      },
+      {
+        "binary": "gh",
+        "builtin": false,
+        "defaults": {
+          "destructive": "ask",
+          "read": "allow",
+          "write": "ask"
+        },
+        "effects": [
+          "read",
+          "write",
+          "destructive"
+        ],
+        "label": "gh",
+        "setup": {
+          "docsUrl": "https://cli.github.com/",
+          "steps": [
+            {
+              "command": "brew install gh",
+              "os": "darwin",
+              "purpose": "install"
+            },
+            {
+              "command": "sudo apt install gh",
+              "os": "linux",
+              "purpose": "install"
+            },
+            {
+              "command": "winget install --id GitHub.cli",
+              "os": "windows",
+              "purpose": "install"
+            },
+            {
+              "command": "gh auth login",
+              "purpose": "login"
+            },
+            {
+              "command": "gh auth status",
+              "purpose": "check"
+            }
+          ]
+        },
+        "status": {
+          "kind": "ok",
+          "path": "<bin>/gh",
+          "version": "2.60.0"
+        },
+        "target": "name",
+        "verbs": [
+          "pr",
+          "issue",
+          "run",
+          "workflow",
+          "release",
+          "repo",
+          "api"
         ]
       },
       {
@@ -338,5 +417,151 @@
   },
   "dockerUnknownContext": {
     "error": "no docker context \"nope\"; contexts: colima, default, prod. Nothing ran."
+  },
+  "ghApiDelete": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "destructive",
+      "tone": "danger"
+    },
+    "origin": {
+      "client": "Go-http-client 1.1",
+      "cwd": "<work>",
+      "session": "exec-cli",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "context": "",
+      "declared": "destructive",
+      "effect": "destructive",
+      "outside": false,
+      "raw": "",
+      "repo": "acme/api",
+      "request": null,
+      "server": "github.com",
+      "stages": [
+        [
+          {
+            "argv": [
+              "gh",
+              "api",
+              "-X",
+              "DELETE",
+              "repos/acme/api/git/refs/heads/x"
+            ],
+            "binary": "gh",
+            "details": [
+              {
+                "label": "Method",
+                "value": "DELETE"
+              },
+              {
+                "label": "Endpoint",
+                "value": "repos/acme/api/git/refs/heads/x"
+              },
+              {
+                "label": "Host",
+                "value": "github.com"
+              },
+              {
+                "label": "Repository",
+                "value": "acme/api"
+              }
+            ],
+            "effect": "destructive",
+            "summary": "API DELETE repos/acme/api/git/refs/heads/x"
+          }
+        ]
+      ],
+      "summary": "API DELETE repos/acme/api/git/refs/heads/x"
+    },
+    "reason": "permission",
+    "target": {
+      "color": "",
+      "kind": "github",
+      "location": "github.com",
+      "name": "acme/api",
+      "readOnly": false
+    }
+  },
+  "ghMerge": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "destructive",
+      "tone": "danger"
+    },
+    "origin": {
+      "client": "Go-http-client 1.1",
+      "cwd": "<work>",
+      "session": "exec-cli",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "context": "",
+      "declared": "destructive",
+      "effect": "destructive",
+      "outside": false,
+      "raw": "",
+      "repo": "acme/api",
+      "request": null,
+      "server": "github.com",
+      "stages": [
+        [
+          {
+            "argv": [
+              "gh",
+              "pr",
+              "merge",
+              "12",
+              "--squash",
+              "-R",
+              "acme/api"
+            ],
+            "binary": "gh",
+            "details": [
+              {
+                "label": "Repository",
+                "value": "acme/api"
+              },
+              {
+                "label": "Host",
+                "value": "github.com"
+              },
+              {
+                "label": "Method",
+                "value": "squash"
+              }
+            ],
+            "effect": "destructive",
+            "summary": "Merge pull request 12 (squash)"
+          }
+        ]
+      ],
+      "summary": "Merge pull request 12 (squash)"
+    },
+    "reason": "permission",
+    "target": {
+      "color": "",
+      "kind": "github",
+      "location": "github.com",
+      "name": "acme/api",
+      "readOnly": false
+    }
+  },
+  "ghRead": {
+    "exitCode": 0,
+    "stdout": "[{\"number\":12,\"title\":\"Fix it\"}]"
   }
 }

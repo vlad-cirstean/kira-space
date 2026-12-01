@@ -152,7 +152,9 @@ type PromptRule struct {
 
 // GhRule answers a gh invocation.
 type GhRule struct {
-	Match  string `json:"match"`
+	Match string `json:"match"`
+	// Stdout is written as is, before Emit's file.
+	Stdout string `json:"stdout,omitempty"`
 	Emit   string `json:"emit,omitempty"`
 	Stderr string `json:"stderr,omitempty"`
 	Exit   int    `json:"exit,omitempty"`
@@ -200,8 +202,8 @@ type LeanSession struct {
 // Run plays the named tool ("claude", "opencode", "gh", "kubectl", "fake-mcp" or Persona) for one invocation and returns its exit code.
 func Run(name string, args []string) int {
 	var scen Scenario
-	if (name == "kubectl" || name == "docker") && os.Getenv(EnvDir) == "" {
-		// Kira runs kubectl and docker with a minimal environment, so find the harness files next to the bin dir.
+	if (name == "kubectl" || name == "docker" || name == "gh") && os.Getenv(EnvDir) == "" {
+		// Kira runs kubectl, docker and exec's gh with a minimal environment, so find the harness files next to the bin dir.
 		fake := filepath.Join(filepath.Dir(filepath.Dir(os.Args[0])), "fake")
 		os.Setenv(EnvDir, fake)
 		os.Setenv(EnvScenario, filepath.Join(fake, "scenario.json"))
@@ -263,6 +265,7 @@ func runGh(scen Scenario, dir string, args []string) int {
 		if !strings.Contains(joined, r.Match) {
 			continue
 		}
+		_, _ = os.Stdout.WriteString(r.Stdout)
 		if r.Emit != "" {
 			raw, err := os.ReadFile(r.Emit)
 			if err != nil {

@@ -1144,6 +1144,6 @@
     "status": 200
   },
   "unknownDeny": {
-    "error": "commands outside the exec list (curl, docker, kubectl) are denied in Settings. Nothing ran."
+    "error": "commands outside the exec list (curl, docker, gh, kubectl) are denied in Settings. Nothing ran."
   }
 }

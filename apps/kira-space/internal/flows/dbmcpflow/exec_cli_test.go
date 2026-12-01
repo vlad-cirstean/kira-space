@@ -52,6 +52,13 @@ func newCLIFixture(t *testing.T) *cliFixture {
 			{Match: "rm", Stdout: "web\n"},
 			{Match: "prune", Stdout: "Total reclaimed space: 0B\n"},
 		},
+		Gh: []fakeagent.GhRule{
+			{Match: "--version", Stdout: "gh version 2.60.0 (2024-11-01)\n"},
+			{Match: "pr list", Stdout: `[{"number":12,"title":"Fix it"}]`},
+			{Match: "pr comment", Stdout: "https://github.com/acme/api/pull/12#c1\n"},
+			{Match: "pr merge", Stdout: "merged\n"},
+			{Match: "api", Stdout: "{}\n"},
+		},
 	})
 	writeDockerContext(t, f.app.Home, "colima", "unix:///tmp/colima.sock")
 	writeDockerContext(t, f.app.Home, "prod", "tcp://10.0.0.5:2376")
@@ -232,6 +239,85 @@ func TestExecCLI(t *testing.T) {
 		c.contract(t, "dockerLogin", map[string]string{"error": got})
 	})
 
+	t.Run("ghRead", func(t *testing.T) {
+		res := callTool(t, c.sess, "exec", execCall("gh pr list -R acme/api --json number,title", "read", false))
+		if res.IsError || !strings.Contains(text(res), "Fix it") {
+			t.Fatalf("read = error %v %q", res.IsError, text(res))
+		}
+		if got := c.cliArgs(t, "gh", c.ran("gh")); got != "pr\nlist\n-R\nacme/api\n--json\nnumber,title" {
+			t.Fatalf("gh argv = %q", got)
+		}
+		if c.queueLen(t) != 0 {
+			t.Fatal("a read on the default allow parked an approval")
+		}
+		c.contract(t, "ghRead", decodeResult[map[string]any](t, res))
+	})
+
+	t.Run("ghNoRepo", func(t *testing.T) {
+		got := c.refused(t, "gh pr list", "read", false, "-R is required")
+		if !strings.Contains(got, "Supported: gh -R") {
+			t.Fatalf("refusal lacks the grammar: %s", got)
+		}
+	})
+
+	t.Run("ghMerge", func(t *testing.T) {
+		ch := callToolAsync(c.sess, "exec", execCall("gh pr merge 12 --squash -R acme/api", "destructive", false))
+		p := c.pending(t)
+		if p.Item.Kind != approvals.KindExecRun || p.Class != "destructive" || p.Item.Target.Name != "acme/api" || p.Item.Target.Kind != "github" || p.Item.Target.Location != "github.com" {
+			t.Fatalf("item = %+v", p.Item)
+		}
+		c.contract(t, "ghMerge", p.Item)
+		before := c.ran("gh")
+		c.answerItems(t, false, p.Item.ID)
+		if res := wait(t, ch); !res.IsError || c.ran("gh") != before {
+			t.Fatalf("denied merge = error %v, spawned %d", res.IsError, c.ran("gh")-before)
+		}
+	})
+
+	t.Run("ghAllowRule", func(t *testing.T) {
+		c.setRules(t, "ghAllowRule", execRule("allow", "gh", []string{"pr"}, []string{"github.com/acme/*"}, []string{"write"}))
+		res := callTool(t, c.sess, "exec", execCall("gh pr comment 12 -b hi -R acme/api", "write", false))
+		if res.IsError || !strings.Contains(text(res), "pull/12") || c.queueLen(t) != 0 {
+			t.Fatalf("allowed write = error %v %q queue %d", res.IsError, text(res), c.queueLen(t))
+		}
+		// The rule names acme only: another owner still asks.
+		ch := callToolAsync(c.sess, "exec", execCall("gh pr comment 12 -b hi -R other/api", "write", false))
+		p := c.pending(t)
+		c.answerItems(t, false, p.Item.ID)
+		wait(t, ch)
+	})
+
+	t.Run("ghApiDelete", func(t *testing.T) {
+		ch := callToolAsync(c.sess, "exec", execCall("gh api -X DELETE repos/acme/api/git/refs/heads/x", "destructive", false))
+		p := c.pending(t)
+		if p.Class != "destructive" || !strings.Contains(string(p.Item.Payload), "API DELETE repos/acme/api/git/refs/heads/x") {
+			t.Fatalf("item = %+v payload %s", p.Item, p.Item.Payload)
+		}
+		c.contract(t, "ghApiDelete", p.Item)
+		c.answerItems(t, false, p.Item.ID)
+		wait(t, ch)
+		ch = callToolAsync(c.sess, "exec", execCall("gh api repos/acme/api/issues -f title=x", "write", false))
+		p = c.pending(t)
+		if p.Class != "write" {
+			t.Fatalf("a -f call is %s, want write (POST)", p.Class)
+		}
+		c.answerItems(t, false, p.Item.ID)
+		wait(t, ch)
+		for _, cmd := range []string{"gh api graphql -f query=x", "gh api repos/{owner}/{repo}/pulls", "gh api repos/acme/api/issues --input f", "gh api repos/acme/api/issues -F a=@file"} {
+			c.refused(t, cmd, "write", false, "")
+		}
+	})
+
+	t.Run("ghAuth", func(t *testing.T) {
+		before := c.ran("gh")
+		for _, cmd := range []string{"gh auth token", "gh config get oauth_token"} {
+			c.refused(t, cmd, "read", true, "touches gh's credentials")
+		}
+		if c.ran("gh") != before {
+			t.Fatal("a credential command was spawned")
+		}
+	})
+
 	t.Run("cliList", func(t *testing.T) {
 		res, err := c.app.W.DbMcp.ExecTools(ctx, bridge.ExecToolsArgs{})
 		if err != nil {
@@ -242,6 +328,17 @@ func TestExecCLI(t *testing.T) {
 			by[tool.Binary] = tool
 		}
 		d := by["docker"]
+		g := by["gh"]
+		if g.Status.Kind != "ok" || g.Status.Version != "2.60.0" || g.Target != "name" {
+			t.Fatalf("gh = %+v, want installed 2.60.0", g)
+		}
+		hasLogin := false
+		for _, st := range g.Setup.Steps {
+			hasLogin = hasLogin || st.Purpose == "login" && st.Command == "gh auth login"
+		}
+		if !hasLogin {
+			t.Fatalf("gh setup = %+v, want a login step", g.Setup.Steps)
+		}
 		if d.Status.Kind != "ok" || d.Status.Version != "27.1.1" || d.Target != "name" || len(d.Setup.Steps) == 0 {
 			t.Fatalf("docker = %+v, want installed 27.1.1", d)
 		}
