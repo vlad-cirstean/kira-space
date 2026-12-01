@@ -8,7 +8,7 @@ direction (below) is worth building. No chapter close row until then.
 
 | # | Phase | Status |
 |---|-------|--------|
-| P769 | Generic `exec` MCP tool: parsed shell, per-binary renderers, audited approvals; kubectl and restricted curl first, with side-by-side screenshots against `kube_read` and `api_request` | Not started |
+| P769 | Generic `exec` MCP tool: parsed shell, per-binary renderers, audited approvals; kubectl and restricted curl first, with side-by-side screenshots against `kube_read` and `api_request` | Done |
 
 ## P769
 
@@ -47,3 +47,33 @@ basics, git through `exec` with audit, dropping the ADE branch tool (about 2,180
 removing the kube module.
 
 Plan: `plans/P769.md` (Opus), written before implementation.
+
+### Result
+
+`exec` ships behind Settings switch `dbMcp.execTool` (default off, hidden when off, tested). One command
+per call: pipes and `&&` are refused for now; the parser keeps the reduction rules and classifier.
+
+- `internal/execcmd`: `mvdan.cc/sh/v3` POSIX parse reduces to literal argv; any expansion, subshell,
+  background job, `||`, list, assignment, heredoc, glob, brace list or tilde refuses (not escapable).
+  Redirects `>`, `>>`, `<` only inside the symlink-resolved worktree. Renderer tables for `kubectl` and
+  `curl` give effect, summary and details; grammar text is generated from them into the `command`
+  argument description. Declared effect below Kira's own classification blocks. `outsideSubset` always
+  prompts with the raw command; reduction refusals ignore it.
+- kubectl runs the real binary (no shell, minimal env, kube module's path and kubeconfig). Reads on a
+  cluster with `Mcp.Approval=allow` skip the prompt; write, destructive, `exec` and outside always
+  prompt. Op rows are kind `kubernetes`.
+- curl runs through `agentapi` (Plan, approval, Send), not real curl; no response review. No
+  `environmentId`, so auth works only through kept `{{secret.NAME}}` or `{{plain.x}}` values; env-secret
+  `{{token}}` auth is not possible via `exec`. The card never shows argv for curl.
+- Approval kind `exec.run`; card `ExecBody.vue` (facts, argv, masked request, raw text when outside).
+  `dbaudit` summary keeps intent, effect and outsideSubset, never the raw command.
+- Tool-list budget raised by the measured cost of `exec`: 427 tokens (budget 4447).
+- Tests: `execcmd` parse and classify unit tests (52), `TestExecToolHiddenWhileOff`, flow `TestExecTool`
+  (contract `dbmcp-exec`), UI spec `approvals-exec.spec.ts` on the same contract. Fake `kubectl` persona
+  added to the flow harness.
+- Screenshots: `bun run screenshots -- execReview` writes 12 crops to `screenshots/crop/` (gitignored,
+  not committed): read, write and refused for kubectl and curl, each against `kube_read` or
+  `api_request`.
+- Not done: audited refused rows for the contract come from hand-built entries in the shot file, not a
+  live session-server run; the external helper-token server is never audited.
+
