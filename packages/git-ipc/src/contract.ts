@@ -1460,85 +1460,12 @@ export type SearchRunResult =
  *  fresh host-side implementation of `OpsState`'s own logic funnels through this one event, so a
  *  command is an entry point, never a second implementation. */
 export type UiActionKind =
-  | 'openBranchPicker'
-  /** The same panel, opened on its Tags / Stashes / Worktrees / Stacks tab. Before this, all
-   *  twelve of `commands.ts`'s `MUTATING_COMMANDS` entries for those rows funnelled into
-   *  `openBranchPicker` alone, which opens a five-tab panel on whichever tab it was last left on
-   *  and no closer to the row the command names. One member per tab, the same shape used
-   *  for `resetSelected`/`cherryPickSelected`. */
-  | 'openTagPicker'
-  | 'openStashPicker'
-  | 'openWorktreePicker'
-  | 'openStackPicker'
-  | 'createBranch'
-  | 'createTag'
-  | 'revertSelected'
-  | 'continueOperation'
-  | 'abortOperation'
-  | 'skipCommit'
-  | 'undo'
-  | 'fetch'
-  | 'pull'
-  | 'push'
-  | 'forcePush'
-  | 'cancelRemoteOperation'
-  | 'refresh'
-  /** G11 D17: toggles the file currently open in the review sidebar's Files pane. Not a
-   *  MUTATING_COMMANDS member (it maps to no OpRequest/RemoteOpParams kind) — commands.ts's own
-   *  OTHER_COMMANDS carries it instead. */
-  | 'toggleFileReviewed'
-  /** G13 D19: the palette's own route to the Comments pane's copy-for-AI action. */
-  | 'copyReviewComments'
   /** G13 D19: host -> the Comments pane, emitted after an editor-side comment add/delete so
    *  the sidebar's list updates without the user switching panes. */
   | 'refreshReviewComments'
   /** G14 D10: "Open in graph" from the review diff toolbar — reveals and selects a commit named
    *  by `ui.action`'s optional `target`. Host -> webview only. */
-  | 'revealCommit'
-  /** The palette's own route to `StashDialog.vue`'s create mode — the same assignment the
-   *  toolbar's own "Stash changes…" button already makes (`App.vue`'s `@stash-changes` handler),
-   *  so this is a second entry point into the same dialog, never a second implementation. The
-   *  other four stash commands (`stashApply`/`stashPop`/`stashDrop`/`stashBranch`) reuse
-   *  `openStashPicker` instead — no new member for those (`BranchPicker.vue`'s own Stashes tab
-   *  already has row-level Apply/Pop/Drop/Branch actions). */
-  | 'stashChanges'
-  /** The palette's own route into `ResetDialog.vue` — the same assignment the graph row
-   *  menu's own "Reset to This Commit…" entry already makes (`App.vue`'s
-   *  `resetToThisCommit`/`runReset` handler), so this is a second entry point into the same
-   *  dialog, never a second implementation. */
-  | 'resetSelected'
-  /** G22 D10: the palette's own route into `CherryPickDialog.vue` — the same assignment the graph
-   *  row menu's own "Cherry-pick This Commit…" entry already makes (`App.vue`'s
-   *  `cherryPickThisCommit`/`runCherryPick` handler). */
-  | 'cherryPickSelected'
-  /** The palette's own route into `WorktreeDialog.vue`'s create mode — the same assignment
-   *  the branch picker's own worktree section "Create Worktree…" button already makes, so this is
-   *  a second entry point into the same dialog, never a second implementation. The other worktree
-   *  actions (switch, open in new window, remove) reuse `openWorktreePicker` instead, the same
-   *  convention the five stash commands already established — `BranchPicker.vue`'s own Worktrees
-   *  tab already has row-level actions for all three. */
-  | 'createWorktree'
-  /** The palette's own route to "Restack this stack" — resolves the CURRENT branch's own
-   *  stack client-side (`stackListModel`) and calls the same `runRestack` the row menu's
-   *  "Restack this stack" entry and `StackList.vue`'s own header button already call, never a
-   *  second implementation. */
-  | 'restackStack'
-  /** The `alt+up`/`alt+down` stack navigation — resolves the current branch's parent
-   *  (`checkoutStackParent`) or child (`checkoutStackChild`) client-side and calls the existing
-   *  `opsState.runCheckout`, exactly the same "resolve a target, call the existing op" shape
-   *  `revertSelected`/`resetSelected`/`cherryPickSelected` already established. */
-  | 'checkoutStackParent'
-  | 'checkoutStackChild'
-  /** The palette's own route into `StashDialog.vue`'s fourth mode, save-to-global-stash —
-   *  the same assignment the global stash section's own "Save to global stash…" header button
-   *  already makes, so this is a second entry point into the same dialog, never a second
-   *  implementation. `globalStashRemove`/`stashBranch`-for-a-global-entry reuse `openStashPicker`
-   *  instead, the same convention the five ordinary stash commands already established. */
-  | 'saveGlobalStash'
-  /** G-UX D9: the palette's own route to toggling the graph panel's search row — the same
-   *  assignment the in-webview `/`/`Ctrl+F` shortcuts already make. It maps to no
-   *  OpRequest/RemoteOpParams kind. */
-  | 'toggleSearch';
+  | 'revealCommit';
 
 // ---------------------------------------------------------------------------------------
 // The contract.

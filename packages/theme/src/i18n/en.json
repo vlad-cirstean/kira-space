@@ -4871,15 +4871,6 @@
     "app": {
       "bootError": {
         "error": "Couldn’t load the repository: {error}"
-      },
-      "noCurrentBranch": {
-        "announce": "Check out a branch first"
-      },
-      "noSelection": {
-        "announce": "Select a commit first"
-      },
-      "noStackTarget": {
-        "announce": "No branch to navigate to"
       }
     },
     "async": {
@@ -6425,9 +6416,6 @@
       },
       "noBranch": {
         "emptyHint": "Choose a branch to compare its commits against a base you set or one Kira detects."
-      },
-      "noOpenFile": {
-        "announce": "Open a file in the file list first"
       },
       "noRepo": {
         "emptyHint": "Open a repository first, then choose a branch to review."

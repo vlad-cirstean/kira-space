@@ -78,7 +78,6 @@ import { useGraphVisible } from './graphVisibility.ts';
 import { localNameForRemoteBranch, remoteCheckoutTarget } from './lib/refListModel.ts';
 import { buildRefMenu, buildRowMenu, buildStashMenu } from './lib/rowMenuModel.ts';
 import type { SearchOption } from './lib/searchResultsModel.ts';
-import { childOf, parentOf } from './lib/stackListModel.ts';
 import { renderText, shaLabel } from './lib/text.ts';
 import { useSectionMenu } from './lib/useSectionMenu.ts';
 import { ASYNC_FAILURES, type AsyncFailure } from './state/asyncFailures.ts';
@@ -1052,8 +1051,7 @@ watch(graphView.loading, (state, previous) => {
 });
 
 // ---------------------------------------------------------------------------------------
-// The palette's own dispatcher — a switch over the same affordances the toolbar or a
-// context menu already drives, never a second implementation of an operation. Reached two
+// The host's `ui.action` dispatcher: only `revealCommit` is handled here. Reached two
 // ways: `bridge.on('ui.action', ...)` below, for a command run while this webview is already
 // live, and `props.pendingUiAction` at mount (below), for one that fired while it was cold —
 // `panelView.ts`'s own two-arm pattern, mirrored from `review.target`'s.
@@ -1062,122 +1060,10 @@ function runUiAction(
   action: UiActionKind,
   target?: { readonly repoId: string; readonly sha: string },
 ): void {
-  switch (action) {
-    case 'openBranchPicker':
-      toolbarRef.value?.openBranchPicker();
-      break;
-    case 'openTagPicker':
-      toolbarRef.value?.openBranchPicker('tags');
-      break;
-    case 'openStashPicker':
-      toolbarRef.value?.openBranchPicker('stashes');
-      break;
-    case 'openWorktreePicker':
-      toolbarRef.value?.openBranchPicker('worktrees');
-      break;
-    case 'openStackPicker':
-      toolbarRef.value?.openBranchPicker('stacks');
-      break;
-    case 'createBranch':
-      branchDialogState.value = { open: true, startPoint: selection.sha.value ?? 'HEAD' };
-      break;
-    case 'createTag':
-      tagDialogState.value = { open: true, target: selection.sha.value ?? 'HEAD' };
-      break;
-    case 'revertSelected': {
-      const sha = selection.sha.value;
-      if (sha) void opsState.runRevert([sha]);
-      else announce(t('git.app.noSelection.announce'));
-      break;
-    }
-    case 'continueOperation':
-      void opsState.continueOp();
-      break;
-    case 'abortOperation':
-      void opsState.abortOp();
-      break;
-    case 'skipCommit':
-      void opsState.skipOp();
-      break;
-    case 'undo':
-      void opsState.undo();
-      break;
-    case 'fetch':
-      toolbarRef.value?.fetch();
-      break;
-    case 'pull':
-      toolbarRef.value?.pull();
-      break;
-    case 'push':
-      toolbarRef.value?.push();
-      break;
-    case 'forcePush':
-      toolbarRef.value?.forcePush();
-      break;
-    case 'cancelRemoteOperation':
-      toolbarRef.value?.cancelRemote();
-      break;
-    case 'refresh':
-      toolbarRef.value?.refresh();
-      break;
-    case 'revealCommit':
-      if (target) {
-        revealCommitInGraph(target).catch((err: unknown) =>
-          reportAsyncError(err, ASYNC_FAILURES.revealCommit),
-        );
-      }
-      break;
-    case 'stashChanges':
-      stashCreateOpen.value = true;
-      break;
-    case 'saveGlobalStash':
-      globalStashSaveOpen.value = true;
-      break;
-    case 'createWorktree':
-      worktreeCreateRequest.value = {};
-      break;
-    case 'resetSelected': {
-      const sha = selection.sha.value;
-      if (sha) void opsState.runReset(sha, 'mixed');
-      else announce(t('git.app.noSelection.announce'));
-      break;
-    }
-    case 'cherryPickSelected': {
-      const sha = selection.sha.value;
-      if (sha) void opsState.runCherryPick(sha);
-      else announce(t('git.app.noSelection.announce'));
-      break;
-    }
-    // G26 D13: the palette's own route to "Restack this stack" — the CURRENT branch stands in for
-    // "this stack" (D14: scope is always the whole stack regardless of which member triggers it).
-    case 'restackStack': {
-      const branch = refsState.currentBranchName.value;
-      if (branch) stackDialogTarget.value = { mode: 'restack', branch };
-      else announce(t('git.app.noCurrentBranch.announce'));
-      break;
-    }
-    // G26 D13/§7.3: alt+up/alt+down's own palette equivalents — resolve a target client-side
-    // (`stackListModel`) and call the existing checkout op, never a second implementation.
-    case 'checkoutStackParent':
-    case 'checkoutStackChild': {
-      const branch = refsState.currentBranchName.value;
-      const stackResult = { stacks: stackState.stacks.value, orphans: stackState.orphans.value };
-      const target =
-        branch === undefined
-          ? undefined
-          : action === 'checkoutStackParent'
-            ? parentOf(stackResult, branch)
-            : childOf(stackResult, branch);
-      if (target !== undefined) void opsState.runCheckout(target, 'switch');
-      else announce(t('git.app.noStackTarget.announce'));
-      break;
-    }
-    // G-UX D9: the palette's own route to toggling the graph search row — the same assignment
-    // the in-webview `/`/`Ctrl+F`/`Ctrl+Alt+F` gestures already make.
-    case 'toggleSearch':
-      toggleSearchRow();
-      break;
-  }
+  if (action !== 'revealCommit' || !target) return;
+  revealCommitInGraph(target).catch((err: unknown) =>
+    reportAsyncError(err, ASYNC_FAILURES.revealCommit),
+  );
 }
 
 const unsubscribeUiAction = bridge.on('ui.action', (event) =>
