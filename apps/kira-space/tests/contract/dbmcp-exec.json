@@ -2,6 +2,114 @@
   "curlDenyRule": {
     "error": "GET http://<addr> is denied by the API access rule \"deny any method on 127.0.0.1\""
   },
+  "curlEnv": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "write",
+      "tone": "caution"
+    },
+    "origin": {
+      "client": "Claude Code 2.1.318",
+      "cwd": "",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "context": "",
+      "declared": "write",
+      "effect": "write",
+      "outside": false,
+      "raw": "",
+      "request": {
+        "auth": {
+          "display": "Bearer {{token}}",
+          "scheme": "Bearer"
+        },
+        "body": {
+          "contentType": "application/json",
+          "form": null,
+          "text": "{\"a\":1}",
+          "truncated": false
+        },
+        "credentials": [
+          {
+            "hosts": [
+              "127.0.0.1"
+            ],
+            "name": "token"
+          }
+        ],
+        "environment": {
+          "color": "green",
+          "id": "<masked>",
+          "name": "Dev"
+        },
+        "followRedirects": true,
+        "headers": [
+          {
+            "masked": true,
+            "name": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "host": "127.0.0.1",
+        "inputs": [],
+        "method": "POST",
+        "query": [],
+        "reviewOffered": false,
+        "reviewResult": false,
+        "script": null,
+        "timeoutSeconds": 30,
+        "url": "<http>/envcheck",
+        "variables": [
+          {
+            "name": "token",
+            "secret": true,
+            "value": "••••"
+          }
+        ]
+      },
+      "server": "",
+      "stages": [
+        [
+          {
+            "argv": null,
+            "binary": "curl",
+            "details": [
+              {
+                "label": "Method",
+                "value": "POST"
+              },
+              {
+                "label": "Host",
+                "value": "<addr>"
+              },
+              {
+                "label": "Headers",
+                "value": "Authorization"
+              }
+            ],
+            "effect": "write",
+            "summary": "POST <addr>"
+          }
+        ]
+      ],
+      "summary": "POST <addr>"
+    },
+    "reason": "permission",
+    "target": {
+      "color": "green",
+      "kind": "http",
+      "location": "Dev",
+      "name": "127.0.0.1",
+      "readOnly": false
+    }
+  },
   "curlWrite": {
     "agentNote": "flow test",
     "createdAt": 0,

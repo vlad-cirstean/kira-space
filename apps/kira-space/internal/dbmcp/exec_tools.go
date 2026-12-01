@@ -42,6 +42,7 @@ type execArgs struct {
 	Command       string `json:"command"`
 	Intent        string `json:"intent"`
 	Effect        string `json:"effect"`
+	EnvironmentID string `json:"environmentId,omitempty"`
 	OutsideSubset bool   `json:"outsideSubset,omitempty"`
 }
 
@@ -104,7 +105,10 @@ func (s *Server) exec(ctx context.Context, _ *mcp.CallToolRequest, a execArgs) (
 	} else if err := execcmd.CheckDeclared(plan, declared); err != nil {
 		return errResult(err.Error())
 	}
-	run := execRun{s: s, ctx: ctx, plan: plan, cmd: cmd, intent: intent, declared: a.Effect, origin: origin, raw: a.Command}
+	if a.EnvironmentID != "" && (plan.Outside || plan.Stages[0][0].Curl == nil) {
+		return errResult("environmentId applies to curl only. " + execNothingRan)
+	}
+	run := execRun{s: s, ctx: ctx, plan: plan, cmd: cmd, intent: intent, declared: a.Effect, origin: origin, raw: a.Command, environmentID: a.EnvironmentID}
 	switch {
 	case plan.Outside:
 		return run.outside()
@@ -124,6 +128,8 @@ type execRun struct {
 	declared string
 	origin   ApprovalOrigin
 	raw      string
+	// environmentID is the curl environment the agent picked.
+	environmentID string
 }
 
 func (r execRun) request(base ApprovalRequest) ApprovalRequest {
@@ -279,7 +285,7 @@ func (r execRun) curl() (*mcp.CallToolResult, any, error) {
 		return errResult("curl needs the API service, which is not available here. " + execNothingRan)
 	}
 	cr := r.plan.Stages[0][0].Curl
-	in := agentapi.Input{Method: cr.Method, URL: cr.URL, Body: cr.Body, Scope: keptScope(r.ctx)}
+	in := agentapi.Input{EnvironmentID: r.environmentID, Method: cr.Method, URL: cr.URL, Body: cr.Body, Scope: keptScope(r.ctx)}
 	hasType := false
 	for _, h := range cr.Headers {
 		in.Headers = append(in.Headers, agentapi.NameValue{Name: h.Name, Value: h.Value})

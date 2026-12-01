@@ -167,6 +167,44 @@ func TestExecTool(t *testing.T) {
 		}
 	})
 
+	t.Run("curlEnv", func(t *testing.T) {
+		k.base = srv.URL
+		envID := k.apiEnv(t, "127.0.0.1", false)
+		cmd := "curl -X POST --url " + srv.URL + "/envcheck -H 'Authorization: Bearer {{token}}' --json '{\"a\":1}'"
+		args := execCall(cmd, "write", false)
+		args["environmentId"] = envID
+		ch := callToolAsync(sess, "exec", args)
+		p := k.pending(t)
+		if strings.Contains(string(p.Item.Payload), apiSecret) {
+			t.Fatalf("card payload carries the environment secret: %s", p.Item.Payload)
+		}
+		k.contractExec(t, "curlEnv", p.Item, flowharness.Replace(srv.URL, "<http>"), flowharness.Replace(srv.Addr, "<addr>"))
+		k.answerItems(t, true, p.Item.ID)
+		res := wait(t, ch)
+		if res.IsError || strings.Contains(text(res), apiSecret) {
+			t.Fatalf("curl with environment = error %v %q", res.IsError, text(res))
+		}
+		seen := ""
+		for _, r := range srv.Requests() {
+			if r.Path == "/envcheck" {
+				seen = r.Header.Get("Authorization")
+			}
+		}
+		if seen != "Bearer "+apiSecret {
+			t.Fatalf("server saw Authorization %q, want the environment secret", seen)
+		}
+		bad := execCall("curl --url "+srv.URL+"/x", "read", false)
+		bad["environmentId"] = "nope"
+		if res := callTool(t, sess, "exec", bad); !res.IsError || !strings.Contains(text(res), `no environment "nope"`) {
+			t.Fatalf("unknown environment = error %v %q", res.IsError, text(res))
+		}
+		kube := execCall("kubectl get pods -n default --context kind-dev", "read", false)
+		kube["environmentId"] = envID
+		if res := callTool(t, sess, "exec", kube); !res.IsError || !strings.Contains(text(res), "environmentId applies to curl only") {
+			t.Fatalf("kubectl with environmentId = error %v %q", res.IsError, text(res))
+		}
+	})
+
 	t.Run("refusals", func(t *testing.T) {
 		cases := []struct {
 			name, cmd, effect, want string

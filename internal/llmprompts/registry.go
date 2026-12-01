@@ -919,6 +919,7 @@ var (
 	_ = arg(DbmcpToolExec.id, "command", studioApp, NextCall, `One command; no pipes, variables or substitution. {{.Grammar}}`, ExecVars{Grammar: "tool [-x]"})
 	_ = arg(DbmcpToolExec.id, "intent", studioApp, NextCall, `One sentence for the user: why.`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "effect", studioApp, NextCall, `What it does: read, write or destructive. Lower than Kira finds is refused.`, NoVars{})
+	_ = arg(DbmcpToolExec.id, "environmentId", studioApp, NextCall, `curl only. From list. Omit for none.`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "outsideSubset", studioApp, NextCall, `A command the grammar lacks. Always asks the user and shows it raw.`, NoVars{})
 )
 
