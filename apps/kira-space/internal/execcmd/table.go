@@ -57,6 +57,12 @@ type CurlReq struct {
 	URL     string   `json:"url"`
 	Headers []Header `json:"headers,omitempty"`
 	Body    string   `json:"body,omitempty"`
+	// Form holds --data-urlencode and -F fields, sent urlencoded.
+	Form []Header `json:"form,omitempty"`
+	// Follow is -L; TimeoutSeconds is --max-time and MaxResponseBytes --max-filesize (0: default).
+	Follow           bool `json:"follow,omitempty"`
+	TimeoutSeconds   int  `json:"timeoutSeconds,omitempty"`
+	MaxResponseBytes int  `json:"maxResponseBytes,omitempty"`
 }
 
 // Result is one rendered command.

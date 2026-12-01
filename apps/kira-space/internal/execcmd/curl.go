@@ -4,25 +4,33 @@ import (
 	"encoding/json"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 )
+
+var reDigits = regexp.MustCompile(`^[0-9]{1,9}$`)
 
 var reHeader = regexp.MustCompile(`^[A-Za-z0-9!#$%&'*+.^_|~-]+:[^\r\n]*$`)
 
 var curlRenderer = Renderer{
 	Binary: "curl",
 	Flags: []Flag{
-		{Long: "request", Short: "X", Meta: "METHOD", Enum: []string{"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"}},
+		{Long: "request", Short: "X", Meta: "METHOD", Enum: HTTPMethods},
 		{Long: "url", Meta: "URL", Hide: true},
 		{Long: "header", Short: "H", Meta: "'Name: value'", Pattern: reHeader, Repeat: true},
 		{Long: "json", Meta: "JSON"},
 		{Long: "data", Short: "d", Meta: "JSON"},
 		{Long: "data-raw", Meta: "JSON", Hide: true},
+		{Long: "location", Short: "L"},
+		{Long: "max-time", Meta: "SECONDS", Pattern: reDigits},
+		{Long: "max-filesize", Meta: "BYTES", Pattern: reDigits},
+		{Long: "data-urlencode", Meta: "name=value", Repeat: true},
+		{Long: "form", Short: "F", Meta: "name=value", Repeat: true},
 		{Long: "silent", Short: "s", Hide: true},
 		{Long: "show-error", Short: "S", Hide: true},
 		{Long: "fail", Short: "f", Hide: true},
 	},
-	Note: "URL http(s), body JSON, secrets as {{secret.NAME}}",
+	Note: "URL http(s), body JSON unless a non-JSON Content-Type header is given, or form fields, secrets as {{secret.NAME}}. Redirects are not followed without -L",
 }
 
 // HTTPMethods are the methods api_request accepts and curl rules name.
@@ -72,6 +80,19 @@ func renderCurl(argv []string, _ RenderCtx) (Result, error) {
 	}
 	var body string
 	bodies := 0
+	var form []Header
+	for _, name := range []string{"data-urlencode", "form"} {
+		for _, v := range p.All(name) {
+			n, val, ok := strings.Cut(v, "=")
+			if !ok || n == "" {
+				return Result{}, r.deny("--%s takes name=value", name)
+			}
+			if strings.HasPrefix(val, "@") {
+				return Result{}, r.deny("--%s file uploads are not supported", name)
+			}
+			form = append(form, Header{Name: n, Value: val})
+		}
+	}
 	for _, name := range []string{"json", "data", "data-raw"} {
 		if v, ok := p.Get(name); ok {
 			bodies++
@@ -81,17 +102,26 @@ func renderCurl(argv []string, _ RenderCtx) (Result, error) {
 	if bodies > 1 {
 		return Result{}, r.deny("give one body flag")
 	}
-	if bodies == 1 && !json.Valid([]byte(body)) {
+	if bodies > 0 && len(form) > 0 {
+		return Result{}, r.deny("give a body or form fields, not both")
+	}
+	if bodies == 1 && jsonBodyRequired(p.All("header")) && !json.Valid([]byte(body)) {
 		return Result{}, r.deny("body must be valid JSON")
 	}
 	method, ok := p.Get("request")
 	if !ok {
 		method = "GET"
-		if bodies == 1 {
+		if bodies == 1 || len(form) > 0 {
 			method = "POST"
 		}
 	}
-	req := &CurlReq{Method: method, URL: rawURL, Body: body}
+	req := &CurlReq{Method: method, URL: rawURL, Body: body, Form: form, Follow: p.Has("location")}
+	if v, ok := p.Get("max-time"); ok {
+		req.TimeoutSeconds, _ = strconv.Atoi(v)
+	}
+	if v, ok := p.Get("max-filesize"); ok {
+		req.MaxResponseBytes, _ = strconv.Atoi(v)
+	}
 	var names []string
 	for _, h := range p.All("header") {
 		n, v, _ := strings.Cut(h, ":")
@@ -103,10 +133,26 @@ func renderCurl(argv []string, _ RenderCtx) (Result, error) {
 		Summary: method + " " + host,
 		Details: []Detail{{"Method", method}, {"Host", host}},
 	}
+	if req.Follow {
+		res.Details = append(res.Details, Detail{"Redirects", "followed"})
+	}
+	if len(form) > 0 {
+		res.Details = append(res.Details, Detail{"Form fields", strconv.Itoa(len(form))})
+	}
 	if len(names) > 0 {
 		res.Details = append(res.Details, Detail{"Headers", strings.Join(names, ", ")})
 	}
 	return res, nil
+}
+
+// jsonBodyRequired: a body must be JSON unless a Content-Type header names another type.
+func jsonBodyRequired(headers []string) bool {
+	for _, h := range headers {
+		if n, v, _ := strings.Cut(h, ":"); strings.EqualFold(n, "content-type") && !strings.Contains(strings.ToLower(v), "json") {
+			return false
+		}
+	}
+	return true
 }
 
 // checkURL accepts an absolute http(s) URL, or one that starts with a {{name}} variable.

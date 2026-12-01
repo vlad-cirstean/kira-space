@@ -141,6 +141,40 @@ func TestClassifyCurl(t *testing.T) {
 	}
 }
 
+func TestClassifyCurlFlags(t *testing.T) {
+	p, err := classify(t, `curl -L -X OPTIONS --max-time 5 --max-filesize 1000 https://api.test/i`, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cr := p.Stages[0][0].Curl
+	if p.Effect != Read || cr.Method != "OPTIONS" || !cr.Follow || cr.TimeoutSeconds != 5 || cr.MaxResponseBytes != 1000 {
+		t.Errorf("flags = %s %+v", p.Effect, cr)
+	}
+	p, err = classify(t, `curl https://api.test/i --data-urlencode 'a=b c' -F d=e`, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cr = p.Stages[0][0].Curl
+	if p.Effect != Write || cr.Method != "POST" || cr.Follow || len(cr.Form) != 2 || cr.Form[0].Value != "b c" {
+		t.Errorf("form = %s %+v", p.Effect, cr)
+	}
+	p, err = classify(t, `curl https://api.test/i -H 'Content-Type: text/plain' -d 'raw text'`, "")
+	if err != nil || p.Stages[0][0].Curl.Body != "raw text" {
+		t.Errorf("non-JSON body with a Content-Type: %v %+v", err, p)
+	}
+	for src, want := range map[string]string{
+		`curl https://api.test/i -F a=@/etc/passwd`:                          "file uploads",
+		`curl https://api.test/i -F nameonly`:                                "name=value",
+		`curl https://api.test/i -F a=b --json '{}'`:                         "not both",
+		`curl https://api.test/i --max-time soon`:                            "not accepted",
+		`curl https://api.test/i -H 'Content-Type: application/json' -d 'x'`: "valid JSON",
+	} {
+		if _, err := classify(t, src, ""); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: %v lacks %q", src, err, want)
+		}
+	}
+}
+
 func TestClassifyCompose(t *testing.T) {
 	wt := t.TempDir()
 	p, err := classify(t, "kubectl --context dev get pods | kubectl --context dev get nodes", wt)

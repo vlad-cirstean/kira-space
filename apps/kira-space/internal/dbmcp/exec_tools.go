@@ -443,7 +443,14 @@ func (r execRun) curl() (*mcp.CallToolResult, any, error) {
 		return errResult("curl needs the API service, which is not available here. " + execNothingRan)
 	}
 	cr := r.plan.Stages[0][0].Curl
-	in := agentapi.Input{EnvironmentID: r.environmentID, Method: cr.Method, URL: cr.URL, Body: cr.Body, Scope: keptScope(r.ctx)}
+	follow := cr.Follow
+	in := agentapi.Input{
+		EnvironmentID: r.environmentID, Method: cr.Method, URL: cr.URL, Body: cr.Body, Scope: keptScope(r.ctx),
+		FollowRedirects: &follow, TimeoutSeconds: cr.TimeoutSeconds, MaxResponseBytes: cr.MaxResponseBytes,
+	}
+	for _, f := range cr.Form {
+		in.Form = append(in.Form, agentapi.NameValue{Name: f.Name, Value: f.Value})
+	}
 	hasType := false
 	for _, h := range cr.Headers {
 		in.Headers = append(in.Headers, agentapi.NameValue{Name: h.Name, Value: h.Value})
