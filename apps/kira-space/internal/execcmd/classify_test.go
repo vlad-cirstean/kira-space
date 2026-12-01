@@ -141,6 +141,37 @@ func TestClassifyCurl(t *testing.T) {
 	}
 }
 
+func TestClassifyKubectlReads(t *testing.T) {
+	for src, want := range map[string]string{
+		"kubectl config get-contexts -o name":         "List kube contexts",
+		"kubectl config current-context":              "Show the current kube context",
+		"kubectl --context dev api-resources -o wide": "List API resource kinds",
+	} {
+		p, err := classify(t, src, "")
+		if err != nil || p.Effect != Read || p.Summary != want {
+			t.Errorf("%q: %v %s %q", src, err, p.Effect, p.Summary)
+		}
+	}
+	for _, src := range []string{"kubectl --context dev get secret db", "kubectl --context dev get pods,secrets", "kubectl --context dev get secret/db -o yaml", "kubectl --context dev get Secrets.v1"} {
+		if p, err := classify(t, src, ""); err != nil || !p.Stages[0][0].Secrets {
+			t.Errorf("%q: secrets flag %v, %v", src, p.Stages, err)
+		}
+	}
+	if p, _ := classify(t, "kubectl --context dev get pods", ""); p.Stages[0][0].Secrets {
+		t.Error("pods flagged as secrets")
+	}
+	for src, want := range map[string]string{
+		"kubectl --context dev describe secret db":                "describe secret is not supported",
+		"kubectl --context dev get secret db -o jsonpath={.data}": "must be one of",
+		"kubectl --context dev config get-contexts":               "takes no --context",
+		"kubectl --context dev config view":                       "not supported",
+	} {
+		if _, err := classify(t, src, ""); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: %v lacks %q", src, err, want)
+		}
+	}
+}
+
 func TestClassifyCurlFlags(t *testing.T) {
 	p, err := classify(t, `curl -L -X OPTIONS --max-time 5 --max-filesize 1000 https://api.test/i`, "")
 	if err != nil {

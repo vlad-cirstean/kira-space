@@ -78,6 +78,7 @@ type Result struct {
 	Host    string     `json:"host,omitempty"`      // curl host
 	Curl    *CurlReq   `json:"curl,omitempty"`      // curl only
 	Prompt  bool       `json:"prompt,omitempty"`    // always asks, whatever the cluster setting
+	Secrets bool       `json:"secrets,omitempty"`   // kubectl get of Secrets: JSON output is redacted
 	Alone   bool       `json:"alone,omitempty"`     // must be the whole script (no pipe, no &&)
 	Redirs  []Redirect `json:"redirects,omitempty"` // file redirects, already checked
 }

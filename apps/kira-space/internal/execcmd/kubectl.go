@@ -46,6 +46,8 @@ var kubectlRenderer = Renderer{
 	Verbs: []Verb{
 		{Names: []string{"get", "describe"}, Effect: Read, Args: "KIND [NAME...]", Flags: []string{"selector", "output", "all-namespaces"}, Min: 1, Max: -1},
 		{Names: []string{"logs"}, Effect: Read, Args: "POD", Flags: []string{"container", "tail", "since", "previous"}, Min: 1, Max: 1},
+		{Names: []string{"api-resources"}, Effect: Read, Flags: []string{"output"}, Min: 0, Max: 0},
+		{Names: []string{"config"}, Subs: []string{"get-contexts", "current-context"}, Effect: Read, Flags: []string{"output"}, Min: 0, Max: 0},
 		{Names: []string{"top"}, Effect: Read, Args: "pod|node [NAME]", Flags: []string{"selector", "all-namespaces"}, Min: 1, Max: 2},
 		{Names: []string{"rollout"}, Subs: []string{"status", "history"}, Effect: Read, Args: "KIND/NAME", Min: 1, Max: 2},
 		{Names: []string{"apply"}, Effect: Write, Args: "-f FILE|-k DIR", Flags: []string{"filename", "kustomize", "dry-run"}, Min: 0, Max: 0},
@@ -54,7 +56,7 @@ var kubectlRenderer = Renderer{
 		{Names: []string{"delete"}, Effect: Destructive, Args: "KIND NAME...|-f FILE", Flags: []string{"filename", "dry-run"}, Min: 0, Max: -1},
 		{Names: []string{"exec"}, Effect: Write, Args: "POD -- CMD...", Flags: []string{"container"}, Min: 1, Max: 1},
 	},
-	Note: "Files in the worktree. exec has no -i/-t and always asks",
+	Note: "Files in the worktree. exec has no -i/-t and always asks. config needs no --context. get secret -o yaml|json returns JSON with values redacted; describe secret is refused",
 }
 
 func init() {
@@ -101,9 +103,13 @@ func renderKubectl(argv []string, rc RenderCtx) (Result, error) {
 	if err := r.checkFlags(p, v); err != nil {
 		return Result{}, err
 	}
+	isConfig := v.Names[0] == "config"
 	ctxName, ok := p.Get("context")
-	if !ok {
+	if !ok && !isConfig {
 		return Result{}, r.deny("--context is required")
+	}
+	if ok && isConfig {
+		return Result{}, r.deny("config takes no --context; get-contexts lists them")
 	}
 	isExec := v.Names[0] == "exec"
 	if isExec && len(remote) == 0 {
@@ -114,7 +120,9 @@ func renderKubectl(argv []string, rc RenderCtx) (Result, error) {
 	}
 	ns, _ := p.Get("namespace")
 	res := Result{Binary: "kubectl", Verb: p.Pos[0], Effect: v.Effect, Argv: argv, Context: ctxName}
-	res.Details = append(res.Details, Detail{"Context", ctxName})
+	if ctxName != "" {
+		res.Details = append(res.Details, Detail{"Context", ctxName})
+	}
 	if ns != "" {
 		res.Details = append(res.Details, Detail{"Namespace", ns})
 	}
@@ -128,12 +136,26 @@ func renderKubectl(argv []string, rc RenderCtx) (Result, error) {
 		where = " in all namespaces"
 	}
 	switch v.Names[0] {
+	case "config":
+		if p.Pos[1] == "get-contexts" {
+			res.Summary = "List kube contexts"
+		} else {
+			res.Summary = "Show the current kube context"
+		}
+	case "api-resources":
+		res.Summary = "List API resource kinds"
 	case "get", "describe":
 		if err := checkKind(r, rest[0]); err != nil {
 			return Result{}, err
 		}
 		if err := checkNames(r, rest[1:]); err != nil {
 			return Result{}, err
+		}
+		if names := secretKinds(rest[0]); names {
+			if p.Pos[0] == "describe" {
+				return Result{}, r.deny("describe secret is not supported; get secret -o yaml|json returns the keys with values redacted")
+			}
+			res.Secrets = true
 		}
 		res.Summary = fmt.Sprintf("%s %s%s", capitalize(p.Pos[0]), strings.Join(rest, " "), where)
 	case "logs":
@@ -360,4 +382,53 @@ func WithJSONOutput(argv []string) ([]string, bool) {
 		}
 	}
 	return append(append([]string(nil), argv...), "-o", "json"), true
+}
+
+// secretKinds reports whether a get/describe kind argument names Secrets: secret, secrets, secret/NAME,
+// secrets.v1 or a comma list holding one.
+func secretKinds(arg string) bool {
+	for _, k := range strings.Split(arg, ",") {
+		k, _, _ = strings.Cut(k, "/")
+		k, _, _ = strings.Cut(strings.ToLower(k), ".")
+		if k == "secret" || k == "secrets" {
+			return true
+		}
+	}
+	return false
+}
+
+// SecretOutput rewrites a kubectl get of Secrets so values can be redacted: -o yaml becomes -o json,
+// and force (a select or keep filter reads the output) adds -o json when no format is given. The bool
+// says the output is JSON that RedactSecrets must clean; false leaves a table, which holds no values.
+func SecretOutput(argv []string, force bool) ([]string, bool) {
+	out := append([]string(nil), argv...)
+	for i, a := range out {
+		if a == "--" {
+			break
+		}
+		switch {
+		case (a == "-o" || a == "--output") && i+1 < len(out):
+			switch out[i+1] {
+			case "yaml":
+				out[i+1] = "json"
+				return out, true
+			case "json":
+				return out, true
+			}
+			return out, false
+		case strings.HasPrefix(a, "--output=") || (strings.HasPrefix(a, "-o") && len(a) > 2):
+			switch strings.TrimPrefix(strings.TrimPrefix(strings.TrimPrefix(a, "--output="), "-o"), "=") {
+			case "yaml":
+				out[i] = "--output=json"
+				return out, true
+			case "json":
+				return out, true
+			}
+			return out, false
+		}
+	}
+	if force {
+		return append(out, "-o", "json"), true
+	}
+	return out, false
 }

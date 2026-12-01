@@ -181,7 +181,12 @@ func (s *Server) exec(ctx context.Context, _ *mcp.CallToolRequest, a execArgs) (
 	if isGit && (sel != nil || keeps != nil || a.EnvironmentID != "") {
 		return errResult("select, keep and environmentId do not apply to git. " + execNothingRan)
 	}
-	run := execRun{s: s, ctx: ctx, plan: plan, cmd: cmd, intent: intent, declared: a.Effect, origin: origin, raw: a.Command, environmentID: a.EnvironmentID, sel: sel, selectExpr: a.Select, keeps: keeps}
+	var redact bool
+	if len(plan.Stages) > 0 && plan.Stages[0][0].Secrets {
+		cmd.Argv, redact = execcmd.SecretOutput(cmd.Argv, sel != nil || keeps != nil)
+		plan.Stages[0][0].Argv = cmd.Argv
+	}
+	run := execRun{redact: redact, s: s, ctx: ctx, plan: plan, cmd: cmd, intent: intent, declared: a.Effect, origin: origin, raw: a.Command, environmentID: a.EnvironmentID, sel: sel, selectExpr: a.Select, keeps: keeps}
 	switch {
 	case isGit:
 		return run.git()
@@ -217,6 +222,8 @@ type execRun struct {
 	keeps *execKeep
 	// timeout is the deadline spawn runs under, 0 for none.
 	timeout time.Duration
+	// redact cleans Secret values out of the JSON output before anything reads it.
+	redact bool
 }
 
 func (r execRun) request(base ApprovalRequest) ApprovalRequest {
@@ -266,7 +273,7 @@ func (r execRun) kubectl() (*mcp.CallToolResult, any, error) {
 	s := r.s
 	res := r.plan.Stages[0][0]
 	var c kubernetes.Cluster
-	if s.cfg.Kube != nil {
+	if s.cfg.Kube != nil && res.Context != "" {
 		var found bool
 		var exposed []string
 		var err error
@@ -304,7 +311,7 @@ func (r execRun) kubectl() (*mcp.CallToolResult, any, error) {
 		if !s.execEnabled() {
 			return errResult(execOff + ". " + execNothingRan)
 		}
-		if s.cfg.Kube != nil {
+		if s.cfg.Kube != nil && res.Context != "" {
 			_, still, _, err := s.execCluster(r.ctx, res.Context)
 			if err != nil || !still {
 				return errResult(fmt.Sprintf("the cluster %q was turned off while the request waited. %s", res.Context, execNothingRan))
@@ -394,6 +401,13 @@ func (r execRun) spawn(bin string, env []string) (*mcp.CallToolResult, any, erro
 			return errResult(fmt.Sprintf("exec stopped after %s; the command may have partly run.", r.timeout))
 		}
 		return errResult("exec failed: " + err.Error())
+	}
+	if r.redact && out.ExitCode == 0 {
+		red, rerr := execcmd.RedactSecrets(out.Stdout)
+		if rerr != nil {
+			return errResult("exec ran (exit 0), but its secret output could not be cleaned: " + rerr.Error() + ". Nothing is returned.")
+		}
+		out.Stdout = red
 	}
 	kr := keepResult{mask: noMask}
 	body, tailCut := agentapi.TailLines(out.Stdout, agentapi.MaxScriptBodyBytes)

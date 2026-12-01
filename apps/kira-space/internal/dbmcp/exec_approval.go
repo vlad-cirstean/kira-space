@@ -108,6 +108,8 @@ func execItemParts(r ApprovalRequest) (approvals.Target, approvals.Operation, []
 		target = approvals.Target{Name: cmp.Or(p.Repo, res.Repo), Kind: "github", Location: e.Server}
 	case res.Context != "":
 		target = approvals.Target{Name: res.Context, Kind: "kubernetes", Location: e.Server}
+	case res.Binary == "kubectl":
+		target = approvals.Target{Name: "kubectl", Kind: "kubernetes"}
 	}
 	return target, approvals.Operation{Class: string(e.Plan.Effect), Tone: execTone(e.Plan.Effect)}, mustJSON(p)
 }
