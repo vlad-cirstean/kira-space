@@ -118,73 +118,42 @@ func renderDocker(argv []string, rc RenderCtx) (Result, error) {
 	if err := noTemplates(r, argv); err != nil {
 		return Result{}, err
 	}
-	global := r.withFlags(r.Global...)
-	gp, rest, err := global.parseUntil(argv[1:], 1)
+	sp, err := r.split(argv[1:], func(word, sub string) error {
+		if word == "login" || word == "logout" {
+			return credential("docker", "docker "+word)
+		}
+		if word == "context" && (sub == "export" || sub == "import") {
+			return credential("docker", "docker context "+sub)
+		}
+		return nil
+	})
 	if err != nil {
 		return Result{}, err
 	}
-	if len(gp.Pos) == 0 {
-		return Result{}, r.deny("missing subcommand")
-	}
-	word, sub := gp.Pos[0], ""
-	if word == "login" || word == "logout" {
-		return Result{}, credential("docker", "docker "+word)
-	}
-	if r.hasSubs(word) {
-		var sp Parsed
-		if sp, rest, err = global.parseUntil(rest, 1); err != nil {
-			return Result{}, err
-		}
-		if len(sp.Pos) == 0 {
-			return Result{}, r.deny("%s needs a subcommand", word)
-		}
-		sub = sp.Pos[0]
-		gp.Flags = append(gp.Flags, sp.Flags...)
-	}
-	if word == "context" && (sub == "export" || sub == "import") {
-		return Result{}, credential("docker", "docker context "+sub)
-	}
-	v, ok := r.lookup(word, sub)
-	if !ok {
-		return Result{}, r.deny("subcommand %q is not supported", strings.TrimSpace(word+" "+sub))
-	}
-	vr := r.forVerb(v)
+	vr := r.forVerb(sp.Verb)
 	var p Parsed
 	var cmd []string
-	if word == "run" || word == "exec" {
-		p, cmd, err = vr.parseUntil(rest, 1)
+	if sp.Word == "run" || sp.Word == "exec" {
+		p, cmd, err = vr.parseUntil(sp.Rest, 1)
 	} else {
-		p, err = vr.parseFlags(rest)
+		p, err = vr.parseFlags(sp.Rest)
 	}
 	if err != nil {
 		return Result{}, err
 	}
-	p.Flags = append(gp.Flags, p.Flags...)
-	if len(p.All("context")) > 1 {
-		return Result{}, r.deny("--context given twice")
-	}
-	pos := []string{word}
-	if sub != "" {
-		pos = append(pos, sub)
-	}
-	_, args, err := r.match(append(pos, p.Pos...))
+	p, args, err := r.finish(sp, p)
 	if err != nil {
-		return Result{}, err
-	}
-	if err := r.checkFlags(p, v); err != nil {
 		return Result{}, err
 	}
 	ctxName, hasCtx := p.Get("context")
-	local := word == "context"
-	if !hasCtx && !local {
+	if !hasCtx && sp.Word != "context" {
 		return Result{}, r.deny("--context is required")
 	}
-	res := Result{Binary: "docker", Verb: word, Effect: v.Effect, Argv: argv, Context: ctxName}
+	res := Result{Binary: "docker", Verb: sp.Word, Effect: sp.Verb.Effect, Argv: argv, Context: ctxName}
 	if hasCtx {
 		res.Details = append(res.Details, Detail{"Context", ctxName})
 	}
-	key := strings.TrimSpace(word + " " + sub)
-	if err := renderDockerVerb(r, key, p, args, cmd, rc, &res); err != nil {
+	if err := renderDockerVerb(r, strings.TrimSpace(sp.Word+" "+sp.Sub), p, args, cmd, rc, &res); err != nil {
 		return Result{}, err
 	}
 	return res, nil
@@ -367,7 +336,7 @@ func checkDockerNames(r Renderer, re *regexp.Regexp, names []string) error {
 }
 
 func renderDockerBuild(r Renderer, p Parsed, dir string, rc RenderCtx, res *Result) error {
-	abs, err := dockerPath(r, "build context", dir, rc)
+	abs, err := worktreePath(r, "build context", dir, rc)
 	if err != nil {
 		return err
 	}
@@ -377,7 +346,7 @@ func renderDockerBuild(r Renderer, p Parsed, dir string, rc RenderCtx, res *Resu
 	res.Summary = "Build " + dir
 	res.Details = append(res.Details, Detail{"Directory", dir})
 	if f, ok := p.Get("file"); ok {
-		if _, err := dockerPath(r, "-f", f, rc); err != nil {
+		if _, err := worktreePath(r, "-f", f, rc); err != nil {
 			return err
 		}
 		res.Details = append(res.Details, Detail{"File", f})
@@ -390,21 +359,6 @@ func renderDockerBuild(r Renderer, p Parsed, dir string, rc RenderCtx, res *Resu
 		res.Details = append(res.Details, Detail{"Build args", strings.Join(envNames(args), ", ")})
 	}
 	return nil
-}
-
-// dockerPath checks a path argument is a plain path inside the worktree; remote build contexts are refused.
-func dockerPath(r Renderer, what, path string, rc RenderCtx) (string, error) {
-	if path == "-" || strings.Contains(path, "://") || strings.HasPrefix(path, "git@") || strings.HasPrefix(path, "github.com/") {
-		return "", r.deny("%s must be a path in the worktree, not stdin or a URL", what)
-	}
-	if rc.Worktree == "" {
-		return "", r.deny("%s paths need a session worktree", what)
-	}
-	abs, err := InsideWorktree(rc.Worktree, path)
-	if err != nil {
-		return "", r.deny("%s %q: %v", what, path, err)
-	}
-	return abs, nil
 }
 
 func envNames(kvs []string) []string {
@@ -478,7 +432,7 @@ func dockerMount(r Renderer, spec string, rc RenderCtx) (string, error) {
 		return "", r.deny("-v destination %q must be an absolute path", dst)
 	}
 	if strings.ContainsAny(src, "/.~") || src == "" {
-		if _, err := dockerPath(r, "-v source", src, rc); err != nil {
+		if _, err := worktreePath(r, "-v source", src, rc); err != nil {
 			return "", err
 		}
 	} else if !reDockerName.MatchString(src) {

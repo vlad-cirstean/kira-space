@@ -313,6 +313,86 @@ func (r Renderer) hasSubs(word string) bool {
 	return slices.ContainsFunc(r.Verbs, func(v Verb) bool { return len(v.Subs) > 0 && slices.Contains(v.Names, word) })
 }
 
+// verbSplit is argv cut at the verb: the matched Verb, its words, the global flags seen so far and the rest.
+type verbSplit struct {
+	Verb      Verb
+	Word, Sub string
+	Global    Parsed
+	Rest      []string
+}
+
+// split finds the verb at the head of args (flags before it must be global). pre may refuse a word or word+sub
+// (sub is "" on its first call) before the verb is looked up.
+func (r Renderer) split(args []string, pre func(word, sub string) error) (verbSplit, error) {
+	global := r.withFlags(r.Global...)
+	gp, rest, err := global.parseUntil(args, 1)
+	if err != nil {
+		return verbSplit{}, err
+	}
+	if len(gp.Pos) == 0 {
+		return verbSplit{}, r.deny("missing subcommand")
+	}
+	sp := verbSplit{Word: gp.Pos[0], Global: gp}
+	if err := pre(sp.Word, ""); err != nil {
+		return verbSplit{}, err
+	}
+	if r.hasSubs(sp.Word) {
+		var subp Parsed
+		if subp, rest, err = global.parseUntil(rest, 1); err != nil {
+			return verbSplit{}, err
+		}
+		if len(subp.Pos) == 0 {
+			return verbSplit{}, r.deny("%s needs a subcommand", sp.Word)
+		}
+		sp.Sub = subp.Pos[0]
+		sp.Global.Flags = append(sp.Global.Flags, subp.Flags...)
+		if err := pre(sp.Word, sp.Sub); err != nil {
+			return verbSplit{}, err
+		}
+	}
+	v, ok := r.lookup(sp.Word, sp.Sub)
+	if !ok {
+		return verbSplit{}, r.deny("subcommand %q is not supported", strings.TrimSpace(sp.Word+" "+sp.Sub))
+	}
+	sp.Verb, sp.Rest = v, rest
+	return sp, nil
+}
+
+// finish merges the global flags into p, checks the positionals against the verb and returns those after the verb words.
+func (r Renderer) finish(sp verbSplit, p Parsed) (Parsed, []string, error) {
+	p.Flags = append(slices.Clone(sp.Global.Flags), p.Flags...)
+	for _, f := range r.Flags {
+		if !f.Repeat && len(p.All(f.Long)) > 1 {
+			return p, nil, r.deny("--%s given twice", f.Long)
+		}
+	}
+	pos := []string{sp.Word}
+	if sp.Sub != "" {
+		pos = append(pos, sp.Sub)
+	}
+	_, args, err := r.match(append(pos, p.Pos...))
+	if err != nil {
+		return p, nil, err
+	}
+	return p, args, r.checkFlags(p, sp.Verb)
+}
+
+// worktreePath checks a path argument is a plain path inside the worktree; stdin, URLs and remote
+// build contexts are refused.
+func worktreePath(r Renderer, what, path string, rc RenderCtx) (string, error) {
+	if path == "-" || strings.Contains(path, "://") || strings.HasPrefix(path, "git@") || strings.HasPrefix(path, "github.com/") {
+		return "", r.deny("%s must be a path in the worktree, not stdin or a URL", what)
+	}
+	if rc.Worktree == "" {
+		return "", r.deny("%s paths need a session worktree", what)
+	}
+	abs, err := InsideWorktree(rc.Worktree, path)
+	if err != nil {
+		return "", r.deny("%s %q: %v", what, path, err)
+	}
+	return abs, nil
+}
+
 // noTemplates refuses a token holding {{: variables resolve only in curl.
 func noTemplates(r Renderer, argv []string) error {
 	for _, a := range argv {

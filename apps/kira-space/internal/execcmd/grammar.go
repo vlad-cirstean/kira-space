@@ -26,7 +26,7 @@ func grammarLine(binary string, full bool) string {
 	b.WriteString(r.Binary)
 	for _, g := range r.Global {
 		f, _ := r.flag(g)
-		if g == "context" {
+		if g == "context" || g == "repo" {
 			b.WriteString(" " + f.display())
 			continue
 		}
