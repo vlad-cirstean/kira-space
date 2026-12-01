@@ -25,7 +25,6 @@ interface SetMcpArgs {
     enabled: boolean;
     approval: string;
     review: string;
-    exec: { read: string; write: string; destructive: string };
   };
 }
 const setMcpArgs = (key = 'args:KubernetesService.SetMcp') => contract<SetMcpArgs>(SCENARIO, key);
@@ -85,34 +84,17 @@ test('contract: the dialog sets the review of list, describe and logs results', 
   ]);
 });
 
-test('contract: the dialog sets the exec level of each effect', async ({ relaunch }) => {
-  const args = setMcpArgs('args:KubernetesService.SetMcp:exec');
-  const { page, kube } = await setupKubernetes(relaunch);
+test('the dialog links to the exec rules in settings', async ({ relaunch }) => {
+  const { page } = await setupKubernetes(relaunch);
   await openMcpDialog(page);
 
-  await expect(loc(page, 'cluster-mcp-exec')).toHaveCount(0);
+  await expect(loc(page, 'cluster-mcp-exec-rules-link')).toHaveCount(0);
   await loc(page, 'kube-mcp-enabled').click();
-  await expect(loc(page, 'cluster-mcp-exec-read-allow')).toHaveAttribute('data-state', 'on');
-  await expect(loc(page, 'cluster-mcp-exec-write-prompt')).toHaveAttribute('data-state', 'on');
-  await expect(loc(page, 'cluster-mcp-exec-destructive-prompt')).toHaveAttribute(
-    'data-state',
-    'on',
-  );
-  await loc(page, 'kube-mcp-description').fill(args.mcp.description);
-  await loc(page, `kube-mcp-${args.mcp.approval}`).click();
-  for (const effect of ['read', 'write', 'destructive'] as const) {
-    await loc(page, `cluster-mcp-exec-${effect}-${args.mcp.exec[effect]}`).click();
-    await expect(loc(page, `cluster-mcp-exec-${effect}-${args.mcp.exec[effect]}`)).toHaveAttribute(
-      'data-state',
-      'on',
-    );
-  }
-  await loc(page, 'kube-mcp-save').click();
+  await loc(page, 'cluster-mcp-exec-rules-link').click();
 
   await expect(loc(page, 'kube-mcp-dialog')).toHaveCount(0);
-  expect(kube.calls('SetMcp').map((c) => c.args)).toEqual([
-    { ...args, clusterId: idOf('kind-dev') },
-  ]);
+  await expect(loc(page, 'settings-dialog')).toBeVisible();
+  await expect(loc(page, 'settings-exec-tools-refresh')).toBeVisible();
 });
 
 test('contract: a rejected Save keeps the dialog open with the error', async ({ relaunch }) => {

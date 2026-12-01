@@ -21,13 +21,17 @@ test('the target of an api.request approval can be selected', async ({ relaunch 
 });
 
 test('a host tag in the rule dialog can be selected', async ({ relaunch }) => {
+  const tools = contract<unknown>('dbmcp-exec', 'cliList');
   const { window: page } = await relaunch({
-    control: [{ channel: IPC.settingsGetAll, response: { ...defaultSettings, dbMcp } }],
+    control: [
+      { channel: IPC.settingsGetAll, response: { ...defaultSettings, dbMcp } },
+      { channel: IPC.dbMcpExecTools, response: tools },
+    ],
   });
   await openSettings(page);
-  await page.click('[data-testid="settings-section-Studio MCP API"]');
-  await page.click('[data-testid="settings-db-mcp-api-rules-add"]');
-  const input = page.locator('[data-testid="api-rule-hosts"] input');
+  await page.click('[data-testid="settings-section-Studio MCP exec"]');
+  await page.click('[data-testid="settings-exec-rules-add-curl"]');
+  const input = page.locator('[data-testid="exec-rule-targets"] input');
   await input.fill('api.example.com');
   await input.press('Enter');
   const tag = page.locator('[data-slot="tags-input-item-text"]');

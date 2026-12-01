@@ -212,21 +212,20 @@ func TestKubeMcp(t *testing.T) {
 			t.Fatalf("SetMcp review = %+v (%v), want the stored settings", got, err)
 		}
 		k.contract(t, "args:KubernetesService.SetMcp:review", reviewed)
-		// The dialog's exec levels ride the same call and survive a restart.
+		// Settings survive a restart.
 		levels := kubernetes.SetMcpArgs{ClusterID: dev, Mcp: kubernetes.McpSettings{
 			Description: "dev cluster, safe to read", Enabled: true, Approval: "allow", Review: "inherit",
 		}}
 		if got, err := k.app.W.Kubernetes.SetMcp(levels); err != nil || got != levels.Mcp {
-			t.Fatalf("SetMcp exec levels = %+v (%v), want the stored settings", got, err)
+			t.Fatalf("SetMcp = %+v (%v), want the stored settings", got, err)
 		}
-		k.contract(t, "args:KubernetesService.SetMcp:exec", levels)
 		k.app.Restart()
 		if rec, err := k.app.W.Kubernetes.Clusters(); err != nil {
 			t.Fatal(err)
 		} else {
 			for _, c := range rec.Clusters {
 				if c.ID == dev && c.Mcp != levels.Mcp {
-					t.Fatalf("exec levels after restart = %+v, want %+v", c.Mcp, levels.Mcp)
+					t.Fatalf("settings after restart = %+v, want %+v", c.Mcp, levels.Mcp)
 				}
 			}
 		}

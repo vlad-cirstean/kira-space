@@ -447,6 +447,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   dbMcpInstallAgent: 'DbMcpService.InstallAgent',
   dbMcpPendingResponse: 'DbMcpService.PendingResponse',
   dbMcpTables: 'DbMcpService.Tables',
+  dbMcpExecTools: 'DbMcpService.ExecTools',
   keptList: 'KeptVarsService.List',
   keptValue: 'KeptVarsService.Value',
   keptReveal: 'KeptVarsService.Reveal',

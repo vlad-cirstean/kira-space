@@ -501,6 +501,7 @@ export const IPC = {
   dbMcpInstallAgent: 'kira:dbmcp:installAgent',
   dbMcpPendingResponse: 'kira:dbmcp:approval:response',
   dbMcpTables: 'kira:dbmcp:tables',
+  dbMcpExecTools: 'kira:dbmcp:execTools',
   keptList: 'kira:kept:list',
   keptValue: 'kira:kept:value',
   keptReveal: 'kira:kept:reveal',

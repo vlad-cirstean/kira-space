@@ -2,15 +2,15 @@ import type { ApprovalItem } from '@shared/domain/approvals';
 import { CAPTURE_LAUNCH, CAPTURE_NOW } from '@workbench/testing/screenshots/capture';
 import { captureCrop } from '@workbench/testing/screenshots/crop';
 import { liveItem } from '@workbench/testing/ui/approvals';
+import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
 import { expect, studioTest, test } from '../../ui/fixtures';
-import { openKubernetes, setupKubernetes } from '../../ui/studio/support/kubernetesFixture';
+import { openSettings } from '../../ui/studio/support/settings';
 import { seedApprovals } from '../../ui/support/approvals';
 import { contract } from '../../ui/support/contract';
 import { IPC } from '../../ui/support/ipcChannels';
 import { STORY, STORY_LAUNCH, storyBoard, storyDbAudit } from '../support/buildStory';
 import { expandApprovalsDialog } from '../support/shoot';
 import { API_ENV, API_HOST, storyApiRequest, storyKubeRead } from '../support/storyApi';
-import { ACME_KUBE } from './support/acmeKube';
 
 // P769: review crops of the exec tool next to kube_read and api_request, for the owner: approval cards for the
 // read and write cases, refusal audit entries for the refused ones. Not a site shot: output is
@@ -276,14 +276,14 @@ const REFUSALS: Refusal[] = [
     tool: 'exec',
     connectionName: API_HOST,
     statement: `curl -X POST --url ${ORIGIN}/v1/exports --json '{"month":"2026-09"}'`,
-    error: `POST ${ORIGIN}/v1/exports is denied by the API access rule "deny any method on ${API_HOST}"`,
+    error: `POST ${ORIGIN}/v1/exports is denied by the curl rule "deny curl any verb on ${API_HOST}"`,
   },
   {
-    id: 'exec-review-kube-level-refused',
+    id: 'exec-review-kube-rule-refused',
     tool: 'exec',
     connectionName: STAGING,
     statement: 'kubectl delete pod orders-api-7d9f8c6b5-x2x4k -n orders --context acme-staging',
-    error: `cluster ${STAGING} denies destructive commands through exec. Nothing ran.`,
+    error: `kubectl delete on context ${STAGING} (destructive) is denied by the exec rule "deny kubectl delete on ${STAGING}". Nothing ran.`,
   },
   {
     id: 'exec-review-curl-refused-api_request',
@@ -329,23 +329,51 @@ test('exec review: refusals in the audit trail', async ({ relaunch, consoleError
   }
 });
 
-studioTest('exec review: cluster exec levels dialog', async ({ relaunch, consoleErrors }) => {
-  const { page } = await setupKubernetes(relaunch, ACME_KUBE, [], CAPTURE_LAUNCH);
-  await openKubernetes(page);
-  await page
-    .locator(`[data-testid="kube-cluster-row"][data-context="${STAGING}"]`)
-    .click({ button: 'right' });
-  await page.locator(t('menu-item-kube-cluster-mcp')).click();
-  const dlg = page.locator(t('kube-mcp-dialog'));
-  await expect(dlg).toBeVisible();
-  await dlg.locator(t('kube-mcp-enabled')).click();
-  await dlg.locator(t('cluster-mcp-exec-write-allow')).click();
-  await dlg.locator(t('cluster-mcp-exec-destructive-deny')).click();
-  await expect(dlg.locator(t('cluster-mcp-exec'))).toBeVisible();
-  await captureCrop(page, {
-    id: 'exec-review-cluster-levels',
-    kind: 'floating',
-    selector: t('kube-mcp-dialog'),
-    consoleErrors,
-  });
+const rule = (
+  action: string,
+  tool: string,
+  verbs: string[],
+  targets: string[],
+  effects = ['*'],
+) => ({
+  action,
+  tool,
+  verbs,
+  targets,
+  effects,
 });
+
+// The Exec settings pane: the CLI list with status, then rules per tool.
+for (const [id, key] of [
+  ['exec-review-rules', 'cliList'],
+  ['exec-review-cli-list', 'cliMissing'],
+] as const) {
+  studioTest(`exec review: settings pane ${id}`, async ({ relaunch, consoleErrors }) => {
+    const dbMcp = {
+      ...defaultSettings.dbMcp,
+      execTool: true,
+      execRules: [
+        rule('deny', 'kubectl', ['delete'], [STAGING]),
+        rule('allow', 'kubectl', ['scale'], ['acme-*'], ['write']),
+        rule('ask', 'curl', ['POST'], [API_HOST]),
+      ],
+      execDefaults: { kubectl: { read: 'allow', write: 'ask', destructive: 'deny' } },
+    };
+    const { window: page } = await relaunch({
+      ...CAPTURE_LAUNCH,
+      control: [
+        { channel: IPC.settingsGetAll, response: { ...defaultSettings, dbMcp } },
+        { channel: IPC.dbMcpExecTools, response: contract<unknown>('dbmcp-exec', key) },
+      ],
+    });
+    await openSettings(page);
+    await page.click(t('settings-section-Studio MCP exec'));
+    await expect(page.locator(t('settings-exec-tool-kubectl'))).toBeVisible();
+    await captureCrop(page, {
+      id,
+      kind: 'floating',
+      selector: t('settings-dialog'),
+      consoleErrors,
+    });
+  });
+}
