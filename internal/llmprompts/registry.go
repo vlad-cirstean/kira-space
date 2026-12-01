@@ -912,7 +912,7 @@ var (
 // DbmcpToolExec describes the exec tool; its command argument carries the generated grammar.
 var DbmcpToolExec = define(Entry{
 	ID: "dbmcp.tool.exec", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "exec",
-	Default: "Run one kubectl or curl command. Kira parses it and shows the user what it does; a read may run without asking.",
+	Default: "Run one command of a CLI in the command grammar. Kira parses it and shows the user what it does; a read may run without asking.",
 }, NoVars{})
 
 var (

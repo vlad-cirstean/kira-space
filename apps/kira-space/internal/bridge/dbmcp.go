@@ -2,6 +2,7 @@ package bridge
 
 import (
 	"context"
+	"github.com/kirathecat/kira-studio/internal/docker"
 	"github.com/kirathecat/kira-studio/internal/embedded"
 	"log/slog"
 	"time"
@@ -43,6 +44,9 @@ type DbMcpService struct {
 	// ExecKubeEnv is the PATH and kubeconfig exec runs kubectl with (the kube module's own); nil leaves
 	// exec unregistered.
 	ExecKubeEnv func() kubernetes.Env
+	// ExecDockerContexts lists the docker contexts exec may name (the docker module's own); nil skips the check.
+	// Read lazily: the docker service is built after the server starts.
+	ExecDockerContexts func() ([]docker.ContextInfo, error)
 	// Runs backs the script-run half of the operations tools.
 	Runs dbmcp.ScriptRunControl
 	// Scripts backs the script tools.
@@ -324,6 +328,22 @@ func (s *DbMcpService) execUnknown() string {
 	return settings.DbMcp.ExecUnknown
 }
 
+// execDockerContexts maps docker context names to their endpoint hosts.
+func (s *DbMcpService) execDockerContexts() (map[string]string, error) {
+	if s.ExecDockerContexts == nil {
+		return nil, nil
+	}
+	list, err := s.ExecDockerContexts()
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]string, len(list))
+	for _, c := range list {
+		out[c.Name] = c.Host
+	}
+	return out, nil
+}
+
 // execConfig wires exec to the kube module's PATH and kubeconfig and to the op log; nil without the
 // pieces it needs.
 func (s *DbMcpService) execConfig() *dbmcp.ExecConfig {
@@ -332,7 +352,7 @@ func (s *DbMcpService) execConfig() *dbmcp.ExecConfig {
 	}
 	host := s.Deps.Router.Host()
 	return &dbmcp.ExecConfig{
-		Enabled: s.execTool, Unknown: s.execUnknown, KubeEnv: s.ExecKubeEnv,
+		Enabled: s.execTool, Unknown: s.execUnknown, KubeEnv: s.ExecKubeEnv, DockerContexts: s.execDockerContexts,
 		Rules:   func() (execrules.Set, error) { return ExecRuleSet(s.Deps.Repos.Settings) },
 		Kubectl: KubeRecorder{Host: host}, Other: KubeRecorder{Host: host, Kind: "exec"},
 	}

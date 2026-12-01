@@ -134,7 +134,7 @@ dbmcp.tool.kube_read.arg.confirm	40
 dbmcp.tool.kube_read.arg.script	37
 dbmcp.tool.kube_read.arg.script.prepare	142
 dbmcp.tool.kube_read.arg.script.transform	167
-dbmcp.tool.exec	111
+dbmcp.tool.exec	127
 dbmcp.tool.exec.arg.command	59
 dbmcp.tool.exec.arg.intent	31
 dbmcp.tool.exec.arg.effect	75

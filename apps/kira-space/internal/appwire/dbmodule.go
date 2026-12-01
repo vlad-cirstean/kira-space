@@ -236,6 +236,7 @@ func (w *Wired) wireEmbedded(deps appcore.Deps, installer harness.MCPInstaller, 
 	bridge.StartDbMcpIfEnabled(dbMcpSvc)
 	dockerSvc := &bridge.DockerService{BoundService: docker.NewBoundService(deps.Events, dockerOptions(opts, deps.Repos.DockerRestore)...)}
 	docker.StartRestoreBound(dockerSvc.BoundService)
+	dbMcpSvc.ExecDockerContexts = dockerSvc.BoundService.Contexts
 	eventsDetach := w.Events.AttachDb(bridge.DbSources{Connections: connectionsSvc})
 
 	return dbEmbedded{

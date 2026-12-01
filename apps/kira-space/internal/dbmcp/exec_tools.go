@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/itchyny/gojq"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
@@ -31,6 +32,8 @@ type ExecConfig struct {
 	Rules func() (execrules.Set, error)
 	// KubeEnv is the PATH and kubeconfig kubectl runs with: the kube module's own.
 	KubeEnv func() kubernetes.Env
+	// DockerContexts maps each docker context name to its endpoint host; nil skips the context check.
+	DockerContexts func() (map[string]string, error)
 	// Kubectl records a kubectl run as an op row of kind kubernetes; Other records any other binary (kind exec).
 	Kubectl, Other kubernetes.Recorder
 }
@@ -138,7 +141,7 @@ func (s *Server) exec(ctx context.Context, _ *mcp.CallToolRequest, a execArgs) (
 		return errResult(err.Error())
 	}
 	if (sel != nil || keeps != nil) && plan.Outside {
-		return errResult("select and keep apply to kubectl and curl only. " + execNothingRan)
+		return errResult("select and keep apply to commands in the exec list only. " + execNothingRan)
 	}
 	if a.EnvironmentID != "" && (plan.Outside || plan.Stages[0][0].Curl == nil) {
 		return errResult("environmentId applies to curl only. " + execNothingRan)
@@ -149,6 +152,11 @@ func (s *Server) exec(ctx context.Context, _ *mcp.CallToolRequest, a execArgs) (
 		return run.outside()
 	case plan.Stages[0][0].Curl != nil:
 		return run.curl()
+	}
+	if res := plan.Stages[0][0]; res.Binary != "kubectl" {
+		if e, ok := execcmd.Lookup(res.Binary); ok {
+			return run.cli(e)
+		}
 	}
 	return run.kubectl()
 }
@@ -170,6 +178,8 @@ type execRun struct {
 	selectExpr string
 	// keeps stores filter values as kept secrets.
 	keeps *execKeep
+	// timeout is the deadline spawn runs under, 0 for none.
+	timeout time.Duration
 }
 
 func (r execRun) request(base ApprovalRequest) ApprovalRequest {
@@ -286,14 +296,18 @@ func (r execRun) decide(res execcmd.Result) (execrules.Decision, error) {
 			return execrules.Decision{}, errors.New("the exec rules in Settings could not be read; ask the user to replace them. " + execNothingRan)
 		}
 	}
-	return set.Decide(execrules.Request{Tool: res.Binary, Verb: res.Verb, Target: res.Context, Effect: r.plan.Effect}), nil
+	return set.Decide(execrules.Request{Tool: res.Binary, Verb: res.Verb, Target: res.RuleTarget(), Effect: r.plan.Effect}), nil
 }
 
 func execDenyText(res execcmd.Result, e execcmd.Effect, d execrules.Decision) string {
 	if d.Rule == "" {
 		return fmt.Sprintf("%s %s commands are denied by default in Settings (Studio MCP, Exec). %s", res.Binary, e, execNothingRan)
 	}
-	return fmt.Sprintf("%s %s on context %s (%s) is denied by the exec rule %q. %s", res.Binary, res.Verb, res.Context, e, d.Rule, execNothingRan)
+	label := "target"
+	if ent, ok := execcmd.Lookup(res.Binary); ok && ent.TargetLabel != "" {
+		label = ent.TargetLabel
+	}
+	return fmt.Sprintf("%s %s on %s %s (%s) is denied by the exec rule %q. %s", res.Binary, res.Verb, label, res.RuleTarget(), e, d.Rule, execNothingRan)
 }
 
 func (r execRun) outside() (*mcp.CallToolResult, any, error) {
@@ -333,6 +347,9 @@ func (r execRun) spawn(rec kubernetes.Recorder, bin string, env []string) (*mcp.
 		return nil
 	})
 	if err != nil && !errors.Is(err, errExecExit) {
+		if r.timeout > 0 && errors.Is(r.ctx.Err(), context.DeadlineExceeded) {
+			return errResult(fmt.Sprintf("exec stopped after %s; the command may have partly run.", r.timeout))
+		}
 		return errResult("exec failed: " + err.Error())
 	}
 	kr := keepResult{mask: noMask}

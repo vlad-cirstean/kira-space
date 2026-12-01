@@ -1,6 +1,9 @@
 package dbmcp
 
 import (
+	"cmp"
+	"strings"
+
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/internal/approvals"
@@ -32,8 +35,8 @@ func (e *ApprovalExec) title() string {
 	if e.Plan.Outside {
 		return e.Plan.Summary
 	}
-	if r := e.first(); r.Context != "" {
-		return r.Summary + " (" + r.Context + ")"
+	if r := e.first(); r.RuleTarget() != "" {
+		return r.Summary + " (" + r.RuleTarget() + ")"
 	}
 	return e.Plan.Summary
 }
@@ -54,6 +57,7 @@ type execPayload struct {
 	Outside  bool                 `json:"outside"`
 	Raw      string               `json:"raw"`
 	Context  string               `json:"context"`
+	Repo     string               `json:"repo"`
 	Server   string               `json:"server"`
 	Stages   [][]execStagePayload `json:"stages"`
 	Request  *apiPayload          `json:"request"`
@@ -85,7 +89,7 @@ func execItemParts(r ApprovalRequest) (approvals.Target, approvals.Operation, []
 		p.Stages = append(p.Stages, out)
 	}
 	res := e.first()
-	p.Context = res.Context
+	p.Context, p.Repo = res.Context, strings.TrimPrefix(strings.TrimPrefix(res.Repo, e.Server), "/")
 	target := approvals.Target{Name: "Unclassified command", Kind: "exec", Location: ""}
 	switch {
 	case e.Plan.Outside:
@@ -96,6 +100,10 @@ func execItemParts(r ApprovalRequest) (approvals.Target, approvals.Operation, []
 			req.Inputs = []apiInputPayload{}
 		}
 		p.Request = &req
+	case res.Binary == "docker" && res.Context != "":
+		target = approvals.Target{Name: res.Context, Kind: "docker", Location: e.Server}
+	case res.Binary == "gh" && res.Repo != "":
+		target = approvals.Target{Name: cmp.Or(p.Repo, res.Repo), Kind: "github", Location: e.Server}
 	case res.Context != "":
 		target = approvals.Target{Name: res.Context, Kind: "kubernetes", Location: e.Server}
 	}
