@@ -24,6 +24,7 @@ var kubeClusterCols = []string{
 	kiraschema.KubeClusters.ID, kiraschema.KubeClusters.Context, kiraschema.KubeClusters.Server,
 	kiraschema.KubeClusters.CreatedAt, kiraschema.KubeClusters.LastSeenAt,
 	kiraschema.KubeClusters.MCPDescription, kiraschema.KubeClusters.MCPEnabled, kiraschema.KubeClusters.MCPApproval, kiraschema.KubeClusters.MCPReview,
+	kiraschema.KubeClusters.MCPExecRead, kiraschema.KubeClusters.MCPExecWrite, kiraschema.KubeClusters.MCPExecDestructive,
 	kiraschema.KubeClusters.SortOrder,
 }
 
@@ -52,7 +53,8 @@ func (r *KubeClustersRepo) SetMcp(id string, m kubernetes.McpSettings) (bool, er
 	c := kiraschema.KubeClusters
 	ub := r.Dialect.Update(c.Table)
 	ub.Set(ub.Assign(c.MCPDescription, m.Description), ub.Assign(c.MCPEnabled, boolToInt(m.Enabled)),
-		ub.Assign(c.MCPApproval, m.Approval), ub.Assign(c.MCPReview, m.Review)).
+		ub.Assign(c.MCPApproval, m.Approval), ub.Assign(c.MCPReview, m.Review),
+		ub.Assign(c.MCPExecRead, m.Exec.Read), ub.Assign(c.MCPExecWrite, m.Exec.Write), ub.Assign(c.MCPExecDestructive, m.Exec.Destructive)).
 		Where(ub.Equal(c.ID, id))
 	res, err := sqlb.Exec(r.DB, ub)
 	if err != nil {
@@ -88,7 +90,8 @@ func scanKubeCluster(row *sql.Row) (kubernetes.ClusterRecord, error) {
 		order         sql.NullInt64
 	)
 	if err := row.Scan(&rec.ID, &rec.Context, &rec.Server, &created, &seen,
-		&rec.Mcp.Description, &rec.Mcp.Enabled, &rec.Mcp.Approval, &rec.Mcp.Review, &order); err != nil {
+		&rec.Mcp.Description, &rec.Mcp.Enabled, &rec.Mcp.Approval, &rec.Mcp.Review,
+		&rec.Mcp.Exec.Read, &rec.Mcp.Exec.Write, &rec.Mcp.Exec.Destructive, &order); err != nil {
 		return kubernetes.ClusterRecord{}, err
 	}
 	rec.CreatedAt, rec.LastSeenAt = time.UnixMilli(created), time.UnixMilli(seen)

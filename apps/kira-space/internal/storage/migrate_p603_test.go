@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/kubernetes"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/migrations"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
@@ -74,4 +75,36 @@ func migrationsBefore(all []sqlitex.Migration, version int) []sqlitex.Migration 
 		}
 	}
 	return all
+}
+
+// 0115 adds one exec level per effect: existing clusters get allow, prompt, prompt; the CHECK refuses other words.
+func TestMigration0115KubeExecLevels(t *testing.T) {
+	db, err := sqlitex.Open(filepath.Join(t.TempDir(), "kira.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	all, err := migrations.All()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sqlitex.Migrate(db, migrationsBefore(all, 115)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO kube_clusters (id, created_at, last_seen_at, context, server) VALUES ('k1', 1, 1, 'ctx', 'https://k.test')`); err != nil {
+		t.Fatal(err)
+	}
+	if err := sqlitex.Migrate(db, all); err != nil {
+		t.Fatal(err)
+	}
+	rec, ok, err := (&repos.KubeClustersRepo{DB: db}).Get("k1")
+	if err != nil || !ok {
+		t.Fatalf("Get = %v, %v", ok, err)
+	}
+	if want := (kubernetes.ExecLevels{Read: "allow", Write: "prompt", Destructive: "prompt"}); rec.Mcp.Exec != want {
+		t.Errorf("exec levels = %+v, want %+v", rec.Mcp.Exec, want)
+	}
+	if _, err := db.Exec(`UPDATE kube_clusters SET mcp_exec_write = 'bogus' WHERE id = 'k1'`); err == nil {
+		t.Error("a bogus level passed the CHECK")
+	}
 }

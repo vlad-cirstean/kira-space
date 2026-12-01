@@ -50,6 +50,15 @@ type McpSettings struct {
 	// Review is "inherit" (the app setting decides), "review" (the user sees list, describe and logs results
 	// before the AI does) or "send" (never held by setting; the approval card can still ask for it).
 	Review string `json:"review"`
+	// Exec is what the exec tool does per effect on this cluster; kube_read ignores it.
+	Exec ExecLevels `json:"exec"`
+}
+
+// ExecLevels holds one level per effect: "allow" runs at once, "prompt" asks, "deny" refuses without asking.
+type ExecLevels struct {
+	Read        string `json:"read"`
+	Write       string `json:"write"`
+	Destructive string `json:"destructive"`
 }
 
 // ReorderArgs is Reorder's argument: cluster ids in the wanted order.

@@ -2838,6 +2838,9 @@
         }
       },
       "kubernetes": {
+        "badMcpExecLevel": {
+          "error": "Unknown exec level: {level}"
+        },
         "badMcpMode": {
           "error": "Unknown MCP approval mode: {mode}"
         },
@@ -6935,6 +6938,19 @@
       "enable": {
         "hint": "An agent on the Studio MCP server can list this cluster and read its namespaces, kinds, objects and pod logs. Reads only; Kira never changes the cluster.",
         "label": "Let agents read this cluster"
+      },
+      "exec": {
+        "destructive": {
+          "label": "Destructive (delete)"
+        },
+        "hint": "What the exec tool does with kubectl commands on this cluster. Ask raises an approval card; deny refuses without asking.",
+        "read": {
+          "label": "Read (get, describe, logs)"
+        },
+        "title": "Run with exec",
+        "write": {
+          "label": "Write (apply, scale, rollout)"
+        }
       },
       "list": {
         "label": "List"

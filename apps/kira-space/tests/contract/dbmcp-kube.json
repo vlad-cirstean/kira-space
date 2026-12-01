@@ -61,6 +61,11 @@
           "approval": "prompt",
           "description": "",
           "enabled": false,
+          "exec": {
+            "destructive": "prompt",
+            "read": "allow",
+            "write": "prompt"
+          },
           "review": "inherit"
         },
         "namespace": "default",
@@ -77,6 +82,11 @@
           "approval": "prompt",
           "description": "",
           "enabled": false,
+          "exec": {
+            "destructive": "prompt",
+            "read": "allow",
+            "write": "prompt"
+          },
           "review": "inherit"
         },
         "namespace": "",
@@ -93,6 +103,11 @@
           "approval": "prompt",
           "description": "",
           "enabled": false,
+          "exec": {
+            "destructive": "prompt",
+            "read": "allow",
+            "write": "prompt"
+          },
           "review": "inherit"
         },
         "namespace": "",
@@ -109,6 +124,11 @@
           "approval": "prompt",
           "description": "",
           "enabled": false,
+          "exec": {
+            "destructive": "prompt",
+            "read": "allow",
+            "write": "prompt"
+          },
           "review": "inherit"
         },
         "namespace": "",
@@ -136,6 +156,11 @@
           "approval": "allow",
           "description": "dev cluster, safe to read",
           "enabled": true,
+          "exec": {
+            "destructive": "prompt",
+            "read": "allow",
+            "write": "prompt"
+          },
           "review": "inherit"
         },
         "namespace": "default",
@@ -152,6 +177,11 @@
           "approval": "prompt",
           "description": "",
           "enabled": false,
+          "exec": {
+            "destructive": "prompt",
+            "read": "allow",
+            "write": "prompt"
+          },
           "review": "inherit"
         },
         "namespace": "",
@@ -168,6 +198,11 @@
           "approval": "prompt",
           "description": "",
           "enabled": false,
+          "exec": {
+            "destructive": "prompt",
+            "read": "allow",
+            "write": "prompt"
+          },
           "review": "inherit"
         },
         "namespace": "",
@@ -184,6 +219,11 @@
           "approval": "prompt",
           "description": "",
           "enabled": false,
+          "exec": {
+            "destructive": "prompt",
+            "read": "allow",
+            "write": "prompt"
+          },
           "review": "inherit"
         },
         "namespace": "",
@@ -204,6 +244,11 @@
     "approval": "allow",
     "description": "dev cluster, safe to read",
     "enabled": true,
+    "exec": {
+      "destructive": "prompt",
+      "read": "allow",
+      "write": "prompt"
+    },
     "review": "inherit"
   },
   "OpsService.Recent": [
@@ -249,6 +294,11 @@
       "approval": "allow",
       "description": "dev cluster, safe to read",
       "enabled": true,
+      "exec": {
+        "destructive": "prompt",
+        "read": "allow",
+        "write": "prompt"
+      },
       "review": "inherit"
     }
   },
@@ -258,6 +308,11 @@
       "approval": "prompt",
       "description": "",
       "enabled": true,
+      "exec": {
+        "destructive": "prompt",
+        "read": "allow",
+        "write": "prompt"
+      },
       "review": "inherit"
     }
   },
@@ -267,6 +322,11 @@
       "approval": "allow",
       "description": "dev cluster, safe to read",
       "enabled": true,
+      "exec": {
+        "destructive": "prompt",
+        "read": "allow",
+        "write": "prompt"
+      },
       "review": "review"
     }
   }
