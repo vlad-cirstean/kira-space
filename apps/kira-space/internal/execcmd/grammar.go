@@ -1,30 +1,24 @@
 package execcmd
 
-import (
-	"slices"
-	"strings"
-)
+import "strings"
 
 // Grammar renders every renderer table as compact text, one line per binary, sorted by name.
 func Grammar() string {
-	names := make([]string, 0, len(Renderers))
-	for n := range Renderers {
-		names = append(names, n)
-	}
-	slices.Sort(names)
-	lines := make([]string, len(names))
-	for i, n := range names {
-		lines[i] = GrammarLine(n)
+	es := Entries()
+	lines := make([]string, len(es))
+	for i, e := range es {
+		lines[i] = GrammarLine(e.Binary)
 	}
 	return strings.Join(lines, "\n")
 }
 
 // GrammarLine renders one binary's table, empty for an unknown binary.
 func GrammarLine(binary string) string {
-	r, ok := Renderers[binary]
+	e, ok := Lookup(binary)
 	if !ok {
 		return ""
 	}
+	r := e.Renderer
 	var b strings.Builder
 	b.WriteString(r.Binary)
 	for _, g := range r.Global {

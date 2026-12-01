@@ -16,6 +16,8 @@ const (
 type Step struct {
 	Purpose string `json:"purpose"`
 	Command string `json:"command"`
+	// OS limits the step to darwin, linux or windows; empty means any.
+	OS string `json:"os,omitempty"`
 }
 
 // Setup is how to install and sign in to one CLI, in order.

@@ -62,6 +62,7 @@ type CurlReq struct {
 // Result is one rendered command.
 type Result struct {
 	Binary  string     `json:"binary"`
+	Verb    string     `json:"verb,omitempty"` // kubectl verb word, curl method: the rule verb
 	Effect  Effect     `json:"effect"`
 	Summary string     `json:"summary"`
 	Details []Detail   `json:"details,omitempty"`
@@ -132,15 +133,6 @@ func (r Renderer) flag(long string) (Flag, bool) {
 		return Flag{}, false
 	}
 	return r.Flags[i], true
-}
-
-// Renderers holds the supported binaries.
-var Renderers = map[string]Renderer{}
-
-// Registered after the per-binary init funcs set Render (file order: curl, kubectl, table).
-func init() {
-	Renderers["kubectl"] = kubectlRenderer
-	Renderers["curl"] = curlRenderer
 }
 
 // FlagVal is one parsed flag occurrence.

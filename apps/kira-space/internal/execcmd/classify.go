@@ -54,11 +54,11 @@ func Classify(s Script, rc RenderCtx) (Plan, error) {
 }
 
 func renderCmd(c Cmd, rc RenderCtx) (Result, error) {
-	rnd, ok := Renderers[c.Argv[0]]
+	ent, ok := Lookup(c.Argv[0])
 	if !ok {
 		return Result{}, &Refusal{Code: "unknown_binary", Msg: fmt.Sprintf("binary %q is not supported", c.Argv[0]), Escapable: true}
 	}
-	res, err := rnd.Render(c.Argv, rc)
+	res, err := ent.Render(c.Argv, rc)
 	if err != nil {
 		return Result{}, err
 	}

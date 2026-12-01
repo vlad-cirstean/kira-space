@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"sigs.k8s.io/yaml"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/clisetup"
 )
 
 var (
@@ -55,7 +57,25 @@ var kubectlRenderer = Renderer{
 	Note: "Files in the worktree. exec has no -i/-t and always asks",
 }
 
-func init() { kubectlRenderer.Render = renderKubectl }
+func init() {
+	kubectlRenderer.Render = renderKubectl
+	Register(Entry{
+		Renderer: kubectlRenderer,
+		Label:    "kubectl",
+		Setup: clisetup.Setup{
+			DocsURL: "https://kubernetes.io/docs/tasks/tools/",
+			Steps: []clisetup.Step{
+				{Purpose: clisetup.PurposeInstall, OS: "darwin", Command: "brew install kubectl"},
+				{Purpose: clisetup.PurposeInstall, OS: "linux", Command: "sudo snap install kubectl --classic"},
+				{Purpose: clisetup.PurposeInstall, OS: "windows", Command: "winget install -e --id Kubernetes.kubectl"},
+				{Purpose: clisetup.PurposeCheck, Command: "kubectl version --client"},
+			},
+		},
+		VersionArgs: []string{"version", "--client"},
+		Target:      TargetName,
+		Defaults:    Levels{Read: Allow, Write: Ask, Destructive: Ask},
+	})
+}
 
 func renderKubectl(argv []string, rc RenderCtx) (Result, error) {
 	r := kubectlRenderer
@@ -92,7 +112,7 @@ func renderKubectl(argv []string, rc RenderCtx) (Result, error) {
 		return Result{}, r.deny("-- is only allowed for exec")
 	}
 	ns, _ := p.Get("namespace")
-	res := Result{Binary: "kubectl", Effect: v.Effect, Argv: argv, Context: ctxName}
+	res := Result{Binary: "kubectl", Verb: p.Pos[0], Effect: v.Effect, Argv: argv, Context: ctxName}
 	res.Details = append(res.Details, Detail{"Context", ctxName})
 	if ns != "" {
 		res.Details = append(res.Details, Detail{"Namespace", ns})

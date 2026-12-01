@@ -25,7 +25,31 @@ var curlRenderer = Renderer{
 	Note: "URL http(s), body JSON, secrets as {{secret.NAME}}",
 }
 
-func init() { curlRenderer.Render = renderCurl }
+// HTTPMethods are the methods api_request accepts and curl rules name.
+var HTTPMethods = []string{"GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"}
+
+func init() {
+	curlRenderer.Render = renderCurl
+	Register(Entry{
+		Renderer: curlRenderer,
+		Label:    "curl",
+		Builtin:  true,
+		Target:   TargetHost,
+		Verbs:    HTTPMethods,
+		Defaults: Levels{Read: Ask, Write: Ask, Destructive: Ask},
+	})
+}
+
+// MethodEffect is the effect of one HTTP method.
+func MethodEffect(method string) Effect {
+	switch method {
+	case "GET", "HEAD", "OPTIONS":
+		return Read
+	case "DELETE":
+		return Destructive
+	}
+	return Write
+}
 
 func renderCurl(argv []string, _ RenderCtx) (Result, error) {
 	r := curlRenderer
@@ -66,15 +90,6 @@ func renderCurl(argv []string, _ RenderCtx) (Result, error) {
 			method = "POST"
 		}
 	}
-	var eff Effect
-	switch method {
-	case "GET", "HEAD":
-		eff = Read
-	case "DELETE":
-		eff = Destructive
-	default:
-		eff = Write
-	}
 	req := &CurlReq{Method: method, URL: rawURL, Body: body}
 	var names []string
 	for _, h := range p.All("header") {
@@ -83,7 +98,7 @@ func renderCurl(argv []string, _ RenderCtx) (Result, error) {
 		names = append(names, n)
 	}
 	res := Result{
-		Binary: "curl", Effect: eff, Argv: argv, Host: host, Curl: req, Alone: true,
+		Binary: "curl", Verb: method, Effect: MethodEffect(method), Argv: argv, Host: host, Curl: req, Alone: true,
 		Summary: method + " " + host,
 		Details: []Detail{{"Method", method}, {"Host", host}},
 	}
