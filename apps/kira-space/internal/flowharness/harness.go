@@ -346,6 +346,7 @@ func New(t *testing.T, opts ...Opt) *App {
 	}
 	t.Setenv(fakeagent.EnvDir, a.FakeDir)
 	t.Setenv(fakeagent.EnvScenario, a.scenario.Encode())
+	a.writeScenarioFile()
 	useDockerHost(t)
 	a.build()
 	t.Cleanup(a.stop)
@@ -600,6 +601,14 @@ func (a *App) Scenario(s fakeagent.Scenario) {
 	a.t.Helper()
 	a.scenario = s
 	a.t.Setenv(fakeagent.EnvScenario, s.Encode())
+	a.writeScenarioFile()
+}
+
+// writeScenarioFile mirrors the scenario for the fake kubectl, which Kira runs without the harness environment.
+func (a *App) writeScenarioFile() {
+	if err := os.WriteFile(filepath.Join(a.FakeDir, "scenario.json"), []byte(a.scenario.Encode()), 0o644); err != nil {
+		a.t.Fatal(err)
+	}
 }
 
 // NewRepo creates an empty repository under Work.

@@ -198,6 +198,12 @@ type LeanSession struct {
 // Run plays the named tool ("claude", "opencode", "gh", "kubectl", "fake-mcp" or Persona) for one invocation and returns its exit code.
 func Run(name string, args []string) int {
 	var scen Scenario
+	if name == "kubectl" && os.Getenv(EnvDir) == "" {
+		// Kira runs kubectl with a minimal environment, so find the harness files next to the bin dir.
+		fake := filepath.Join(filepath.Dir(filepath.Dir(os.Args[0])), "fake")
+		os.Setenv(EnvDir, fake)
+		os.Setenv(EnvScenario, filepath.Join(fake, "scenario.json"))
+	}
 	raw := []byte(os.Getenv(EnvScenario))
 	if len(raw) > 0 && raw[0] != '{' { // a path, as the e2e-real fixture sets it
 		raw, _ = os.ReadFile(string(raw))

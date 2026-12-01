@@ -1,0 +1,172 @@
+package dbmcpflow
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+)
+
+const execScenario = "dbmcp-exec"
+
+func execCall(command, effect string, outside bool) map[string]any {
+	a := map[string]any{"command": command, "intent": "flow test", "effect": effect}
+	if outside {
+		a["outsideSubset"] = true
+	}
+	return a
+}
+
+func (k *kubeFixture) kubectlArgs(t *testing.T, n int) string {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(k.app.FakeDir, "kubectl-"+string(rune('0'+n))+".args"))
+	if err != nil {
+		t.Fatalf("kubectl call %d not recorded: %v", n, err)
+	}
+	return string(b)
+}
+
+func TestExecTool(t *testing.T) {
+	k := newKubeFixture(t)
+	k.app.Scenario(fakeagent.Scenario{Kubectl: []fakeagent.KubectlRule{
+		{Match: "get pods", Stdout: "NAME READY\nweb-1 1/1\n"},
+		{Match: "delete pod", Stdout: "pod \"web-1\" deleted\n"},
+	}})
+	k.setMcp(t, "kind-dev", on("allow"))
+	srv := flowharness.HTTP(t)
+	if _, err := k.app.W.Kept.Put(keptvars.Put{Scope: externalScope, Name: "tok", Value: json.RawMessage(`"tok-exec-secret"`), Secret: true, Source: keptSource}); err != nil {
+		t.Fatal(err)
+	}
+
+	off, err := k.sess.ListTools(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range off.Tools {
+		if tool.Name == "exec" {
+			t.Fatal("exec is listed while the Settings switch is off")
+		}
+	}
+	on := true
+	if _, err := k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecTool: &on}}}); err != nil {
+		t.Fatal(err)
+	}
+	sess := k.externalSession(t)
+
+	t.Run("read", func(t *testing.T) {
+		res := callTool(t, sess, "exec", execCall("kubectl get pods -n default --context kind-dev", "read", false))
+		if res.IsError {
+			t.Fatalf("read failed: %s", text(res))
+		}
+		out := decodeResult[struct {
+			ExitCode int    `json:"exitCode"`
+			Stdout   string `json:"stdout"`
+		}](t, res)
+		if out.ExitCode != 0 || !strings.Contains(out.Stdout, "web-1") {
+			t.Fatalf("read = %+v", out)
+		}
+		if got := k.kubectlArgs(t, 1); !strings.Contains(got, "get\npods") || !strings.Contains(got, "kind-dev") {
+			t.Fatalf("kubectl argv = %q", got)
+		}
+		if k.queueLen(t) != 0 {
+			t.Fatal("a read on an allow cluster parked an approval")
+		}
+		k.contractExec(t, "read", out)
+	})
+
+	t.Run("destructive", func(t *testing.T) {
+		ch := callToolAsync(sess, "exec", execCall("kubectl delete pod web-1 -n default --context kind-dev", "destructive", false))
+		p := k.pending(t)
+		if p.Item.Kind != approvals.KindExecRun || p.Class != "destructive" {
+			t.Fatalf("item = kind %s class %s, want exec.run destructive", p.Item.Kind, p.Class)
+		}
+		k.contractExec(t, "destructive", p.Item)
+		k.answerItems(t, true, p.Item.ID)
+		res := wait(t, ch)
+		if res.IsError || !strings.Contains(text(res), "deleted") {
+			t.Fatalf("destructive = %q", text(res))
+		}
+	})
+
+	t.Run("curlWrite", func(t *testing.T) {
+		cmd := "curl -X POST --url " + srv.URL + "/echo -H 'Authorization: Bearer {{secret.tok}}' --json '{\"a\":1}'"
+		ch := callToolAsync(sess, "exec", execCall(cmd, "write", false))
+		p := k.pending(t)
+		if p.Item.Kind != approvals.KindExecRun || strings.Contains(string(p.Item.Payload), "tok-exec-secret") {
+			t.Fatalf("item = %s %s", p.Item.Kind, p.Item.Payload)
+		}
+		k.contractExec(t, "curlWrite", p.Item, flowharness.Replace(srv.URL, "<http>"), flowharness.Replace(srv.Addr, "<addr>"))
+		k.answerItems(t, true, p.Item.ID)
+		res := wait(t, ch)
+		if res.IsError {
+			t.Fatalf("curl = %s", text(res))
+		}
+		var seen string
+		for _, r := range srv.Requests() {
+			if r.Method == "POST" && r.Path == "/echo" {
+				seen = r.Header.Get("Authorization")
+			}
+		}
+		if seen != "Bearer tok-exec-secret" {
+			t.Fatalf("server saw Authorization %q, want the resolved secret", seen)
+		}
+	})
+
+	t.Run("refusals", func(t *testing.T) {
+		cases := []struct {
+			name, cmd, effect, want string
+			outside                 bool
+		}{
+			{"grammar", "kubectl get pods --bogus -n default --context kind-dev", "read", "Supported:", false},
+			{"effect", "kubectl delete pod web-1 -n default --context kind-dev", "read", "effect", false},
+			{"reduction", "kubectl get pods $(id) --context kind-dev", "read", "command substitution", true},
+			{"pipe", "kubectl get pods --context kind-dev | head", "read", "", false},
+		}
+		for _, c := range cases {
+			res := callTool(t, sess, "exec", execCall(c.cmd, c.effect, c.outside))
+			if !res.IsError || !strings.Contains(text(res), c.want) {
+				t.Errorf("%s = error %v %q, want an error containing %q", c.name, res.IsError, text(res), c.want)
+			}
+		}
+		if k.queueLen(t) != 0 {
+			t.Fatal("a refusal parked an approval")
+		}
+	})
+
+	t.Run("outside", func(t *testing.T) {
+		ch := callToolAsync(sess, "exec", execCall("kubectl get pods --bogus --context kind-dev", "read", true))
+		p := k.pending(t)
+		if p.Item.Kind != approvals.KindExecRun || !strings.Contains(string(p.Item.Payload), `"outside":true`) {
+			t.Fatalf("item = %s %s, want an outside exec.run", p.Item.Kind, p.Item.Payload)
+		}
+		k.contractExec(t, "outside", p.Item)
+		k.answerItems(t, false, p.Item.ID)
+		if res := wait(t, ch); !res.IsError {
+			t.Fatalf("denied outside command ran: %s", text(res))
+		}
+	})
+	kinds := map[string]int{}
+	for _, r := range k.opsRecent(t) {
+		kinds[r.Kind]++
+	}
+	if kinds["kubernetes"] < 2 {
+		t.Errorf("op kinds = %v, want kubernetes rows for the kubectl runs", kinds)
+	}
+}
+
+func (k *kubeFixture) contractExec(t *testing.T, key string, got any, extra ...flowharness.ContractOption) {
+	t.Helper()
+	opts := append([]flowharness.ContractOption{
+		flowharness.Replace(k.fake.URL, "<kube>"), flowharness.Replace(k.cfg, "<kubeconfig>"),
+		flowharness.Mask("id", "clusterId", "requestId", "connectionId", "expiresAtMs", "createdAt", "expiresAt", "startedAt", "durationMs"),
+	}, extra...)
+	k.app.Contract(t, execScenario, key, got, opts...)
+}
