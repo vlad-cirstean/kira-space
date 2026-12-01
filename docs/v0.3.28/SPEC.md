@@ -8,7 +8,7 @@ direction (below) is worth building. No chapter close row until then.
 
 | # | Phase | Status |
 |---|-------|--------|
-| P769 | Generic `exec` MCP tool: parsed shell, per-binary renderers, audited approvals; kubectl and restricted curl first, with side-by-side screenshots against `kube_read` and `api_request` | Done |
+| P769 | Generic `exec` MCP tool: parsed shell, per-binary renderers, audited approvals, allow/deny rules and a response `select` filter; kubectl and restricted curl first, with side-by-side screenshots against `kube_read` and `api_request` | In progress |
 
 ## P769
 
@@ -35,6 +35,14 @@ Scope:
 - Tool description generated from the renderer tables through `llmprompts`, so the supported subset
   and the escape flag are told to the agent without hand-written prose.
 - Approval card reuses the shared approval dialog. Audit rows reuse the existing op log; no new store.
+- Rules: one engine keyed on the rendered action. curl reuses `apiaccess` deny/allow rules and
+  `dbMcp.apiDefault`; kubectl gets a per-cluster permission level for read, write and destructive
+  (each allow, ask or deny; default read allow, write ask, destructive ask), and unknown binaries
+  follow a default of ask or deny. Rules apply before the prompt; deny never prompts.
+- `environmentId` argument for curl so environment variables work like `api_request`.
+- Response `select`: optional jq expression (`gojq`, MIT; no env, no `input`, output cap, timeout)
+  applied after secret masking; the card shows it as one "Return: ..." line. Non-JSON response with
+  `select` returns a clear error. No scripts in this phase.
 - Keep `kube_read` and `api_request` untouched. Nothing is removed in this phase.
 - Deliverable for owner review: screenshots of the same task as `exec` (restricted curl, kubectl) and
   as `api_request` and `kube_read`, back to back, for read, write and refused cases.
