@@ -62,6 +62,8 @@ type Scenario struct {
 	Gh []GhRule `json:"gh,omitempty"`
 	// Kubectl rules answer the fake kubectl the same way: first whose Match is a substring of the joined args.
 	Kubectl []KubectlRule `json:"kubectl,omitempty"`
+	// Docker rules answer the fake docker (flowharness.WithFakeDocker) like Kubectl rules.
+	Docker []KubectlRule `json:"docker,omitempty"`
 }
 
 // Encode returns the KIRA_FAKE_SCEN value.
@@ -198,8 +200,8 @@ type LeanSession struct {
 // Run plays the named tool ("claude", "opencode", "gh", "kubectl", "fake-mcp" or Persona) for one invocation and returns its exit code.
 func Run(name string, args []string) int {
 	var scen Scenario
-	if name == "kubectl" && os.Getenv(EnvDir) == "" {
-		// Kira runs kubectl with a minimal environment, so find the harness files next to the bin dir.
+	if (name == "kubectl" || name == "docker") && os.Getenv(EnvDir) == "" {
+		// Kira runs kubectl and docker with a minimal environment, so find the harness files next to the bin dir.
 		fake := filepath.Join(filepath.Dir(filepath.Dir(os.Args[0])), "fake")
 		os.Setenv(EnvDir, fake)
 		os.Setenv(EnvScenario, filepath.Join(fake, "scenario.json"))
@@ -217,6 +219,8 @@ func Run(name string, args []string) int {
 		return runGh(scen, dir, args)
 	case "kubectl":
 		return runKubectl(scen, dir, args)
+	case "docker":
+		return runDocker(scen, dir, args)
 	case OpenCode:
 		return runOpenCode(scen, dir, args)
 	case "fake-mcp":
@@ -276,12 +280,20 @@ func runGh(scen Scenario, dir string, args []string) int {
 	return 1
 }
 
-// runKubectl records the argv (one per line) in kubectl-<n>.args and plays the first matching rule.
 func runKubectl(scen Scenario, dir string, args []string) int {
-	n := nextCount(dir, "kubectl")
-	writeFile(filepath.Join(dir, fmt.Sprintf("kubectl-%d.args", n)), []byte(strings.Join(args, "\n")))
+	return runRuled("kubectl", scen.Kubectl, dir, args)
+}
+
+func runDocker(scen Scenario, dir string, args []string) int {
+	return runRuled("docker", scen.Docker, dir, args)
+}
+
+// runRuled records the argv (one per line) in <tool>-<n>.args and plays the first matching rule.
+func runRuled(tool string, rules []KubectlRule, dir string, args []string) int {
+	n := nextCount(dir, tool)
+	writeFile(filepath.Join(dir, fmt.Sprintf("%s-%d.args", tool, n)), []byte(strings.Join(args, "\n")))
 	joined := strings.Join(args, " ")
-	for _, r := range scen.Kubectl {
+	for _, r := range rules {
 		if !strings.Contains(joined, r.Match) {
 			continue
 		}
@@ -291,7 +303,7 @@ func runKubectl(scen Scenario, dir string, args []string) int {
 		}
 		return r.Exit
 	}
-	fmt.Fprintln(os.Stderr, "fakeagent: no kubectl rule for:", joined)
+	fmt.Fprintln(os.Stderr, "fakeagent: no", tool, "rule for:", joined)
 	return 1
 }
 

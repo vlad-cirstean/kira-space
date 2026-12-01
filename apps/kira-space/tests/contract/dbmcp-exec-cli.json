@@ -1,0 +1,342 @@
+{
+  "args:SettingsService.Set#dockerPruneDenyRule": {
+    "patch": {
+      "dbMcp": {
+        "execRules": [
+          {
+            "action": "deny",
+            "effects": [
+              "destructive"
+            ],
+            "targets": [
+              "*"
+            ],
+            "tool": "docker",
+            "verbs": [
+              "system"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "cliList": {
+    "tools": [
+      {
+        "binary": "curl",
+        "builtin": true,
+        "defaults": {
+          "destructive": "ask",
+          "read": "ask",
+          "write": "ask"
+        },
+        "effects": [
+          "read",
+          "write",
+          "destructive"
+        ],
+        "label": "curl",
+        "setup": {
+          "docsUrl": "",
+          "steps": []
+        },
+        "status": {
+          "kind": "builtin"
+        },
+        "target": "host",
+        "verbs": [
+          "GET",
+          "HEAD",
+          "OPTIONS",
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ]
+      },
+      {
+        "binary": "docker",
+        "builtin": false,
+        "defaults": {
+          "destructive": "ask",
+          "read": "allow",
+          "write": "ask"
+        },
+        "effects": [
+          "read",
+          "write",
+          "destructive"
+        ],
+        "label": "docker",
+        "setup": {
+          "docsUrl": "https://docs.docker.com/get-started/get-docker/",
+          "steps": [
+            {
+              "command": "brew install docker",
+              "os": "darwin",
+              "purpose": "install"
+            },
+            {
+              "command": "sudo snap install docker",
+              "os": "linux",
+              "purpose": "install"
+            },
+            {
+              "command": "winget install -e --id Docker.DockerDesktop",
+              "os": "windows",
+              "purpose": "install"
+            },
+            {
+              "command": "docker --version",
+              "purpose": "check"
+            }
+          ]
+        },
+        "status": {
+          "kind": "ok",
+          "path": "<bin>/docker",
+          "version": "27.1.1"
+        },
+        "target": "name",
+        "verbs": [
+          "ps",
+          "images",
+          "logs",
+          "inspect",
+          "top",
+          "port",
+          "stats",
+          "info",
+          "version",
+          "volume",
+          "network",
+          "image",
+          "context",
+          "start",
+          "stop",
+          "restart",
+          "pull",
+          "tag",
+          "build",
+          "run",
+          "exec",
+          "rm",
+          "rmi",
+          "kill",
+          "system"
+        ]
+      },
+      {
+        "binary": "kubectl",
+        "builtin": false,
+        "defaults": {
+          "destructive": "ask",
+          "read": "allow",
+          "write": "ask"
+        },
+        "effects": [
+          "read",
+          "write",
+          "destructive"
+        ],
+        "label": "kubectl",
+        "setup": {
+          "docsUrl": "https://kubernetes.io/docs/tasks/tools/",
+          "steps": [
+            {
+              "command": "brew install kubectl",
+              "os": "darwin",
+              "purpose": "install"
+            },
+            {
+              "command": "sudo snap install kubectl --classic",
+              "os": "linux",
+              "purpose": "install"
+            },
+            {
+              "command": "winget install -e --id Kubernetes.kubectl",
+              "os": "windows",
+              "purpose": "install"
+            },
+            {
+              "command": "kubectl version --client",
+              "purpose": "check"
+            }
+          ]
+        },
+        "status": {
+          "kind": "ok",
+          "path": "<bin>/kubectl",
+          "reason": "version check exited with code 1"
+        },
+        "target": "name",
+        "verbs": [
+          "get",
+          "describe",
+          "logs",
+          "top",
+          "rollout",
+          "apply",
+          "scale",
+          "delete",
+          "exec"
+        ]
+      }
+    ]
+  },
+  "dockerLogin": {
+    "error": "exec refused: docker login touches docker's credentials; Kira never runs it. Nothing ran."
+  },
+  "dockerPruneDenyRule": {
+    "error": "docker system on Docker context prod (destructive) is denied by the exec rule \"deny docker system on * (destructive)\". Nothing ran."
+  },
+  "dockerRead": {
+    "exitCode": 0,
+    "stdout": "CONTAINER ID   IMAGE\nabc123         alpine\n"
+  },
+  "dockerRmForce": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "destructive",
+      "tone": "danger"
+    },
+    "origin": {
+      "client": "Go-http-client 1.1",
+      "cwd": "<work>",
+      "session": "exec-cli",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "context": "prod",
+      "declared": "destructive",
+      "effect": "destructive",
+      "outside": false,
+      "raw": "",
+      "repo": "",
+      "request": null,
+      "server": "tcp://10.0.0.5:2376",
+      "stages": [
+        [
+          {
+            "argv": [
+              "docker",
+              "--context",
+              "prod",
+              "rm",
+              "-f",
+              "web"
+            ],
+            "binary": "docker",
+            "details": [
+              {
+                "label": "Context",
+                "value": "prod"
+              },
+              {
+                "label": "Force",
+                "value": "removes running containers"
+              }
+            ],
+            "effect": "destructive",
+            "summary": "Force-remove containers web"
+          }
+        ]
+      ],
+      "summary": "Force-remove containers web"
+    },
+    "reason": "permission",
+    "target": {
+      "color": "",
+      "kind": "docker",
+      "location": "tcp://10.0.0.5:2376",
+      "name": "prod",
+      "readOnly": false
+    }
+  },
+  "dockerRunMount": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "write",
+      "tone": "caution"
+    },
+    "origin": {
+      "client": "Go-http-client 1.1",
+      "cwd": "<work>",
+      "session": "exec-cli",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "context": "colima",
+      "declared": "write",
+      "effect": "write",
+      "outside": false,
+      "raw": "",
+      "repo": "",
+      "request": null,
+      "server": "unix:///tmp/colima.sock",
+      "stages": [
+        [
+          {
+            "argv": [
+              "docker",
+              "--context",
+              "colima",
+              "run",
+              "--rm",
+              "-v",
+              "./data:/data:ro",
+              "alpine",
+              "ls",
+              "/data"
+            ],
+            "binary": "docker",
+            "details": [
+              {
+                "label": "Context",
+                "value": "colima"
+              },
+              {
+                "label": "Image",
+                "value": "alpine"
+              },
+              {
+                "label": "Command",
+                "value": "ls /data"
+              },
+              {
+                "label": "Mounts",
+                "value": "./data -> /data (ro)"
+              }
+            ],
+            "effect": "write",
+            "summary": "Run alpine ls /data"
+          }
+        ]
+      ],
+      "summary": "Run alpine ls /data"
+    },
+    "reason": "permission",
+    "target": {
+      "color": "",
+      "kind": "docker",
+      "location": "unix:///tmp/colima.sock",
+      "name": "colima",
+      "readOnly": false
+    }
+  },
+  "dockerUnknownContext": {
+    "error": "no docker context \"nope\"; contexts: colima, default, prod. Nothing ran."
+  }
+}

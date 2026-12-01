@@ -388,7 +388,7 @@ func TestExecTool(t *testing.T) {
 	t.Run("selectOutside", func(t *testing.T) {
 		args := execCall("kubectl get pods --bogus --context kind-dev", "read", true)
 		args["select"] = "."
-		if res := callTool(t, sess, "exec", args); !res.IsError || !strings.Contains(text(res), "select and keep apply to kubectl and curl only") {
+		if res := callTool(t, sess, "exec", args); !res.IsError || !strings.Contains(text(res), "select and keep apply to commands in the exec list only") {
 			t.Fatalf("outside select = error %v %q", res.IsError, text(res))
 		}
 		args["select"] = "input"
@@ -541,7 +541,7 @@ func TestExecTool(t *testing.T) {
 		k.contractExec(t, "args:SettingsService.Set#execUnknown", set(deny))
 		t.Cleanup(func() { _ = set("ask") })
 		res := callTool(t, sess, "exec", execCall("kubectl get pods --bogus --context kind-dev", "read", true))
-		if !res.IsError || !strings.Contains(text(res), "outside the exec list (curl, kubectl) are denied in Settings") {
+		if !res.IsError || !strings.Contains(text(res), "outside the exec list (curl, docker, kubectl) are denied in Settings") {
 			t.Fatalf("unknown deny = error %v %q", res.IsError, text(res))
 		}
 		if k.queueLen(t) != 0 {
@@ -560,7 +560,9 @@ func TestExecTool(t *testing.T) {
 			by[tool.Binary] = tool
 		}
 		curl, kubectl := by["curl"], by["kubectl"]
-		if len(res.Tools) != 2 || !curl.Builtin || curl.Status.Kind != "builtin" || curl.Target != "host" {
+		// docker and gh depend on the machine's PATH here; TestExecCLI covers them.
+		res.Tools = []bridge.ExecTool{curl, kubectl}
+		if len(by) < 2 || kubectl.Binary == "" || !curl.Builtin || curl.Status.Kind != "builtin" || curl.Target != "host" {
 			t.Fatalf("tools = %+v, want builtin curl and kubectl", res.Tools)
 		}
 		if kubectl.Status.Kind != "ok" || kubectl.Status.Version != "1.31.0" || kubectl.Target != "name" || len(kubectl.Setup.Steps) == 0 {
@@ -587,11 +589,16 @@ func TestExecTool(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		var shown []bridge.ExecTool
 		for _, tool := range res.Tools {
+			if tool.Binary == "curl" || tool.Binary == "kubectl" {
+				shown = append(shown, tool)
+			}
 			if tool.Binary == "kubectl" && (tool.Status.Kind != "notFound" || tool.Status.Reason == "") {
 				t.Fatalf("kubectl status = %+v, want notFound with a reason", tool.Status)
 			}
 		}
+		res.Tools = shown
 		k.contractExec(t, "cliMissing", res)
 	})
 

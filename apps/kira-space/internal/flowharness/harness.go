@@ -77,6 +77,7 @@ type options struct {
 	clock           scriptruns.Clock
 	mobileNow       func() time.Time
 	noGh            bool
+	fakeDocker      bool
 	azure           *azure.Options
 	gitHosts        []githost.Provider
 	noClaude        bool
@@ -113,6 +114,10 @@ type Opt func(*options)
 // WithFileHandlers swaps the default-app seam for a fake; without it the build reports default
 // apps as unsupported.
 func WithFileHandlers(r filehandlers.Registry) Opt { return func(o *options) { o.fileHandlers = r } }
+
+// WithFakeDocker links the test binary as `docker`, answered by the scenario's Docker rules. Opt-in: docker
+// module flows run the real CLI.
+func WithFakeDocker() Opt { return func(o *options) { o.fakeDocker = true } }
 
 // WithoutGh leaves gh off PATH entirely, system installs included (claude stays the fake).
 func WithoutGh() Opt { return func(o *options) { o.noGh = true } }
@@ -383,6 +388,9 @@ func (a *App) writeBin(o options) {
 	if o.openCode {
 		tools = append(tools, "opencode")
 	}
+	if o.fakeDocker {
+		tools = append(tools, "docker")
+	}
 	if !o.noGh {
 		tools = append(tools, "gh")
 	}
@@ -604,7 +612,7 @@ func (a *App) Scenario(s fakeagent.Scenario) {
 	a.writeScenarioFile()
 }
 
-// writeScenarioFile mirrors the scenario for the fake kubectl, which Kira runs without the harness environment.
+// writeScenarioFile mirrors the scenario for the fake kubectl and docker, which Kira runs without the harness environment.
 func (a *App) writeScenarioFile() {
 	if err := os.WriteFile(filepath.Join(a.FakeDir, "scenario.json"), []byte(a.scenario.Encode()), 0o644); err != nil {
 		a.t.Fatal(err)

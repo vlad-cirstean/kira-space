@@ -385,6 +385,7 @@
       "effect": "read",
       "outside": false,
       "raw": "",
+      "repo": "",
       "request": {
         "auth": null,
         "body": null,
@@ -461,6 +462,7 @@
       "effect": "write",
       "outside": false,
       "raw": "",
+      "repo": "",
       "request": {
         "auth": {
           "display": "Bearer {{token}}",
@@ -569,6 +571,7 @@
       "effect": "write",
       "outside": false,
       "raw": "",
+      "repo": "",
       "request": {
         "auth": {
           "display": "Bearer {{secret.tok}}",
@@ -693,6 +696,7 @@
       "effect": "destructive",
       "outside": false,
       "raw": "",
+      "repo": "",
       "request": null,
       "server": "<kube>",
       "stages": [
@@ -761,6 +765,7 @@
       ],
       "outside": false,
       "raw": "",
+      "repo": "",
       "request": {
         "auth": null,
         "body": {
@@ -839,6 +844,7 @@
       "effect": "destructive",
       "outside": true,
       "raw": "kubectl get pods --bogus --context kind-dev",
+      "repo": "",
       "request": null,
       "server": "",
       "stages": [],
@@ -890,6 +896,7 @@
       "effect": "write",
       "outside": false,
       "raw": "",
+      "repo": "",
       "request": {
         "auth": null,
         "body": null,
@@ -982,6 +989,7 @@
       "effect": "write",
       "outside": false,
       "raw": "",
+      "repo": "",
       "request": {
         "auth": null,
         "body": null,
@@ -1061,6 +1069,7 @@
       "effect": "write",
       "outside": false,
       "raw": "",
+      "repo": "",
       "request": {
         "auth": null,
         "body": null,
@@ -1135,6 +1144,6 @@
     "status": 200
   },
   "unknownDeny": {
-    "error": "commands outside the exec list (curl, kubectl) are denied in Settings. Nothing ran."
+    "error": "commands outside the exec list (curl, docker, kubectl) are denied in Settings. Nothing ran."
   }
 }
