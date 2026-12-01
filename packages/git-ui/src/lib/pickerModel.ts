@@ -45,7 +45,6 @@ export interface PickerInput {
   readonly remoteBranches: readonly RefRow[];
   readonly tags: readonly RefRow[];
   readonly stashes: readonly StashEntry[];
-  readonly globalStashes: readonly StashEntry[];
   readonly worktrees: readonly WorktreeEntry[];
 }
 
@@ -107,11 +106,6 @@ function orderStashStack(entries: readonly StashEntry[]): StashEntry[] {
   return [...entries].sort((a, b) => a.index - b.index);
 }
 
-/** §6.1: the global bucket has no stack position at all, so recency is what is left. */
-function orderGlobalStash(entries: readonly StashEntry[]): StashEntry[] {
-  return [...entries].sort((a, b) => b.timestamp - a.timestamp || compareNatural(a.sha, b.sha));
-}
-
 /** The expensive half of the fold (the filter, plus the cross-tab counts) — depends only on
  *  `(input, filter)`, never on `activeTab`/`capSteps`. Split out of `buildPickerModel` so
  *  clicking a different tab or "show more" (which only ever changes ordering/capping below) does
@@ -122,7 +116,6 @@ export interface FilteredPicker {
   readonly remote: readonly RefRow[];
   readonly tags: readonly RefRow[];
   readonly stashStack: readonly StashEntry[];
-  readonly stashGlobal: readonly StashEntry[];
   readonly worktrees: readonly WorktreeEntry[];
 }
 
@@ -136,17 +129,16 @@ export function filterPickerInput(input: PickerInput, filter: string): FilteredP
   const remote = filterRefs(input.remoteBranches, filter);
   const tags = filterRefs(input.tags, filter);
   const stashStack = filterStashes(input.stashes, needle);
-  const stashGlobal = filterStashes(input.globalStashes, needle);
   const worktrees = filterWorktrees(input.worktrees, needle);
 
   const counts: Record<PickerTab, number> = {
     branches: local.length + remote.length,
     tags: tags.length,
-    stashes: stashStack.length + stashGlobal.length,
+    stashes: stashStack.length,
     worktrees: worktrees.length,
   };
 
-  return { counts, local, remote, tags, stashStack, stashGlobal, worktrees };
+  return { counts, local, remote, tags, stashStack, worktrees };
 }
 
 /** One tab's ordered, uncapped lists (every other tab's lists are empty — the body renders one
@@ -156,7 +148,6 @@ export interface OrderedPicker {
   readonly branchesRemote: readonly RefRow[];
   readonly tags: readonly RefRow[];
   readonly stashStack: readonly StashEntry[];
-  readonly stashGlobal: readonly StashEntry[];
   readonly worktrees: readonly WorktreeEntry[];
 }
 
@@ -168,7 +159,6 @@ export function orderTab(filtered: FilteredPicker, tab: PickerTab): OrderedPicke
     branchesRemote: [],
     tags: [],
     stashStack: [],
-    stashGlobal: [],
     worktrees: [],
   };
   switch (tab) {
@@ -181,11 +171,7 @@ export function orderTab(filtered: FilteredPicker, tab: PickerTab): OrderedPicke
     case 'tags':
       return { ...base, tags: sortTags(filtered.tags) };
     case 'stashes':
-      return {
-        ...base,
-        stashStack: orderStashStack(filtered.stashStack),
-        stashGlobal: orderGlobalStash(filtered.stashGlobal),
-      };
+      return { ...base, stashStack: orderStashStack(filtered.stashStack) };
     case 'worktrees':
       return { ...base, worktrees: orderWorktrees(filtered.worktrees) };
   }
@@ -207,10 +193,7 @@ export function pickerRowIds(
     case 'tags':
       return visible.tags.map((r) => row(`tag:${r.refname}`));
     case 'stashes':
-      return [
-        ...visible.stashStack.map((e) => row(`stash:${e.sha}`)),
-        ...visible.stashGlobal.map((e) => row(`global:${e.sha}`)),
-      ];
+      return visible.stashStack.map((e) => row(`stash:${e.sha}`));
     case 'worktrees':
       return visible.worktrees.map((w) => row(`worktree:${w.path}`));
   }

@@ -46,13 +46,7 @@ func StashUntrackedLsTreeArgs(sha string) []string {
 
 // StashEntry mirrors @kira/git-ipc's own StashEntry field for field:
 // UntrackedSha is `string | undefined` (omitempty), Branch is `string | null` (present, no
-// omitempty). This widens it by two fields rather than forking a parallel
-// GlobalStashEntry type (the fork would touch StashDetailPane.vue, stash.show,
-// ClassifyStashBranch and every announcement helper for one field's worth of real
-// difference): Scope discriminates "stack"/"global" (StashScopeStack/StashScopeGlobal below);
-// Index becomes the sentinel -1 for a global entry, which has no stack position at all — guarded
-// structurally, not by convention, since stashPop/stashDrop are never offered for a global entry
-// and stashBranch takes a sha-addressed arm for one instead of ever reading Index.
+// omitempty).
 type StashEntry struct {
 	Index             int     `json:"index"`
 	Sha               string  `json:"sha"`
@@ -65,21 +59,7 @@ type StashEntry struct {
 	Timestamp         int64   `json:"timestamp"`
 	FileCount         int     `json:"fileCount"`
 	IncludedUntracked bool    `json:"includedUntracked"`
-	// Scope is "stack" (an ordinary refs/stash entry, ParseStashList) or "global"
-	// (refs/kira/globalstash/<sha>, ParseGlobalStashList) — G28 D17.
-	Scope string `json:"scope"`
-	// Ref is "" for a stack entry (addressed by position, never by ref) and the entry's own
-	// gitops.GlobalStashRef(sha) for a global one. Deliberately no `omitempty`: the
-	// wire's own StashEntry.ref is `string`, always present (never `string | undefined`), so an
-	// empty string must serialize as `"ref":""`, not be omitted from the JSON entirely.
-	Ref string `json:"ref"`
 }
-
-// StashScopeStack and StashScopeGlobal are StashEntry.Scope's two legal values (G28 D17).
-const (
-	StashScopeStack  = "stack"
-	StashScopeGlobal = "global"
-)
 
 // parseBranchFromMessage parses model/stash.ts's own "WIP on <b>: "/"On <b>: " reflog-subject
 // prefix — nil for a detached-HEAD stash ("On (no branch): …") or a message with neither prefix (a
@@ -140,11 +120,10 @@ func isRenameNumstatRecord(rec []byte, first bool) bool {
 // collectNumstatRecs gathers one header's own diffstat block — every record from i up to (but not
 // including) the next header — and returns it along with the index to resume the outer walk from.
 // A rename's own two path records are consumed structurally, by position (isRenameNumstatRecord),
-// never tested against isHeader: a renamed file whose own name happens to be header-shaped
-// (literally "stash@{0}", or a bare 40-hex-character filename for the global bucket's own
-// isGlobalStashHeader) would otherwise be mistaken for the next entry's header, misframing the
-// list.
-func collectNumstatRecs(recs [][]byte, i int, isHeader func([]byte) bool) ([][]byte, int) {
+// never tested against isStackStashHeader: a renamed file whose own name happens to be
+// header-shaped (literally "stash@{0}") would otherwise be mistaken for the next entry's header,
+// misframing the list.
+func collectNumstatRecs(recs [][]byte, i int) ([][]byte, int) {
 	var numstatRecs [][]byte
 	for i < len(recs) {
 		rec := recs[i]
@@ -156,7 +135,7 @@ func collectNumstatRecs(recs [][]byte, i int, isHeader func([]byte) bool) ([][]b
 			i += 3
 			continue
 		}
-		if isHeader(rec) {
+		if isStackStashHeader(rec) {
 			break
 		}
 		numstatRecs = append(numstatRecs, rec)
@@ -165,34 +144,24 @@ func collectNumstatRecs(recs [][]byte, i int, isHeader func([]byte) bool) ([][]b
 	return numstatRecs, i
 }
 
-// parseStashRecords is ParseStashList's own record walk (probe 12), extracted verbatim (G28 D9,
-// no behaviour change) so ParseGlobalStashList can reuse it rather than hand-maintaining a second
-// copy of one of this package's more subtle parsers (the leading "\n" on the first numstat record,
-// untracked-only entries with zero numstat records, header detection against arbitrary paths).
-// isHeader classifies one already-split record as a header vs. a numstat continuation —
-// isStackStashHeader for the stack, "is 40 hex bytes" for the bucket (unambiguous against a
-// numstat record, which begins with "\n" or a digit-tab, never 40 bare hex bytes). indexOf turns
-// the header's own first field into StashEntry.Index — parseStashIndex ("stash@{N}" -> N) for the
-// stack, a constant -1 (D17's sentinel — a global entry has no stack position) for the bucket.
-// scope stamps every resulting entry's own Scope field. subjects supplies every entry's
-// baseSubject, keyed by baseSha (StashBaseSubjectArgs' own batch read) — nil/absent resolves to ""
-// rather than erroring (model/stash.ts's own "should never fail to render over a lookup gap" doc
-// comment).
-func parseStashRecords(
-	recs [][]byte, isHeader func([]byte) bool, indexOf func(string) (int, error), scope string, subjects map[string]string,
-) ([]StashEntry, error) {
+// parseStashRecords is ParseStashList's own record walk (probe 12): the leading "\n" on the first
+// numstat record, untracked-only entries with zero numstat records, header detection against
+// arbitrary paths. subjects supplies every entry's baseSubject, keyed by baseSha
+// (StashBaseSubjectArgs' own batch read) — nil/absent resolves to "" rather than erroring
+// (model/stash.ts's own "should never fail to render over a lookup gap" doc comment).
+func parseStashRecords(recs [][]byte, subjects map[string]string) ([]StashEntry, error) {
 	var out []StashEntry
 	i := 0
 	for i < len(recs) {
 		header := recs[i]
-		if !isHeader(header) {
+		if !isStackStashHeader(header) {
 			return nil, fmt.Errorf("porcelain: stash list: record %d is not a header: %q", i, header)
 		}
 		fields := SplitLimitedFields(header, fieldDelim, stashFormatFieldCount)
 		if len(fields) != stashFormatFieldCount {
 			return nil, fmt.Errorf("porcelain: stash list: header record has %d fields, want %d", len(fields), stashFormatFieldCount)
 		}
-		index, err := indexOf(string(fields[0]))
+		index, err := parseStashIndex(string(fields[0]))
 		if err != nil {
 			return nil, err
 		}
@@ -218,7 +187,7 @@ func parseStashRecords(
 		}
 
 		i++
-		numstatRecs, resumeAt := collectNumstatRecs(recs, i, isHeader)
+		numstatRecs, resumeAt := collectNumstatRecs(recs, i)
 		i = resumeAt
 		if len(numstatRecs) > 0 {
 			numstatRecs[0] = bytes.TrimPrefix(numstatRecs[0], []byte("\n"))
@@ -233,14 +202,12 @@ func parseStashRecords(
 			IndexSha: indexSha, UntrackedSha: untrackedSha, Message: message,
 			Branch: parseBranchFromMessage(message), Timestamp: timestamp,
 			FileCount: len(numstat), IncludedUntracked: untrackedSha != nil,
-			Scope: scope,
 		})
 	}
 	return out, nil
 }
 
-// ParseStashList parses StashListArgs' own raw -z output into StashEntry rows — a thin wrapper over
-// parseStashRecords: every header record is followed by zero (no tracked
+// ParseStashList parses StashListArgs' own raw -z output into StashEntry rows: every header record is followed by zero (no tracked
 // changes at all — an untracked-only stash, confirmed against real git 2.43) or more numstat
 // records for that entry, the FIRST of which carries a literal leading "\n" (stash list is
 // log-shaped: the blank-line separator between a commit header and its diffstat survives even
@@ -256,95 +223,7 @@ func ParseStashList(raw []byte, subjects map[string]string) ([]StashEntry, error
 	if flushed := splitter.Flush(); flushed != nil {
 		return nil, fmt.Errorf("porcelain: stash list: unterminated trailing bytes: %q", flushed)
 	}
-	return parseStashRecords(recs, isStackStashHeader, parseStashIndex, StashScopeStack, subjects)
-}
-
-// GlobalStashFormat is StashFormat with %gd replaced by %H (there is no reflog selector for a
-// namespace ref) and %gs replaced by %s (the commit's own subject IS the message here,
-// because stash create / commit-tree wrote it) — %s sits last for the same
-// reason StashFormat's own %gs does. Field order otherwise identical, so parseStashRecords' own
-// record walk is reused verbatim.
-const GlobalStashFormat = "%H%x1f%H%x1f%P%x1f%at%x1f%s"
-
-// GlobalStashLogArgs builds globalStash.list's own second spawn: `log --no-walk -m
-// --first-parent -z --numstat -M -C --format=<GlobalStashFormat> <shas...>` — structurally
-// identical to stash list's own header-then-numstat framing, so the shared record walk applies
-// unchanged. Only called when the bucket is non-empty (globalStash.list's own first spawn,
-// gitops.GlobalStashListRefsArgs, already answered at least one sha).
-func GlobalStashLogArgs(shas []string) []string {
-	args := make([]string, 0, 9+len(shas))
-	args = append(args, "log", "--no-walk", "-m", "--first-parent", "-z", "--numstat", "-M", "-C", "--format="+GlobalStashFormat)
-	return append(args, shas...)
-}
-
-// isGlobalStashHeader recognises a global-bucket entry's own header record: its first field (up to
-// the first %x1f delimiter, or the whole record if none is present) is a full-length hex object id
-// — unambiguous against a numstat record, which begins with "\n" or a digit-tab and is never a
-// bare hex-only string of either width.
-func isGlobalStashHeader(rec []byte) bool {
-	first := rec
-	if idx := bytes.IndexByte(rec, fieldDelim); idx >= 0 {
-		first = rec[:idx]
-	}
-	return isHexObjectID(first)
-}
-
-// isHexObjectID reports whether b is exactly 40 (SHA-1) or 64 (SHA-256) lowercase-hex bytes —
-// the only two widths GlobalStashFormat's own leading %H field can ever take, depending on this
-// repository's own object format (verified against real git --object-format=sha256: the id is a
-// completely different-width hex string, never just a longer version of the same value).
-func isHexObjectID(b []byte) bool {
-	if len(b) != 40 && len(b) != 64 {
-		return false
-	}
-	for _, c := range b {
-		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) {
-			return false
-		}
-	}
-	return true
-}
-
-// globalStashIndex is ParseGlobalStashList's own indexOf: a global entry has no stack position at
-// all, so this is the constant -1 sentinel (G28 D17), never a parse.
-func globalStashIndex(string) (int, error) { return -1, nil }
-
-// ParseGlobalStashList parses GlobalStashLogArgs' own raw -z output into StashEntry rows
-// — a thin wrapper over the same parseStashRecords walk ParseStashList uses, with
-// isGlobalStashHeader/globalStashIndex/StashScopeGlobal in place of the stack's own three.
-// refPrefix
-// is gitops.GlobalStashRefPrefix, threaded in by the caller (this package does not import gitops —
-// SPEC's own layering rule, porcelain sits below gitops) so every entry's own Ref is built from the
-// single source of truth rather than a second hand-spelled "refs/kira/globalstash/" literal here.
-func ParseGlobalStashList(raw []byte, subjects map[string]string, refPrefix string) ([]StashEntry, error) {
-	splitter := NewRecordSplitter(0)
-	recs, err := splitter.Push(raw)
-	if err != nil {
-		return nil, err
-	}
-	if flushed := splitter.Flush(); flushed != nil {
-		return nil, fmt.Errorf("porcelain: global stash list: unterminated trailing bytes: %q", flushed)
-	}
-	entries, err := parseStashRecords(recs, isGlobalStashHeader, globalStashIndex, StashScopeGlobal, subjects)
-	if err != nil {
-		return nil, err
-	}
-	for i := range entries {
-		entries[i].Ref = refPrefix + entries[i].Sha
-	}
-	return entries, nil
-}
-
-// ParseGlobalStashRefShas parses GlobalStashListRefsArgs' own for-each-ref output (one
-// %(objectname) per line, newline-terminated) into the bucket's own sha set. An empty bucket
-// answers exit 0 with empty output, which this returns as nil — globalStash.list's own
-// signal to stop after the first spawn and skip the log spawn entirely.
-func ParseGlobalStashRefShas(raw []byte) []string {
-	text := strings.TrimSuffix(string(raw), "\n")
-	if text == "" {
-		return nil
-	}
-	return strings.Split(text, "\n")
+	return parseStashRecords(recs, subjects)
 }
 
 // ParseStashBaseSubjects parses StashBaseSubjectArgs' own `%H%x1f%s -z` batch output into a

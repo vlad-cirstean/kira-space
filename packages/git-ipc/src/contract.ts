@@ -348,10 +348,7 @@ export interface CheckoutPreflight {
 // ---------------------------------------------------------------------------------------
 
 export interface StashEntry {
-  /** The entry's own `stash@{N}` position — meaningful only for `scope: 'stack'`. `-1` for a
-   *  `scope: 'global'` entry, which has no stack position at all (the sentinel; guarded
-   *  structurally, not by convention — `stashPop`/`stashDrop` are never offered for a global entry,
-   *  and `stashBranch` takes a sha-addressed arm for one instead of ever reading this field). */
+  /** The entry's own `stash@{N}` position. */
   readonly index: number;
   readonly sha: string;
   readonly baseSha: string;
@@ -365,16 +362,6 @@ export interface StashEntry {
   readonly timestamp: number;
   readonly fileCount: number;
   readonly includedUntracked: boolean;
-  /** Which bucket this entry lives in — `'stack'` (an ordinary `refs/stash` entry,
-   *  `stash.list`) or `'global'` (`refs/kira/globalstash/<sha>`, `globalStash.list`). Widening this
-   *  one field, rather than a parallel `GlobalStashEntry` interface, is the closing
-   *  argument: a fork would touch `StashDetailPane.vue`, `stash.show`,
-   *  `preflight.stashBranch` and every announcement helper for one field's worth of real
-   *  difference. */
-  readonly scope: 'stack' | 'global';
-  /** G28 D8/D17: `''` for a stack entry (addressed by position, never by ref); the entry's own
-   *  `refs/kira/globalstash/<sha>` for a global one. */
-  readonly ref: string;
 }
 
 export interface StashBranchPreflight {
@@ -659,16 +646,12 @@ export type OpRequest =
     }
   | { readonly kind: 'stashDrop'; readonly sha: string; readonly index: number }
   /** Addressed by `stash@{index}`: given a raw sha, `stash branch` applies but silently never
-   *  drops. `scope: 'global'` skips the stack-position verification entirely
-   *  (there is no position) and applies by sha instead — `index` is then ignored server-side
-   *  (still present on the wire for shape uniformity; the client sends the entry's own `-1`
-   *  sentinel). */
+   *  drops. */
   | {
       readonly kind: 'stashBranch';
       readonly branch: string;
       readonly sha: string;
       readonly index: number;
-      readonly scope?: 'stack' | 'global';
     }
   /** Three explicit creation modes, always with an explicit commit-ish — bare DWIM
    *  (`worktree add <path>` with no commit-ish, which silently names a branch after the path's own
@@ -694,15 +677,7 @@ export type OpRequest =
       readonly path: string;
       readonly force: boolean;
       readonly confirmToken: string | undefined;
-    }
-  /** Saves an entry into the global stash bucket — ALWAYS COPIES, never drops its
-   *  source. `sha: undefined` snapshots the CURRENT working tree (tracked changes only — `git
-   *  stash create` cannot include untracked files); otherwise the sha of an existing
-   *  stash-stack OR global entry to promote, resolved across BOTH buckets server-side. */
-  | { readonly kind: 'globalStashSave'; readonly label: string; readonly sha: string | undefined }
-  /** G28 D11: removes one entry from the global bucket — the cleanest undo in the whole table
-   *  (an exact single `update-ref <ref> <sha>` replay). */
-  | { readonly kind: 'globalStashRemove'; readonly sha: string };
+    };
 
 /** Every `WireError.code` the git RPC emits: Go (`internal/ipcerr`, `gitrpc` `mapGitError`,
  *  `graphplane`) and this package's server. `E_GIT_*` is `gitclient`'s error kind in
@@ -776,10 +751,6 @@ export type OpErrorKind =
    *  entirely different remedy: `LockHeld` says wait/retry, `WorktreeLocked` says unlock the
    *  worktree first). */
   | 'WorktreeLocked'
-  /** G28 D10: `globalStashSave` from the CURRENT WORKING TREE with nothing dirty — `git stash
-   *  create` answers exit 0 with empty output on a clean tree (probe P4), which becomes this named
-   *  refusal rather than a silent no-op write. This phase's own ONE new `OpErrorKind`. */
-  | 'NothingToStash'
   /** `remote.run`'s pull integrate phase (merge/rebase) re-checks HEAD is still the branch the pull
    *  was started for, immediately before that write — a fetch can take arbitrary wall-clock time,
    *  during which another window/terminal can check out a different branch, and without this the
@@ -1620,27 +1591,14 @@ export type Contract = {
       result: { entries: readonly StashEntry[] };
     };
     /** The stash's own file list for the detail pane — tracked and, with `-u`, untracked, from
-     *  one `stash show --numstat/--name-status -z -u -M -C` pair. `scope`: absent or `'stack'`
-     *  resolves against the ordinary stack; `'global'` resolves against the bucket instead — the
-     *  same query either way, since a stash commit's own tree diffed against its base means the
-     *  same thing regardless of which bucket the ref lives in. */
+     *  one `stash show --numstat/--name-status -z -u -M -C` pair. */
     'stash.show': {
-      params: { repoId: string; sha: string; scope?: 'stack' | 'global' };
+      params: { repoId: string; sha: string };
       result: { sha: string; changes: readonly FileChange[] };
     };
-    /** `scope` (G28 D17): same optional shape. For `scope: 'global'` there is no stack position to
-     *  verify (`ClassifyStashBranch` is unaffected; `op.run`'s own `stashBranch` kind takes a
-     *  sha-addressed arm instead, D12). */
     'preflight.stashBranch': {
-      params: { repoId: string; sha: string; branch: string; scope?: 'stack' | 'global' };
+      params: { repoId: string; sha: string; branch: string };
       result: StashBranchPreflight;
-    };
-    /** G28 D9: the global stash bucket's own listing — `refs/kira/globalstash/<sha>`, one ref per
-     *  entry (D8). Reuses `stash.list`'s own result shape verbatim (D17: zero new wire interfaces —
-     *  the bucket's entries are `StashEntry` rows with `scope: 'global'`, not a parallel type). */
-    'globalStash.list': {
-      params: { repoId: string };
-      result: { entries: readonly StashEntry[] };
     };
     'op.run': {
       params: { repoId: string; op: OpRequest };

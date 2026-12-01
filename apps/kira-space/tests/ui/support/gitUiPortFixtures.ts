@@ -338,12 +338,9 @@ export const PICKER_RESULTS = {
         timestamp: 1_700_000_000,
         fileCount: 1,
         includedUntracked: false,
-        scope: 'stack',
-        ref: '',
       },
     ],
   },
-  'globalStash.list': { entries: [] },
   'worktree.list': {
     worktrees: [
       {

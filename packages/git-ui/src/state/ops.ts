@@ -659,7 +659,6 @@ export class OpsState {
       repoId,
       sha: entry.sha,
       branch: name,
-      scope: entry.scope,
     });
   }
 
@@ -668,38 +667,10 @@ export class OpsState {
    *  via `previewStashBranch` and is the confirm step, so this runs directly like `branchCreate`. */
   async runStashBranch(entry: StashEntry, name: string): Promise<OpResult> {
     return this.#runSimple(
-      { kind: 'stashBranch', branch: name, sha: entry.sha, index: entry.index, scope: entry.scope },
+      { kind: 'stashBranch', branch: name, sha: entry.sha, index: entry.index },
       (ok) =>
         ok ? t('git.op.stashBranch.announce', { name, label: stashLabel(entry) }) : undefined,
       'stashBranch',
-    );
-  }
-
-  // -------------------------------------------------------------------------------------
-  // The global stash bucket. Both are `#runSimple` one-liners like every
-  // branch/tag mutation above — `StashDialog.vue`'s own fourth mode has already collected the
-  // label/source by the time `runGlobalStashSave` is called, and `GlobalStashList.vue`'s own row
-  // menu is the confirm step for `runGlobalStashRemove`, the same "no separate pre-flight, the
-  // dialog/menu IS the confirm step" shape `runStashDrop`/`runStashBranch` already follow.
-  // -------------------------------------------------------------------------------------
-
-  /** `sha: undefined` snapshots the CURRENT working tree; otherwise the sha of an existing
-   *  stash-stack or global entry to promote (D10). Always COPIES — never drops the source. */
-  async runGlobalStashSave(label: string, sha: string | undefined): Promise<OpResult> {
-    return this.#runSimple(
-      { kind: 'globalStashSave', label, sha },
-      (ok) => (ok ? t('git.op.saveGlobalStash.announce', { label }) : undefined),
-      'saveGlobalStash',
-    );
-  }
-
-  /** D11: the cleanest undo in the whole table — the entry stays fully recoverable via the
-   *  ordinary undo slot for one more operation, same as every other undoable action here. */
-  async runGlobalStashRemove(entry: StashEntry): Promise<OpResult> {
-    return this.#runSimple(
-      { kind: 'globalStashRemove', sha: entry.sha },
-      (ok) => (ok ? t('git.op.removeGlobalStash.body', { label: stashLabel(entry) }) : undefined),
-      'removeGlobalStash',
     );
   }
 

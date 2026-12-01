@@ -43,8 +43,6 @@ function stash(overrides: Partial<StashEntry> & { sha: string }): StashEntry {
     timestamp: 0,
     fileCount: 1,
     includedUntracked: false,
-    scope: 'stack',
-    ref: '',
     ...overrides,
   };
 }
@@ -70,7 +68,6 @@ function emptyInput(overrides: Partial<PickerInput> = {}): PickerInput {
     remoteBranches: [],
     tags: [],
     stashes: [],
-    globalStashes: [],
     worktrees: [],
     ...overrides,
   };
@@ -133,21 +130,16 @@ describe('buildPickerModel — Tags/Stashes keep their own order', () => {
     expect(model.tags.map((r) => r.shortName)).toEqual(['v9', 'v10']);
   });
 
-  test('7: the stash stack keeps index order; the global bucket orders by timestamp descending', () => {
+  test('7: the stash stack keeps index order', () => {
     const input = emptyInput({
       stashes: [
         stash({ sha: 's2', index: 2, timestamp: 1 }),
         stash({ sha: 's0', index: 0, timestamp: 999 }),
         stash({ sha: 's1', index: 1, timestamp: 500 }),
       ],
-      globalStashes: [
-        stash({ sha: 'g-old', timestamp: 1 }),
-        stash({ sha: 'g-new', timestamp: 100 }),
-      ],
     });
     const model = buildPickerModel(input, '', 'stashes');
     expect(model.stashStack.map((e) => e.sha)).toEqual(['s0', 's1', 's2']);
-    expect(model.stashGlobal.map((e) => e.sha)).toEqual(['g-new', 'g-old']);
   });
 });
 
@@ -226,12 +218,11 @@ describe('buildPickerModel — counts', () => {
 });
 
 describe('buildPickerModel — rowIds', () => {
-  test('15: rowIds are unique and in DOM order for each tab, including both sub-groups', () => {
+  test('15: rowIds are unique and in DOM order for each tab, ', () => {
     const input = emptyInput({
       branches: [ref({ shortName: 'main', isHead: true })],
       remoteBranches: [ref({ shortName: 'origin/main', kind: 'remoteBranch' })],
       stashes: [stash({ sha: 'stack-sha' })],
-      globalStashes: [stash({ sha: 'global-sha' })],
     });
 
     const branchesModel = buildPickerModel(input, '', 'branches');
@@ -241,7 +232,7 @@ describe('buildPickerModel — rowIds', () => {
     ]);
 
     const stashesModel = buildPickerModel(input, '', 'stashes');
-    expect(stashesModel.rowIds.map((r) => r.id)).toEqual(['stash:stack-sha', 'global:global-sha']);
+    expect(stashesModel.rowIds.map((r) => r.id)).toEqual(['stash:stack-sha']);
 
     for (const model of [branchesModel, stashesModel]) {
       const ids = model.rowIds.map((r) => r.id);

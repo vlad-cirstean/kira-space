@@ -1926,8 +1926,7 @@ Conn (internal/gitsession): one per native window key (bridge.GitWindows, shared
 - Never normalize repository-relative file paths from porcelain output (status, diff-tree, diff, stash show), because they are passed back to git as pathspecs or <rev>:<path> where git compares bytes; NFC of an NFD entry gives fatal 'path does not exist' or a silently empty diff.
 - gitpath.NFC is deliberately unguarded because norm.NFC.String has its own fast path and measured faster than an IsNormalString guard; it is byte-transparent for invalid UTF-8 and returns no error.
 - APFS returns filenames in NFD while git stores paths as the committer's platform produced them, usually NFC.
-- The app's reserved ref namespace is refs/kira/*; the reusable global stash is a real ref at refs/kira/globalstash/<sha>, because git's stash is a single pop-once stack that can't keep and reuse an entry.
-- Every refs/kira/ string is built from one exported constant, and every revision set the graph walks passes --exclude=refs/kira/* unconditionally so the app's bookkeeping never appears in the user's graph.
+- Every revision set the graph walks passes --exclude=refs/kira/* unconditionally, so leftover refs/kira/globalstash/<sha> refs from earlier releases stay out of the user's graph.
 - Pre-window startup failures in main.go (config.EnsureLayout, logging.Init, storage.Open including newer schema_version refusal, repos.New, settings read, window list/create) are shown by internal/startupfail as a native OS alert through an argv-only osascript spawn.
 - Wails' dialog API cannot be used at startup-failure sites because it depends on globalApplication and a.impl, which are nil before New() and Run().
 - A cgo NSAlert shim was rejected for startup alerts because a pure-Go package cross-compiles and unit-tests for darwin/arm64 from the Linux dev container, while a cgo one cannot be compiled there.
@@ -2453,7 +2452,7 @@ Every SecondaryTabs `count` renders `Badge variant="count"`, in ADE and elsewher
 ### Git facts
 
 - FileChange carries only path, status kind, rename original path and similarity, all from one --name-status spawn (porcelain.ParseNameStatusRecords); file lists have no line counts and no binary flag (P257).
-- --numstat survives only in stash list and the global stash log, as record framing for FileCount; the FileTree directory row keeps N files.
+- --numstat survives only in stash list, as record framing for FileCount; the FileTree directory row keeps N files.
 - Board facts per repo (branch inventory, ahead/behind against base, files, dirty state, caches keyed by tip pairs) run on the ade-board.
 - Board refresh fetches the default remote and then derives facts again through the same path; without a remote it rescans locally and the chip reads no remote. Autofetch interval is a setting.
 - The board opens repos with GitStatus().Path (discovery), never the raw git.gitPath setting (empty by default); non-ok git fails the open with: ade: git is unavailable

@@ -205,9 +205,6 @@ var requestHandlers = map[string]requestHandler{
 	"preflight.stashBranch": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 		return r.handlePreflightStashBranch(ctx, c, params)
 	},
-	"globalStash.list": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-		return r.handleGlobalStashList(ctx, c, params)
-	},
 	"op.run": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 		return r.handleOpRun(ctx, c, params)
 	},

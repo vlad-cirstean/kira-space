@@ -41,11 +41,11 @@ func validOpArg(field, value string) error {
 	return nil
 }
 
-// OpRequest is op.run's own request — the Go decode of @kira/git-ipc's own twenty-four-member
-// OpRequest union (G28 D17 adds globalStashSave/globalStashRemove), flattened into one struct (a
+// OpRequest is op.run's own request — the Go decode of @kira/git-ipc's own fifteen-member
+// OpRequest union, flattened into one struct (a
 // field absent from the wire JSON for a given kind simply decodes to its zero value, which no
-// served kind's Prepare function ever reads). Only fields the twenty-two kinds opTable serves
-// actually need are declared — two of OpRequest's twenty-four kinds (tagPush/tagDeleteRemote) are
+// served kind's Prepare function ever reads). Only fields the thirteen kinds opTable serves
+// actually need are declared — two of OpRequest's fifteen kinds (tagPush/tagDeleteRemote) are
 // unserved and unassigned (G22 §9: blocked on RunOp's own write path having no askpass wiring),
 // and their own fields are never decoded here at all, since opTable rejects an unlisted kind
 // before any field is read (D5).
@@ -97,17 +97,6 @@ type OpRequest struct {
 	// though prepareWorktreeRemove never trusts that claim, recomputing it fresh from the
 	// server-side preflight verdict instead (the fail-safe-over-fail-open principle).
 	Path string `json:"path,omitempty"` // worktreeAdd, worktreeRemove
-
-	// Label is G28 D10's own globalStashSave addition — the new entry's own name. Non-empty,
-	// single-line, validated host-side (a newline would corrupt the reflog-subject-shaped line
-	// every reader of this bucket parses).
-	Label string `json:"label,omitempty"` // globalStashSave
-	// Scope is threaded through the wire's own widened preflight/stash.show params — "" or "stack"
-	// for the ordinary stack, "global" for the bucket. Sha above is reused as-is for
-	// globalStashRemove's own target and, when non-empty, for globalStashSave's own "promote an
-	// existing entry" source — the source there is resolved across BOTH buckets
-	// (resolveStashEntryAnyScope), so it deliberately carries no Scope of its own.
-	Scope string `json:"scope,omitempty"`
 }
 
 // OpError mirrors @kira/git-ipc's own op.run/undo.run per-op error shape.
@@ -172,13 +161,11 @@ type opSpec struct {
 	Reclassify func(opErr *OpError, status porcelain.StatusResult, inProgress *gitpreflight.InProgressOperation) *OpError
 }
 
-// opTable serves twenty-two of OpRequest's twenty-four kinds — the other two (tagPush/
+// opTable serves thirteen of OpRequest's fifteen kinds — the other two (tagPush/
 // tagDeleteRemote) answer ErrUnservedOpKind, never a stub. Labels are ported verbatim from
 // undo/slot.ts's own UNDO_POLICY; the five stash kinds (note stashDrop's own Undo:
 // undo/slot.ts marks it undoable, not notUndoable like its four stash siblings —
-// captureStashDropUndo below is why); reset/cherryPick, both undoable; globalStashSave
-// (notUndoable — copies, never drops its source) and globalStashRemove
-// (undoable — the cleanest undo in the table, an exact single-argv replay).
+// captureStashDropUndo below is why).
 var opTable = map[string]opSpec{
 	// checkout: notUndoable, its reason widened to name the auto-stash honestly — an
 	// auto-stashed switch leaves a clean tree on the new branch, and the reason text is the one
@@ -254,21 +241,6 @@ var opTable = map[string]opSpec{
 	"worktreeRemove": {
 		Undo:    gitpreflight.UndoPolicy{Kind: gitpreflight.NotUndoable, Reason: "Removed worktree files cannot be recovered — there is no undo for this."},
 		Prepare: prepareWorktreeRemove,
-	},
-	// globalStashSave: notUndoable (D10) — it always COPIES, never drops its source, so its own
-	// inverse is globalStashRemove, one click away and itself undoable; branchCreate/worktreeAdd's
-	// exact precedent for "the inverse is a different, already-undoable op".
-	"globalStashSave": {
-		Undo:    gitpreflight.UndoPolicy{Kind: gitpreflight.NotUndoable, Reason: "Remove it from the global stash to undo this."},
-		Prepare: prepareGlobalStashSave,
-	},
-	// globalStashRemove: undoable — the cleanest undo in the whole table: the replay is an
-	// EXACT single `update-ref <ref> <sha>` recreating the same ref at the same object, no
-	// positional ambiguity at all (contrast stashDrop's own `stash store`, which is not guaranteed
-	// to land back at the same stack index).
-	"globalStashRemove": {
-		Undo:    gitpreflight.UndoPolicy{Kind: gitpreflight.Undoable},
-		Prepare: prepareGlobalStashRemove,
 	},
 }
 
@@ -503,24 +475,11 @@ func prepareStashDrop(ctx context.Context, e *RepoEntry, conn ConnID, connLabel 
 	return prepared{argvList: [][]string{gitops.StashDropArgs(op.Index)}, undo: undo}, nil
 }
 
-// For op.Scope == "global", there is no stack position
-// to verify at all (a global entry is addressed purely by sha), so this skips
-// stashPositionMismatch entirely and uses StashBranchByShaArgs — the "given a raw sha,
-// `stash branch` applies but silently never drops" finding is precisely the desired behaviour for
-// a keep-forever bucket entry.
 func prepareStashBranch(ctx context.Context, e *RepoEntry, _ ConnID, _ string, op OpRequest) (prepared, error) {
-	// op.Branch reaches StashBranchArgs/
-	// StashBranchByShaArgs as a bare argv token on both arms below; op.Sha reaches
-	// StashBranchByShaArgs the same way on the global arm only (the stack arm addresses by
-	// position, verified fresh by stashPositionMismatch, never by op.Sha itself).
+	// op.Branch reaches StashBranchArgs as a bare argv token; the stash addresses by position,
+	// verified fresh by stashPositionMismatch, never by op.Sha itself.
 	if err := validOpArg("branch", op.Branch); err != nil {
 		return prepared{}, err
-	}
-	if op.Scope == porcelain.StashScopeGlobal {
-		if err := validOpArg("sha", op.Sha); err != nil {
-			return prepared{}, err
-		}
-		return prepared{argvList: [][]string{gitops.StashBranchByShaArgs(op.Branch, op.Sha)}}, nil
 	}
 	mismatch, err := stashPositionMismatch(ctx, e, op.Index, op.Sha)
 	if err != nil {
@@ -530,137 +489,6 @@ func prepareStashBranch(ctx context.Context, e *RepoEntry, _ ConnID, _ string, o
 		return prepared{earlyError: mismatch}, nil
 	}
 	return prepared{argvList: [][]string{gitops.StashBranchArgs(op.Branch, op.Index)}}, nil
-}
-
-// prepareGlobalStashSave is globalStashSave's own Prepare, two sources, always COPYING and
-// never dropping either one:
-//
-//  1. Validate label: non-empty after trim, no newline (a newline would corrupt the reflog-
-//     subject-shaped line every reader of this bucket parses).
-//  2. Source = the CURRENT working tree (op.Sha == ""): `git stash create <label>` through runOne
-//     — a read-pool spawn that writes only loose objects and touches no ref, index or worktree,
-//     git's own latitude for a read-pool spawn. Empty output means a clean tree -> NothingToStash, no write.
-//  3. Source = an EXISTING entry (op.Sha != ""): resolved fresh across BOTH buckets
-//     (resolveStashEntryAnyScope) -> NotFound if absent. `commit-tree` over the source's own tree
-//     and parent list under a NEW subject that PRESERVES the source's own origin-branch tag
-//     — never re-stamped with whatever is checked out now.
-//
-// Either way, the one write this function ever prepares is `update-ref <ref> <newSha>` —
-// idempotent — never a second argv, never anything that could drop the source.
-func prepareGlobalStashSave(ctx context.Context, e *RepoEntry, _ ConnID, _ string, op OpRequest) (prepared, error) {
-	label := strings.TrimSpace(op.Label)
-	if label == "" || strings.ContainsAny(op.Label, "\n\r") {
-		return prepared{earlyError: &OpError{
-			Kind:    "Unknown",
-			Message: "Give the entry a label: one line, not empty.",
-		}}, nil
-	}
-
-	var newSha string
-	if op.Sha == "" {
-		raw, err := e.runOne(ctx, gitops.StashCreateArgs(label))
-		if err != nil {
-			return prepared{}, err
-		}
-		sha := strings.TrimSpace(string(raw))
-		if sha == "" {
-			return prepared{earlyError: &OpError{
-				Kind:    "NothingToStash",
-				Message: "There are no local changes to save.",
-			}}, nil
-		}
-		newSha = sha
-	} else {
-		// G32 round-3 architecture/security review, finding #4: op.Sha ends up as GlobalStashSetArgs'
-		// own third, bare argv token below (via newSha, always a real git-produced sha at that point
-		// — but resolveStashEntryAnyScope's own lookup is worth guarding here too, defense in depth).
-		if err := validOpArg("sha", op.Sha); err != nil {
-			return prepared{}, err
-		}
-		source, err := e.resolveStashEntryAnyScope(ctx, op.Sha)
-		if err != nil {
-			if errors.Is(err, ErrStashNotFound) {
-				return prepared{earlyError: &OpError{
-					Kind:    "NotFound",
-					Message: "That stash entry no longer exists — the list may have changed.",
-				}}, nil
-			}
-			return prepared{}, err
-		}
-		originBranch := "(no branch)"
-		if source.Branch != nil {
-			originBranch = *source.Branch
-		}
-		parents := []string{source.BaseSha, source.IndexSha}
-		if source.UntrackedSha != nil {
-			parents = append(parents, *source.UntrackedSha)
-		}
-		message := "On " + originBranch + ": " + label
-		raw, err := e.runOne(ctx, gitops.CommitTreeArgs(source.Sha+"^{tree}", parents, message))
-		if err != nil {
-			return prepared{}, err
-		}
-		sha := strings.TrimSpace(string(raw))
-		if sha == "" {
-			return prepared{}, fmt.Errorf("gitsession: globalStashSave: commit-tree produced no sha")
-		}
-		newSha = sha
-	}
-
-	return prepared{argvList: [][]string{gitops.GlobalStashSetArgs(newSha)}}, nil
-}
-
-// prepareGlobalStashRemove is globalStashRemove's own Prepare — the cleanest undo in the
-// whole opTable:
-//
-//  1. A required existence check (GlobalStashRefExistsArgs) BEFORE the write:
-//     `update-ref -d` on an absent ref exits 0 SILENTLY, which would otherwise make "remove
-//     nothing" look like a successful removal.
-//  2. The undo record captured before the write: an EXACT `update-ref <ref> <sha>` replay
-//     (GlobalStashSetArgs, the same builder globalStashSave's own write uses — re-creating an
-//     identical ref at an identical object is idempotent) — no positional ambiguity at
-//     all, unlike stashDrop's own `stash store` replay.
-//  3. The delete itself uses the expected-old-value form (GlobalStashDeleteArgs), so a concurrent
-//     change to the same ref refuses rather than silently deleting whatever now sits there.
-func prepareGlobalStashRemove(ctx context.Context, e *RepoEntry, conn ConnID, connLabel string, op OpRequest) (prepared, error) {
-	// G32 round-3 architecture/security review, finding #4: op.Sha reaches
-	// GlobalStashRefExistsArgs/GlobalStashDeleteArgs/GlobalStashSetArgs (the undo replay) as a bare
-	// argv token — GlobalStashRef(sha) itself always starts with the dash-free "refs/kira/
-	// globalstash/" prefix, but sha ALSO appears a second time, un-prefixed, as the following token.
-	if err := validOpArg("sha", op.Sha); err != nil {
-		return prepared{}, err
-	}
-	existsRaw, err := e.runOne(ctx, gitops.GlobalStashRefExistsArgs(op.Sha))
-	if err != nil {
-		return prepared{}, err
-	}
-	if strings.TrimSpace(string(existsRaw)) == "" {
-		return prepared{earlyError: &OpError{
-			Kind:    "NotFound",
-			Message: "That global stash entry no longer exists.",
-		}}, nil
-	}
-
-	// Best-effort label lookup for the undo record's own human-readable text — never fatal to the
-	// removal itself; a race that drops the entry between the existence check above and this read
-	// simply falls back to a short-sha label instead.
-	label := gitclient.ShortSHA(op.Sha)
-	if entries, lerr := e.GlobalStashList(ctx); lerr == nil {
-		for _, entry := range entries {
-			if entry.Sha == op.Sha {
-				label = entry.Message
-				break
-			}
-		}
-	}
-
-	undo := &gitpreflight.UndoRecord{
-		ID: newUndoID(), Label: i18n.T("backend.git.undo.removedGlobalStash.label", map[string]string{"label": label}), RecoverySha: op.Sha,
-		CreatedAt: time.Now().UnixMilli(), Replay: [][]string{gitops.GlobalStashSetArgs(op.Sha)},
-		OriginConn: string(conn), OriginLabel: connLabel,
-	}
-
-	return prepared{argvList: [][]string{gitops.GlobalStashDeleteArgs(op.Sha)}, undo: undo}, nil
 }
 
 // reclassifyStashPop is stashPop's/stashApply's own Reclassify. A conflicting pop/apply writes

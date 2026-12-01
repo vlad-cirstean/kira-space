@@ -89,8 +89,7 @@ external editor, then Continue, Skip or Abort.
   background auto-fetch, and real cancellation. A credential prompt opens in this app's
   window, through an askpass broker that fails rather than hangs.
 - **Stash** — the full stack (push/apply/pop/drop/branch-from-stash), plus branch-scoped extras: auto-stash on checkout tagged with the branch it came
-  from, cross-branch apply, and a reusable global stash kept under this app's own `refs/kira/*`
-  namespace, which never appears in your graph.
+  from and cross-branch apply.
 - **Branch review** — a base resolver and a ranged walk, with **incremental review state**: what
   you last reviewed is kept per file as a compressed content snapshot, not just a commit sha, so a
   rebase, squash or amend still diffs correctly. The file tree's mark-reviewed control is a real checkbox: a partially-reviewed file shows

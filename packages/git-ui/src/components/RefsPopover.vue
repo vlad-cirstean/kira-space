@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
  * `[branch ▾]` toolbar slot. It has a four-tab structure — Branches (local + remote sub-group),
- * Tags, Stashes (stack + global-bucket sub-group), Worktrees — over one `ToggleGroup`
+ * Tags, Stashes, Worktrees — over one `ToggleGroup`
  * strip (`type="single"`). `pickerModel.ts` owns the fold (filter/order/cap) for every tab; this
  * file renders the strip, the filter box and the active tab's body, and still owns every
  * ref-scoped write this file has always owned (checkout, rename, delete)
- * — `TagList`/`StashList`/`GlobalStashList`/`WorktreeList` render their
+ * — `TagList`/`StashList`/`WorktreeList` render their
  * own tab's rows from an already filtered/ordered/capped prop, the same contract `TagList.vue` has
  * had.
  *
@@ -54,7 +54,6 @@ import type { OpsState } from '../state/ops.ts';
 import type { RefsState } from '../state/refs.ts';
 import type { StashState } from '../state/stash.ts';
 import type { WorktreeCreateSeed, WorktreeState } from '../state/worktrees.ts';
-import GlobalStashList from './GlobalStashList.vue';
 import RefsPopoverBranches from './RefsPopoverBranches.vue';
 import StashList from './StashList.vue';
 import TagList from './TagList.vue';
@@ -77,13 +76,6 @@ const props = defineProps<{
  *  comment on why the branch-mode dialog itself is owned by `App.vue`, not here. */
 const emit = defineEmits<{
   (e: 'branchFromStash', entry: StashEntry): void;
-  /** G28 D13: bubbled to `App.vue`, which owns `StashDialog.vue`'s save-to-global-stash mode —
-   *  same "this component has nowhere of its own to render a dialog into" shape
-   *  `branchFromStash` already follows. */
-  (e: 'saveGlobalStash'): void;
-  /** G28 D13: the same save mode, opened with THIS entry pre-selected as its source
-   *  (`StashList.vue`'s own "Save to global stash…" row action). */
-  (e: 'saveEntryToGlobalStash', entry: StashEntry): void;
   (e: 'switchWorktree', path: string): void;
   /** P76 §9.3: widened to carry an optional seed — `undefined` from `WorktreeList.vue`'s own
    *  create button, a seed from this picker's own "Create worktree here…" row action. */
@@ -132,7 +124,6 @@ const pickerInput = computed<PickerInput>(() => ({
   remoteBranches: props.refs.remoteBranches.value,
   tags: props.refs.tags.value,
   stashes: props.stash.entries.value,
-  globalStashes: props.stash.globalEntries.value,
   worktrees: props.worktrees.entries.value,
 }));
 
@@ -150,7 +141,6 @@ const caps = {
   branchesRemote: useCappedList(() => ordered.value.branchesRemote, REF_LIST_SECTION_CAP),
   tags: useCappedList(() => ordered.value.tags, REF_LIST_SECTION_CAP),
   stashStack: useCappedList(() => ordered.value.stashStack, REF_LIST_SECTION_CAP),
-  stashGlobal: useCappedList(() => ordered.value.stashGlobal, REF_LIST_SECTION_CAP),
   worktrees: useCappedList(() => ordered.value.worktrees, REF_LIST_SECTION_CAP),
 };
 
@@ -171,7 +161,6 @@ const model = computed(() => {
     branchesRemote: sectionOf(caps.branchesRemote),
     tags: sectionOf(caps.tags),
     stashStack: sectionOf(caps.stashStack),
-    stashGlobal: sectionOf(caps.stashGlobal),
     worktrees: sectionOf(caps.worktrees),
   };
   return {
@@ -182,7 +171,6 @@ const model = computed(() => {
       branchesRemote: lists.branchesRemote.visible,
       tags: lists.tags.visible,
       stashStack: lists.stashStack.visible,
-      stashGlobal: lists.stashGlobal.visible,
       worktrees: lists.worktrees.visible,
     }),
   };
@@ -499,30 +487,12 @@ watch(visibleBranchNames, (names) => {
                 :current-branch="refs.currentBranchName.value ?? null"
                 :focused-row-id="activeRowId"
                 @branchFromStash="(entry) => emit('branchFromStash', entry)"
-                @saveEntryToGlobalStash="(entry) => emit('saveEntryToGlobalStash', entry)"
                 @selected="closeForCheckout"
               />
               <ShowMoreButton
                 :step="REF_LIST_SECTION_CAP"
                 :hidden-count="model.stashStack.hiddenCount"
                 @click="caps.stashStack.showMore()"
-              />
-
-              <GlobalStashList
-                :section="model.stashGlobal"
-                :stash="stash"
-                :ops="ops"
-                :in-progress="ops.statusSummary.value?.inProgress ?? null"
-                :current-branch="refs.currentBranchName.value ?? null"
-                :focused-row-id="activeRowId"
-                @branchFromStash="(entry) => emit('branchFromStash', entry)"
-                @saveGlobalStash="emit('saveGlobalStash')"
-                @selected="closeForCheckout"
-              />
-              <ShowMoreButton
-                :step="REF_LIST_SECTION_CAP"
-                :hidden-count="model.stashGlobal.hiddenCount"
-                @click="caps.stashGlobal.showMore()"
               />
             </template>
 

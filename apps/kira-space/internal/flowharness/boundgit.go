@@ -72,9 +72,6 @@ func (s *GitStream) boundCall(method string) (boundFn, bool) {
 		"preflight.stashBranch": bind(func(ctx context.Context, key string, p gitrpc.PreflightStashBranchParams) (any, error) {
 			return svc.PreflightStashBranch(ctx, bridge.GitPreflightStashBranchArgs{WindowKey: key, Params: p})
 		}),
-		"globalStash.list": bind(func(ctx context.Context, key string, p gitrpc.GlobalStashListParams) (any, error) {
-			return svc.GlobalStashList(ctx, bridge.GitGlobalStashListArgs{WindowKey: key, Params: p})
-		}),
 		"op.run": bind(func(ctx context.Context, key string, p gitrpc.OpRunParams) (any, error) {
 			return svc.OpRun(ctx, bridge.GitOpRunArgs{WindowKey: key, Params: p})
 		}),

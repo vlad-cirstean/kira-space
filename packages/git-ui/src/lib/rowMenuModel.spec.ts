@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { InProgressOperation, StashEntry } from '@kira/git-ipc';
 import {
-  buildGlobalStashMenu,
   buildReadOnlyRowMenu,
   buildRefMenu,
   buildRowMenu,
@@ -36,8 +35,6 @@ function stashFixture(overrides: Partial<StashEntry> = {}): StashEntry {
     timestamp: 1700000000,
     fileCount: 1,
     includedUntracked: false,
-    scope: 'stack',
-    ref: '',
     ...overrides,
   };
 }
@@ -46,21 +43,14 @@ describe('buildStashMenu — G28 D5 cross-branch behavior', () => {
   test('Pop is present for a same-branch entry, labelled plain "Apply"', () => {
     const sections = buildStashMenu(null, stashFixture({ branch: 'main' }), 'main');
     const ids = sections[0]?.items.map((i) => i.id);
-    expect(ids).toEqual([
-      'stashApply',
-      'stashPop',
-      'stashDrop',
-      'stashBranch',
-      'stashSaveGlobal',
-      'stashShow',
-    ]);
+    expect(ids).toEqual(['stashApply', 'stashPop', 'stashDrop', 'stashBranch', 'stashShow']);
     expect(sections[0]?.items[0]?.label).toBe('Apply');
   });
 
   test('Pop is absent for a cross-branch entry, and Apply is labelled with the origin', () => {
     const sections = buildStashMenu(null, stashFixture({ branch: 'main' }), 'feature');
     const ids = sections[0]?.items.map((i) => i.id);
-    expect(ids).toEqual(['stashApply', 'stashDrop', 'stashBranch', 'stashSaveGlobal', 'stashShow']);
+    expect(ids).toEqual(['stashApply', 'stashDrop', 'stashBranch', 'stashShow']);
     expect(sections[0]?.items[0]?.label).toBe('Apply here (from main)');
   });
 
@@ -69,32 +59,6 @@ describe('buildStashMenu — G28 D5 cross-branch behavior', () => {
     const ids = sections[0]?.items.map((i) => i.id);
     expect(ids).toContain('stashPop');
     expect(sections[0]?.items[0]?.label).toBe('Apply');
-  });
-});
-
-describe('buildGlobalStashMenu — D12/D13 never contains stashPop or stashDrop', () => {
-  test('offers exactly Apply/Branch/Show/Remove, in that order', () => {
-    const sections = buildGlobalStashMenu(null, stashFixture({ scope: 'global' }), 'feature');
-    const ids = sections[0]?.items.map((i) => i.id);
-    expect(ids).toEqual(['stashApply', 'stashBranch', 'stashShow', 'globalStashRemove']);
-  });
-
-  test('never contains stashPop or stashDrop, regardless of branch', () => {
-    for (const currentBranch of ['main', 'feature', null]) {
-      const sections = buildGlobalStashMenu(null, stashFixture({ scope: 'global' }), currentBranch);
-      const ids = sections[0]?.items.map((i) => i.id) ?? [];
-      expect(ids).not.toContain('stashPop');
-      expect(ids).not.toContain('stashDrop');
-    }
-  });
-
-  test('cross-branch Apply label applies here too', () => {
-    const sections = buildGlobalStashMenu(
-      null,
-      stashFixture({ scope: 'global', branch: 'main' }),
-      'feature',
-    );
-    expect(sections[0]?.items[0]?.label).toBe('Apply here (from main)');
   });
 });
 

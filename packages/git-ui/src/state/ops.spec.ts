@@ -40,8 +40,6 @@ const PRE_EXISTING_STASH: StashEntry = {
   timestamp: 0,
   fileCount: 1,
   includedUntracked: false,
-  scope: 'stack',
-  ref: '',
 };
 
 // #stashAndCarry used to treat stash.list's post-push entries[0] as "the entry stashAndCarry itself

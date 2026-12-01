@@ -16,7 +16,6 @@
  */
 import { validateRefName } from '@kira/git-core';
 import type { StashBranchPreflight, StashEntry } from '@kira/git-ipc';
-import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
 import { Checkbox } from '@theme/components/ui/checkbox';
@@ -28,21 +27,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@theme/components/ui/dialog';
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from '@theme/components/ui/field';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@theme/components/ui/field';
 import { Input } from '@theme/components/ui/input';
 import { t } from '@theme/i18n';
 import CatalogText from '@theme/i18n/CatalogText.vue';
 import { useFormErrors } from '@workbench/behaviour/formErrors';
 import Identifier from '@workbench/components/Identifier.vue';
 import { computed, nextTick, ref, useId, watch } from 'vue';
-import { stashLabel } from '../../lib/stashListModel.ts';
 import { renderText } from '../../lib/text.ts';
 import type { OpsState } from '../../state/ops.ts';
 
@@ -57,24 +48,14 @@ const props = defineProps<{
   /** Set by `StashList.vue`'s "Create branch from stash…" row action, via `RefsPopover.vue` →
    *  `App.vue`; `undefined` when branch mode is not open. */
   branchTarget: StashEntry | undefined;
-  /** G28 D13: toggled by the global-stash section's own header button and the palette's
-   *  `saveGlobalStash` action, via `App.vue` — opens save mode with NO pre-selected source
-   *  (defaults to "this working tree"). */
-  saveOpen: boolean;
-  /** Set by a STACK row's own "Save to global stash…" action — opens save mode
-   *  pre-selected to promote THIS entry; `undefined` when that row action was not
-   *  the trigger (the header button/palette route sets `saveOpen` instead, leaving this
-   *  `undefined`, and the source radio then defaults to "this working tree"). */
-  saveSourceEntry: StashEntry | undefined;
 }>();
 
 const emit = defineEmits<(e: 'close') => void>();
 
-type Mode = 'create' | 'branch' | 'save' | undefined;
+type Mode = 'create' | 'branch' | undefined;
 
 const mode = computed<Mode>(() => {
   if (props.branchTarget !== undefined) return 'branch';
-  if (props.saveOpen || props.saveSourceEntry !== undefined) return 'save';
   if (props.createOpen) return 'create';
   return undefined;
 });
@@ -199,75 +180,12 @@ async function submitBranch(): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------------------
-// save mode: two sources, the dialog is the confirm step (no pre-flight endpoint exists for
-// globalStashSave, same reason create mode has none), and the one thing worth showing up front is
-// the limitation — `git stash create` cannot include untracked files, so the working-tree source is
-// spelled out as tracked-only rather than hiding the gap.
-// ---------------------------------------------------------------------------------------
-
-type SaveSource = 'workingTree' | 'entry';
-
-const saveLabel = ref('');
-const saveSource = ref<SaveSource>('workingTree');
-const saveLabelId = useId();
-const saveSourceItems = computed(() => [
-  {
-    value: 'workingTree',
-    label: t('git.dialog.stash.workingTree.label'),
-    testid: 'stash-save-source-workingTree',
-  },
-  ...(props.saveSourceEntry
-    ? [
-        {
-          value: 'entry',
-          label: t('git.dialog.stash.entry.label', { label: stashLabel(props.saveSourceEntry) }),
-          testid: 'stash-save-source-entry',
-          tooltip: t('git.dialog.stash.entry.label', { label: stashLabel(props.saveSourceEntry) }),
-        },
-      ]
-    : []),
-]);
-
-watch(
-  () => [props.saveOpen, props.saveSourceEntry] as const,
-  ([isOpen, entry]) => {
-    if (!isOpen && entry === undefined) return;
-    saveLabel.value = '';
-    // Pre-selected to "this stash entry" when opened from a stack row (D13); otherwise "this
-    // working tree" — the radio itself stays changeable either way, this only sets the default.
-    saveSource.value = entry !== undefined ? 'entry' : 'workingTree';
-  },
-);
-
-/** F14: the working-tree source's own tracked-only limitation is spelled out whenever there is
- *  something it would actually miss, rather than unconditionally — a warning that is always true
- *  reads as noise. */
-const saveHasUntracked = computed(() => (props.ops.statusSummary.value?.counts.untracked ?? 0) > 0);
-
-const canSubmitSave = computed(
-  () => saveLabel.value.trim() !== '' && !/[\r\n]/.test(saveLabel.value),
-);
-
-function cancelSave(): void {
-  emit('close');
-}
-
-async function submitSave(): Promise<void> {
-  if (!canSubmitSave.value) return;
-  const sha = saveSource.value === 'entry' ? props.saveSourceEntry?.sha : undefined;
-  const result = await props.ops.runGlobalStashSave(saveLabel.value.trim(), sha);
-  if (!result.ok) return;
-  emit('close');
-}
-
-// ---------------------------------------------------------------------------------------
 // mode-dispatched title / close, for the one shared dialog shell
 // ---------------------------------------------------------------------------------------
 
 const title = computed(() => {
   if (mode.value === 'create') return t('git.toolbar.stash.tooltip');
   if (mode.value === 'branch') return t('git.dialog.stash.branch.title');
-  if (mode.value === 'save') return t('git.dialog.stash.save.title');
   return '';
 });
 
@@ -280,7 +198,6 @@ function stashRef(index: number | string): string {
 function onClose(): void {
   if (mode.value === 'create') cancelCreate();
   else if (mode.value === 'branch') cancelBranch();
-  else if (mode.value === 'save') cancelSave();
 }
 </script>
 
@@ -357,34 +274,6 @@ function onClose(): void {
             </AlertDescription>
           </Alert>
         </template>
-
-        <template v-else-if="mode === 'save'">
-          <Field>
-            <FieldLabel :for="saveLabelId">{{ t('git.dialog.stash.saveLabel.label') }}</FieldLabel>
-            <Input :id="saveLabelId" v-model="saveLabel" type="text" class="w-full" />
-          </Field>
-          <FieldSet>
-            <FieldLegend>{{ t('common.field.source.label') }}</FieldLegend>
-            <SecondaryTabs
-              variant="choice"
-              size="kira-lg"
-              wrap
-              :aria-label="t('common.field.source.label')"
-              :items="saveSourceItems"
-              :model-value="saveSource"
-              data-testid="stash-save-source"
-              @update:model-value="(v) => (saveSource = v as SaveSource)"
-            />
-            <Alert v-if="saveSource === 'workingTree' && saveHasUntracked" variant="warn">
-              <AlertDescription>
-                <CatalogText k="git.dialog.stash.untrackedLimit.hint">
-                  <template #command><code class="font-data">git stash create</code></template>
-                </CatalogText>
-              </AlertDescription>
-            </Alert>
-          </FieldSet>
-          <FieldDescription>{{ t('git.dialog.stash.copied.hint') }}</FieldDescription>
-        </template>
       </DialogBody>
 
       <DialogFooter>
@@ -401,16 +290,6 @@ function onClose(): void {
             @click="submitBranch"
           >
             {{ t('common.action.create.label') }}
-          </Button>
-        </template>
-        <template v-else-if="mode === 'save'">
-          <Button
-            variant="dialog-primary"
-            size="kira-lg"
-            :disabled="!canSubmitSave"
-            @click="submitSave"
-          >
-            {{ t('common.action.save.label') }}
           </Button>
         </template>
       </DialogFooter>

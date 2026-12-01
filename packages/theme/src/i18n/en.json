@@ -1387,9 +1387,6 @@
         },
         "droppedStash": {
           "label": "Dropped stash: {message}"
-        },
-        "removedGlobalStash": {
-          "label": "Removed global stash: {label}"
         }
       }
     },
@@ -5159,12 +5156,6 @@
         "branch": {
           "title": "Create branch from stash"
         },
-        "copied": {
-          "hint": "The source is copied. It is never removed or dropped."
-        },
-        "entry": {
-          "label": "This stash entry: {label}"
-        },
         "from": {
           "label": "From {stash}: {message}"
         },
@@ -5181,20 +5172,8 @@
         "popConfirm": {
           "confirm": "Pop"
         },
-        "save": {
-          "title": "Save global stash entry"
-        },
-        "saveLabel": {
-          "label": "Label"
-        },
         "untracked": {
           "label": "Include untracked files ({flag})"
-        },
-        "untrackedLimit": {
-          "hint": "Untracked files won’t be included. {command} can’t save them. Promote an existing stash entry that already includes them if you need to keep those too."
-        },
-        "workingTree": {
-          "label": "This working tree"
         }
       },
       "tag": {
@@ -5440,12 +5419,6 @@
       "forcePush": {
         "label": "Force push…"
       },
-      "globalStashBranch": {
-        "label": "New branch from this…"
-      },
-      "globalStashRemove": {
-        "label": "Remove from global stash"
-      },
       "newBranch": {
         "label": "New branch…"
       },
@@ -5582,9 +5555,6 @@
         "pushTag": {
           "error": "Couldn’t push the tag."
         },
-        "removeGlobalStash": {
-          "error": "Couldn’t remove from the global stash."
-        },
         "removeWorktree": {
           "error": "Couldn’t remove the worktree."
         },
@@ -5593,9 +5563,6 @@
         },
         "restack": {
           "error": "Couldn’t restack."
-        },
-        "saveGlobalStash": {
-          "error": "Couldn’t save to the global stash."
         },
         "setStackParent": {
           "error": "Couldn’t set the stack parent."
@@ -5721,9 +5688,6 @@
         "notFullyMerged": {
           "error": "It isn’t fully merged."
         },
-        "nothingToStash": {
-          "error": "There is nothing to save. The working tree is clean."
-        },
         "operationInProgress": {
           "error": "Another operation is in progress."
         },
@@ -5761,17 +5725,11 @@
           "error": "The worktree is locked."
         }
       },
-      "removeGlobalStash": {
-        "body": "Removed “{label}” from the global stash. Undo is available until your next operation."
-      },
       "removeWorktree": {
         "announce": "Removed worktree at {path}"
       },
       "renameBranch": {
         "announce": "Renamed branch {from} to {to}"
-      },
-      "saveGlobalStash": {
-        "announce": "Saved “{label}” to the global stash"
       },
       "stashBranch": {
         "announce": "Created branch {name} from {label}"
@@ -6207,24 +6165,12 @@
       "base": {
         "tooltip": "Base: {sha} {subject}"
       },
-      "global": {
-        "label": "Global stash"
-      },
-      "globalEmpty": {
-        "empty": "No saved entries yet"
-      },
       "list": {
         "empty": "No stashes yet",
         "label": "Stashes"
       },
       "loadError": {
         "error": "Couldn’t load this stash: {error}"
-      },
-      "savedFrom": {
-        "tooltip": "Saved from {origin}"
-      },
-      "saveGlobal": {
-        "tooltip": "Save to global stash…"
       },
       "stashedFrom": {
         "tooltip": "Stashed from {origin}"

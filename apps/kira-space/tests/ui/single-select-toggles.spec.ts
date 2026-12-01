@@ -19,7 +19,7 @@ import { IPC } from './support/ipcChannels';
 import { expectOn, expectStaysOnAfterClick } from './support/toggleGroup';
 
 // P668: single-select radios became toggle groups. UI half only: each group keeps a value selected
-// and sends the same IPC args as before. RunFolderTab, WorktreeDialog and StashDialog have no
+// and sends the same IPC args as before. RunFolderTab and WorktreeDialog have no
 // other spec.
 
 const tid = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`);
@@ -107,33 +107,4 @@ test('WorktreeDialog: the start-from mode stays selected and drives the prefligh
     .poll(async () => (await gitStreamParams(page, 'preflight.worktreeAdd')).at(-1))
     .toMatchObject({ mode: 'newBranch' });
   await expectStaysOnAfterClick(newBranch);
-});
-
-test('StashDialog: the save source keeps one value selected and the save sends it', async ({
-  relaunch,
-}) => {
-  const page = await openPortGraph(relaunch, {
-    chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),
-    results: PICKER_RESULTS,
-  });
-  await tid(page, 'branch-trigger').click();
-  await page.getByRole('button', { name: /^Stashes/ }).click();
-  await page
-    .locator('[data-testid="branch-section"][aria-label="Stashes"] [data-testid="branch-row"]')
-    .getByRole('button', { name: /More actions/ })
-    .click();
-  await tid(page, 'menu-item-stashSaveGlobal').click();
-
-  await expectOn(tid(page, 'stash-save-source-entry'));
-  const working = tid(page, 'stash-save-source-workingTree');
-  await working.click();
-  await expectStaysOnAfterClick(working);
-  await tid(page, 'stash-save-source-entry').click();
-  await expectOn(tid(page, 'stash-save-source-entry'));
-  await working.click();
-  await page.getByLabel(/label/i).first().fill('keep this');
-  await page.getByRole('button', { name: /^Save/ }).click();
-  await expect
-    .poll(async () => (await gitStreamParams(page, 'op.run')).at(-1))
-    .toMatchObject({ op: { kind: 'globalStashSave' } });
 });

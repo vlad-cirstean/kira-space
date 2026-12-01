@@ -103,13 +103,12 @@ export type OpRequest =
     }
   | { readonly kind: 'stashDrop'; readonly sha: string; readonly index: number }
   /** Addressed by `stash@{index}`: given a raw sha, `stash branch` applies but silently never
-   *  drops (probe 8). G28 D12: `scope: 'global'` skips the stack-position verification entirely. */
+   *  drops (probe 8). */
   | {
       readonly kind: 'stashBranch';
       readonly branch: string;
       readonly sha: string;
       readonly index: number;
-      readonly scope?: 'stack' | 'global';
     }
   /** G25 D2/D3: three explicit creation modes, always with an explicit commit-ish — bare DWIM
    *  (probe M8) is never relied on. Deliberately no `force` (G28 owns the "already checked out
@@ -128,13 +127,7 @@ export type OpRequest =
       readonly path: string;
       readonly force: boolean;
       readonly confirmToken: string | undefined;
-    }
-  /** G28 D10: saves an entry into the global stash bucket — ALWAYS COPIES, never drops its
-   *  source. `sha: undefined` snapshots the current working tree; otherwise the sha of an
-   *  existing stash-stack or global entry to promote. */
-  | { readonly kind: 'globalStashSave'; readonly label: string; readonly sha: string | undefined }
-  /** G28 D11: removes one entry from the global bucket. */
-  | { readonly kind: 'globalStashRemove'; readonly sha: string };
+    };
 
 export type OpErrorKind =
   | 'AuthFailed'
@@ -188,9 +181,6 @@ export type OpErrorKind =
   /** G25 D15, probe M5: `fatal: cannot remove a locked working tree, lock reason: <reason>`.
    *  Kept distinct from `LockHeld` (another process holds index.lock — a different remedy). */
   | 'WorktreeLocked'
-  /** G28 D10: `globalStashSave` from the current working tree with nothing dirty — `git stash
-   *  create` answers exit 0 with empty output on a clean tree (probe P4). */
-  | 'NothingToStash'
   /** `remote.run`'s pull integrate phase
    *  (merge/rebase) re-checks HEAD is still the branch the pull was started for, immediately
    *  before that write — a fetch can take arbitrary wall-clock time, during which another

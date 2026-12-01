@@ -180,35 +180,6 @@ func TestStashMatrixAndDropUndo(t *testing.T) {
 	}
 }
 
-// J-GIT-025: global stash across a worktree, removal undo, removal of a removed entry.
-func TestGlobalStashRemoveUndo(t *testing.T) {
-	r := newRig(t)
-	repo := r.app.NewRepo("proj")
-	repo.Commit("base", map[string]string{"a.txt": "a\n"})
-	id := r.open(repo.Dir).RepoID
-	repo.Write("a.txt", "parked\n")
-	r.mustOp(id, gitsession.OpRequest{Kind: "globalStashSave", Label: "parked work"})
-	linked := repo.LinkedWorktree("linked")
-	gs2 := r.app.OpenGitStream()
-	lid := openOn(t, gs2, linked.Dir).RepoID
-
-	g := call[gitrpc.StashListResult](t, gs2, "globalStash.list", gitrpc.GlobalStashListParams{RepoID: lid})
-	if len(g.Entries) != 1 {
-		t.Fatalf("window 2 global list = %+v, want the parked entry", g.Entries)
-	}
-	sha := g.Entries[0].Sha
-	rm := call[gitsession.OpResult](t, gs2, "op.run", gitrpc.OpRunParams{RepoID: lid, Op: gitsession.OpRequest{Kind: "globalStashRemove", Sha: sha}})
-	if !rm.OK || rm.Undo == nil {
-		t.Fatalf("globalStashRemove = %+v", rm)
-	}
-	if out := repo.Git("for-each-ref", "refs/kira/globalstash/"); out != "" {
-		t.Fatalf("global refs after removal = %q", out)
-	}
-	if res := call[gitsession.OpResult](t, gs2, "op.run", gitrpc.OpRunParams{RepoID: lid, Op: gitsession.OpRequest{Kind: "globalStashRemove", Sha: sha}}); res.OK || res.Error == nil || res.Error.Kind != "NotFound" {
-		t.Fatalf("removing a removed entry = %+v, want NotFound", res)
-	}
-}
-
 // J-GIT-029: undo of a branch delete restores the ref and the branch config.
 func TestDeleteBranchAndUndo(t *testing.T) {
 	r := newRig(t)

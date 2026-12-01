@@ -130,7 +130,6 @@ const OP_ERROR_REASON: Record<OpErrorKind, MessageKey> = {
   StashUntrackedCollision: 'git.op.reason.stashUntrackedCollision.error',
   ConfirmationRequired: 'git.op.reason.confirmationRequired.error',
   WorktreeLocked: 'git.op.reason.worktreeLocked.error',
-  NothingToStash: 'git.op.reason.nothingToStash.error',
   BranchChanged: 'git.op.reason.branchChanged.error',
   Unknown: 'git.op.reason.unknown.error',
 };
@@ -143,8 +142,6 @@ export type OpAction =
   | 'stashApply'
   | 'dropStash'
   | 'stashBranch'
-  | 'saveGlobalStash'
-  | 'removeGlobalStash'
   | 'createWorktree'
   | 'removeWorktree'
   | 'createBranch'

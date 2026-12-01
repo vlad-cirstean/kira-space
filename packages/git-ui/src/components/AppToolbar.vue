@@ -86,10 +86,6 @@ const emit = defineEmits<{
   (event: 'stashChanges'): void;
   /** Forwarded straight from `RefsPopover.vue`'s own emit — see `StashList.vue`'s doc comment. */
   (event: 'branchFromStash', entry: StashEntry): void;
-  /** G28 D13: forwarded straight from `RefsPopover.vue`'s own emits — see
-   *  `GlobalStashList.vue`'s/`StashList.vue`'s own doc comments. */
-  (event: 'saveGlobalStash'): void;
-  (event: 'saveEntryToGlobalStash', entry: StashEntry): void;
   /** G25: forwarded straight from `RefsPopover.vue` -> `WorktreeList.vue`'s own emits — see
    *  `WorktreeList.vue`'s own doc comment on why this toolbar does not act on them itself. */
   (event: 'switchWorktree', path: string): void;
@@ -287,8 +283,6 @@ const stashDisabled = computed(
       :change-requests="changeRequestState"
       :open-change-request="openChangeRequest"
       @branchFromStash="(entry) => emit('branchFromStash', entry)"
-      @saveGlobalStash="emit('saveGlobalStash')"
-      @saveEntryToGlobalStash="(entry) => emit('saveEntryToGlobalStash', entry)"
       @switchWorktree="(path) => emit('switchWorktree', path)"
       @createWorktree="(seed) => emit('createWorktree', seed)"
     />

@@ -120,9 +120,9 @@ func (e *RepoEntry) isAncestorOrNot(ctx context.Context, a, b string) (bool, err
 // stash entry fresh, then reuses the PreflightCheckout-shaped classification path at the stash's
 // own base as the target ("no pop prediction — clean by construction", so this reuses
 // ClassifyCheckout), plus the branch-name validation ClassifyStashBranch
-// itself performs. Scope-aware via resolveStashEntryScoped.
-func (e *RepoEntry) PreflightStashBranch(ctx context.Context, sha, branch, scope string) (gitpreflight.StashBranchPreflight, error) {
-	entry, err := e.resolveStashEntryScoped(ctx, sha, scope)
+// itself performs.
+func (e *RepoEntry) PreflightStashBranch(ctx context.Context, sha, branch string) (gitpreflight.StashBranchPreflight, error) {
+	entry, err := e.resolveStashEntry(ctx, sha)
 	if err != nil {
 		return gitpreflight.StashBranchPreflight{}, err
 	}

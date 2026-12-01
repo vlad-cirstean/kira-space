@@ -29,7 +29,6 @@ const BOUND_GIT_WIRE: Readonly<Record<string, string>> = Object.fromEntries(
     StashList: 'stash.list',
     StashShow: 'stash.show',
     PreflightStashBranch: 'preflight.stashBranch',
-    GlobalStashList: 'globalStash.list',
     OpRun: 'op.run',
     UndoPeek: 'undo.peek',
     UndoRun: 'undo.run',

@@ -42,7 +42,6 @@ const BOUND_METHODS = {
   'stash.list': (w, p) => GitService.StashList({ windowKey: w, params: p }),
   'stash.show': (w, p) => GitService.StashShow({ windowKey: w, params: p }),
   'preflight.stashBranch': (w, p) => GitService.PreflightStashBranch({ windowKey: w, params: p }),
-  'globalStash.list': (w, p) => GitService.GlobalStashList({ windowKey: w, params: p }),
   'op.run': (w, p) => GitService.OpRun({ windowKey: w, params: p }),
   'undo.peek': (w, p) => GitService.UndoPeek({ windowKey: w, params: p }),
   'undo.run': (w, p) => GitService.UndoRun({ windowKey: w, params: p }),

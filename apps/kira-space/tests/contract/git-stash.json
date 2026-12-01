@@ -32,8 +32,6 @@
         "index": 0,
         "indexSha": "<masked>",
         "message": "On main: auto-stash: switching to feature",
-        "ref": "",
-        "scope": "stack",
         "sha": "<masked>",
         "timestamp": 0
       }

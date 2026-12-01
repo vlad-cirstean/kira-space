@@ -516,8 +516,6 @@ function applyRepoIdToStates(repoId: string | undefined): void {
     branchDialogState.value = { open: false, startPoint: '' };
     stashBranchTarget.value = undefined;
     stashCreateOpen.value = false;
-    globalStashSaveOpen.value = false;
-    globalStashSaveSourceEntry.value = undefined;
     repoSettingsDialogOpen.value = false;
     worktreeCreateRequest.value = undefined;
     renameRefDialogState.value = { open: false, currentName: '' };
@@ -783,19 +781,6 @@ function handleBranchFromStash(entry: StashEntry): void {
 
 const stashCreateOpen = ref(false);
 
-// The global stash section's own header button, the palette's `saveGlobalStash` action,
-// and a STACK row's own "Save to global stash…" action all open the SAME dialog mode —
-// `globalStashSaveOpen` for the first two (no pre-selected source), `globalStashSaveSourceEntry`
-// for the third (opens pre-selected to promote that entry). Same "App.vue owns the
-// state, the dialog owns nothing of its own" shape `stashCreateOpen`/`stashBranchTarget` already
-// follow.
-const globalStashSaveOpen = ref(false);
-const globalStashSaveSourceEntry = ref<StashEntry | undefined>(undefined);
-
-function handleSaveEntryToGlobalStash(entry: StashEntry): void {
-  globalStashSaveSourceEntry.value = entry;
-}
-
 // G18 D13: AppToolbar.vue's own settings gear — same "App.vue owns the boolean, the dialog owns
 // nothing of its own" shape stashCreateOpen/tagDialogState above already follow.
 const repoSettingsDialogOpen = ref(false);
@@ -857,10 +842,6 @@ const toolbarBindings = computed(() => ({
     stashCreateOpen.value = true;
   },
   onBranchFromStash: handleBranchFromStash,
-  onSaveGlobalStash: () => {
-    globalStashSaveOpen.value = true;
-  },
-  onSaveEntryToGlobalStash: handleSaveEntryToGlobalStash,
   onSwitchWorktree: handleSwitchWorktree,
   onCreateWorktree,
   onOpenRepoSettings: () => {
@@ -1851,13 +1832,9 @@ onBeforeUnmount(() => {
           :create-open="stashCreateOpen"
           :include-untracked-default="stashIncludeUntrackedDefault"
           :branch-target="stashBranchTarget"
-          :save-open="globalStashSaveOpen"
-          :save-source-entry="globalStashSaveSourceEntry"
           @close="
             stashCreateOpen = false;
             stashBranchTarget = undefined;
-            globalStashSaveOpen = false;
-            globalStashSaveSourceEntry = undefined;
           "
         />
         <WorktreeDialog

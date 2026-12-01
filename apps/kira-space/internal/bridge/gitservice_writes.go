@@ -32,12 +32,6 @@ type GitPreflightStashBranchArgs struct {
 	Params    gitrpc.PreflightStashBranchParams `json:"params"`
 }
 
-// GitGlobalStashListArgs is GlobalStashList's request.
-type GitGlobalStashListArgs struct {
-	WindowKey string                       `json:"windowKey"`
-	Params    gitrpc.GlobalStashListParams `json:"params"`
-}
-
 // GitOpRunArgs is OpRun's request.
 type GitOpRunArgs struct {
 	WindowKey string             `json:"windowKey"`
@@ -116,11 +110,6 @@ func (s *GitService) StashShow(ctx context.Context, a GitStashShowArgs) (gitsess
 // PreflightStashBranch answers preflight.stashBranch.
 func (s *GitService) PreflightStashBranch(ctx context.Context, a GitPreflightStashBranchArgs) (gitpreflight.StashBranchPreflight, error) {
 	return callGit[gitpreflight.StashBranchPreflight](ctx, s.windows, a.WindowKey, "preflight.stashBranch", a.Params)
-}
-
-// GlobalStashList answers globalStash.list.
-func (s *GitService) GlobalStashList(ctx context.Context, a GitGlobalStashListArgs) (gitrpc.StashListResult, error) {
-	return callGit[gitrpc.StashListResult](ctx, s.windows, a.WindowKey, "globalStash.list", a.Params)
 }
 
 // OpRun answers op.run. Detached: finishes after the caller cancels or the window closes.

@@ -93,8 +93,6 @@ func TestGitServiceBoundWrites(t *testing.T) {
 	chk(err)
 	_, err = svc.PreflightStashBranch(ctx, bridge.GitPreflightStashBranchArgs{WindowKey: "w1", Params: gitrpc.PreflightStashBranchParams{RepoID: id, SHA: sha, Branch: "from-stash"}})
 	chk(err)
-	_, err = svc.GlobalStashList(ctx, bridge.GitGlobalStashListArgs{WindowKey: "w1", Params: gitrpc.GlobalStashListParams{RepoID: id}})
-	chk(err)
 	run(gitsession.OpRequest{Kind: "stashDrop", Sha: sha})
 
 	// Ops and undo.

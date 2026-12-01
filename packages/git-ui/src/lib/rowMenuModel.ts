@@ -264,10 +264,7 @@ export function buildRefMenu(ctx: RefMenuContext): MenuSection[] {
  * OMITTED entirely for one — popping a stash from another branch drops it from the stack on
  * success, which for the "I'll want this back on `main` later" case is a trap; Apply (which keeps
  * the entry, probe P1) is the correct verb across a branch boundary, and the menu says so instead
- * of leaving both and hoping the user picks correctly. G28 D13 also adds "Save to global stash…"
- * — the row-level entry point `StashDialog.vue`'s fourth mode needs to pre-select THIS entry as
- * its source (D10 step 3, "promote an existing entry"), never gated (saving never fails the way a
- * git write can; the source stays untouched either way, D10's own copy-never-drop guarantee).
+ * of leaving both and hoping the user picks correctly.
  */
 export function buildStashMenu(
   inProgress: InProgressOperation | null,
@@ -304,54 +301,9 @@ export function buildStashMenu(
       inProgress,
       'git-branch',
     ),
-    plainItem('stashSaveGlobal', t('git.stash.saveGlobal.tooltip'), 'archive'),
     plainItem('stashShow', t('common.action.showChanges.label'), 'eye'),
   );
   return [{ items }];
-}
-
-/**
- * The global bucket's own row menu — Apply here, Create branch from this…, Show changes, Remove
- * from global stash. NO Pop, NO Drop: both are position-addressed by necessity and a global entry
- * has no stack position at all — Apply-plus-Remove is the honest pair for a keep-forever entry.
- * `stashApply`/`stashBranch` reuse the SAME `OpRequest['kind']` gates
- * `buildStashMenu` uses (the op kinds themselves are unchanged for a global entry — only how
- * the server resolves the source sha differs); `globalStashRemove` is its own gate.
- */
-export function buildGlobalStashMenu(
-  inProgress: InProgressOperation | null,
-  entry: StashEntry,
-  currentBranch: string | null | undefined,
-): MenuSection[] {
-  return [
-    {
-      items: [
-        gatedItem(
-          'stashApply',
-          applyMenuLabel(entry, currentBranch),
-          'stashApply',
-          inProgress,
-          'diff-added',
-        ),
-        gatedItem(
-          'stashBranch',
-          t('git.menu.globalStashBranch.label'),
-          'stashBranch',
-          inProgress,
-          'git-branch',
-        ),
-        plainItem('stashShow', t('common.action.showChanges.label'), 'eye'),
-        gatedItem(
-          'globalStashRemove',
-          t('git.menu.globalStashRemove.label'),
-          'globalStashRemove',
-          inProgress,
-          'trash',
-          true,
-        ),
-      ],
-    },
-  ];
 }
 
 /** Distinct remote names implied by an already-loaded `remoteBranches` list (`origin/main` →

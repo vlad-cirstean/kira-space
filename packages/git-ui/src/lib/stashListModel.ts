@@ -14,8 +14,7 @@ import { t } from '@theme/i18n';
 const AUTO_STASH_PREFIX = 'auto-stash: ';
 
 /** git's own reflog-subject framing: `"WIP on <b>: "` (the default push message) or
- *  `"On <b>: "` (an explicit `-m`, including the auto-stash message and every
- *  `globalStashSave` label). `stashLabel` strips whichever prefix matched so the row shows the
+ *  `"On <b>: "` (an explicit `-m`, including the auto-stash message). `stashLabel` strips whichever prefix matched so the row shows the
  *  user's own text, not git's own framing — today `StashList.vue` renders the raw `message` field
  *  verbatim, which is why every manual stash reads `"On main: my label"` instead of
  *  `"my label"`. A message with NEITHER prefix (a `stash store`-restored entry)
@@ -62,8 +61,8 @@ export function originLabel(
 }
 
 /** `"Apply"` for a same-branch (or origin-less) entry, `"Apply here (from `<origin>`)"` for a
- *  cross-branch one — the row menu's own label (D5), read directly by `buildStashMenu`/
- *  `buildGlobalStashMenu` rather than re-deriving `originLabel` a second time at the call site. */
+ *  cross-branch one — the row menu's own label (D5), read directly by `buildStashMenu`
+ *  rather than re-deriving `originLabel` a second time at the call site. */
 export function applyMenuLabel(
   entry: StashEntry,
   currentBranch: string | null | undefined,
@@ -72,20 +71,4 @@ export function applyMenuLabel(
   return origin === undefined
     ? t('common.action.apply.label')
     : t('git.menu.stashApplyHere.label', { origin });
-}
-
-/** One global-bucket row's own display fields, computed once per render rather than re-derived by
- *  `GlobalStashList.vue` at three separate template expressions — `label` reuses `stashLabel`,
- *  `auto` reuses `isAutoStash`, `origin` is `entry.branch` verbatim (a global entry ALWAYS shows
- *  its origin chip, unlike a stack row — the whole point of the bucket's own section is that
- *  every entry in it came from *some* branch, possibly the current one, and the chip is how the
- *  user tells them apart at a glance without opening each one). */
-export interface GlobalStashRowModel {
-  readonly label: string;
-  readonly auto: boolean;
-  readonly origin: string | undefined;
-}
-
-export function globalRowModel(entry: StashEntry): GlobalStashRowModel {
-  return { label: stashLabel(entry), auto: isAutoStash(entry), origin: entry.branch ?? undefined };
 }

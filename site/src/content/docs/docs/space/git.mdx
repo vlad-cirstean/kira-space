@@ -55,7 +55,7 @@ A single-slot undo covers the last undoable operation per repository.
 
 The full stack: push, apply, pop, drop, branch from stash.
 
-Extras: auto-stash on checkout tagged with its branch, cross-branch apply, and a global stash under the app's own `refs/kira/*` namespace. That namespace never appears in your graph.
+Extras: auto-stash on checkout tagged with its branch and cross-branch apply. The global stash is removed; entries saved by earlier releases stay under `refs/kira/globalstash/<sha>` (hidden from your graph). Recover one with `git stash apply refs/kira/globalstash/<sha>`.
 
 ## Branch review
 

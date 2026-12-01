@@ -16,9 +16,8 @@
  * out, menu does everything else" split as closely as a non-checkout row can.
  *
  * I2-21: the row list itself (selection, row-menu open/select, `Show N more`/empty markup) moved
- * to `StashRows.vue`, shared with `GlobalStashList.vue` — this file keeps its own row fields
- * (`stashRowModel`) and its own menu action set (Pop/Drop/`stashSaveGlobal` exist only on a real
- * stack entry, never on a global bucket one).
+ * to `StashRows.vue` — this file keeps its own row fields (`stashRowModel`) and its own menu
+ * action set.
  */
 import type { InProgressOperation, StashEntry } from '@kira/git-ipc';
 import SectionHeading from '@theme/components/SectionHeading.vue';
@@ -47,11 +46,9 @@ const props = defineProps<{
 
 /** Bubbled to `RefsPopover.vue` → `App.vue`, which owns `StashDialog.vue`'s branch-mode state —
  *  mirroring `createBranchHere`'s own App.vue-owned dialog state (this component has nowhere of
- *  its own to render a name-entry dialog into). `saveEntryToGlobalStash` is the same
- *  shape for the save-mode's own pre-selected source. */
+ *  its own to render a name-entry dialog into). */
 const emit = defineEmits<{
   (e: 'branchFromStash', entry: StashEntry): void;
-  (e: 'saveEntryToGlobalStash', entry: StashEntry): void;
   /** P77 §14 (N9): `RefsPopover.vue` closes the panel through `closeForCheckout()` on this — the
    *  same focus-to-trigger-before-close fix a checkout already gets, so the pane the click fills
    *  is not left behind the popover. */
@@ -93,9 +90,6 @@ async function onMenuSelect(id: string, entry: StashEntry): Promise<void> {
       return;
     case 'stashBranch':
       emit('branchFromStash', entry);
-      return;
-    case 'stashSaveGlobal':
-      emit('saveEntryToGlobalStash', entry);
       return;
     case 'stashShow':
       props.stash.select(entry.sha);

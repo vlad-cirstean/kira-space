@@ -139,22 +139,6 @@ func TestStashFlows(t *testing.T) {
 	if got, _ := os.ReadFile(filepath.Join(repo.Dir, "u.txt")); string(got) != "untracked\n" {
 		t.Fatalf("u.txt after stash branch = %q", got)
 	}
-
-	t.Run("global bucket is shared by linked worktrees", func(t *testing.T) {
-		repo.Git("reset", "--hard", "-q")
-		repo.Git("clean", "-fdq")
-		repo.Checkout("main")
-		repo.Write("a.txt", "parked\n")
-		linked := repo.LinkedWorktree("linked")
-		lid := r.open(linked.Dir).RepoID
-		r.mustOp(id, gitsession.OpRequest{Kind: "globalStashSave", Label: "parked work"})
-		for name, rid := range map[string]string{"main": id, "linked": lid} {
-			g := call[gitrpc.StashListResult](t, r.gs, "globalStash.list", gitrpc.GlobalStashListParams{RepoID: rid})
-			if len(g.Entries) != 1 || !strings.Contains(g.Entries[0].Message, "parked work") || g.Entries[0].Scope != porcelain.StashScopeGlobal {
-				t.Fatalf("globalStash.list for %s = %+v, want the parked entry", name, g.Entries)
-			}
-		}
-	})
 }
 
 func ptr[T any](v T) *T { return &v }

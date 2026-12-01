@@ -290,27 +290,17 @@ type StashListResult struct {
 	Entries []porcelain.StashEntry `json:"entries"`
 }
 
-// StashShowParams is stash.show's own request. G28 D17: Scope is optional — absent (or "stack")
-// resolves against the ordinary stack (unchanged wire shape for every pre-G28 caller); "global"
-// resolves against the bucket instead.
+// StashShowParams is stash.show's own request.
 type StashShowParams struct {
 	RepoID string `json:"repoId"`
 	SHA    string `json:"sha"`
-	Scope  string `json:"scope,omitempty"`
 }
 
-// PreflightStashBranchParams is preflight.stashBranch's own request. Scope: G28 D17.
+// PreflightStashBranchParams is preflight.stashBranch's own request.
 type PreflightStashBranchParams struct {
 	RepoID string `json:"repoId"`
 	SHA    string `json:"sha"`
 	Branch string `json:"branch"`
-	Scope  string `json:"scope,omitempty"`
-}
-
-// GlobalStashListParams is globalStash.list's own request (G28 D9/D17) — one new request, the
-// bucket's own listing.
-type GlobalStashListParams struct {
-	RepoID string `json:"repoId"`
 }
 
 // ---------------------------------------------------------------------------------------
