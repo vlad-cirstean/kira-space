@@ -303,6 +303,8 @@ type ApprovalRequest struct {
 	Script *ApprovalScript
 	// API is set for the api.request subject; Target is then empty.
 	API *agentapi.Planned
+	// Exec is set for the exec.run subject; Target is then empty.
+	Exec *ApprovalExec
 	// APIScript is the scripts of an api.request, shown beside the request.
 	APIScript *apiScripts
 	// APIReview is set for the api.response subject: what the item shows beside the held response.
@@ -348,6 +350,8 @@ func (r ApprovalRequest) subject() string {
 	switch {
 	case r.Subject != "":
 		return r.Subject
+	case r.Exec != nil:
+		return approvals.KindExecRun
 	case r.Cluster != nil && r.Stage == ApprovalStageResponse:
 		return approvals.KindKubeResponse
 	case r.Cluster != nil:
@@ -402,7 +406,7 @@ func newApprovalBrokerCaps(now func() time.Time, q *approvals.Queue, perResult, 
 		q = approvals.New(nil)
 	}
 	b := &ApprovalBroker{now: now, Queue: q, queue: notify.NewPendingQueue[*approvalEntry](), maxResult: perResult, maxTotal: total, timeout: ApprovalTimeout}
-	for _, kind := range []string{approvals.KindDbQuery, approvals.KindDbResponse, approvals.KindDbExemption, approvals.KindKubeRead, approvals.KindKubeResponse, approvals.KindScriptRun, approvals.KindAPIRequest, approvals.KindAPIResponse} {
+	for _, kind := range []string{approvals.KindDbQuery, approvals.KindDbResponse, approvals.KindDbExemption, approvals.KindKubeRead, approvals.KindKubeResponse, approvals.KindScriptRun, approvals.KindAPIRequest, approvals.KindAPIResponse, approvals.KindExecRun} {
 		q.Register(kind, brokerOwner{b})
 	}
 	return b

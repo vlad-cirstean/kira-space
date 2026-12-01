@@ -1,0 +1,104 @@
+package dbmcp
+
+import (
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
+	"github.com/kirathecat/kira-studio/internal/approvals"
+)
+
+// ApprovalExec is what an exec.run item shows: the classified plan, what the agent declared, the
+// kube server of the --context and, for a curl stage, the planned request (headers masked).
+type ApprovalExec struct {
+	Plan     execcmd.Plan
+	Declared string
+	Server   string
+	API      *agentapi.Planned
+}
+
+// first is the one stage a run executes; empty for a plan with none.
+func (e *ApprovalExec) first() execcmd.Result {
+	if len(e.Plan.Stages) == 0 || len(e.Plan.Stages[0]) == 0 {
+		return execcmd.Result{}
+	}
+	return e.Plan.Stages[0][0]
+}
+
+// title is the router title: the renderer summary, with the cluster for kubectl.
+func (e *ApprovalExec) title() string {
+	if e.Plan.Outside {
+		return e.Plan.Summary
+	}
+	if r := e.first(); r.Context != "" {
+		return r.Summary + " (" + r.Context + ")"
+	}
+	return e.Plan.Summary
+}
+
+type execStagePayload struct {
+	Binary  string           `json:"binary"`
+	Effect  string           `json:"effect"`
+	Summary string           `json:"summary"`
+	Details []execcmd.Detail `json:"details"`
+	// Argv is the parsed command; empty for curl, whose literal header values could be a token.
+	Argv []string `json:"argv"`
+}
+
+type execPayload struct {
+	Effect   string               `json:"effect"`
+	Summary  string               `json:"summary"`
+	Declared string               `json:"declared"`
+	Outside  bool                 `json:"outside"`
+	Raw      string               `json:"raw"`
+	Context  string               `json:"context"`
+	Server   string               `json:"server"`
+	Stages   [][]execStagePayload `json:"stages"`
+	Request  *apiPayload          `json:"request"`
+}
+
+func execItemParts(r ApprovalRequest) (approvals.Target, approvals.Operation, []byte) {
+	e := r.Exec
+	if e == nil {
+		e = &ApprovalExec{}
+	}
+	p := execPayload{
+		Effect: string(e.Plan.Effect), Summary: e.Plan.Summary, Declared: e.Declared,
+		Outside: e.Plan.Outside, Raw: e.Plan.Raw, Server: e.Server, Stages: [][]execStagePayload{},
+	}
+	for _, stage := range e.Plan.Stages {
+		out := []execStagePayload{}
+		for _, res := range stage {
+			sp := execStagePayload{Binary: res.Binary, Effect: string(res.Effect), Summary: res.Summary, Details: res.Details, Argv: res.Argv}
+			if sp.Details == nil {
+				sp.Details = []execcmd.Detail{}
+			}
+			if res.Curl != nil {
+				sp.Argv = nil
+			}
+			out = append(out, sp)
+		}
+		p.Stages = append(p.Stages, out)
+	}
+	res := e.first()
+	p.Context = res.Context
+	target := approvals.Target{Name: "Unclassified command", Kind: "exec", Location: ""}
+	switch {
+	case e.Plan.Outside:
+	case res.Curl != nil && e.API != nil:
+		target, _ = apiTargetOp(e.API)
+		req := apiPayloadOf(e.API)
+		p.Request = &req
+	case res.Context != "":
+		target = approvals.Target{Name: res.Context, Kind: "kubernetes", Location: e.Server}
+	}
+	return target, approvals.Operation{Class: string(e.Plan.Effect), Tone: execTone(e.Plan.Effect)}, mustJSON(p)
+}
+
+func execTone(e execcmd.Effect) string {
+	switch e {
+	case execcmd.Read:
+		return "neutral"
+	case execcmd.Write:
+		return "caution"
+	}
+	return "danger"
+}

@@ -1624,6 +1624,9 @@
       "dbMcpAPIResponse": {
         "title": "Response from {host}: {method}"
       },
+      "dbMcpExec": {
+        "title": "{summary}"
+      },
       "dbMcpExemption": {
         "title": "Lift a limit for one query · {name}"
       },

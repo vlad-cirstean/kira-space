@@ -194,10 +194,10 @@ func (r Renderer) parseFlags(args []string) (Parsed, error) {
 	add := func(f Flag, v string) error {
 		if !f.isBool() {
 			if len(f.Enum) > 0 && !slices.Contains(f.Enum, v) {
-				return r.deny("--%s must be one of %s, got %q", f.Long, strings.Join(f.Enum, "|"), v)
+				return r.deny("--%s must be one of %s", f.Long, strings.Join(f.Enum, "|"))
 			}
 			if f.Pattern != nil && !f.Pattern.MatchString(v) {
-				return r.deny("--%s value %q is not accepted", f.Long, v)
+				return r.deny("--%s value is not accepted", f.Long)
 			}
 		}
 		if !f.Repeat && p.Has(f.Long) {
@@ -216,7 +216,7 @@ func (r Renderer) parseFlags(args []string) (Parsed, error) {
 			name, val, hasVal := strings.Cut(a[2:], "=")
 			f, ok := byLong[name]
 			if !ok {
-				return p, r.deny("unknown flag %q", a)
+				return p, r.deny("unknown flag --%s", name)
 			}
 			if f.isBool() {
 				if hasVal {
@@ -237,7 +237,7 @@ func (r Renderer) parseFlags(args []string) (Parsed, error) {
 			for j := 0; j < len(cluster); j++ {
 				f, ok := byShort[string(cluster[j])]
 				if !ok {
-					return p, r.deny("unknown flag %q", a)
+					return p, r.deny("unknown flag -%c", cluster[j])
 				}
 				if f.isBool() {
 					if err := add(f, ""); err != nil {

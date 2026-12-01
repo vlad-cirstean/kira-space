@@ -27,6 +27,7 @@ const (
 	KindScriptRun     = "script.run"
 	KindAPIRequest    = "api.request"
 	KindAPIResponse   = "api.response"
+	KindExecRun       = "exec.run"
 )
 
 // Item is one pending approval as the window renders it. Payload is per kind, validated by the client.

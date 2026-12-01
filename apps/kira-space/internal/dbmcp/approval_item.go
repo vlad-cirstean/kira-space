@@ -279,6 +279,8 @@ func itemOf(r ApprovalRequest) approvals.Item {
 			ScriptID: sc.ScriptID, Description: sc.Description, Command: sc.Command, Cwd: sc.Cwd,
 			Params: valuePayloads(sc.Params), Env: valuePayloads(sc.Env),
 		})
+	case approvals.KindExecRun:
+		it.Target, it.Operation, it.Payload = execItemParts(r)
 	case approvals.KindAPIRequest:
 		it.Target, it.Operation, it.Payload = apiItemParts(r)
 	case approvals.KindAPIResponse:
@@ -372,6 +374,8 @@ func promptTitle(req ApprovalRequest) string {
 	named := req.ConnectionName != ""
 	response := req.Stage == ApprovalStageResponse
 	switch {
+	case req.Subject == approvals.KindExecRun && req.Exec != nil:
+		return i18n.T("backend.prompt.dbMcpExec.title", map[string]string{"summary": req.Exec.title()})
 	case req.Subject == approvals.KindAPIRequest && req.API != nil:
 		return i18n.T("backend.prompt.dbMcpAPI.title", map[string]string{"method": req.API.Method, "host": req.API.Host})
 	case req.Subject == approvals.KindAPIResponse && req.API != nil:
