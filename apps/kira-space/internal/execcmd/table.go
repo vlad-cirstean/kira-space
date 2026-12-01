@@ -281,6 +281,38 @@ func (r Renderer) deny(format string, a ...any) *Refusal {
 	return &Refusal{Code: "grammar", Msg: fmt.Sprintf(format, a...), Binary: r.Binary, Escapable: true}
 }
 
+// withFlags returns r limited to the flags whose Long is in longs.
+func (r Renderer) withFlags(longs ...string) Renderer {
+	rr := r
+	rr.Flags = nil
+	for _, f := range r.Flags {
+		if slices.Contains(longs, f.Long) {
+			rr.Flags = append(rr.Flags, f)
+		}
+	}
+	return rr
+}
+
+// forVerb returns r limited to the flags v allows, so a short letter may mean different flags per verb.
+func (r Renderer) forVerb(v Verb) Renderer {
+	return r.withFlags(append(slices.Clone(r.Global), v.Flags...)...)
+}
+
+// lookup finds the verb for a first word and, for grouped verbs, a second word; no argument checks.
+func (r Renderer) lookup(word, sub string) (Verb, bool) {
+	for _, v := range r.Verbs {
+		if slices.Contains(v.Names, word) && (len(v.Subs) == 0 || slices.Contains(v.Subs, sub)) {
+			return v, true
+		}
+	}
+	return Verb{}, false
+}
+
+// hasSubs reports whether word starts grouped verbs that need a second word.
+func (r Renderer) hasSubs(word string) bool {
+	return slices.ContainsFunc(r.Verbs, func(v Verb) bool { return len(v.Subs) > 0 && slices.Contains(v.Names, word) })
+}
+
 // noTemplates refuses a token holding {{: variables resolve only in curl.
 func noTemplates(r Renderer, argv []string) error {
 	for _, a := range argv {

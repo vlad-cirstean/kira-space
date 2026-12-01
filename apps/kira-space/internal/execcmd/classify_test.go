@@ -86,7 +86,7 @@ func TestClassifyRefusals(t *testing.T) {
 		{"curl ftp://x.test", "http or https"},
 		{"curl https://x.test -d 'a=b'", "valid JSON"},
 		{"curl", "exactly one URL"},
-		{"docker ps", "not supported"},
+		{"podman ps", "not supported"},
 		{"/usr/bin/kubectl get pods", "not supported"},
 	}
 	for _, c := range cases {
