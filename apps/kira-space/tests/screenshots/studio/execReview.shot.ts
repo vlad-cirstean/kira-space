@@ -1,14 +1,16 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
-import { CAPTURE_NOW } from '@workbench/testing/screenshots/capture';
+import { CAPTURE_LAUNCH, CAPTURE_NOW } from '@workbench/testing/screenshots/capture';
 import { captureCrop } from '@workbench/testing/screenshots/crop';
 import { liveItem } from '@workbench/testing/ui/approvals';
-import { expect, test } from '../../ui/fixtures';
+import { expect, studioTest, test } from '../../ui/fixtures';
+import { openKubernetes, setupKubernetes } from '../../ui/studio/support/kubernetesFixture';
 import { seedApprovals } from '../../ui/support/approvals';
 import { contract } from '../../ui/support/contract';
 import { IPC } from '../../ui/support/ipcChannels';
 import { STORY, STORY_LAUNCH, storyBoard, storyDbAudit } from '../support/buildStory';
 import { expandApprovalsDialog } from '../support/shoot';
 import { API_ENV, API_HOST, storyApiRequest, storyKubeRead } from '../support/storyApi';
+import { ACME_KUBE } from './support/acmeKube';
 
 // P769: review crops of the exec tool next to kube_read and api_request, for the owner: approval cards for the
 // read and write cases, refusal audit entries for the refused ones. Not a site shot: output is
@@ -180,6 +182,15 @@ const kubectlWrite = (): ApprovalItem =>
 
 const kubeRead = (): ApprovalItem => storyKubeRead();
 
+// P769 iter2: a curl write that returns only what its jq filter selects.
+const curlSelect = (): ApprovalItem => {
+  const base = curlItem('story-select', 'POST');
+  return {
+    ...base,
+    payload: { ...(base.payload as Rec), select: '.items | map(select(.status == "Failed"))' },
+  } as ApprovalItem;
+};
+
 const CARDS: { id: string; item: () => ApprovalItem; contains: string }[] = [
   { id: 'exec-review-kubectl-read-exec', item: kubectlRead, contains: 'List pods' },
   { id: 'exec-review-kubectl-read-kube_read', item: kubeRead, contains: STAGING },
@@ -192,6 +203,7 @@ const CARDS: { id: string; item: () => ApprovalItem; contains: string }[] = [
     contains: 'POST',
   },
   { id: 'exec-review-curl-write-api_request', item: apiWrite, contains: 'POST' },
+  { id: 'exec-review-select', item: curlSelect, contains: 'Return' },
 ];
 
 for (const card of CARDS) {
@@ -253,6 +265,20 @@ const REFUSALS: Refusal[] = [
       "exec refused: unknown flag -o. Supported: curl [-X GET|HEAD|POST|PUT|PATCH|DELETE] [-H 'Name: value'] [--json JSON] [-d JSON] URL http(s), body JSON, secrets as {{secret.NAME}}. Pass outsideSubset:true to ask the owner for this exact command.",
   },
   {
+    id: 'exec-review-curl-rule-refused',
+    tool: 'exec',
+    connectionName: API_HOST,
+    statement: `curl -X POST --url ${ORIGIN}/v1/exports --json '{"month":"2026-09"}'`,
+    error: `POST ${ORIGIN}/v1/exports is denied by the API access rule "deny any method on ${API_HOST}"`,
+  },
+  {
+    id: 'exec-review-kube-level-refused',
+    tool: 'exec',
+    connectionName: STAGING,
+    statement: 'kubectl delete pod orders-api-7d9f8c6b5-x2x4k -n orders --context acme-staging',
+    error: `cluster ${STAGING} denies destructive commands through exec. Nothing ran.`,
+  },
+  {
     id: 'exec-review-curl-refused-api_request',
     tool: 'api_request',
     connectionName: API_HOST,
@@ -294,4 +320,25 @@ test('exec review: refusals in the audit trail', async ({ relaunch, consoleError
       consoleErrors,
     });
   }
+});
+
+studioTest('exec review: cluster exec levels dialog', async ({ relaunch, consoleErrors }) => {
+  const { page } = await setupKubernetes(relaunch, ACME_KUBE, [], CAPTURE_LAUNCH);
+  await openKubernetes(page);
+  await page
+    .locator(`[data-testid="kube-cluster-row"][data-context="${STAGING}"]`)
+    .click({ button: 'right' });
+  await page.locator(t('menu-item-kube-cluster-mcp')).click();
+  const dlg = page.locator(t('kube-mcp-dialog'));
+  await expect(dlg).toBeVisible();
+  await dlg.locator(t('kube-mcp-enabled')).click();
+  await dlg.locator(t('cluster-mcp-exec-write-allow')).click();
+  await dlg.locator(t('cluster-mcp-exec-destructive-deny')).click();
+  await expect(dlg.locator(t('cluster-mcp-exec'))).toBeVisible();
+  await captureCrop(page, {
+    id: 'exec-review-cluster-levels',
+    kind: 'floating',
+    selector: t('kube-mcp-dialog'),
+    consoleErrors,
+  });
 });

@@ -371,13 +371,15 @@ func TestExecTool(t *testing.T) {
 
 	t.Run("unknownDeny", func(t *testing.T) {
 		deny := "deny"
-		set := func(v string) {
-			if _, err := k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecUnknown: &v}}}); err != nil {
+		set := func(v string) bridge.SettingsSetArgs {
+			args := bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecUnknown: &v}}}
+			if _, err := k.app.W.Settings.Set(args); err != nil {
 				t.Fatal(err)
 			}
+			return args
 		}
-		set(deny)
-		t.Cleanup(func() { set("ask") })
+		k.contractExec(t, "args:SettingsService.Set#execUnknown", set(deny))
+		t.Cleanup(func() { _ = set("ask") })
 		res := callTool(t, sess, "exec", execCall("kubectl get pods --bogus --context kind-dev", "read", true))
 		if !res.IsError || !strings.Contains(text(res), "outside the kubectl and curl subset are denied in Settings") {
 			t.Fatalf("unknown deny = error %v %q", res.IsError, text(res))

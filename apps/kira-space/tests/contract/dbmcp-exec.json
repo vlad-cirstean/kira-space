@@ -1,4 +1,11 @@
 {
+  "args:SettingsService.Set#execUnknown": {
+    "patch": {
+      "dbMcp": {
+        "execUnknown": "deny"
+      }
+    }
+  },
   "curlDenyRule": {
     "error": "GET http://<addr> is denied by the API access rule \"deny any method on 127.0.0.1\""
   },
