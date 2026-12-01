@@ -21,7 +21,7 @@ import { computed, ref, useId, watch } from 'vue';
 import { useSettingsStore } from '../../../state/settings';
 import ReviewChoiceField from '../../components/ReviewChoiceField.vue';
 import { useClusters, useSetClusterMcp } from '../queries';
-import type { KubeExecLevel, KubeMcpSettings } from '../wire';
+import type { KubeMcpSettings } from '../wire';
 
 const props = defineProps<{ clusterId: string }>();
 const open = defineModel<boolean>('open', { required: true });
@@ -36,16 +36,6 @@ const approvalItems = computed(() => [
   { value: 'allow', label: t('kubernetes.mcp.allow.label'), testid: 'kube-mcp-allow' },
 ]);
 
-const EXEC_EFFECTS = ['read', 'write', 'destructive'] as const;
-
-function execItems(effect: (typeof EXEC_EFFECTS)[number]) {
-  return [
-    { value: 'deny', label: t('common.action.deny.label') },
-    { value: 'allow', label: t('studio.project.connectionDialog.mcp.allow.label') },
-    { value: 'prompt', label: t('studio.project.connectionDialog.mcp.prompt.label') },
-  ].map((m) => ({ ...m, testid: `cluster-mcp-exec-${effect}-${m.value}` }));
-}
-
 const draft = ref<KubeMcpSettings | null>(null);
 const dirty = computed(
   () => !!draft.value && JSON.stringify(draft.value) !== JSON.stringify(cluster.value?.mcp),
@@ -54,8 +44,7 @@ const dirty = computed(
 watch(
   [open, cluster],
   ([isOpen, current]) => {
-    if (isOpen && current && !draft.value)
-      draft.value = { ...current.mcp, exec: { ...current.mcp.exec } };
+    if (isOpen && current && !draft.value) draft.value = { ...current.mcp };
     if (!isOpen) {
       draft.value = null;
       saving.reset();
@@ -63,6 +52,11 @@ watch(
   },
   { immediate: true },
 );
+
+function openExecRules(): void {
+  open.value = false;
+  settingsStore.openSettingsAt('Studio MCP exec');
+}
 
 async function onSave(): Promise<void> {
   if (!draft.value) return;
@@ -118,21 +112,16 @@ const idBase = useId();
               @update:model-value="(v) => (draft!.approval = v === 'allow' ? 'allow' : 'prompt')"
             />
           </Field>
-          <div class="flex flex-col gap-2" data-testid="cluster-mcp-exec">
-            <FieldLabel>{{ t('kubernetes.mcp.exec.title') }}</FieldLabel>
-            <FieldDescription>{{ t('kubernetes.mcp.exec.hint') }}</FieldDescription>
-            <Field v-for="effect in EXEC_EFFECTS" :key="effect">
-              <FieldLabel>{{ t(`kubernetes.mcp.exec.${effect}.label`) }}</FieldLabel>
-              <SecondaryTabs
-                variant="choice"
-                size="kira-lg"
-                :aria-label="t(`kubernetes.mcp.exec.${effect}.label`)"
-                :items="execItems(effect)"
-                :model-value="draft.exec[effect]"
-                :data-testid="`cluster-mcp-exec-${effect}`"
-                @update:model-value="(v) => (draft!.exec[effect] = v as KubeExecLevel)"
-              />
-            </Field>
+          <div class="flex items-center gap-1.5">
+            <FieldDescription>{{ t('kubernetes.mcp.execRules.hint') }}</FieldDescription>
+            <Button
+              variant="link"
+              size="inline"
+              data-testid="cluster-mcp-exec-rules-link"
+              @click="openExecRules"
+            >
+              {{ t('kubernetes.mcp.execRules.link.label') }}
+            </Button>
           </div>
           <ReviewChoiceField
             v-model="draft.review"

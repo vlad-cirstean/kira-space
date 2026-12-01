@@ -17,6 +17,7 @@ import KubeMcpSection from '../studio/workbench/settings/KubeMcpSection.vue';
 import ScriptsMcpSection from '../studio/workbench/settings/ScriptsMcpSection.vue';
 import StudioMcpApiPane from '../studio/workbench/settings/StudioMcpApiPane.vue';
 import StudioMcpConnectionsPane from '../studio/workbench/settings/StudioMcpConnectionsPane.vue';
+import StudioMcpExecPane from '../studio/workbench/settings/StudioMcpExecPane.vue';
 import StudioMcpKeptPane from '../studio/workbench/settings/StudioMcpKeptPane.vue';
 import StudioMcpServerPane from '../studio/workbench/settings/StudioMcpServerPane.vue';
 import AboutPane from './settings/AboutPane.vue';
@@ -43,6 +44,7 @@ const indentedSections: readonly Section[] = [
   'Studio MCP clusters',
   'Studio MCP scripts',
   'Studio MCP API',
+  'Studio MCP exec',
   'Studio MCP variables',
 ];
 
@@ -64,6 +66,7 @@ const sectionLabels = computed<Record<Section, string>>(() => ({
   'Studio MCP clusters': t('common.product.kubernetes.label'),
   'Studio MCP scripts': t('common.module.scripts.label'),
   'Studio MCP API': t('studio.settings.nav.studioMcpApi.label'),
+  'Studio MCP exec': t('studio.settings.nav.studioMcpExec.label'),
   'Studio MCP variables': t('common.temporaryVariables.label'),
   Prompts: t('llmPrompts.nav.label'),
   Advanced: t('common.advanced.label'),
@@ -227,6 +230,13 @@ const save = (patch: SettingsPatch): Promise<void> => settingsStore.patchSetting
       </div>
       <StudioMcpApiPane
         :active="s.activeSection === 'Studio MCP API'"
+        :draft="s.draft"
+        :is-at-default="s.isAtDefault"
+        :reset-leaf="s.resetLeaf"
+        :register-field-error="s.registerFieldError"
+      />
+      <StudioMcpExecPane
+        :active="s.activeSection === 'Studio MCP exec'"
         :draft="s.draft"
         :is-at-default="s.isAtDefault"
         :reset-leaf="s.resetLeaf"

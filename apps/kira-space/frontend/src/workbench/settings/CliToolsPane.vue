@@ -32,15 +32,15 @@ type Tone = 'ok' | 'warn' | 'error';
 const STATE: Record<string, { tone: Tone; label: MessageKey }> = {
   ok: { tone: 'ok', label: 'space.settings.cliTools.state.ok.status' },
   unauthenticated: { tone: 'warn', label: 'space.settings.cliTools.state.unauthenticated.status' },
-  notFound: { tone: 'error', label: 'space.settings.cliTools.state.notFound.status' },
+  notFound: { tone: 'error', label: 'common.cliTool.notFound.status' },
 };
 const STEP_LABEL: Record<string, MessageKey> = {
-  install: 'space.settings.cliTools.step.install.label',
-  extension: 'space.settings.cliTools.step.extension.label',
-  defaults: 'space.settings.cliTools.step.defaults.label',
-  login: 'space.settings.cliTools.step.login.label',
-  loginToken: 'space.settings.cliTools.step.loginToken.label',
-  check: 'space.settings.cliTools.step.check.label',
+  install: 'common.cliTool.step.install.label',
+  extension: 'common.cliTool.step.extension.label',
+  defaults: 'common.cliTool.step.defaults.label',
+  login: 'common.cliTool.step.login.label',
+  loginToken: 'common.cliTool.step.loginToken.label',
+  check: 'common.cliTool.step.check.label',
 };
 
 const list = computed(() => tools.data.value?.tools ?? []);
@@ -115,7 +115,7 @@ function openDocs(url: string): void {
           :data-testid="`cli-tool-docs-${tool.provider}`"
           @click="openDocs(tool.setup.docsUrl)"
         >
-          {{ t('space.settings.cliTools.docs.label') }}
+          {{ t('common.cliTool.docs.label') }}
         </Button>
       </div>
     </DetailSection>

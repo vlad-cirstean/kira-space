@@ -33,11 +33,7 @@ export interface KubeMcpSettings {
   enabled: boolean;
   approval: KubeMcpApproval;
   review: KubeMcpReview;
-  /** What the exec tool does per effect on this cluster. */
-  exec: Record<'read' | 'write' | 'destructive', KubeExecLevel>;
 }
-
-export type KubeExecLevel = 'allow' | 'prompt' | 'deny';
 
 type KubeMcpApproval = 'prompt' | 'allow';
 /** inherit follows dbMcp.kubeReviewResponses. */

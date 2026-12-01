@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import CodeBlock from '@theme/components/CodeBlock.vue';
-import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@theme/components/ui/field';
@@ -37,20 +36,6 @@ const kubePreview = useAsyncAction((enabled: boolean) =>
 const execTool = useAsyncAction((enabled: boolean) =>
   settingsStore.patchSettings({ dbMcp: { execTool: enabled } }),
 );
-const execUnknown = useAsyncAction((value: 'ask' | 'deny') =>
-  settingsStore.patchSettings({ dbMcp: { execUnknown: value } }),
-);
-const execUnknownItems = computed(() =>
-  (['ask', 'deny'] as const).map((value) => ({
-    value,
-    label:
-      value === 'ask'
-        ? t('studio.project.connectionDialog.mcp.prompt.label')
-        : t('common.action.deny.label'),
-    disabled: execUnknown.pending.value,
-    testid: `settings-db-mcp-exec-unknown-${value}`,
-  })),
-);
 const focus = useAsyncAction((enabled: boolean) =>
   settingsStore.patchSettings({ dbMcp: { focusOnApproval: enabled } }),
 );
@@ -65,7 +50,6 @@ const actionError = computed(
     preview.error.value ??
     kubePreview.error.value ??
     execTool.error.value ??
-    execUnknown.error.value ??
     focus.error.value ??
     regenerate.error.value ??
     install.error.value,
@@ -75,7 +59,6 @@ function clearActionErrors(): void {
   preview.reset();
   kubePreview.reset();
   execTool.reset();
-  execUnknown.reset();
   focus.reset();
   regenerate.reset();
   install.reset();
@@ -95,10 +78,6 @@ async function onToggleKubePreviewResponses(enabled: boolean): Promise<void> {
 async function onToggleExecTool(enabled: boolean): Promise<void> {
   clearActionErrors();
   await execTool.run(enabled);
-}
-async function onExecUnknown(value: unknown): Promise<void> {
-  clearActionErrors();
-  await execUnknown.run(value === 'deny' ? 'deny' : 'ask');
 }
 async function onToggleFocusOnApproval(enabled: boolean): Promise<void> {
   clearActionErrors();
@@ -209,22 +188,6 @@ const dbMcpFocusId = useId();
         <FieldLabel :for="dbMcpExecId">{{ t('studio.settings.dbMcp.exec.label') }}</FieldLabel>
         <FieldDescription>{{ t('studio.settings.dbMcp.exec.description') }}</FieldDescription>
       </FieldContent>
-    </Field>
-
-    <Field v-if="settingsStore.dbMcp.execTool" data-testid="settings-db-mcp-exec-unknown-field">
-      <FieldLabel>{{ t('studio.settings.dbMcp.execUnknown.label') }}</FieldLabel>
-      <SecondaryTabs
-        variant="choice"
-        size="kira-lg"
-        :aria-label="t('studio.settings.dbMcp.execUnknown.label')"
-        :model-value="settingsStore.dbMcp.execUnknown"
-        :items="execUnknownItems"
-        data-testid="settings-db-mcp-exec-unknown"
-        @update:model-value="onExecUnknown"
-      />
-      <FieldDescription data-testid="settings-db-mcp-exec-unknown-hint">{{
-        t(`studio.settings.dbMcp.execUnknown.${settingsStore.dbMcp.execUnknown}.body`)
-      }}</FieldDescription>
     </Field>
 
     <Field orientation="horizontal">

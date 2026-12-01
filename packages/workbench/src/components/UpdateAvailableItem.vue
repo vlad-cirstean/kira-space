@@ -31,7 +31,7 @@ const emit = defineEmits<(e: 'open') => void>();
         :rows="[
           { label: t('workbench.update.newVersion.label'), value: targetVersion },
           ...(stepped ? [{ label: t('workbench.update.newest.label'), value: newestVersion }] : []),
-          { label: t('workbench.update.installed.label'), value: currentVersion },
+          { label: t('common.installed.label'), value: currentVersion },
         ]"
         :hint="t('workbench.update.available.hint')"
       />

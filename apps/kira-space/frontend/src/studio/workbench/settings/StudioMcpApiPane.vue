@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
+import { Button } from '@theme/components/ui/button';
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@theme/components/ui/field';
 import { Switch } from '@theme/components/ui/switch';
 import { t } from '@theme/i18n';
@@ -9,7 +10,6 @@ import { computed, useId } from 'vue';
 import { useSettingsStore } from '../../../state/settings';
 import type { SettingsPaneProps } from '../../../workbench/settings/types';
 import { useApiAgentAccess } from '../../api/state/apiConfig';
-import ApiAccessRulesSection from './ApiAccessRulesSection.vue';
 
 // Studio MCP settings: API request tools (switch, approval mode, access rules). Instant actions
 // bypass draft/Save; a rejected call reports here so a snapped-back switch is not the only trace.
@@ -152,7 +152,19 @@ const approvalItems = computed(() => [
         <FieldDescription>{{ t('studio.settings.dbMcp.apiReview.description') }}</FieldDescription>
       </FieldContent>
     </Field>
-    <ApiAccessRulesSection v-if="settingsStore.dbMcp.apiRequests" />
+    <Field v-if="settingsStore.dbMcp.apiRequests">
+      <FieldDescription>{{ t('studio.settings.dbMcp.apiExecRules.body') }}</FieldDescription>
+      <div>
+        <Button
+          variant="link"
+          size="inline"
+          data-testid="settings-db-mcp-api-rules-link"
+          @click="settingsStore.openSettingsAt('Studio MCP exec')"
+        >
+          {{ t('studio.settings.dbMcp.apiExecRules.link.label') }}
+        </Button>
+      </div>
+    </Field>
 
     <Alert v-if="actionError" variant="error" data-testid="settings-db-mcp-api-error">
       <AlertDescription>{{ actionError }}</AlertDescription>

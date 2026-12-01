@@ -79,6 +79,7 @@ import {
 import { on, trust, unwrap, windowKey } from '@workbench/bridge/rpc';
 import type { FormEdit } from '@workbench/config/configForm';
 import { control as hubControl } from '../../bridge';
+import type { ExecToolsResult } from '../../state/execToolsDomain';
 import { apiControl } from './apiControl';
 
 // bridge/index.ts is the composition root: the only file that imports
@@ -353,6 +354,8 @@ const studioControl = {
     unwrap(DbMcpService.Regenerate()).then((r) => trust<DbMcpStatus>(r)),
   dbMcpInstallAgent: (): Promise<DbMcpInstallResult> =>
     unwrap(DbMcpService.InstallAgent()).then((r) => trust<DbMcpInstallResult>(r)),
+  dbMcpExecTools: (): Promise<ExecToolsResult> =>
+    unwrap(DbMcpService.ExecTools({})).then((r) => trust<ExecToolsResult>(r)),
   dbMcpTables: (id: string): Promise<DbMcpTablesListing> =>
     unwrap(DbMcpService.Tables({ id })).then((r) => trust<DbMcpTablesListing>(r)),
   keptList: (): Promise<KeptList> =>

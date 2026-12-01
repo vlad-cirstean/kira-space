@@ -22,6 +22,7 @@ export const sections = [
   'Studio MCP clusters',
   'Studio MCP scripts',
   'Studio MCP API',
+  'Studio MCP exec',
   'Studio MCP variables',
   'Prompts',
   'Advanced',
