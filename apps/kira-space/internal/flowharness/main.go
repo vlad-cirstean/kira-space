@@ -19,7 +19,7 @@ func Main(m *testing.M) int {
 		return code
 	}
 	switch name := filepath.Base(os.Args[0]); name {
-	case "claude", "opencode", "gh", "fake-mcp", fakeagent.Persona:
+	case "claude", "opencode", "gh", "kubectl", "fake-mcp", fakeagent.Persona:
 		return fakeagent.Run(name, os.Args[1:])
 	}
 	dockerHost = resolveDockerHost()

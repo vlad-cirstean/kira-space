@@ -60,6 +60,8 @@ type Scenario struct {
 	Prompts []PromptRule `json:"prompts,omitempty"`
 	// Gh rules are tried in order; the first whose Match is a substring of the joined args answers.
 	Gh []GhRule `json:"gh,omitempty"`
+	// Kubectl rules answer the fake kubectl the same way: first whose Match is a substring of the joined args.
+	Kubectl []KubectlRule `json:"kubectl,omitempty"`
 }
 
 // Encode returns the KIRA_FAKE_SCEN value.
@@ -154,6 +156,14 @@ type GhRule struct {
 	Exit   int    `json:"exit,omitempty"`
 }
 
+// KubectlRule is one answer of the fake kubectl; Stdout is written as is.
+type KubectlRule struct {
+	Match  string `json:"match"`
+	Stdout string `json:"stdout,omitempty"`
+	Stderr string `json:"stderr,omitempty"`
+	Exit   int    `json:"exit,omitempty"`
+}
+
 // Persona is the name of the generic agent CLI that interactive sessions of a test-only provider
 // run (internal/flowtest/fakeprovider): it records its argv and idles until stdin closes.
 const Persona = "kira-fake-agent"
@@ -185,7 +195,7 @@ type LeanSession struct {
 	StartedAt int64  `json:"startedAt"`
 }
 
-// Run plays the named tool ("claude", "opencode", "gh", "fake-mcp" or Persona) for one invocation and returns its exit code.
+// Run plays the named tool ("claude", "opencode", "gh", "kubectl", "fake-mcp" or Persona) for one invocation and returns its exit code.
 func Run(name string, args []string) int {
 	var scen Scenario
 	raw := []byte(os.Getenv(EnvScenario))
@@ -199,6 +209,8 @@ func Run(name string, args []string) int {
 		return runClaude(scen, dir, args)
 	case "gh":
 		return runGh(scen, dir, args)
+	case "kubectl":
+		return runKubectl(scen, dir, args)
 	case OpenCode:
 		return runOpenCode(scen, dir, args)
 	case "fake-mcp":
@@ -255,6 +267,25 @@ func runGh(scen Scenario, dir string, args []string) int {
 		return r.Exit
 	}
 	fmt.Fprintln(os.Stderr, "fakeagent: no gh rule for:", joined)
+	return 1
+}
+
+// runKubectl records the argv (one per line) in kubectl-<n>.args and plays the first matching rule.
+func runKubectl(scen Scenario, dir string, args []string) int {
+	n := nextCount(dir, "kubectl")
+	writeFile(filepath.Join(dir, fmt.Sprintf("kubectl-%d.args", n)), []byte(strings.Join(args, "\n")))
+	joined := strings.Join(args, " ")
+	for _, r := range scen.Kubectl {
+		if !strings.Contains(joined, r.Match) {
+			continue
+		}
+		_, _ = os.Stdout.WriteString(r.Stdout)
+		if r.Stderr != "" {
+			fmt.Fprintln(os.Stderr, r.Stderr)
+		}
+		return r.Exit
+	}
+	fmt.Fprintln(os.Stderr, "fakeagent: no kubectl rule for:", joined)
 	return 1
 }
 

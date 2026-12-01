@@ -368,14 +368,14 @@ func (a *App) writeHome() {
 	}
 }
 
-// writeBin links the test binary as claude and gh: Main plays the fake agent when it runs under
+// writeBin links the test binary as claude, gh and kubectl: Main plays the fake agent when it runs under
 // either name.
 func (a *App) writeBin(o options) {
 	self, err := os.Executable()
 	if err != nil {
 		a.t.Fatal(err)
 	}
-	tools := []string{"fake-mcp", fakeagent.Persona}
+	tools := []string{"fake-mcp", "kubectl", fakeagent.Persona}
 	if !o.noClaude {
 		tools = append(tools, "claude")
 	}
