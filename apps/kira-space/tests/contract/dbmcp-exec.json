@@ -1,4 +1,7 @@
 {
+  "curlDenyRule": {
+    "error": "GET http://<addr> is denied by the API access rule \"deny any method on 127.0.0.1\""
+  },
   "curlWrite": {
     "agentNote": "flow test",
     "createdAt": 0,

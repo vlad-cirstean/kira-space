@@ -264,7 +264,7 @@ func (r execRun) curl() (*mcp.CallToolResult, any, error) {
 	if err != nil {
 		return errResult(err.Error())
 	}
-	if r.plan.Effect != execcmd.Read || needsAPIApproval(s.apiSettings(), ap) {
+	if needsAPIApproval(s.apiSettings(), ap) || ap.MissingInputs() > 0 {
 		req := r.request(ApprovalRequest{
 			ConnectionName: ap.Host, Kind: "http", Statement: ap.Method + " " + ap.URL,
 			Exec: &ApprovalExec{Plan: r.plan, Declared: r.declared, API: &ap},

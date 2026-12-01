@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apiaccess"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
@@ -117,6 +118,46 @@ func TestExecTool(t *testing.T) {
 		}
 		if seen != "Bearer tok-exec-secret" {
 			t.Fatalf("server saw Authorization %q, want the resolved secret", seen)
+		}
+	})
+
+	setRules := func(t *testing.T, rules []apiaccess.Rule) {
+		t.Helper()
+		if _, err := k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{APIRules: &rules}}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	t.Run("curlDenyRule", func(t *testing.T) {
+		setRules(t, []apiaccess.Rule{{Effect: "deny", Hosts: []string{"127.0.0.1"}, Methods: []string{"*"}}})
+		t.Cleanup(func() { setRules(t, nil) })
+		before := len(srv.Requests())
+		res := callTool(t, sess, "exec", execCall("curl --url "+srv.URL+"/denied", "read", false))
+		if !res.IsError || !strings.Contains(text(res), "is denied by the API access rule") {
+			t.Fatalf("deny rule = error %v %q", res.IsError, text(res))
+		}
+		if k.queueLen(t) != 0 || len(srv.Requests()) != before {
+			t.Fatal("a denied curl raised an approval or reached the server")
+		}
+		k.contractExec(t, "curlDenyRule", map[string]string{"error": text(res)}, flowharness.Replace(srv.Addr, "<addr>"))
+	})
+
+	t.Run("curlAllowRule", func(t *testing.T) {
+		setRules(t, []apiaccess.Rule{{Effect: "allow", Hosts: []string{"127.0.0.1"}, Methods: []string{"POST"}}})
+		t.Cleanup(func() { setRules(t, nil) })
+		res := callTool(t, sess, "exec", execCall("curl -X POST --url "+srv.URL+"/allowed --json '{\"a\":1}'", "write", false))
+		if res.IsError {
+			t.Fatalf("allowed write failed: %s", text(res))
+		}
+		if k.queueLen(t) != 0 {
+			t.Fatal("an allow rule still raised an approval")
+		}
+		hit := false
+		for _, r := range srv.Requests() {
+			hit = hit || r.Method == "POST" && r.Path == "/allowed"
+		}
+		if !hit {
+			t.Fatal("the allowed POST never reached the server")
 		}
 	})
 
