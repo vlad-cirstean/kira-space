@@ -36,6 +36,9 @@ type ExecConfig struct {
 	DockerContexts func() (map[string]string, error)
 	// Kubectl records a kubectl run as an op row of kind kubernetes; Other records any other binary (kind exec).
 	Kubectl, Other kubernetes.Recorder
+	// Git runs git for task sessions; nil leaves git out of exec. It is on for every task session
+	// whatever Enabled says: the session server lists git alone to a session without db_mcp.
+	Git GitExec
 }
 
 const (
@@ -66,6 +69,8 @@ type execOutput struct {
 	// TempSet and TempNotSet report keep: what was stored (never a value) and what was refused.
 	TempSet    []keptSummary `json:"tempSet,omitempty"`
 	TempNotSet []keptFailure `json:"tempNotSet,omitempty"`
+	// Kira is what Kira Space did around a git call: the task rows it moved, the worktree it adopted.
+	Kira []string `json:"kira,omitempty"`
 }
 
 // execEnabled says whether exec is listed: wired, switched on, and at least one backend to run on.
@@ -74,10 +79,27 @@ func (s *Server) execEnabled() bool {
 	return e != nil && e.Enabled != nil && e.Enabled() && (s.cfg.Kube != nil || s.cfg.API != nil)
 }
 
+// gitExecOn says whether task sessions get git through exec: a session server with the git seam wired.
+func (s *Server) gitExecOn() bool {
+	e := s.cfg.Exec
+	return e != nil && e.Git != nil && s.cfg.Sessions != nil
+}
+
 // addExecTools registers exec; the grammar in its command argument is generated from the renderer tables.
-func (s *Server) addExecTools(srv *mcp.Server, src llmprompts.Source) {
-	vars := map[string]any{"command": llmprompts.ExecVars{Grammar: execcmd.Grammar()}}
+// A session server lists git alone while exec is off or for a git-scope session.
+func (s *Server) addExecTools(srv *mcp.Server, src llmprompts.Source, scope Scope) {
+	grammar := execcmd.Grammar()
+	gitOnly := scope == ScopeGit || !s.execEnabled()
+	if gitOnly {
+		grammar = execcmd.GrammarLine("git")
+	}
+	vars := map[string]any{"command": llmprompts.ExecVars{Grammar: grammar}}
 	sch := llmprompts.RequireNonEmpty(llmprompts.InputSchema[execArgs](src, llmprompts.DbmcpToolExec.ID(), vars), "command", "intent", "effect")
+	if gitOnly {
+		for _, k := range []string{"environmentId", "select", "keep", "outsideSubset"} {
+			delete(sch.Properties, k)
+		}
+	}
 	sch.Properties["effect"].Enum = []any{string(execcmd.Read), string(execcmd.Write), string(execcmd.Destructive)}
 	mcp.AddTool(srv, &mcp.Tool{
 		Name: "exec", Description: llmprompts.DbmcpToolExec.Text(src, llmprompts.NoVars{}), InputSchema: sch,
@@ -85,7 +107,10 @@ func (s *Server) addExecTools(srv *mcp.Server, src llmprompts.Source) {
 }
 
 func (s *Server) exec(ctx context.Context, _ *mcp.CallToolRequest, a execArgs) (*mcp.CallToolResult, any, error) {
-	if !s.execEnabled() {
+	id, inSession := SessionFrom(ctx)
+	// Every binary but git needs the user's exec switch and a full-scope server; git needs a task session.
+	othersOn := s.execEnabled() && id.Scope == ScopeFull
+	if !othersOn && !(inSession && s.gitExecOn()) {
 		return errResult(execOff)
 	}
 	intent, msg := confirmText(a.Intent, execNothingRan)
@@ -103,6 +128,13 @@ func (s *Server) exec(ctx context.Context, _ *mcp.CallToolRequest, a execArgs) (
 	script, err := execcmd.Parse(a.Command, origin.Cwd)
 	if err != nil {
 		return errResult(err.Error())
+	}
+	isGit := len(script.Stages) > 0 && len(script.Stages[0]) > 0 && script.Stages[0][0].Argv[0] == "git"
+	switch {
+	case isGit && !(inSession && s.gitExecOn()):
+		return errResult("git runs only in a Kira Space task session. " + execNothingRan)
+	case !isGit && !othersOn:
+		return errResult("exec in this session runs git only. " + execNothingRan)
 	}
 	if len(script.Stages) != 1 || len(script.Stages[0]) != 1 {
 		return errResult("exec refused: pipes and && are not supported yet; send one command per call. " + execNothingRan)
@@ -131,7 +163,7 @@ func (s *Server) exec(ctx context.Context, _ *mcp.CallToolRequest, a execArgs) (
 	plan, err := execcmd.Classify(script, execcmd.RenderCtx{Worktree: origin.Cwd})
 	if err != nil {
 		var r *execcmd.Refusal
-		if !a.OutsideSubset || !errors.As(err, &r) || !r.Escapable {
+		if isGit || !a.OutsideSubset || !errors.As(err, &r) || !r.Escapable {
 			return errResult(err.Error())
 		}
 		if plan, err = execcmd.Outside(script, a.Command); err != nil {
@@ -146,8 +178,13 @@ func (s *Server) exec(ctx context.Context, _ *mcp.CallToolRequest, a execArgs) (
 	if a.EnvironmentID != "" && (plan.Outside || plan.Stages[0][0].Curl == nil) {
 		return errResult("environmentId applies to curl only. " + execNothingRan)
 	}
+	if isGit && (sel != nil || keeps != nil || a.EnvironmentID != "") {
+		return errResult("select, keep and environmentId do not apply to git. " + execNothingRan)
+	}
 	run := execRun{s: s, ctx: ctx, plan: plan, cmd: cmd, intent: intent, declared: a.Effect, origin: origin, raw: a.Command, environmentID: a.EnvironmentID, sel: sel, selectExpr: a.Select, keeps: keeps}
 	switch {
+	case isGit:
+		return run.git()
 	case plan.Outside:
 		return run.outside()
 	case plan.Stages[0][0].Curl != nil:

@@ -102,6 +102,8 @@ func execItemParts(r ApprovalRequest) (approvals.Target, approvals.Operation, []
 		p.Request = &req
 	case res.Binary == "docker" && res.Context != "":
 		target = approvals.Target{Name: res.Context, Kind: "docker", Location: e.Server}
+	case res.Binary == "git" && res.Repo != "":
+		target = approvals.Target{Name: res.Repo, Kind: "git", Location: e.Server}
 	case res.Binary == "gh" && res.Repo != "":
 		target = approvals.Target{Name: cmp.Or(p.Repo, res.Repo), Kind: "github", Location: e.Server}
 	case res.Context != "":

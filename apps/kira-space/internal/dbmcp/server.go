@@ -222,6 +222,9 @@ type Server struct {
 	mcp    *mcp.Server
 	mcpRev uint64
 	mcpKey toolSetKey
+	// mcpGit is the git-scope tool set (one exec tool); gitRev is the prompt revision it was built for.
+	mcpGit *mcp.Server
+	gitRev uint64
 
 	httpState // http.go's own fields (listener, *http.Server)
 
@@ -375,11 +378,34 @@ func (s *Server) server() *mcp.Server {
 	return s.mcp
 }
 
+// serverFor is the tool set a request sees: the full one, or exec for git alone for a git-scope session.
+func (s *Server) serverFor(scope Scope) *mcp.Server {
+	if scope != ScopeGit || !s.gitExecOn() {
+		return s.server()
+	}
+	s.mcpMu.Lock()
+	defer s.mcpMu.Unlock()
+	if rev := s.prompts().Revision(); s.mcpGit == nil || rev != s.gitRev {
+		s.mcpGit, s.gitRev = s.buildGitServer(), rev
+	}
+	return s.mcpGit
+}
+
+// buildGitServer lists only exec, with the git grammar: what every task session without db_mcp gets.
+func (s *Server) buildGitServer() *mcp.Server {
+	srv := mcp.NewServer(&mcp.Implementation{Name: "kira-studio", Title: "Kira Studio", Version: serverVersion}, nil)
+	s.addExecTools(srv, s.prompts(), ScopeGit)
+	if s.cfg.Audit != nil {
+		mcpcall.Record(srv, s.auditHook)
+	}
+	return srv
+}
+
 // toolSetKey is the settings the tool list depends on besides the prompts: a change rebuilds it.
-type toolSetKey struct{ api, scripts, exec bool }
+type toolSetKey struct{ api, scripts, exec, git bool }
 
 func (s *Server) toolSetKey() toolSetKey {
-	return toolSetKey{api: s.apiEnabled(), scripts: s.scriptsOn(), exec: s.execEnabled()}
+	return toolSetKey{api: s.apiEnabled(), scripts: s.scriptsOn(), exec: s.execEnabled(), git: s.gitExecOn()}
 }
 
 // scriptsInstructions is the instructions paragraph on scripts; empty while scripts are off.
@@ -428,8 +454,8 @@ func (s *Server) buildMCPServer() *mcp.Server {
 	if s.apiEnabled() {
 		s.addAPITools(srv, src)
 	}
-	if s.execEnabled() {
-		s.addExecTools(srv, src)
+	if s.execEnabled() || s.gitExecOn() {
+		s.addExecTools(srv, src, ScopeFull)
 	}
 
 	if s.cfg.Audit != nil {
