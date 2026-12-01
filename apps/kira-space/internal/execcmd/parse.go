@@ -12,14 +12,13 @@ import (
 )
 
 // Refusal is a typed refusal. Reduction refusals (Escapable false) cannot be bypassed with
-// outsideSubset; grammar refusals can.
+// outsideSubset; grammar refusals (Escapable true) can. Error text lives in grammar.go.
 type Refusal struct {
 	Code      string
 	Msg       string
+	Binary    string
 	Escapable bool
 }
-
-func (r *Refusal) Error() string { return r.Msg }
 
 func reduce(code, format string, a ...any) *Refusal {
 	return &Refusal{Code: code, Msg: fmt.Sprintf(format, a...)}

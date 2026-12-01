@@ -1,0 +1,325 @@
+package execcmd
+
+import (
+	"fmt"
+	"os"
+	"regexp"
+	"strings"
+
+	"sigs.k8s.io/yaml"
+)
+
+var (
+	reCtx   = regexp.MustCompile(`^[A-Za-z0-9@._:/-]+$`)
+	reNS    = regexp.MustCompile(`^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$`)
+	reSel   = regexp.MustCompile(`^[A-Za-z0-9_./=!,() -]+$`)
+	reNum   = regexp.MustCompile(`^[0-9]+$`)
+	reTail  = regexp.MustCompile(`^-?[0-9]+$`)
+	reSince = regexp.MustCompile(`^[0-9]+[smh]$`)
+	reName  = regexp.MustCompile(`^[A-Za-z0-9]([-A-Za-z0-9._:]*[A-Za-z0-9])?$`)
+	reKind  = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9.,-]*$`)
+	reRef   = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9.-]*/[A-Za-z0-9]([-A-Za-z0-9._:]*[A-Za-z0-9])?$`)
+)
+
+const applyManifestMax = 64 << 10
+
+var kubectlRenderer = Renderer{
+	Binary: "kubectl",
+	Global: []string{"context", "namespace"},
+	Flags: []Flag{
+		{Long: "context", Meta: "CTX", Pattern: reCtx},
+		{Long: "namespace", Short: "n", Meta: "NS", Pattern: reNS},
+		{Long: "selector", Short: "l", Meta: "SEL", Pattern: reSel},
+		{Long: "output", Short: "o", Meta: "FMT", Enum: []string{"wide", "yaml", "json", "name"}},
+		{Long: "all-namespaces", Short: "A"},
+		{Long: "container", Short: "c", Meta: "NAME", Pattern: reName},
+		{Long: "tail", Meta: "N", Pattern: reTail},
+		{Long: "since", Meta: "DUR", Pattern: reSince},
+		{Long: "previous"},
+		{Long: "replicas", Meta: "N", Pattern: reNum},
+		{Long: "dry-run", Meta: "MODE", Enum: []string{"client", "server"}},
+		{Long: "filename", Short: "f", Meta: "FILE"},
+		{Long: "kustomize", Short: "k", Meta: "DIR"},
+	},
+	Verbs: []Verb{
+		{Names: []string{"get", "describe"}, Effect: Read, Args: "KIND [NAME...]", Flags: []string{"selector", "output", "all-namespaces"}, Min: 1, Max: -1},
+		{Names: []string{"logs"}, Effect: Read, Args: "POD", Flags: []string{"container", "tail", "since", "previous"}, Min: 1, Max: 1},
+		{Names: []string{"top"}, Effect: Read, Args: "pod|node [NAME]", Flags: []string{"selector", "all-namespaces"}, Min: 1, Max: 2},
+		{Names: []string{"rollout"}, Subs: []string{"status", "history"}, Effect: Read, Args: "KIND/NAME", Min: 1, Max: 2},
+		{Names: []string{"apply"}, Effect: Write, Flags: []string{"filename", "kustomize", "dry-run"}, Min: 0, Max: 0},
+		{Names: []string{"scale"}, Effect: Write, Args: "KIND/NAME", Flags: []string{"replicas", "dry-run"}, Min: 1, Max: 2},
+		{Names: []string{"rollout"}, Subs: []string{"restart", "undo", "pause", "resume"}, Effect: Write, Args: "KIND/NAME", Min: 1, Max: 2},
+		{Names: []string{"delete"}, Effect: Destructive, Args: "KIND NAME...", Flags: []string{"filename", "dry-run"}, Min: 0, Max: -1},
+		{Names: []string{"exec"}, Effect: Write, Args: "POD", Flags: []string{"container"}, Min: 1, Max: 1},
+	},
+	Note: "--context is required; no -i/-t; always prompts for exec",
+}
+
+func init() { kubectlRenderer.Render = renderKubectl }
+
+func renderKubectl(argv []string, rc RenderCtx) (Result, error) {
+	r := kubectlRenderer
+	args, remote := argv[1:], []string(nil)
+	// Everything after `--` of `exec` is the remote command, shown verbatim.
+	if len(args) > 0 {
+		for i, a := range args {
+			if a == "--" {
+				args, remote = args[:i], args[i+1:]
+				break
+			}
+		}
+	}
+	p, err := r.parseFlags(args)
+	if err != nil {
+		return Result{}, err
+	}
+	v, rest, err := r.match(p.Pos)
+	if err != nil {
+		return Result{}, err
+	}
+	if err := r.checkFlags(p, v); err != nil {
+		return Result{}, err
+	}
+	ctxName, ok := p.Get("context")
+	if !ok {
+		return Result{}, r.deny("--context is required")
+	}
+	isExec := v.Names[0] == "exec"
+	if isExec && len(remote) == 0 {
+		return Result{}, r.deny("exec needs a command after --")
+	}
+	if !isExec && remote != nil {
+		return Result{}, r.deny("-- is only allowed for exec")
+	}
+	ns, _ := p.Get("namespace")
+	res := Result{Binary: "kubectl", Effect: v.Effect, Argv: argv, Context: ctxName}
+	res.Details = append(res.Details, Detail{"Context", ctxName})
+	if ns != "" {
+		res.Details = append(res.Details, Detail{"Namespace", ns})
+	}
+	if sel, ok := p.Get("selector"); ok {
+		res.Details = append(res.Details, Detail{"Selector", sel})
+	}
+	where := ""
+	if ns != "" {
+		where = " in " + ns
+	} else if p.Has("all-namespaces") {
+		where = " in all namespaces"
+	}
+	switch v.Names[0] {
+	case "get", "describe":
+		if err := checkKind(r, rest[0]); err != nil {
+			return Result{}, err
+		}
+		if err := checkNames(r, rest[1:]); err != nil {
+			return Result{}, err
+		}
+		res.Summary = fmt.Sprintf("%s %s%s", capitalize(p.Pos[0]), strings.Join(rest, " "), where)
+	case "logs":
+		if err := checkRef(r, rest[0]); err != nil {
+			return Result{}, err
+		}
+		res.Summary = fmt.Sprintf("Read logs of %s%s", rest[0], where)
+		for _, l := range []string{"container", "tail", "since"} {
+			if x, ok := p.Get(l); ok {
+				res.Details = append(res.Details, Detail{capitalize(l), x})
+			}
+		}
+	case "top":
+		if !contains([]string{"pod", "pods", "node", "nodes"}, rest[0]) {
+			return Result{}, r.deny("top supports pod or node")
+		}
+		if err := checkNames(r, rest[1:]); err != nil {
+			return Result{}, err
+		}
+		res.Summary = fmt.Sprintf("Show %s usage%s", rest[0], where)
+	case "rollout":
+		sub := p.Pos[1]
+		if err := checkTarget(r, rest); err != nil {
+			return Result{}, err
+		}
+		res.Summary = fmt.Sprintf("%s rollout of %s%s", capitalize(sub), strings.ReplaceAll(strings.Join(rest, " "), "/", " "), where)
+	case "scale":
+		n, ok := p.Get("replicas")
+		if !ok {
+			return Result{}, r.deny("scale needs --replicas N")
+		}
+		if err := checkTarget(r, rest); err != nil {
+			return Result{}, err
+		}
+		res.Summary = fmt.Sprintf("Scale %s to %s%s", strings.ReplaceAll(strings.Join(rest, " "), "/", " "), n, where)
+		res.Details = append(res.Details, Detail{"Replicas", n})
+	case "delete":
+		if err := renderDelete(r, p, rc, rest, where, &res); err != nil {
+			return Result{}, err
+		}
+	case "apply":
+		if err := renderApply(r, p, rc, where, &res); err != nil {
+			return Result{}, err
+		}
+	case "exec":
+		if err := checkRef(r, rest[0]); err != nil {
+			return Result{}, err
+		}
+		res.Summary = fmt.Sprintf("Run command in pod %s%s", rest[0], where)
+		res.Prompt = true
+		res.Details = append(res.Details, Detail{"Command", strings.Join(remote, " ")})
+		if c, ok := p.Get("container"); ok {
+			res.Details = append(res.Details, Detail{"Container", c})
+		}
+	}
+	if o, ok := p.Get("output"); ok {
+		res.Details = append(res.Details, Detail{"Output", o})
+	}
+	if m, ok := p.Get("dry-run"); ok {
+		// A dry run changes nothing.
+		res.Effect = Read
+		res.Prompt = false
+		res.Summary += " (dry run " + m + ")"
+	}
+	return res, nil
+}
+
+func renderDelete(r Renderer, p Parsed, rc RenderCtx, rest []string, where string, res *Result) error {
+	if f, ok := p.Get("filename"); ok {
+		if len(rest) > 0 {
+			return r.deny("delete -f takes no names")
+		}
+		if _, err := fileArg(r, f, rc); err != nil {
+			return err
+		}
+		res.Summary = fmt.Sprintf("Delete resources in %s%s", f, where)
+		res.Details = append(res.Details, Detail{"File", f})
+		return nil
+	}
+	if len(rest) < 2 {
+		return r.deny("delete needs KIND NAME... or -f FILE")
+	}
+	if err := checkKind(r, rest[0]); err != nil {
+		return err
+	}
+	if err := checkNames(r, rest[1:]); err != nil {
+		return err
+	}
+	res.Summary = fmt.Sprintf("Delete %s %s%s", rest[0], strings.Join(rest[1:], " "), where)
+	return nil
+}
+
+func renderApply(r Renderer, p Parsed, rc RenderCtx, where string, res *Result) error {
+	f, hasF := p.Get("filename")
+	k, hasK := p.Get("kustomize")
+	if hasF == hasK {
+		return r.deny("apply needs exactly one of -f FILE or -k DIR")
+	}
+	path := f
+	label := "File"
+	if hasK {
+		path, label = k, "Directory"
+	}
+	abs, err := fileArg(r, path, rc)
+	if err != nil {
+		return err
+	}
+	res.Summary = fmt.Sprintf("Apply %s%s", path, where)
+	res.Details = append(res.Details, Detail{label, path})
+	if hasF {
+		if kinds := manifestKinds(abs); kinds != "" {
+			res.Details = append(res.Details, Detail{"Resources", kinds})
+		}
+	}
+	return nil
+}
+
+// fileArg checks a -f/-k path is a plain path inside the worktree and returns it resolved.
+func fileArg(r Renderer, path string, rc RenderCtx) (string, error) {
+	if path == "-" || strings.Contains(path, "://") {
+		return "", r.deny("-f/-k must name a file or directory in the worktree, not stdin or a URL")
+	}
+	if rc.Worktree == "" {
+		return path, nil
+	}
+	abs, err := InsideWorktree(rc.Worktree, path)
+	if err != nil {
+		return "", r.deny("%q: %v", path, err)
+	}
+	return abs, nil
+}
+
+// manifestKinds lists "Kind/name" of each document in a small manifest file; empty on any problem.
+func manifestKinds(abs string) string {
+	st, err := os.Stat(abs)
+	if err != nil || !st.Mode().IsRegular() || st.Size() > applyManifestMax {
+		return ""
+	}
+	b, err := os.ReadFile(abs)
+	if err != nil {
+		return ""
+	}
+	var out []string
+	for _, doc := range strings.Split(string(b), "\n---") {
+		var m struct {
+			Kind     string `json:"kind"`
+			Metadata struct {
+				Name string `json:"name"`
+			} `json:"metadata"`
+		}
+		if yaml.Unmarshal([]byte(doc), &m) != nil || m.Kind == "" {
+			continue
+		}
+		out = append(out, m.Kind+"/"+m.Metadata.Name)
+	}
+	return strings.Join(out, ", ")
+}
+
+func checkKind(r Renderer, s string) error {
+	if !reKind.MatchString(s) && !reRef.MatchString(s) {
+		return r.deny("resource kind %q is not accepted", s)
+	}
+	return nil
+}
+
+func checkRef(r Renderer, s string) error {
+	if !reName.MatchString(s) && !reRef.MatchString(s) {
+		return r.deny("name %q is not accepted", s)
+	}
+	return nil
+}
+
+func checkNames(r Renderer, names []string) error {
+	for _, n := range names {
+		if !reName.MatchString(n) {
+			return r.deny("name %q is not accepted", n)
+		}
+	}
+	return nil
+}
+
+// checkTarget accepts KIND/NAME or KIND NAME.
+func checkTarget(r Renderer, rest []string) error {
+	if len(rest) == 1 {
+		if !reRef.MatchString(rest[0]) {
+			return r.deny("expected KIND/NAME, got %q", rest[0])
+		}
+		return nil
+	}
+	if err := checkKind(r, rest[0]); err != nil {
+		return err
+	}
+	return checkNames(r, rest[1:])
+}
+
+func capitalize(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
+}
+
+func contains(l []string, s string) bool {
+	for _, x := range l {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}
