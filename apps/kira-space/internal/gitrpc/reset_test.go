@@ -8,7 +8,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"strings"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
@@ -138,70 +137,6 @@ func TestRunOpReset_RejectsInvalidMode(t *testing.T) {
 	}
 }
 
-// TestPreflightCherryPickAndRunOpCherryPick_OverDispatch exercises preflight.cherryPick and op.run
-// (kind cherryPick) through the same real dispatch path, ending in a real EmptyCherryPick — the
-// wire.go PreflightCherryPickParams decode, the handlers.go switch case, and reclassifyCherryPick
-// all proven together over JSON, not just at the RepoEntry level (which gitsession/ops_test.go
-// already covers directly).
-func TestPreflightCherryPickAndRunOpCherryPick_OverDispatch(t *testing.T) {
-	dir := t.TempDir()
-	resetSmokeGit(t, dir, "init", "-q", "-b", "main")
-	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("line1\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	resetSmokeGit(t, dir, "add", "f.txt")
-	resetSmokeGit(t, dir, "commit", "-q", "-m", "base")
-	resetSmokeGit(t, dir, "branch", "topic")
-	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("line1\nCHANGED\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	resetSmokeGit(t, dir, "commit", "-aqm", "change on main")
-	resetSmokeGit(t, dir, "checkout", "-q", "topic")
-	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("line1\nCHANGED\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	resetSmokeGit(t, dir, "commit", "-aqm", "same change on topic")
-	topicOut, err := exec.Command("git", "-C", dir, "rev-parse", "topic").Output()
-	if err != nil {
-		t.Fatalf("rev-parse topic: %v", err)
-	}
-	topicSha := trimNLReset(string(topicOut))
-	resetSmokeGit(t, dir, "checkout", "-q", "main")
-
-	handlers, repoID := resetSmokeConn(t, dir)
-	ctx := context.Background()
-
-	cpParams, _ := json.Marshal(PreflightCherryPickParams{RepoID: repoID, SHA: topicSha})
-	preflightAny, err := handlers.Request(ctx, "preflight.cherryPick", cpParams)
-	if err != nil {
-		t.Fatalf("preflight.cherryPick: %v", err)
-	}
-	preflight, ok := preflightAny.(gitpreflight.CherryPickPreflight)
-	if !ok {
-		t.Fatalf("preflight.cherryPick result = %T, want gitpreflight.CherryPickPreflight", preflightAny)
-	}
-	if preflight.Verdict != "clean" || preflight.AlreadyApplied {
-		t.Fatalf("preflight.cherryPick result = %+v, want verdict=clean alreadyApplied=false", preflight)
-	}
-
-	opParams, _ := json.Marshal(map[string]any{
-		"repoId": repoID,
-		"op":     map[string]any{"kind": "cherryPick", "sha": topicSha},
-	})
-	opAny, err := handlers.Request(ctx, "op.run", opParams)
-	if err != nil {
-		t.Fatalf("op.run: %v", err)
-	}
-	opRes, ok := opAny.(gitsession.OpResult)
-	if !ok || opRes.OK || opRes.Error == nil || opRes.Error.Kind != "EmptyCherryPick" {
-		t.Fatalf("op.run result = %+v, want ok=false error.kind=EmptyCherryPick", opAny)
-	}
-
-	if _, statErr := os.Stat(filepath.Join(dir, ".git", "CHERRY_PICK_HEAD")); statErr != nil {
-		t.Fatalf("CHERRY_PICK_HEAD missing after an empty-pick refusal: %v", statErr)
-	}
-}
-
 func trimNLReset(s string) string {
 	for len(s) > 0 && (s[len(s)-1] == '\n' || s[len(s)-1] == '\r') {
 		s = s[:len(s)-1]
@@ -290,32 +225,5 @@ func TestOpRunReset_RejectsOptionInjectingTargetPreventsArbitraryFileWrite(t *te
 	}
 	if !bytes.Equal(headBefore, headAfter) {
 		t.Fatalf("HEAD moved despite the reset being refused: before=%q after=%q", headBefore, headAfter)
-	}
-}
-
-// TestOpRunCherryPick_RejectsOptionInjectingSha is the same finding's proof for a field with no
-// resolveCommit step of its own: cherryPick's sha reaches gitops.CherryPickArgs directly. Proves
-// the request is refused with validOpArg's own message and CHERRY_PICK_HEAD is never created.
-func TestOpRunCherryPick_RejectsOptionInjectingSha(t *testing.T) {
-	dir := t.TempDir()
-	resetSmokeGit(t, dir, "init", "-q", "-b", "main")
-	resetSmokeGit(t, dir, "commit", "-q", "--allow-empty", "-m", "base")
-
-	handlers, repoID := resetSmokeConn(t, dir)
-	ctx := context.Background()
-
-	opParams, _ := json.Marshal(map[string]any{
-		"repoId": repoID,
-		"op":     map[string]any{"kind": "cherryPick", "sha": "--no-commit"},
-	})
-	_, err := handlers.Request(ctx, "op.run", opParams)
-	if err == nil {
-		t.Fatal("op.run cherryPick: expected an error for an option-injecting sha, got nil")
-	}
-	if !strings.Contains(err.Error(), "must not be empty or begin with '-'") {
-		t.Fatalf("op.run cherryPick: expected a validOpArg rejection, got: %v", err)
-	}
-	if _, statErr := os.Stat(filepath.Join(dir, ".git", "CHERRY_PICK_HEAD")); statErr == nil {
-		t.Fatal("op.run cherryPick: CHERRY_PICK_HEAD exists — the malicious sha reached a real spawn")
 	}
 }

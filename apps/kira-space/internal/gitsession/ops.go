@@ -80,10 +80,6 @@ type OpRequest struct {
 
 	Message *string `json:"message,omitempty"` // tagCreate
 
-	Shas     []string `json:"shas,omitempty"` // revert
-	Mainline *int     `json:"mainline,omitempty"`
-	NoCommit bool     `json:"noCommit,omitempty"`
-
 	// G17: the five stash kinds' own fields. Message is reused as-is (already declared above, for
 	// tagCreate — the JSON tag already matches stashPush's own `message: string | undefined`).
 	IncludeUntracked bool     `json:"includeUntracked,omitempty"` // stashPush
@@ -225,10 +221,6 @@ var opTable = map[string]opSpec{
 		Undo:    gitpreflight.UndoPolicy{Kind: gitpreflight.Undoable},
 		Prepare: prepareTagDelete,
 	},
-	"revert": {
-		Undo:    gitpreflight.UndoPolicy{Kind: gitpreflight.NotUndoable, Reason: "Revert the revert, or reset to before it."},
-		Prepare: prepareRevert,
-	},
 	"opContinue": {
 		Undo: gitpreflight.UndoPolicy{Kind: gitpreflight.NotUndoable, Reason: "Continuing an operation has no undo."},
 		Prepare: func(ctx context.Context, e *RepoEntry, _ ConnID, _ string, _ OpRequest) (prepared, error) {
@@ -280,17 +272,6 @@ var opTable = map[string]opSpec{
 	"reset": {
 		Undo:    gitpreflight.UndoPolicy{Kind: gitpreflight.Undoable},
 		Prepare: prepareReset,
-	},
-	// cherryPick: undoable via `reset --keep <prev>` — never `--hard`, since a pick is legal
-	// with unrelated dirt already in the tree and `--keep` refuses rather than destroy it.
-	// Withheld entirely for `--no-commit` (that pick moves no ref) and for a conflicting/empty
-	// pick (RunOp's own `succeeded` gate drops it, no per-kind logic needed). Reclassify detects
-	// the EmptyCherryPick, which the seam could not: it needs CHERRY_PICK_HEAD, which lives in the
-	// in-progress classification, never in status output.
-	"cherryPick": {
-		Undo:       gitpreflight.UndoPolicy{Kind: gitpreflight.Undoable},
-		Prepare:    prepareCherryPick,
-		Reclassify: reclassifyCherryPick,
 	},
 	// worktreeAdd: notUndoable (F8/D2) — a created worktree is a fresh directory plus a fresh
 	// branch/detached checkout; "undo" would mean deleting a worktree, which is itself
@@ -497,17 +478,6 @@ func prepareTagDelete(ctx context.Context, e *RepoEntry, conn ConnID, connLabel 
 	}
 	undo := e.captureTagDeleteUndo(ctx, conn, connLabel, op.Name)
 	return prepared{argvList: [][]string{gitops.TagDeleteArgs(op.Name)}, undo: undo}, nil
-}
-
-func prepareRevert(_ context.Context, _ *RepoEntry, _ ConnID, _ string, op OpRequest) (prepared, error) {
-	// G32 round-3 architecture/security review, finding #4: each sha reaches RevertArgs as a bare
-	// argv token.
-	for _, sha := range op.Shas {
-		if err := validOpArg("shas", sha); err != nil {
-			return prepared{}, err
-		}
-	}
-	return prepared{argvList: [][]string{gitops.RevertArgs(op.Shas, op.Mainline, op.NoCommit)}}, nil
 }
 
 func prepareStashPush(_ context.Context, _ *RepoEntry, _ ConnID, _ string, op OpRequest) (prepared, error) {
@@ -821,70 +791,6 @@ func prepareReset(ctx context.Context, e *RepoEntry, conn ConnID, connLabel stri
 	// F14: op.Target passed to the write verbatim, never resolved.Sha — classifyReset's own
 	// contract is that target is echoed unchanged, and the client always passes a full sha anyway.
 	return prepared{argvList: [][]string{gitops.ResetArgs(op.Mode, op.Target)}, undo: undo, expectRefs: []string{"HEAD"}}, nil
-}
-
-// prepareCherryPick is cherryPick's own Prepare. Same rationale as prepareReset's own
-// re-check just above — the gate is the same mechanism and a stale pre-flight is exactly as
-// possible here (git DOES refuse a second cherry-pick mid-sequence, but not every in-progress
-// kind — the host-side gate covers all of them uniformly).
-func prepareCherryPick(ctx context.Context, e *RepoEntry, conn ConnID, connLabel string, op OpRequest) (prepared, error) {
-	// G32 round-3 architecture/security review, finding #4: reaches CherryPickArgs as a bare argv
-	// token, with no resolution step of its own (unlike reset's op.Target, which resolveCommit now
-	// guards).
-	if err := validOpArg("sha", op.Sha); err != nil {
-		return prepared{}, err
-	}
-	statusResult, inProgress, err := e.statusAndInProgress(ctx)
-	if err != nil {
-		return prepared{}, err
-	}
-	if inProgress != nil {
-		return prepared{earlyError: &OpError{
-			Kind:    "OperationInProgress",
-			Message: gitpreflight.DescribeInProgress(inProgress) + " is in progress — finish or abort it before cherry-picking.",
-		}}, nil
-	}
-
-	// D9: withheld entirely (nil) when op.NoCommit is true — that pick moves no ref, so there is
-	// nothing a replay could restore. F12: also withheld on an unborn HEAD (OID == "").
-	var undo *gitpreflight.UndoRecord
-	if !op.NoCommit && statusResult.Branch.OID != "" {
-		undo = &gitpreflight.UndoRecord{
-			ID:          newUndoID(),
-			Label:       i18n.T("backend.git.undo.cherryPick.label", map[string]string{"sha": gitclient.ShortSHA(op.Sha)}),
-			RecoverySha: statusResult.Branch.OID,
-			CreatedAt:   time.Now().UnixMilli(),
-			Replay:      [][]string{gitops.ResetKeepArgs(statusResult.Branch.OID)}, // --keep, never --hard (D9).
-			OriginConn:  string(conn), OriginLabel: connLabel,
-		}
-	}
-
-	return prepared{argvList: [][]string{gitops.CherryPickArgs(op.Sha, op.Mainline, op.NoCommit)}, undo: undo, expectRefs: []string{"HEAD"}}, nil
-}
-
-// reclassifyCherryPick is cherryPick's own Reclassify. An empty pick exits non-zero, leaves
-// CHERRY_PICK_HEAD set, a clean worktree and ZERO unmerged paths — indistinguishable from a
-// fully-resolved pick by state files alone, and its whole message ("The previous cherry-pick is now
-// empty…") goes to STDOUT, so the stderr-only table could only ever say Unknown. The banner offers
-// both Continue and Skip and names which is which, rather than guessing.
-func reclassifyCherryPick(opErr *OpError, status porcelain.StatusResult, inProgress *gitpreflight.InProgressOperation) *OpError {
-	// Upstream's own guard, kept: a pick that failed for a NAMED reason (MainlineRequired,
-	// Conflict, LockHeld) must never be re-labelled an empty pick just because the tree happens to
-	// be clean.
-	if opErr == nil || opErr.Kind != "Unknown" {
-		return opErr
-	}
-	if inProgress == nil || inProgress.Kind != gitpreflight.InProgressCherryPick {
-		return opErr
-	}
-	if len(gitpreflight.UnmergedPaths(status)) != 0 {
-		return opErr // a genuinely conflicting pick — ClassifyOpError's "could not apply" row
-		// already named it Conflict, or, if git said nothing matchable, Unknown is honest.
-	}
-	return &OpError{
-		Kind:    "EmptyCherryPick",
-		Message: "This change is already present on this branch — Skip it, or Continue to commit it anyway.",
-	}
 }
 
 // reclassifyStashPop is stashPop's/stashApply's own Reclassify. A conflicting pop/apply writes

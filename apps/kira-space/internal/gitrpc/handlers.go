@@ -196,14 +196,8 @@ var requestHandlers = map[string]requestHandler{
 	"preflight.checkout": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 		return r.handlePreflightCheckout(ctx, c, params)
 	},
-	"preflight.revert": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-		return r.handlePreflightRevert(ctx, c, params)
-	},
 	"preflight.reset": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 		return r.handlePreflightReset(ctx, c, params)
-	},
-	"preflight.cherryPick": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-		return r.handlePreflightCherryPick(ctx, c, params)
 	},
 	"stash.list": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 		return r.handleStashList(ctx, c, params)

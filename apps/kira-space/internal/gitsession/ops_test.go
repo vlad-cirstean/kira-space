@@ -25,8 +25,8 @@ import (
 // placeholder — "we never present an undo we cannot honour").
 func TestOpTable_EveryEntryStatesAnUndoPolicy(t *testing.T) {
 	t.Parallel()
-	if len(opTable) != 21 {
-		t.Fatalf("opTable has %d entries, want exactly 21 (D5, G28 adds globalStashSave/globalStashRemove)", len(opTable))
+	if len(opTable) != 19 {
+		t.Fatalf("opTable has %d entries, want exactly 19 (D5, G28 adds globalStashSave/globalStashRemove)", len(opTable))
 	}
 	for kind, spec := range opTable {
 		switch spec.Undo.Kind {
@@ -47,20 +47,20 @@ func TestOpTable_EveryEntryStatesAnUndoPolicy(t *testing.T) {
 	}
 }
 
-// TestOpTable_ServesExactlyTheTwentyOneNamedKinds locks D5's own list, updated by G28's two new
+// TestOpTable_ServesExactlyTheNineteenNamedKinds locks D5's own list, updated by G28's two new
 // entries (globalStashSave, globalStashRemove, D17) — a kind absent here answers
 // ErrUnservedOpKind, never a stub.
-func TestOpTable_ServesExactlyTheTwentyOneNamedKinds(t *testing.T) {
+func TestOpTable_ServesExactlyTheNineteenNamedKinds(t *testing.T) {
 	t.Parallel()
 	want := []string{
 		"checkout", "branchCreate", "branchDelete", "branchRename",
-		"tagCreate", "tagDelete", "revert", "opContinue", "opAbort", "opSkip",
+		"tagCreate", "tagDelete", "opContinue", "opAbort", "opSkip",
 		"stashPush", "stashApply", "stashPop", "stashDrop", "stashBranch",
-		"reset", "cherryPick", "worktreeAdd", "worktreeRemove",
+		"reset", "worktreeAdd", "worktreeRemove",
 		"globalStashSave", "globalStashRemove",
 	}
-	if len(want) != 21 {
-		t.Fatalf("test fixture itself lists %d kinds, want 21", len(want))
+	if len(want) != 19 {
+		t.Fatalf("test fixture itself lists %d kinds, want 19", len(want))
 	}
 	for _, k := range want {
 		if _, ok := opTable[k]; !ok {
@@ -75,9 +75,9 @@ func TestOpTable_ServesExactlyTheTwentyOneNamedKinds(t *testing.T) {
 	}
 }
 
-// TestOpTable_UndoableKindsAreExactlySixNamedKinds locks the six kinds this phase captures a
-// real undo record for (branchDelete, tagDelete, stashDrop, reset, cherryPick, globalStashRemove).
-func TestOpTable_UndoableKindsAreExactlySixNamedKinds(t *testing.T) {
+// TestOpTable_UndoableKindsAreExactlyFiveNamedKinds locks the five kinds this phase captures a
+// real undo record for (branchDelete, tagDelete, stashDrop, reset, globalStashRemove).
+func TestOpTable_UndoableKindsAreExactlyFiveNamedKinds(t *testing.T) {
 	t.Parallel()
 	var undoable []string
 	for kind, spec := range opTable {
@@ -85,10 +85,10 @@ func TestOpTable_UndoableKindsAreExactlySixNamedKinds(t *testing.T) {
 			undoable = append(undoable, kind)
 		}
 	}
-	if len(undoable) != 6 {
-		t.Fatalf("undoable kinds = %v, want exactly 6 (branchDelete, tagDelete, stashDrop, reset, cherryPick, globalStashRemove)", undoable)
+	if len(undoable) != 5 {
+		t.Fatalf("undoable kinds = %v, want exactly 5 (branchDelete, tagDelete, stashDrop, reset, globalStashRemove)", undoable)
 	}
-	for _, k := range []string{"branchDelete", "tagDelete", "stashDrop", "reset", "cherryPick", "globalStashRemove"} {
+	for _, k := range []string{"branchDelete", "tagDelete", "stashDrop", "reset", "globalStashRemove"} {
 		if opTable[k].Undo.Kind != gitpreflight.Undoable {
 			t.Fatalf("%s must be undoable", k)
 		}
@@ -909,66 +909,6 @@ func TestRunOp_ResetMidMerge_IsRefused(t *testing.T) {
 	}
 }
 
-// initEmptyCherryPickRepo builds a repo where cherry-picking "topic"'s own commit onto "main"
-// produces literally no change: both branches apply the identical edit to the same base,
-// independently. This exits non-zero, leaves CHERRY_PICK_HEAD set, a clean worktree and
-// zero unmerged paths — the exact state reclassifyCherryPick must recognise.
-func initEmptyCherryPickRepo(t *testing.T) (dir, topicSha string) {
-	t.Helper()
-	dir = t.TempDir()
-	runGitQ(t, dir, "init", "-q", "-b", "main")
-	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("line1\n"), 0o644); err != nil {
-		t.Fatalf("write f.txt: %v", err)
-	}
-	runGitQ(t, dir, "add", "f.txt")
-	runGitQ(t, dir, "commit", "-q", "-m", "base")
-	runGitQ(t, dir, "branch", "topic")
-
-	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("line1\nCHANGED\n"), 0o644); err != nil {
-		t.Fatalf("write f.txt (main): %v", err)
-	}
-	runGitQ(t, dir, "commit", "-aqm", "change on main")
-
-	runGitQ(t, dir, "checkout", "-q", "topic")
-	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("line1\nCHANGED\n"), 0o644); err != nil {
-		t.Fatalf("write f.txt (topic): %v", err)
-	}
-	runGitQ(t, dir, "commit", "-aqm", "same change on topic")
-	topicSha = strings.TrimSpace(runOutput(t, dir, "rev-parse", "topic"))
-
-	runGitQ(t, dir, "checkout", "-q", "main")
-	return dir, topicSha
-}
-
-// TestRunOp_EmptyCherryPick_Reclassifies is the proof: an empty pick's stderr-only
-// classification could only ever say Unknown (the real message goes to a stream
-// ClassifyOpError's table has no row for), so reclassifyCherryPick's exit-code-plus-read-back
-// detection is what turns it into a real EmptyCherryPick — with CHERRY_PICK_HEAD still set
-// afterward, exactly as the banner's own Continue/Skip choice needs.
-func TestRunOp_EmptyCherryPick_Reclassifies(t *testing.T) {
-	t.Parallel()
-	skipWithoutGitQueries(t)
-	dir, topicSha := initEmptyCherryPickRepo(t)
-	entry := newQueriesTestEntry(t, dir)
-	ctx := context.Background()
-
-	result, err := entry.RunOp(ctx, ConnID("test-conn"), "test-label", OpRequest{Kind: "cherryPick", Sha: topicSha})
-	if err != nil {
-		t.Fatalf("RunOp: %v", err)
-	}
-	if result.OK {
-		t.Fatalf("result.OK = true, want false (an empty pick)")
-	}
-	if result.Error == nil || result.Error.Kind != "EmptyCherryPick" {
-		t.Fatalf("result.Error = %+v, want Kind = EmptyCherryPick", result.Error)
-	}
-
-	cherryPickHead := filepath.Join(dir, ".git", "CHERRY_PICK_HEAD")
-	if _, statErr := os.Stat(cherryPickHead); statErr != nil {
-		t.Fatalf("CHERRY_PICK_HEAD missing after an empty-pick refusal: %v", statErr)
-	}
-}
-
 // failOnArgsRunner wraps a real Runner, injecting a spawn failure for the first argv whose own
 // args[0] matches failOn — every other command (including the OTHER argv in a multi-argv op)
 // reaches the real runner untouched. The regression proof needs exactly one argv in a
@@ -1085,17 +1025,15 @@ func TestUndoRun_RechecksTipsInsideTheReplayWrite(t *testing.T) {
 	}
 	writeFile("base.txt")
 	runGitQ(t, dir, "commit", "-q", "-m", "base")
-	runGitQ(t, dir, "checkout", "-q", "-b", "topic")
 	writeFile("topic.txt")
 	runGitQ(t, dir, "commit", "-q", "-m", "topic")
-	topicSha := strings.TrimSpace(runOutput(t, dir, "rev-parse", "topic"))
-	runGitQ(t, dir, "checkout", "-q", "main")
+	topicSha := strings.TrimSpace(runOutput(t, dir, "rev-parse", "HEAD"))
 
 	entry := newQueriesTestEntry(t, dir)
 	ctx := context.Background()
-	picked, err := entry.RunOp(ctx, ConnID("c"), "test", OpRequest{Kind: "cherryPick", Sha: topicSha})
+	picked, err := entry.RunOp(ctx, ConnID("c"), "test", OpRequest{Kind: "reset", Mode: "mixed", Target: "HEAD~1"})
 	if err != nil || !picked.OK || picked.Undo == nil {
-		t.Fatalf("cherryPick = %+v, %v", picked, err)
+		t.Fatalf("reset = %+v, %v (topic %s)", picked, err, topicSha)
 	}
 
 	var undo OpResult

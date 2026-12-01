@@ -6,8 +6,7 @@
  * that precedent):
  *
  * - **create** — `runStashPush`'s own confirm step (no pre-flight endpoint exists for it).
- * - **branch** — name entry plus `previewStashBranch`'s live pre-flight, re-run on every keystroke
- *   exactly like `RevertDialog.vue`'s own mainline picker re-runs `previewRevertMainline`.
+ * - **branch** — name entry plus `previewStashBranch`'s live pre-flight, re-run on every keystroke.
  * - **popConfirm** — the shared apply/pop confirmation, driven directly by
  *   `ops.pendingStashPop` with no props of its own, exactly like `RevertDialog.vue`/
  *   `CheckoutDialog.vue` are driven by their own `ops.pending*` fields.
@@ -165,9 +164,7 @@ watch(branchName, async (name) => {
   const token = ++previewToken;
   const result = await props.ops.previewStashBranch(entry, trimmed);
   // A later keystroke's own preview may have already resolved and been rendered by the time this
-  // one comes back — `previewRevertMainline`'s call sites have no comparable race (a mainline
-  // pick fires once, not once per keystroke), so this dialog needs its own guard against a slow,
-  // stale response clobbering a newer one.
+  // one comes back — a slow, stale response must not clobber a newer one, so guard it.
   if (token === previewToken) branchPreflight.value = result;
 });
 

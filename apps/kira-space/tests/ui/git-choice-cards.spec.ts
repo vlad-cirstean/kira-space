@@ -21,11 +21,6 @@ const gridRow = (page: Page) =>
   page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]');
 
 const HEAD = { kind: 'branch', name: 'main' };
-const PARENTS = [
-  { parentNumber: 1, sha: SHA_A, subject: 'Mainline work' },
-  { parentNumber: 2, sha: SHA_B, subject: 'Side branch work' },
-];
-
 const RESULTS = {
   ...PICKER_RESULTS,
   'commit.detail': COMMIT_DETAIL,
@@ -55,28 +50,6 @@ const RESULTS = {
     inProgress: null,
     requiresTypedConfirmation: false,
     routes: ['stashFirst'],
-    verdict: 'clean',
-    blockers: [],
-  },
-  'preflight.cherryPick': {
-    sha: SHA_A,
-    subject: 'A merge commit',
-    mainlineRequired: PARENTS,
-    prediction: { kind: 'clean' },
-    alreadyApplied: false,
-    inProgress: null,
-    detachedHead: false,
-    verdict: 'clean',
-    blockers: [],
-  },
-  'preflight.revert': {
-    shas: [SHA_A],
-    mainlineRequired: [{ sha: SHA_A, parents: PARENTS }],
-    dirtyPaths: [],
-    inProgress: null,
-    prediction: { kind: 'clean' },
-    predictedFor: SHA_A,
-    detachedHead: false,
     verdict: 'clean',
     blockers: [],
   },
@@ -134,61 +107,5 @@ test('reset mode cards select by click and arrows, and run the chosen mode', asy
     .poll(async () => gitStreamParams(page, 'op.run'))
     .toEqual([
       expect.objectContaining({ op: expect.objectContaining({ kind: 'reset', mode: 'soft' }) }),
-    ]);
-});
-
-test('cherry-pick mainline cards gate the confirm and send the chosen parent', async ({
-  relaunch,
-}) => {
-  const page = await openMenuItem(relaunch, 'cherryPickThisCommit');
-  const first = tid(page, 'cherry-pick-mainline-1');
-  const second = tid(page, 'cherry-pick-mainline-2');
-  await checked(first, false);
-  await checked(second, false);
-  await expect(tid(page, 'cherry-pick-confirm')).toBeDisabled();
-
-  await second.click();
-  await checked(second, true);
-  await expect
-    .poll(async () => gitStreamParams(page, 'preflight.cherryPick'))
-    .toContainEqual(expect.objectContaining({ mainline: 2 }));
-  await expect(tid(page, 'cherry-pick-confirm')).toBeEnabled();
-
-  await tid(page, 'cherry-pick-confirm').click();
-  await expect
-    .poll(async () => gitStreamParams(page, 'op.run'))
-    .toEqual([
-      expect.objectContaining({
-        op: expect.objectContaining({ kind: 'cherryPick', mainline: 2 }),
-      }),
-    ]);
-});
-
-test('revert mainline cards pick by keyboard and send the chosen parent', async ({ relaunch }) => {
-  const page = await openMenuItem(relaunch, 'revertThisCommit');
-  const first = tid(page, 'revert-mainline-1');
-  const second = tid(page, 'revert-mainline-2');
-  await expect(tid(page, 'revert-confirm')).toBeDisabled();
-
-  // The dialog focuses its own first control; Tab moves on until the group's first card.
-  for (let i = 0; i < 4 && !(await first.evaluate((el) => el === document.activeElement)); i++) {
-    await page.keyboard.press('Tab');
-  }
-  await expect(first).toBeFocused();
-  await page.keyboard.press('Space');
-  await checked(first, true);
-  await pressArrow(page, 'ArrowDown');
-  await checked(second, true);
-  await expect
-    .poll(async () => gitStreamParams(page, 'preflight.revert'))
-    .toContainEqual(expect.objectContaining({ mainline: 2 }));
-
-  await tid(page, 'revert-confirm').click();
-  await expect
-    .poll(async () => gitStreamParams(page, 'op.run'))
-    .toEqual([
-      expect.objectContaining({
-        op: expect.objectContaining({ kind: 'revert', mainline: 2 }),
-      }),
     ]);
 });

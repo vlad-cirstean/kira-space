@@ -41,14 +41,6 @@ func TestClassifyOpError_WorktreeConflict(t *testing.T) {
 	}
 }
 
-func TestClassifyOpError_MainlineRequired(t *testing.T) {
-	t.Parallel()
-	stderr := "error: commit 7c7eba7f1a2b3c4d5e6f7890abcdef1234567890 is a merge but no -m option was given.\nfatal: revert failed"
-	if kind, _ := gitops.ClassifyOpError(stderr, 1); kind != "MainlineRequired" {
-		t.Fatalf("got %q", kind)
-	}
-}
-
 func TestClassifyOpError_UntrackedWouldBeOverwritten(t *testing.T) {
 	t.Parallel()
 	for _, stderr := range []string{

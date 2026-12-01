@@ -1379,9 +1379,6 @@
     },
     "git": {
       "undo": {
-        "cherryPick": {
-          "label": "Undo cherry-pick of {sha}"
-        },
         "deletedBranch": {
           "label": "Deleted branch {name}"
         },
@@ -4968,9 +4965,6 @@
         "body": "“{name}” is not fully merged.",
         "confirm": "Force delete"
       },
-      "mergeParent": {
-        "option": "Parent {number}"
-      },
       "operationInProgress": {
         "body": "An operation is already in progress. Resolve or abort it first."
       },
@@ -5072,29 +5066,6 @@
           "body": "{branch} is already checked out in another worktree ({path}). Git won’t check out the same branch in two places at once."
         }
       },
-      "cherryPick": {
-        "alreadyApplied": {
-          "hint": "This change already appears in this branch’s history. The cherry-pick will probably be empty."
-        },
-        "confirm": "Cherry-pick",
-        "description": "Applies this commit’s changes here as a new commit. The original stays where it is.",
-        "detachedHead": {
-          "hint": "HEAD is detached. The new commit won’t belong to any branch until you create one."
-        },
-        "localChanges": {
-          "body": "These local changes would be overwritten by this cherry-pick."
-        },
-        "mainline": {
-          "body": "This picks a merge commit. Choose which parent’s history to treat as the mainline. Git can’t guess it."
-        },
-        "stagedChanges": {
-          "body": "Staged changes would be overwritten by this cherry-pick. Commit or unstage them first."
-        },
-        "title": "Cherry-pick commit",
-        "untracked": {
-          "body": "These untracked files would be overwritten by this cherry-pick."
-        }
-      },
       "forcePushConfirm": {
         "ahead": {
           "hint": "It is {count} commit ahead of what you last saw. | It is {count} commits ahead of what you last saw."
@@ -5119,9 +5090,6 @@
         },
         "title": "Force push {branch} to {remote}?"
       },
-      "mainline": {
-        "label": "Mainline parent"
-      },
       "postCheckoutPullConfirm": {
         "body": "{branch} is {count} commit behind {upstream}. | {branch} is {count} commits behind {upstream}.",
         "confirm": "Pull now",
@@ -5133,9 +5101,6 @@
         },
         "conflicts": {
           "body": "This will likely conflict in these files."
-        },
-        "noCommit": {
-          "label": "Stop before committing ({flag}) so you can resolve first"
         },
         "unknown": {
           "error": "Couldn’t predict the outcome: {reason}"
@@ -5260,20 +5225,6 @@
         "untracked": {
           "hint": "Untracked and ignored files aren’t affected."
         }
-      },
-      "revert": {
-        "description": "Reverting applies the inverse of this commit as a new commit. The original stays in history, so this is safe on branches you’ve already pushed.",
-        "detachedHead": {
-          "hint": "HEAD is detached. The revert commit won’t belong to any branch until you create one."
-        },
-        "mainline": {
-          "body": "This reverts a merge commit. Choose which parent’s history to treat as the mainline. Git can’t guess it."
-        },
-        "multiple": {
-          "description": "Reverting applies the inverse of each selected commit as new commits. The originals stay in history, so this is safe on branches you’ve already pushed.",
-          "hint": "This prediction covers only the first of {count} selected commits. The rest may conflict differently."
-        },
-        "title": "Revert {count} commit | Revert {count} commits"
       },
       "stash": {
         "applyAnyway": {
@@ -5572,9 +5523,6 @@
       "checkoutDetached": {
         "label": "Check out (detached)"
       },
-      "cherryPickCommit": {
-        "label": "Cherry-pick this commit…"
-      },
       "copyCommitMessage": {
         "label": "Copy commit message"
       },
@@ -5607,9 +5555,6 @@
       },
       "resetToCommit": {
         "label": "Reset to this commit…"
-      },
-      "revertCommit": {
-        "label": "Revert this commit…"
       },
       "stashApplyHere": {
         "label": "Apply here (from {origin})"
@@ -5675,9 +5620,6 @@
         "checkout": {
           "announce": "Cancelled the checkout"
         },
-        "cherryPick": {
-          "announce": "Cancelled the cherry-pick"
-        },
         "forcePush": {
           "announce": "Cancelled the force push"
         },
@@ -5686,9 +5628,6 @@
         },
         "reset": {
           "announce": "Cancelled the reset"
-        },
-        "revert": {
-          "announce": "Cancelled the revert"
         },
         "stashApply": {
           "announce": "Cancelled the stash apply"
@@ -5702,26 +5641,6 @@
       },
       "checkoutCarried": {
         "announce": "Checked out {where}, {count} local change carried over | Checked out {where}, {count} local changes carried over"
-      },
-      "cherryPicked": {
-        "announce": "Cherry-picked commit {sha}"
-      },
-      "cherryPickedStaged": {
-        "announce": "Cherry-picked commit {sha}, changes staged but not committed"
-      },
-      "cherryPickMismatch": {
-        "cleanConflicts": {
-          "body": "This cherry-pick conflicted, though the pre-flight predicted a clean apply. The tree changed in between."
-        },
-        "cleanRefused": {
-          "body": "This cherry-pick was refused, though the pre-flight predicted a clean apply. The tree changed in between."
-        },
-        "conflictsClean": {
-          "body": "This cherry-pick applied cleanly, though the pre-flight predicted conflicts. The tree changed in between."
-        },
-        "conflictsRefused": {
-          "body": "This cherry-pick was refused, though the pre-flight predicted conflicts. The tree changed in between."
-        }
       },
       "continued": {
         "announce": "Continued"
@@ -5756,9 +5675,6 @@
         },
         "checkout": {
           "error": "Couldn’t check out."
-        },
-        "cherryPick": {
-          "error": "Couldn’t cherry-pick."
         },
         "continue": {
           "error": "Couldn’t continue."
@@ -5813,9 +5729,6 @@
         },
         "restack": {
           "error": "Couldn’t restack."
-        },
-        "revert": {
-          "error": "Couldn’t revert."
         },
         "saveGlobalStash": {
           "error": "Couldn’t save to the global stash."
@@ -5946,9 +5859,6 @@
         "dirtyWorktree": {
           "error": "The working tree has local changes."
         },
-        "emptyCherryPick": {
-          "error": "This change is already present on this branch."
-        },
         "hookRejected": {
           "error": "A hook rejected it."
         },
@@ -5957,9 +5867,6 @@
         },
         "lockHeld": {
           "error": "Another process has locked the repository."
-        },
-        "mainlineRequired": {
-          "error": "A merge commit needs a parent chosen first."
         },
         "networkFailed": {
           "error": "A network error occurred."
@@ -6027,18 +5934,6 @@
         "unresolved": {
           "error": "Couldn’t reset. {target} doesn’t resolve to a commit."
         }
-      },
-      "revertedMany": {
-        "announce": "Reverted {count} commit | Reverted {count} commits"
-      },
-      "revertedManyStaged": {
-        "announce": "Reverted {count} commit, changes staged but not committed | Reverted {count} commits, changes staged but not committed"
-      },
-      "revertedOne": {
-        "announce": "Reverted commit {sha}"
-      },
-      "revertedOneStaged": {
-        "announce": "Reverted commit {sha}, changes staged but not committed"
       },
       "saveGlobalStash": {
         "announce": "Saved “{label}” to the global stash"

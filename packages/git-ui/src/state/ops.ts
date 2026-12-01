@@ -2,7 +2,6 @@ import { canRunOp, classifyReset } from '@kira/git-core';
 import type {
   AutoFetchStatus,
   CheckoutPreflight,
-  CherryPickPreflight,
   HeadState,
   InProgressOperation,
   OpErrorKind,
@@ -19,7 +18,6 @@ import type {
   RemoteProgress,
   ResetMode,
   ResetPreflight,
-  RevertPreflight,
   StashBranchPreflight,
   StashEntry,
   StashPopPreflight,
@@ -27,7 +25,7 @@ import type {
   UndoSlotSnapshot,
 } from '@kira/git-ipc';
 import { TransportError } from '@kira/git-ipc';
-import { joinSentences, type MessageKey, t } from '@theme/i18n';
+import { joinSentences, t } from '@theme/i18n';
 import { createLatestRequest } from '@workbench/behaviour/latest';
 import { errorText } from '@workbench/bridge/codedError';
 import { type Ref, type ShallowRef, shallowRef } from 'vue';
@@ -36,16 +34,12 @@ import { stashLabel } from '../lib/stashListModel.ts';
 import { composeFailureNotice, type FailureNotice } from './failureNotice.ts';
 import { isCancelledTransport } from './isCancelled.ts';
 import {
-  type CherryPickPredictionMismatch,
   composeAutoDetachAnnouncement,
   composeAutoFetchStoppedAnnouncement,
   composeAutoStashAnnouncement,
   composeCheckoutAnnouncement,
-  composeCherryPickAnnouncement,
-  composeCherryPickMismatchAnnouncement,
   composeOpFailureAnnouncement,
   composeResetAnnouncement,
-  composeRevertAnnouncement,
   composeStashAnnouncement,
   composeStashPushAnnouncement,
   composeUndoAnnouncement,
@@ -56,7 +50,7 @@ import {
   type StashPredictionMismatch,
   stashRef,
 } from './liveAnnouncements.ts';
-import { createPendingSlot, type PendingSlot } from './pendingSlot.ts';
+import { createPendingSlot } from './pendingSlot.ts';
 import type { RefsState } from './refs.ts';
 import { RepoScopedReload } from './repoScopedReload.ts';
 import type { RepoSettingsState } from './repoSettings.ts';
@@ -70,7 +64,7 @@ type StashPrediction = StashPopPreflight['prediction'];
 
 /** `StashDialog.vue`'s own pending state for the shared apply/pop confirmation (one dialog,
  *  the verb and one sentence differing) — opened only when `preflight.stashPop`'s verdict is not
- *  `"clean"` (mirrors `RevertDialog`'s own threshold). There is no route data beyond
+ *  `"clean"` (the confirm dialog opens only for a non-clean verdict). There is no route data beyond
  *  proceed/cancel: `restoreIndex` is chosen by the caller before the preflight round trip even
  *  starts (`runStashApply`/`runStashPop`'s own parameter), since it is a user preference the
  *  merge-tree prediction never depends on, not a hazard the dialog discovers. */
@@ -146,13 +140,6 @@ export function remoteFromUpstreamRef(upstreamRef: string | undefined): string |
   return match?.[1];
 }
 
-/** The route a confirmed revert takes: the chosen mainline (present only when the preflight's
- *  `mainlineRequired` was non-empty) and whether to stop short of committing. */
-export interface RevertRoute {
-  readonly mainline: number | undefined;
-  readonly noCommit: boolean;
-}
-
 /** The route a confirmed `ResetDialog.vue` takes: `mode` is the radio the dialog settled on
  *  (`runReset`'s own `mode` argument is only the *initial* pre-flight's mode — the mixed
  *  default — the dialog may change it client-side via `previewResetMode`, never a second round
@@ -166,22 +153,15 @@ export interface ResetRoute {
   readonly token: string | undefined;
 }
 
-/** The route a confirmed `CherryPickDialog.vue` takes — the direct structural sibling of
- *  `RevertRoute`. */
-export interface CherryPickRoute {
-  readonly mainline: number | undefined;
-  readonly noCommit: boolean;
-}
-
 /**
  * One exported method per user-facing action, each the same four steps — pre-flight, confirm
  * (only when the pre-flight found a hazard), run, refresh/announce/surface — so no component ever
  * writes them out of order or calls `bridge.request("op.run", …)` itself.
  *
- * The **confirm** step for `checkout`/`revert` is mediated entirely inside this class: a hazard
- * pre-flight sets `pendingCheckout`/`pendingRevert`, a dialog component watches that ref and
- * renders itself, and calling `resolveCheckoutDialog`/`resolveRevertDialog` (Cancel passes
- * `null`) settles the promise `runCheckout`/`runRevert` is awaiting. Every other action
+ * The **confirm** step for `checkout` is mediated entirely inside this class: a hazard
+ * pre-flight sets `pendingCheckout`, a dialog component watches that ref and
+ * renders itself, and calling `resolveCheckoutDialog` (Cancel passes
+ * `null`) settles the promise `runCheckout` is awaiting. Every other action
  * (`branchCreate`, `tagDelete`, …) has no pre-flight endpoint of its own — the dialog that
  * collects its input (`TagDialog.vue`, a context-menu confirmation) *is* the confirm step, and
  * has already run by the time it calls one of this class's methods.
@@ -210,18 +190,11 @@ export class OpsState {
   // dialog component watches, now `#xSlot.pending` rather than its own `shallowRef`.
   readonly #checkoutSlot = createPendingSlot<CheckoutPreflight, CheckoutRoute | null>();
   readonly pendingCheckout = this.#checkoutSlot.pending;
-  readonly #revertSlot = createPendingSlot<RevertPreflight, RevertRoute | null>();
-  readonly pendingRevert = this.#revertSlot.pending;
-  /** `docs/plans/P10.md` W10: `ResetDialog.vue`'s own pending state — unlike `pendingRevert`,
+  /** `docs/plans/P10.md` W10: `ResetDialog.vue`'s own pending state — unlike `pendingCheckout`,
    *  opened for EVERY reset, not only a hazardous one (judgment call 18's single entry point IS
    *  the mode picker, so there is no "clean, skip the dialog" fast path to mirror here). */
   readonly #resetSlot = createPendingSlot<ResetPreflight, ResetRoute | null>();
   readonly pendingReset = this.#resetSlot.pending;
-  /** `CherryPickDialog.vue`'s own pending state — a near-sibling of `pendingRevert`: opened only
-   *  when the pre-flight found something worth a dialog (a blocker, a mainline choice, or the
-   *  non-blocking `alreadyApplied` advisory — `runCherryPick`'s own trigger condition). */
-  readonly #cherryPickSlot = createPendingSlot<CherryPickPreflight, CherryPickRoute | null>();
-  readonly pendingCherryPick = this.#cherryPickSlot.pending;
   /** P9 W13: the shared apply/pop confirmation's own pending state — see `PendingStashPop`'s own
    *  doc comment on why one field, not two, covers both verbs (OQ7). */
   readonly #stashPopSlot = createPendingSlot<PendingStashPop, boolean>();
@@ -333,9 +306,7 @@ export class OpsState {
    *  by `setRepoId` (a repo switch) and `dispose` (the whole class going away). */
   #abandonPending(): void {
     this.#checkoutSlot.abandon(null);
-    this.#revertSlot.abandon(null);
     this.#resetSlot.abandon(null);
-    this.#cherryPickSlot.abandon(null);
     this.#stashPopSlot.abandon(false);
     this.#forcePushSlot.abandon(null);
     this.resolvePullDialog(false);
@@ -609,101 +580,9 @@ export class OpsState {
   }
 
   /** `CheckoutDialog.vue`'s own Discard/Cancel buttons call this — `null` for Cancel, matching
-   *  `RevertDialog`'s own convention below. */
+   *  the other dialogs' convention. */
   resolveCheckoutDialog(route: CheckoutRoute | null): void {
     this.#checkoutSlot.resolve(route);
-  }
-
-  // -------------------------------------------------------------------------------------
-  // revert
-  // -------------------------------------------------------------------------------------
-
-  /**
-   * `runRevert`/`runCherryPick` share this exact flow — preflight already in hand,
-   * an optional dialog for `mainline`/`noCommit` (skipped when nothing needs deciding), the
-   * repo-changed guard, a `null` route cancelling with `cancelText`, then
-   * `op.run` + `#applyResult` + an announce step. Push/force-push keep their own `#runRemote` (no
-   * `mainline`/`noCommit`, a differently-shaped route) and use their slot directly, per the doc.
-   */
-  async #runPreflighted<
-    TPreflight,
-    TRoute extends { mainline: number | undefined; noCommit: boolean },
-  >(opts: {
-    repoId: string;
-    preflight: TPreflight;
-    needsDialog: (preflight: TPreflight) => boolean;
-    slot: PendingSlot<TPreflight, TRoute | null>;
-    cancelText: MessageKey;
-    action: OpAction;
-    buildOp: (mainline: number | undefined, noCommit: boolean) => OpRequest;
-    /** `undefined` for a plain failure, which `#fail` composes. */
-    announce: (result: OpResult, noCommit: boolean) => string | undefined;
-  }): Promise<void> {
-    const { repoId } = opts;
-    let mainline: number | undefined;
-    let noCommit = false;
-    if (opts.needsDialog(opts.preflight)) {
-      const route = await opts.slot.ask(opts.preflight);
-      // G32 round-3 functional-correctness review, finding #7: same guard as runCheckout's own
-      // #checkoutSlot.ask above — the active repo can change while this dialog is open.
-      if (this.#repo.repoId !== repoId) return;
-      if (route === null) {
-        this.announcement.value = t(opts.cancelText);
-        return;
-      }
-      mainline = route.mainline;
-      noCommit = route.noCommit;
-    }
-    const result = await this.#bridge.request('op.run', {
-      repoId,
-      op: opts.buildOp(mainline, noCommit),
-    });
-    this.#applyResult(repoId, result);
-    const text = opts.announce(result, noCommit);
-    if (text !== undefined) this.announcement.value = text;
-    if (result.ok) return;
-    if (text === undefined) this.#fail(opts.action, result.error, true);
-    else this.#noteFailure(opts.action, result.error, true);
-  }
-
-  async runRevert(shas: readonly string[]): Promise<void> {
-    const repoId = this.#repo.repoId;
-    if (repoId === undefined || this.busy.value || shas.length === 0) return;
-    this.busy.value = true;
-    try {
-      const preflight = await this.#bridge.request('preflight.revert', { repoId, shas });
-      await this.#runPreflighted({
-        repoId,
-        preflight,
-        needsDialog: (p) => p.verdict !== 'clean' || p.mainlineRequired.length > 0,
-        slot: this.#revertSlot,
-        cancelText: 'git.op.cancelled.revert.announce',
-        action: 'revert',
-        buildOp: (mainline, noCommit) => ({ kind: 'revert', shas, mainline, noCommit }),
-        announce: (result, noCommit) =>
-          result.ok ? composeRevertAnnouncement(shas, noCommit) : undefined,
-      });
-    } catch (error) {
-      this.#announceRejection('revert', error);
-    } finally {
-      this.busy.value = false;
-    }
-  }
-
-  /** `RevertDialog.vue` calls this once a mainline is picked (`mainlineRequired.length > 0`) so
-   *  the dialog's own prediction re-runs against the newly-known mainline before the user
-   *  decides on `--no-commit` — the *same* pending promise stays open; only the displayed
-   *  `pendingRevert` snapshot changes. */
-  async previewRevertMainline(mainline: number): Promise<void> {
-    const repoId = this.#repo.repoId;
-    const shas = this.pendingRevert.value?.shas;
-    if (repoId === undefined || shas === undefined) return;
-    const preflight = await this.#bridge.request('preflight.revert', { repoId, shas, mainline });
-    if (this.pendingRevert.value !== undefined) this.pendingRevert.value = preflight;
-  }
-
-  resolveRevertDialog(route: RevertRoute | null): void {
-    this.#revertSlot.resolve(route);
   }
 
   // -------------------------------------------------------------------------------------
@@ -714,7 +593,7 @@ export class OpsState {
    *  `ResetDialog.vue`'s caller before this even runs) — the dialog itself may change it via
    *  `previewResetMode` with no second round trip (OQ11), and whatever it settles on travels back
    *  in `ResetRoute.mode`. The dialog opens for every reset, hazardous or not (judgment call 18):
-   *  choosing a mode IS the confirm step here, unlike `runCheckout`/`runRevert`'s "skip the dialog
+   *  choosing a mode IS the confirm step here, unlike `runCheckout`'s "skip the dialog
    *  when nothing is wrong" shape. A `blocked` verdict should never actually reach a user (the row
    *  menu's own `canRun("reset")` gate gets there first for an in-progress operation, and
    *  `unknownTarget` cannot happen for a sha taken from a real graph row) — handled defensively,
@@ -807,89 +686,9 @@ export class OpsState {
   }
 
   /** `ResetDialog.vue`'s Reset/Stash first/Cancel buttons call this — `null` for Cancel, matching
-   *  `resolveCheckoutDialog`/`resolveRevertDialog`'s own convention. */
+   *  `resolveCheckoutDialog`'s own convention. */
   resolveResetDialog(route: ResetRoute | null): void {
     this.#resetSlot.resolve(route);
-  }
-
-  // -------------------------------------------------------------------------------------
-  // cherry-pick (`docs/plans/P10.md` W10, §7.13)
-  // -------------------------------------------------------------------------------------
-
-  /** Mirrors `runRevert` exactly, including the "skip the dialog when there is nothing to show"
-   *  shape — with one addition: the non-blocking `alreadyApplied` advisory also opens the
-   *  dialog, since it is a fact the user should read before proceeding, not one
-   *  `classifyCherryPick` folds into `verdict`/`blockers` (it never blocks anything, the
-   *  "guessing is not honest" reasoning applied to the dialog's own trigger). */
-  async runCherryPick(sha: string): Promise<void> {
-    const repoId = this.#repo.repoId;
-    if (repoId === undefined || this.busy.value) return;
-    this.busy.value = true;
-    try {
-      const preflight = await this.#bridge.request('preflight.cherryPick', { repoId, sha });
-      await this.#runPreflighted({
-        repoId,
-        preflight,
-        needsDialog: (p) =>
-          p.verdict !== 'clean' || p.mainlineRequired.length > 0 || p.alreadyApplied,
-        slot: this.#cherryPickSlot,
-        cancelText: 'git.op.cancelled.cherryPick.announce',
-        action: 'cherryPick',
-        buildOp: (mainline, noCommit) => ({ kind: 'cherryPick', sha, mainline, noCommit }),
-        announce: (result, noCommit) => {
-          const mismatch = this.#reconcileCherryPick(preflight.prediction, result);
-          return mismatch
-            ? composeCherryPickMismatchAnnouncement(mismatch)
-            : result.ok
-              ? composeCherryPickAnnouncement(sha, noCommit)
-              : undefined;
-        },
-      });
-    } catch (error) {
-      this.#announceRejection('cherryPick', error);
-    } finally {
-      this.busy.value = false;
-    }
-  }
-
-  /** `CherryPickDialog.vue` calls this once a mainline is picked, same shape as
-   *  `previewRevertMainline` — the *same* pending promise stays open; only the displayed
-   *  `pendingCherryPick` snapshot changes, re-predicted against the newly-known mainline before
-   *  the user decides on `--no-commit`. */
-  async previewCherryPickMainline(mainline: number): Promise<void> {
-    const repoId = this.#repo.repoId;
-    const sha = this.pendingCherryPick.value?.sha;
-    if (repoId === undefined || sha === undefined) return;
-    const preflight = await this.#bridge.request('preflight.cherryPick', {
-      repoId,
-      sha,
-      mainline,
-    });
-    if (this.pendingCherryPick.value !== undefined) this.pendingCherryPick.value = preflight;
-  }
-
-  resolveCherryPickDialog(route: CherryPickRoute | null): void {
-    this.#cherryPickSlot.resolve(route);
-  }
-
-  /** `CherryPickPreflight.prediction` is exact about the merge alone, reconciled
-   *  after the fact exactly like `#reconcileStashPop` — a disagreement is announced, never
-   *  swallowed. `unknown` predictions are never compared against, for the same reason
-   *  `#reconcileStashPop` never does: there is nothing to disagree WITH. No `stashKept` half
-   *  exists here (`CherryPickPredictionMismatch`'s own doc comment) — a cherry-pick never touches
-   *  the stash. */
-  #reconcileCherryPick(
-    predicted: CherryPickPreflight['prediction'],
-    result: OpResult,
-  ): CherryPickPredictionMismatch | null {
-    if (predicted.kind === 'unknown') return null;
-    const actual: 'clean' | 'conflicts' | 'refused' = result.ok
-      ? 'clean'
-      : result.error?.kind === 'Conflict'
-        ? 'conflicts'
-        : 'refused';
-    if (actual === predicted.kind) return null;
-    return { predicted: predicted.kind, actual };
   }
 
   // -------------------------------------------------------------------------------------
@@ -1012,7 +811,7 @@ export class OpsState {
   }
 
   /** `StashDialog.vue`'s shared apply/pop confirmation calls this — `false` for Cancel, matching
-   *  `resolveCheckoutDialog`/`resolveRevertDialog`'s own `null`-for-cancel convention as closely
+   *  `resolveCheckoutDialog`'s own `null`-for-cancel convention as closely
    *  as a boolean route can (there is no route data to withhold on cancel here, per
    *  `PendingStashPop`'s own doc comment). */
   resolveStashPopDialog(proceed: boolean): void {
@@ -1059,8 +858,8 @@ export class OpsState {
   }
 
   /** `StashDialog.vue`'s branch mode — the live preflight it re-renders as the user types a name,
-   *  mirroring `previewRevertMainline`'s own read-only-round-trip shape. Not gated by `busy`: a
-   *  read, like `previewPullStrategy`/`previewRevertMainline`, not an operation. */
+   *  a read-only round trip. Not gated by `busy`: a
+   *  read, like `previewPullStrategy`, not an operation. */
   async previewStashBranch(
     entry: StashEntry,
     name: string,
@@ -1288,7 +1087,7 @@ export class OpsState {
 
   // -------------------------------------------------------------------------------------
   // Branch/tag mutations and the in-progress op controls: none of these have a pre-flight
-  // endpoint of their own (only checkout and revert do) — the dialog or menu confirmation that
+  // endpoint of their own (only checkout does) — the dialog or menu confirmation that
   // collects their input has already run by the time one of these is called, so there is no
   // second "confirm" step here, only run → refresh/announce/surface.
   // -------------------------------------------------------------------------------------
@@ -1608,7 +1407,7 @@ export class OpsState {
   /**
    * `ForcePushDialog.vue`'s own entry point: a preflight round trip (so the dialog can show the
    * remote tip it is about to overwrite and the matched protected pattern, if any), then the
-   * dialog's own confirm/cancel promise, mirroring `#checkoutSlot.ask`/`#revertSlot.ask` above.
+   * dialog's own confirm/cancel promise, mirroring `#checkoutSlot.ask` above.
    * `expectedRemoteTip` is the preflight's `remoteTip` — re-read and compared host-side
    * immediately before spawning, so a change between here and
    * the actual spawn fails with `LeaseViolation` rather than silently overwriting more than the
@@ -1659,7 +1458,7 @@ export class OpsState {
   }
 
   /** `ForcePushDialog.vue`'s Cancel/confirm buttons call this — `null` for Cancel, matching
-   *  `resolveCheckoutDialog`/`resolveRevertDialog`'s own convention. */
+   *  `resolveCheckoutDialog`'s own convention. */
   resolveForcePushDialog(route: ForcePushRoute | null): void {
     this.#forcePushSlot.resolve(route);
   }

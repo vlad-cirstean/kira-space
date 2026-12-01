@@ -186,9 +186,7 @@ const WRITE_CAPABLE_ROW_IDS = [
   'createBranchHere',
   'createTagHere',
   'createWorktreeHere',
-  'revertThisCommit',
   'resetToThisCommit',
-  'cherryPickThisCommit',
 ];
 
 describe('C10 read-only menu builders emit no write-capable item', () => {

@@ -14,22 +14,10 @@ type GitPreflightCheckoutArgs struct {
 	Params    gitrpc.PreflightCheckoutParams `json:"params"`
 }
 
-// GitPreflightRevertArgs is PreflightRevert's request.
-type GitPreflightRevertArgs struct {
-	WindowKey string                       `json:"windowKey"`
-	Params    gitrpc.PreflightRevertParams `json:"params"`
-}
-
 // GitPreflightResetArgs is PreflightReset's request.
 type GitPreflightResetArgs struct {
 	WindowKey string                      `json:"windowKey"`
 	Params    gitrpc.PreflightResetParams `json:"params"`
-}
-
-// GitPreflightCherryPickArgs is PreflightCherryPick's request.
-type GitPreflightCherryPickArgs struct {
-	WindowKey string                           `json:"windowKey"`
-	Params    gitrpc.PreflightCherryPickParams `json:"params"`
 }
 
 // GitStashListArgs is StashList's request.
@@ -127,19 +115,9 @@ func (s *GitService) PreflightCheckout(ctx context.Context, a GitPreflightChecko
 	return callGit[gitpreflight.CheckoutPreflight](ctx, s.windows, a.WindowKey, "preflight.checkout", a.Params)
 }
 
-// PreflightRevert answers preflight.revert.
-func (s *GitService) PreflightRevert(ctx context.Context, a GitPreflightRevertArgs) (gitpreflight.RevertPreflight, error) {
-	return callGit[gitpreflight.RevertPreflight](ctx, s.windows, a.WindowKey, "preflight.revert", a.Params)
-}
-
 // PreflightReset answers preflight.reset.
 func (s *GitService) PreflightReset(ctx context.Context, a GitPreflightResetArgs) (gitpreflight.ResetPreflight, error) {
 	return callGit[gitpreflight.ResetPreflight](ctx, s.windows, a.WindowKey, "preflight.reset", a.Params)
-}
-
-// PreflightCherryPick answers preflight.cherryPick.
-func (s *GitService) PreflightCherryPick(ctx context.Context, a GitPreflightCherryPickArgs) (gitpreflight.CherryPickPreflight, error) {
-	return callGit[gitpreflight.CherryPickPreflight](ctx, s.windows, a.WindowKey, "preflight.cherryPick", a.Params)
 }
 
 // StashList answers stash.list.

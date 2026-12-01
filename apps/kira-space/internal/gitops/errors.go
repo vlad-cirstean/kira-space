@@ -89,10 +89,6 @@ var classifyOpErrorRules = []classifyRule{
 		// delete refusal ("cannot delete branch 'x' used by worktree at").
 		return strings.Contains(lower, "used by worktree at")
 	}},
-	{kind: "MainlineRequired", match: func(lower string) bool {
-		// Probe P6 — revert produces this exactly as readily as cherry-pick does.
-		return strings.Contains(lower, "is a merge but no -m option was given")
-	}},
 	{kind: "StashIndexConflict", match: func(lower string) bool {
 		// `apply --index`/`pop --index` onto an already-conflicted index —
 		// `error: conflicts in index. Try without --index.` Distinct from StashConflict: git names

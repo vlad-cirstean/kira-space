@@ -72,29 +72,3 @@ func (r *Router) handlePreflightCheckout(ctx context.Context, c *gitsession.Conn
 		},
 	)
 }
-
-func (r *Router) handlePreflightRevert(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-	return handleRepoCall(ctx, c, "preflight.revert", params,
-		func(p PreflightRevertParams) (string, error) {
-			if p.RepoID == "" || len(p.Shas) == 0 {
-				return "", ipcerr.Contract("gitrpc: preflight.revert: repoId and a non-empty shas are required")
-			}
-			// F1 (P108 Part 16 review), defense in depth: each sha reaches ShowMetadataArgs as a
-			// bare argv token (gitsession.revertMergeParents already guards it — this is the second
-			// layer at the boundary).
-			for _, sha := range p.Shas {
-				if err := validRefArg("sha", sha); err != nil {
-					return "", err
-				}
-			}
-			return p.RepoID, nil
-		},
-		func(ctx context.Context, entry *gitsession.RepoEntry, p PreflightRevertParams) (gitpreflight.RevertPreflight, error) {
-			result, err := entry.PreflightRevert(ctx, p.Shas, p.Mainline)
-			if err != nil {
-				return gitpreflight.RevertPreflight{}, mapGitError(err)
-			}
-			return result, nil
-		},
-	)
-}

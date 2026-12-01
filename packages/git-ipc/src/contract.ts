@@ -342,35 +342,6 @@ export interface CheckoutPreflight {
   readonly routes: readonly ('discard' | 'stashAndCarry' | 'autoStash' | 'detachHere')[];
 }
 
-export interface RevertParentChoice {
-  readonly parentNumber: number; // 1-based, as `-m` takes it
-  readonly sha: string;
-  readonly subject: string;
-}
-
-export interface RevertPreflight {
-  readonly shas: readonly string[];
-  /** Non-empty ⇒ the user MUST pick before the op is offered (§7.10: "rather than guessing
-   *  -m 1"). One entry per merge commit among `shas` whose mainline is not already resolved. */
-  readonly mainlineRequired: readonly {
-    readonly sha: string;
-    readonly parents: readonly RevertParentChoice[];
-  }[];
-  readonly dirtyPaths: readonly string[];
-  readonly inProgress: InProgressOperation | null;
-  /** §7.10's merge-tree prediction. Scoped to `shas[0]` — `predictedFor` says so, and the UI
-   *  quotes it when `shas.length > 1`. `unknown` when the prediction itself could not run. */
-  readonly prediction:
-    | { readonly kind: 'clean' }
-    | { readonly kind: 'conflicts'; readonly paths: readonly string[] }
-    | { readonly kind: 'unknown'; readonly reason: string };
-  readonly predictedFor: string | null;
-  /** §7.10: allowed, with a note. Not a blocker. */
-  readonly detachedHead: boolean;
-  readonly verdict: 'clean' | 'willConflict' | 'blocked';
-  readonly blockers: readonly ('dirtyWorktree' | 'inProgressOperation' | 'mainlineRequired')[];
-}
-
 // ---------------------------------------------------------------------------------------
 // Stash. Structural copies of `@kira/git-core`'s own; `RefKind` stays
 // untouched — a stash is its own request, never part of `refs.list`.
@@ -469,28 +440,6 @@ export interface ResetPreflight {
   readonly routes: readonly 'stashFirst'[];
   readonly verdict: 'clean' | 'destructive' | 'blocked';
   readonly blockers: readonly ('inProgressOperation' | 'unknownTarget')[];
-}
-
-export type CherryPickBlocker =
-  | { readonly kind: 'inProgressOperation'; readonly operation: InProgressOperation }
-  | { readonly kind: 'mainlineRequired'; readonly parents: readonly RevertParentChoice[] }
-  | { readonly kind: 'stagedChanges'; readonly paths: readonly string[] }
-  | { readonly kind: 'localChangesWouldBeOverwritten'; readonly paths: readonly string[] }
-  | { readonly kind: 'untrackedWouldBeOverwritten'; readonly paths: readonly string[] };
-
-export interface CherryPickPreflight {
-  readonly sha: string;
-  readonly subject: string;
-  readonly mainlineRequired: readonly RevertParentChoice[];
-  readonly prediction:
-    | { readonly kind: 'clean' }
-    | { readonly kind: 'conflicts'; readonly paths: readonly string[] }
-    | { readonly kind: 'unknown'; readonly reason: string };
-  readonly alreadyApplied: boolean;
-  readonly inProgress: InProgressOperation | null;
-  readonly detachedHead: boolean;
-  readonly verdict: 'clean' | 'willConflict' | 'blocked';
-  readonly blockers: readonly CherryPickBlocker[];
 }
 
 // ---------------------------------------------------------------------------------------
@@ -743,12 +692,6 @@ export type OpRequest =
   | { readonly kind: 'tagDelete'; readonly name: string }
   | { readonly kind: 'tagPush'; readonly remote: string; readonly names: readonly string[] | 'all' }
   | { readonly kind: 'tagDeleteRemote'; readonly remote: string; readonly name: string }
-  | {
-      readonly kind: 'revert';
-      readonly shas: readonly string[];
-      readonly mainline: number | undefined;
-      readonly noCommit: boolean;
-    }
   | { readonly kind: 'opContinue' }
   | { readonly kind: 'opAbort' }
   | {
@@ -791,13 +734,6 @@ export type OpRequest =
       /** §7.7's typed confirmation, required (and re-checked host-side) exactly when
        *  `mode === "hard"` and the pre-flight's `destroys` was non-empty. */
       readonly confirmToken: string | undefined;
-    }
-  | {
-      readonly kind: 'cherryPick';
-      readonly sha: string;
-      /** Required for a merge commit — probe 8: `is a merge but no -m option was given`. */
-      readonly mainline: number | undefined;
-      readonly noCommit: boolean;
     }
   /** §7.11's third sequencer verb, for cherry-pick and revert only (probe 6). */
   | { readonly kind: 'opSkip' }
@@ -898,17 +834,10 @@ export type OpErrorKind =
    *  non-atomic failure in the phase: the tracked half was already applied and the stash was
    *  kept (probe 3). */
   | 'StashUntrackedCollision'
-  /** P10: a cherry-pick/revert whose change is already present — `CHERRY_PICK_HEAD`/
-   *  `REVERT_HEAD` is set, the worktree is clean and NO paths are unmerged (probe 6). Detected by
-   *  exit code + read-back, never by pattern: the whole message goes to stdout. The remedy is
-   *  `--skip`. */
-  | 'EmptyCherryPick'
   /** P10: the typed confirmation a destructive `reset --hard` requires was absent or did not
    *  match, re-checked host-side. Deliberately NOT `ProtectedBranch` (D52's pattern is reused;
    *  its kind is not). */
   | 'ConfirmationRequired'
-  /** P10, probe 8: `commit <sha> is a merge but no -m option was given.` */
-  | 'MainlineRequired'
   /** `fatal: cannot remove a locked working tree, lock reason: <reason>` —
    *  the ONE new member here (exactly one new `OpErrorKind`).
    *  Kept distinct from `LockHeld` (which means "another git process holds index.lock" — an
@@ -1753,10 +1682,6 @@ export type Contract = {
       params: { repoId: string; target: string; mode: 'switch' | 'detach' };
       result: CheckoutPreflight;
     };
-    'preflight.revert': {
-      params: { repoId: string; shas: readonly string[]; mainline?: number };
-      result: RevertPreflight;
-    };
     'stash.list': {
       params: { repoId: string };
       /** One spawn: `stash list -z --numstat -M -C --format=…` (probe 12). */
@@ -1803,10 +1728,6 @@ export type Contract = {
     'preflight.reset': {
       params: { repoId: string; target: string; mode: ResetMode };
       result: ResetPreflight;
-    };
-    'preflight.cherryPick': {
-      params: { repoId: string; sha: string; mainline?: number };
-      result: CherryPickPreflight;
     };
     'op.run': {
       params: { repoId: string; op: OpRequest };

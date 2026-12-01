@@ -111,64 +111,11 @@ export function composeAutoDetachAnnouncement(target: string, worktreePath: stri
   return t('git.op.autoDetach.body', { target: shortTarget(target), path: worktreePath });
 }
 
-/** §7.10: a `noCommit` revert stages rather than commits, and the toolbar's live region is the
- *  only way a keyboard/screen-reader user learns which one just happened. */
-export function composeRevertAnnouncement(shas: readonly string[], noCommit: boolean): string {
-  if (shas.length === 1) {
-    return t(noCommit ? 'git.op.revertedOneStaged.announce' : 'git.op.revertedOne.announce', {
-      sha: shortTarget(shas[0] ?? ''),
-    });
-  }
-  return t(noCommit ? 'git.op.revertedManyStaged.announce' : 'git.op.revertedMany.announce', {
-    count: shas.length,
-  });
-}
-
 /** `docs/plans/P10.md` W10: §7.7's own reset, given a voice — the target's subject is not carried
  *  here (the live region names *what was done*, not the full advisory the dialog already showed
  *  and the user already read before confirming). */
 export function composeResetAnnouncement(mode: ResetMode, target: string): string {
   return t('git.op.reset.announce', { mode, target: shortTarget(target) });
-}
-
-/** `docs/plans/P10.md` W10, §7.10's own `noCommit` wording reused verbatim for cherry-pick
- *  (§7.13 states the same "staged, not committed" outcome for `--no-commit`). */
-export function composeCherryPickAnnouncement(sha: string, noCommit: boolean): string {
-  return t(noCommit ? 'git.op.cherryPickedStaged.announce' : 'git.op.cherryPicked.announce', {
-    sha: shortTarget(sha),
-  });
-}
-
-/** `CherryPickPreflight`'s `merge-tree` prediction inherits the whole posture (the stash-pop
- *  precedent) — exact about the merge, reconciled after the fact by `runOp`'s read-back, never
- *  swallowed. No `stashKept` half exists here (unlike `StashPredictionMismatch`): a cherry-pick
- *  never touches the stash, so this is its own, one-field-simpler shape rather than a forced
- *  reuse. */
-export interface CherryPickPredictionMismatch {
-  readonly predicted: 'clean' | 'conflicts';
-  readonly actual: 'clean' | 'conflicts' | 'refused';
-}
-
-const CHERRY_PICK_MISMATCH: Record<
-  CherryPickPredictionMismatch['predicted'],
-  Partial<Record<CherryPickPredictionMismatch['actual'], MessageKey>>
-> = {
-  clean: {
-    conflicts: 'git.op.cherryPickMismatch.cleanConflicts.body',
-    refused: 'git.op.cherryPickMismatch.cleanRefused.body',
-  },
-  conflicts: {
-    clean: 'git.op.cherryPickMismatch.conflictsClean.body',
-    refused: 'git.op.cherryPickMismatch.conflictsRefused.body',
-  },
-};
-
-export function composeCherryPickMismatchAnnouncement(
-  mismatch: CherryPickPredictionMismatch,
-): string {
-  const key = CHERRY_PICK_MISMATCH[mismatch.predicted][mismatch.actual];
-  // predicted and actual never agree on a mismatch
-  return key === undefined ? t('common.done.status') : t(key);
 }
 
 const OP_ERROR_REASON: Record<OpErrorKind, MessageKey> = {
@@ -195,8 +142,6 @@ const OP_ERROR_REASON: Record<OpErrorKind, MessageKey> = {
   StashIndexConflict: 'git.op.reason.stashIndexConflict.error',
   StashUntrackedCollision: 'git.op.reason.stashUntrackedCollision.error',
   ConfirmationRequired: 'git.op.reason.confirmationRequired.error',
-  EmptyCherryPick: 'git.op.reason.emptyCherryPick.error',
-  MainlineRequired: 'git.op.reason.mainlineRequired.error',
   WorktreeLocked: 'git.op.reason.worktreeLocked.error',
   NothingToStash: 'git.op.reason.nothingToStash.error',
   BranchChanged: 'git.op.reason.branchChanged.error',
@@ -206,10 +151,8 @@ const OP_ERROR_REASON: Record<OpErrorKind, MessageKey> = {
 /** Every user-facing operation a failure can name; each has a `git.op.failed.<action>.error` message. */
 export type OpAction =
   | 'checkout'
-  | 'revert'
   | 'stash'
   | 'reset'
-  | 'cherryPick'
   | 'stashPop'
   | 'stashApply'
   | 'dropStash'

@@ -63,14 +63,8 @@ func (s *GitStream) boundCall(method string) (boundFn, bool) {
 		"preflight.checkout": bind(func(ctx context.Context, key string, p gitrpc.PreflightCheckoutParams) (any, error) {
 			return svc.PreflightCheckout(ctx, bridge.GitPreflightCheckoutArgs{WindowKey: key, Params: p})
 		}),
-		"preflight.revert": bind(func(ctx context.Context, key string, p gitrpc.PreflightRevertParams) (any, error) {
-			return svc.PreflightRevert(ctx, bridge.GitPreflightRevertArgs{WindowKey: key, Params: p})
-		}),
 		"preflight.reset": bind(func(ctx context.Context, key string, p gitrpc.PreflightResetParams) (any, error) {
 			return svc.PreflightReset(ctx, bridge.GitPreflightResetArgs{WindowKey: key, Params: p})
-		}),
-		"preflight.cherryPick": bind(func(ctx context.Context, key string, p gitrpc.PreflightCherryPickParams) (any, error) {
-			return svc.PreflightCherryPick(ctx, bridge.GitPreflightCherryPickArgs{WindowKey: key, Params: p})
 		}),
 		"stash.list": bind(func(ctx context.Context, key string, p gitrpc.StashListParams) (any, error) {
 			return svc.StashList(ctx, bridge.GitStashListArgs{WindowKey: key, Params: p})

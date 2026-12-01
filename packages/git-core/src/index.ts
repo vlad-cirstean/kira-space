@@ -62,7 +62,7 @@ export type {
   FileChangeKind,
   SignatureStatus,
 } from './model/commit.ts';
-export type { MergePrediction, UnmergedEntry, UnmergedStage } from './model/conflict.ts';
+export type { UnmergedEntry, UnmergedStage } from './model/conflict.ts';
 export type {
   CommitTrailer,
   DiffHunk,
@@ -127,8 +127,6 @@ export { classifyTagCreate, validateRefName } from './preflight/tag.ts';
 export type {
   CheckoutBlocker,
   CheckoutPreflight,
-  CherryPickBlocker,
-  CherryPickPreflight,
   DirtyPath,
   MergeOutcomePrediction,
   PullBlocker,
@@ -136,9 +134,7 @@ export type {
   PullRoute,
   PushPreflight,
   ResetPreflight,
-  RevertParentChoice,
   RevertPrediction,
-  RevertPreflight,
   StashBranchPreflight,
   StashPopBlocker,
   StashPopPreflight,

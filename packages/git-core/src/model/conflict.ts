@@ -1,7 +1,5 @@
 /**
- * The two conflict-shaped things: an unmerged working-tree entry (status v2's `u`
- * record) and the result of `git merge-tree --write-tree` — a conflict
- * prediction made without touching the worktree. This is the raw mechanism.
+ * An unmerged working-tree entry (status v2's `u` record).
  */
 import type { FileStatusCode } from './status.ts';
 
@@ -24,11 +22,3 @@ export interface UnmergedEntry {
   readonly worktreeMode: string;
   readonly path: string;
 }
-
-export type MergePrediction =
-  | { readonly kind: 'clean'; readonly treeId: string; readonly messages: readonly string[] }
-  | {
-      readonly kind: 'conflicts';
-      readonly paths: readonly string[];
-      readonly messages: readonly string[];
-    };

@@ -96,17 +96,6 @@ const RESULTS = {
     verdict: 'blocked',
     routes: ['discard', 'stashAndCarry'],
   },
-  'preflight.revert': {
-    shas: [SHA_A],
-    mainlineRequired: [],
-    dirtyPaths: [],
-    inProgress: null,
-    prediction: { kind: 'conflicts', paths: ['a.ts'] },
-    predictedFor: SHA_A,
-    detachedHead: false,
-    verdict: 'willConflict',
-    blockers: [],
-  },
   'preflight.reset': {
     target: SHA_A,
     targetSubject: 'A commit',
@@ -123,17 +112,6 @@ const RESULTS = {
     requiresTypedConfirmation: false,
     routes: ['stashFirst'],
     verdict: 'clean',
-    blockers: [],
-  },
-  'preflight.cherryPick': {
-    sha: SHA_A,
-    subject: 'A commit',
-    mainlineRequired: [],
-    prediction: { kind: 'conflicts', paths: ['a.ts'] },
-    alreadyApplied: false,
-    inProgress: null,
-    detachedHead: false,
-    verdict: 'willConflict',
     blockers: [],
   },
   'preflight.worktreeAdd': {
@@ -246,15 +224,13 @@ test('commit detail and the row menus use catalog text', async ({ relaunch }) =>
   await expectCatalogText(tid(page, 'context-menu'), { allow: GIT_DATA });
 });
 
-// One dialog per commit menu entry: branch, tag, worktree, checkout, revert, reset, cherry-pick.
+// One dialog per commit menu entry: branch, tag, worktree, checkout, reset.
 for (const item of [
   'createBranchHere',
   'createTagHere',
   'createWorktreeHere',
   'checkoutDetached',
-  'revertThisCommit',
   'resetToThisCommit',
-  'cherryPickThisCommit',
 ]) {
   test(`commit menu ${item} dialog uses catalog text`, async ({ relaunch }) => {
     const page = await openGraph(relaunch);

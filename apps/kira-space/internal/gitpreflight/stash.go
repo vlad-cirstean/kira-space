@@ -188,3 +188,11 @@ func ClassifyStashBranch(in ClassifyStashBranchInput) StashBranchPreflight {
 		Checkout: in.Checkout, Verdict: verdict,
 	}
 }
+
+// RevertPrediction mirrors @kira/git-ipc's own merge-prediction discriminated union, flattened
+// (Paths for "conflicts", Reason for "unknown").
+type RevertPrediction struct {
+	Kind   string   `json:"kind"` // "clean" | "conflicts" | "unknown"
+	Paths  []string `json:"paths,omitempty"`
+	Reason string   `json:"reason,omitempty"`
+}

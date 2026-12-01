@@ -1,7 +1,7 @@
 import { type ShallowRef, shallowRef } from 'vue';
 
 /**
- * `ops.ts`'s six confirm-dialog quadruples (Checkout, Revert, Reset, CherryPick,
+ * `ops.ts`'s six confirm-dialog quadruples (Checkout, Reset,
  * ForcePush, StashPop) each hand-rolled this exact shape — a `pending` ref a dialog component
  * watches to render itself, a stashed Promise resolver, an `ask()` that sets `pending` and awaits
  * the user's choice, and a `resolve()` the dialog's own buttons call once they have one.

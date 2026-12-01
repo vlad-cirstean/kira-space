@@ -57,9 +57,9 @@ func TestGitServiceBoundWrites(t *testing.T) {
 	local.Branch("sibling", "")
 	local.Branch("feat", "")
 	local.Checkout("feat")
-	featTip := local.Commit("feat work", map[string]string{"feat.txt": "x\n"})
+	local.Commit("feat work", map[string]string{"feat.txt": "x\n"})
 	local.Checkout("main")
-	mainTip := local.Commit("main moves", map[string]string{"m.txt": "m\n"})
+	local.Commit("main moves", map[string]string{"m.txt": "m\n"})
 
 	open, err := svc.RepoOpen(ctx, bridge.GitRepoOpenArgs{WindowKey: "w1", Params: gitrpc.RepoOpenParams{Path: local.Dir}})
 	chk(err)
@@ -77,11 +77,7 @@ func TestGitServiceBoundWrites(t *testing.T) {
 	// Preflights.
 	_, err = svc.PreflightCheckout(ctx, bridge.GitPreflightCheckoutArgs{WindowKey: "w1", Params: gitrpc.PreflightCheckoutParams{RepoID: id, Target: "sibling", Mode: "switch"}})
 	chk(err)
-	_, err = svc.PreflightRevert(ctx, bridge.GitPreflightRevertArgs{WindowKey: "w1", Params: gitrpc.PreflightRevertParams{RepoID: id, Shas: []string{mainTip}}})
-	chk(err)
 	_, err = svc.PreflightReset(ctx, bridge.GitPreflightResetArgs{WindowKey: "w1", Params: gitrpc.PreflightResetParams{RepoID: id, Target: "sibling", Mode: "mixed"}})
-	chk(err)
-	_, err = svc.PreflightCherryPick(ctx, bridge.GitPreflightCherryPickArgs{WindowKey: "w1", Params: gitrpc.PreflightCherryPickParams{RepoID: id, SHA: featTip}})
 	chk(err)
 
 	// Stash.

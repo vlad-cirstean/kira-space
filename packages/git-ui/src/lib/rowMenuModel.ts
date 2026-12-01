@@ -57,8 +57,7 @@ export interface CommitMenuContext {
 /**
  * The per-commit menu: checkout (detached, gated same as the picker's own checkout — gating is
  * scoped to the op kind, not to where it was invoked from), create branch/tag here (never gated
- * — git does not refuse either mid-op), revert this commit (gated). Reset and cherry-pick, both
- * gated the same way, are placed after revert. Copy sha/copy message reuse the
+ * — git does not refuse either mid-op), reset to this commit (gated). Copy sha/copy message reuse the
  * `clipboardActions.ts`.
  */
 export function buildRowMenu(ctx: CommitMenuContext): MenuSection[] {
@@ -78,27 +77,12 @@ export function buildRowMenu(ctx: CommitMenuContext): MenuSection[] {
     // state nor the current worktree.
     plainItem('createWorktreeHere', t('git.worktree.create.label'), 'multiple-windows'),
     gatedItem(
-      'revertThisCommit',
-      t('git.menu.revertCommit.label'),
-      'revert',
-      ctx.inProgress,
-      'history',
-      true,
-    ),
-    gatedItem(
       'resetToThisCommit',
       t('git.menu.resetToCommit.label'),
       'reset',
       ctx.inProgress,
       'debug-step-back',
       true,
-    ),
-    gatedItem(
-      'cherryPickThisCommit',
-      t('git.menu.cherryPickCommit.label'),
-      'cherryPick',
-      ctx.inProgress,
-      'git-commit',
     ),
   ];
   return [

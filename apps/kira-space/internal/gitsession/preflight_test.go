@@ -49,36 +49,6 @@ func TestPreflightCheckoutRejectsFlagLikeTarget(t *testing.T) {
 	assertNoCanary(t, dir)
 }
 
-func TestPreflightRevertRejectsFlagLikeSha(t *testing.T) {
-	skipWithoutGitQueries(t)
-	dir := initPreflightTestRepo(t)
-	entry := newQueriesTestEntry(t, dir)
-
-	_, err := entry.PreflightRevert(context.Background(), []string{"--output=canary"}, nil)
-	if err == nil {
-		t.Fatal("PreflightRevert: expected an error for a flag-like sha, got nil")
-	}
-	if !errors.Is(err, ErrInvalidOpArg) {
-		t.Fatalf("PreflightRevert: expected ErrInvalidOpArg, got: %v", err)
-	}
-	assertNoCanary(t, dir)
-}
-
-func TestPreflightCherryPickRejectsFlagLikeSha(t *testing.T) {
-	skipWithoutGitQueries(t)
-	dir := initPreflightTestRepo(t)
-	entry := newQueriesTestEntry(t, dir)
-
-	_, err := entry.PreflightCherryPick(context.Background(), "--output=canary", nil)
-	if err == nil {
-		t.Fatal("PreflightCherryPick: expected an error for a flag-like sha, got nil")
-	}
-	if !errors.Is(err, ErrInvalidOpArg) {
-		t.Fatalf("PreflightCherryPick: expected ErrInvalidOpArg, got: %v", err)
-	}
-	assertNoCanary(t, dir)
-}
-
 func TestPreflightStashPopRejectsFlagLikeTargetSha(t *testing.T) {
 	skipWithoutGitQueries(t)
 	dir := initPreflightTestRepo(t)
