@@ -6,6 +6,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { expectOn } from '../support/toggleGroup';
+import { execBase, openExecPane, settingsWith } from './support/execPane';
 import { openSettings } from './support/settings';
 
 // Contract dbmcp-exec. Backend half: dbmcpflow TestExecTool. An exec call that needs the owner parks as an
@@ -91,11 +92,7 @@ type RulesPatch = { patch: { dbMcp: { execRules: Rule[] } } };
 type DefaultsPatch = { patch: { dbMcp: { execDefaults: Record<string, unknown> } } };
 type Tools = { tools: { binary: string }[] };
 
-const base = { ...defaultSettings.dbMcp, execTool: true };
-const settingsWith = (dbMcp: object) => ({
-  channel: IPC.settingsGetAll,
-  response: { ...defaultSettings, dbMcp: { ...base, ...dbMcp } },
-});
+const base = execBase;
 const setRules = (patch: RulesPatch, execRules: Rule[]) => ({
   channel: IPC.settingsSet,
   args: patch,
@@ -103,11 +100,6 @@ const setRules = (patch: RulesPatch, execRules: Rule[]) => ({
 });
 const rulesOf = (key: string) =>
   contract<RulesPatch>('dbmcp-exec', `args:SettingsService.Set#${key}`);
-
-async function openExecPane(page: Page) {
-  await openSettings(page);
-  await page.click('[data-testid="settings-section-Studio MCP exec"]');
-}
 
 async function addRule(
   page: Page,

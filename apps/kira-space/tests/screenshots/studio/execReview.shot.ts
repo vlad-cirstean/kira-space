@@ -31,6 +31,8 @@ const origin = {
 };
 
 const exec = () => contract<ApprovalItem>('dbmcp-exec', 'destructive');
+const execDocker = () => contract<ApprovalItem>('dbmcp-exec-cli', 'dockerRunMount');
+const execGh = () => contract<ApprovalItem>('dbmcp-exec-cli', 'ghMerge');
 const execCurl = () => contract<ApprovalItem>('dbmcp-exec', 'curlWrite');
 
 interface Stage {
@@ -182,6 +184,12 @@ const kubectlWrite = (): ApprovalItem =>
 
 const kubeRead = (): ApprovalItem => storyKubeRead();
 
+// P774: docker and gh cards from the flow contract, with the story origin.
+const cliCard = (base: ApprovalItem, id: string): ApprovalItem =>
+  liveItem({ ...base, id: `exec.run:${id}`, origin } as ApprovalItem, 1800, CAPTURE_NOW);
+const dockerRun = (): ApprovalItem => cliCard(execDocker(), 'story-docker');
+const ghMerge = (): ApprovalItem => cliCard(execGh(), 'story-gh');
+
 // P769 iter2: a curl write that returns only what its jq filter selects.
 const curlSelect = (): ApprovalItem => {
   const base = curlItem('story-select', 'POST');
@@ -211,6 +219,8 @@ const CARDS: { id: string; item: () => ApprovalItem; contains: string }[] = [
   { id: 'exec-review-curl-write-api_request', item: apiWrite, contains: 'POST' },
   { id: 'exec-review-select', item: curlSelect, contains: 'Return' },
   { id: 'exec-review-keep', item: curlKeep, contains: 'Keeps' },
+  { id: 'exec-review-docker-run', item: dockerRun, contains: 'Run alpine' },
+  { id: 'exec-review-gh-merge', item: ghMerge, contains: 'Merge pull request' },
 ];
 
 for (const card of CARDS) {
@@ -344,9 +354,10 @@ const rule = (
 });
 
 // The Exec settings pane: the CLI list with status, then rules per tool.
-for (const [id, key] of [
-  ['exec-review-rules', 'cliList'],
-  ['exec-review-cli-list', 'cliMissing'],
+for (const [id, file, key] of [
+  ['exec-review-rules', 'dbmcp-exec', 'cliList'],
+  ['exec-review-cli-list', 'dbmcp-exec-cli', 'cliList'],
+  ['exec-review-gh-rule', 'dbmcp-exec-cli', 'cliList'],
 ] as const) {
   studioTest(`exec review: settings pane ${id}`, async ({ relaunch, consoleErrors }) => {
     const dbMcp = {
@@ -356,6 +367,8 @@ for (const [id, key] of [
         rule('deny', 'kubectl', ['delete'], [STAGING]),
         rule('allow', 'kubectl', ['scale'], ['acme-*'], ['write']),
         rule('ask', 'curl', ['POST'], [API_HOST]),
+        rule('allow', 'gh', ['pr'], ['github.com/acme/*'], ['write']),
+        rule('deny', 'docker', ['rm'], ['prod-*']),
       ],
       execDefaults: { kubectl: { read: 'allow', write: 'ask', destructive: 'deny' } },
     };
@@ -366,12 +379,14 @@ for (const [id, key] of [
         { channel: IPC.kubernetesClusters, response: { clusters: [] } },
         { channel: IPC.connectionsList, response: [] },
         { channel: IPC.apiConfigAgentAccess, response: [] },
-        { channel: IPC.dbMcpExecTools, response: contract<unknown>('dbmcp-exec', key) },
+        { channel: IPC.dbMcpExecTools, response: contract<unknown>(file, key) },
       ],
     });
     await openSettings(page);
     await page.click(t('settings-section-Studio MCP exec'));
     await expect(page.locator(t('settings-exec-tool-kubectl'))).toBeVisible();
+    if (id === 'exec-review-gh-rule')
+      await page.locator(t('settings-exec-tool-gh')).scrollIntoViewIfNeeded();
     await captureCrop(page, {
       id,
       kind: 'floating',
