@@ -166,8 +166,7 @@ func TestParseStashList_MalformedHeader(t *testing.T) {
 	}
 }
 
-// TestParseStashList_RenamePathNeverMisdetectedAsHeader is the regression guard, the stack
-// side of TestParseGlobalStashList_RenamePathNeverMisdetectedAsHeader: a rename's own bare
+// TestParseStashList_RenamePathNeverMisdetectedAsHeader is the regression guard: a rename's own bare
 // renamed-to path record literally reads "stash@{0}" — isStackStashHeader's own prefix match would
 // otherwise mistake it for the next entry's header, splitting one rename into a phantom extra
 // "entry" and losing the real second entry entirely.
