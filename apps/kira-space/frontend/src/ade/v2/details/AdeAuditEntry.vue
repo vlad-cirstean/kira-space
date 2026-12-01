@@ -78,6 +78,8 @@ function subjectLabel(a: DbAuditApproval): string {
       return t('space.ade.details.dbAudit.subjectApi.label');
     case 'api.response':
       return t('space.ade.details.dbAudit.subjectApiResponse.label');
+    case 'exec.run':
+      return t('common.field.command.label');
     default:
       return a.subject;
   }

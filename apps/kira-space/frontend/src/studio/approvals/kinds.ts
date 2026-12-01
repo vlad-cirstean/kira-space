@@ -8,6 +8,7 @@ import {
   dbExemptionPayloadSchema,
   dbQueryPayloadSchema,
   dbResponsePayloadSchema,
+  execPayloadSchema,
   kubeReadPayloadSchema,
   kubeResponsePayloadSchema,
 } from '@shared/domain/dbmcp';
@@ -35,6 +36,7 @@ import DbQueryBody from './DbQueryBody.vue';
 import DbQueryDetails from './DbQueryDetails.vue';
 import DbResponseBody from './DbResponseBody.vue';
 import DbResponseDetails from './DbResponseDetails.vue';
+import ExecBody from './ExecBody.vue';
 import KubeReadBody from './KubeReadBody.vue';
 import KubeReadDetails from './KubeReadDetails.vue';
 import KubeResponseBody from './KubeResponseBody.vue';
@@ -456,6 +458,63 @@ function apiResponseRisks(item: ApprovalItem): ApprovalRisk[] {
   return out;
 }
 
+// Read is green, write amber, destructive red (the delete hue); a command outside the supported subset
+// is amber whatever it declared, since Kira cannot classify it.
+function execVerdict(item: ApprovalItem): ApprovalVerdict {
+  const p = execPayloadSchema.parse(item.payload);
+  const facts: Fact[] = [];
+  if (p.outside) {
+    facts.push({
+      text: t('studio.dbMcp.approval.exec.outside.label'),
+      tone: 'warn',
+      icon: 'warning',
+      testid: 'exec-approval-outside',
+      tooltip: t('studio.dbMcp.approval.exec.outside.hint'),
+    });
+    facts.push({
+      text: t('studio.dbMcp.approval.exec.declared.status', { effect: p.declared }),
+      tone: 'neutral',
+      icon: 'info',
+      testid: 'exec-approval-declared',
+    });
+  }
+  if (p.effect === 'read' && !p.outside) {
+    return {
+      label: t('studio.project.connectionDialog.mcp.read.label'),
+      tone: 'ok',
+      hue: 'read',
+      icon: 'eye',
+      facts,
+    };
+  }
+  if (p.effect === 'destructive') {
+    return {
+      label: t('studio.dbMcp.approval.exec.destructive.label'),
+      tone: 'error',
+      hue: 'delete',
+      icon: 'trash',
+      facts,
+    };
+  }
+  return {
+    label: t('studio.project.connectionDialog.mcp.write.label'),
+    tone: 'warn',
+    hue: 'write',
+    icon: 'edit',
+    facts,
+  };
+}
+
+// The cluster's API server for kubectl, the request host for curl; the context as a chip.
+function execWhere(item: ApprovalItem): ApprovalWherePart[] {
+  const p = execPayloadSchema.parse(item.payload);
+  if (p.request) return [{ text: p.request.host, label: 'host', data: true }];
+  return [
+    ...(p.server ? [{ text: p.server, label: 'server', data: true }] : []),
+    ...(p.context ? [{ text: p.context, label: 'context', chip: true }] : []),
+  ];
+}
+
 const KubeTargetIcon: FunctionalComponent = () => h(ClusterIcon, { size: 16 });
 
 // Every cluster read is a GET: one Read badge, a lock for the guarantee, and the kept variables it uses or keeps.
@@ -600,6 +659,14 @@ export function studioApprovalKinds(): ApprovalKinds {
         approve: t('studio.dbMcp.preview.send.label'),
         deny: t('studio.dbMcp.preview.withhold.label'),
       }),
+    },
+    'exec.run': {
+      content: markRaw(ExecBody),
+      sections: true,
+      verdict: execVerdict,
+      operation: () => t('common.field.command.label'),
+      where: execWhere,
+      targetData: true,
     },
     'script.run': {
       content: markRaw(ScriptRunBody),

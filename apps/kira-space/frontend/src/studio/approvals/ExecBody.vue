@@ -1,0 +1,65 @@
+<script setup lang="ts">
+import type { ApprovalItem } from '@shared/domain/approvals';
+import { execPayloadSchema } from '@shared/domain/dbmcp';
+import { t } from '@theme/i18n';
+import ApprovalBox from '@workbench/approvals/ApprovalBox.vue';
+import ApprovalCode from '@workbench/approvals/ApprovalCode.vue';
+import ApprovalDetailItem from '@workbench/approvals/ApprovalDetailItem.vue';
+import ApprovalDetails from '@workbench/approvals/ApprovalDetails.vue';
+import { computed } from 'vue';
+import ApiRequestView from './ApiRequestView.vue';
+
+// What the agent would run: the command text when it is outside the supported subset, otherwise the
+// stage's rendered facts and, for curl, the masked request. Argv is never shown for curl.
+const props = defineProps<{ item: ApprovalItem }>();
+
+const payload = computed(() => execPayloadSchema.parse(props.item.payload));
+const stages = computed(() => payload.value.stages.flat());
+const quote = (a: string): string => (/^[\w@%+=:,./-]+$/.test(a) ? a : JSON.stringify(a));
+</script>
+
+<template>
+  <div class="flex flex-col gap-2" data-testid="exec-approval-body">
+    <ApprovalBox v-if="payload.outside" testid="exec-approval-box-raw">
+      <ApprovalDetails>
+        <ApprovalDetailItem :label="t('common.field.command.label')" testid="exec-approval-raw">
+          <ApprovalCode>{{ payload.raw }}</ApprovalCode>
+        </ApprovalDetailItem>
+      </ApprovalDetails>
+    </ApprovalBox>
+    <template v-else>
+      <ApprovalBox v-for="(stage, i) in stages" :key="i" testid="exec-approval-box-stage">
+        <ApprovalDetails>
+          <ApprovalDetailItem :label="stage.binary" testid="exec-approval-summary">
+            {{ stage.summary }}
+          </ApprovalDetailItem>
+          <ApprovalDetailItem
+            v-for="d in stage.details"
+            :key="d.label"
+            :label="d.label"
+            testid="exec-approval-detail"
+          >
+            {{ d.value }}
+          </ApprovalDetailItem>
+          <ApprovalDetailItem
+            v-if="stage.argv.length"
+            :label="t('studio.dbMcp.approval.exec.argv.label')"
+            testid="exec-approval-argv"
+          >
+            <ApprovalCode>{{ stage.argv.map(quote).join(' ') }}</ApprovalCode>
+          </ApprovalDetailItem>
+        </ApprovalDetails>
+      </ApprovalBox>
+      <ApprovalBox v-if="payload.request" testid="exec-approval-box-request">
+        <ApiRequestView
+          :method="payload.request.method"
+          :url="payload.request.url"
+          :headers="payload.request.headers"
+          :body="payload.request.body"
+          :variables="payload.request.variables"
+          :kept="payload.request.kept"
+        />
+      </ApprovalBox>
+    </template>
+  </div>
+</template>

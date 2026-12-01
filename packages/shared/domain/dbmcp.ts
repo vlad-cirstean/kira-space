@@ -376,6 +376,35 @@ export const apiRequestPayloadSchema = /*#__PURE__*/ z.object({
 });
 export type ApiRequestPayload = z.infer<typeof apiRequestPayloadSchema>;
 
+// exec.run item payload (dbmcp execPayload). A curl stage carries no argv; its request is the masked
+// api.request payload.
+const execDetailSchema = /*#__PURE__*/ z.object({ label: z.string(), value: z.string() });
+export const execPayloadSchema = /*#__PURE__*/ z.object({
+  effect: z.enum(['read', 'write', 'destructive']),
+  summary: z.string(),
+  declared: z.string(),
+  outside: z.boolean(),
+  raw: z.string(),
+  context: z.string(),
+  server: z.string(),
+  stages: z.array(
+    z.array(
+      z.object({
+        binary: z.string(),
+        effect: z.enum(['read', 'write', 'destructive']),
+        summary: z.string(),
+        details: z.array(execDetailSchema),
+        argv: z
+          .array(z.string())
+          .nullish()
+          .transform((v) => v ?? []),
+      }),
+    ),
+  ),
+  request: apiRequestPayloadSchema.nullish().transform((v) => v ?? null),
+});
+export type ExecPayload = z.infer<typeof execPayloadSchema>;
+
 // The review fields every pre-run kind carries (db.query, db.exemption, api.request); the db kinds add a mode.
 export const reviewOptionPayloadSchema = /*#__PURE__*/ z.object({
   reviewOffered: z.boolean().default(false),

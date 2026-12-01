@@ -14062,6 +14062,21 @@
             "body": "Reads are enforced by the database."
           }
         },
+        "exec": {
+          "argv": {
+            "label": "Arguments"
+          },
+          "declared": {
+            "status": "Agent declared {effect}"
+          },
+          "destructive": {
+            "label": "Destructive"
+          },
+          "outside": {
+            "hint": "Not a command Kira can read. The agent asked you to approve this exact command text.",
+            "label": "Outside subset"
+          }
+        },
         "exemption": {
           "approve": {
             "label": "Lift for this query"
