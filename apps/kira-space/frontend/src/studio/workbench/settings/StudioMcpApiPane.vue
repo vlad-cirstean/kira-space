@@ -6,7 +6,7 @@ import { Field, FieldContent, FieldDescription, FieldLabel } from '@theme/compon
 import { Switch } from '@theme/components/ui/switch';
 import { t } from '@theme/i18n';
 import { useAsyncAction } from '@workbench/behaviour/asyncAction';
-import { computed, useId } from 'vue';
+import { computed, nextTick, useId } from 'vue';
 import { useSettingsStore } from '../../../state/settings';
 import type { SettingsPaneProps } from '../../../workbench/settings/types';
 import { useApiAgentAccess } from '../../api/state/apiConfig';
@@ -56,6 +56,12 @@ async function onToggleApiRequests(enabled: boolean): Promise<void> {
 async function onApiApprovalChange(value: unknown): Promise<void> {
   clearActionErrors();
   await apiApproval.run(value === 'never' ? 'never' : 'always');
+}
+// The open dialog keeps its section, so reopen it at the exec section.
+async function openExecRules(): Promise<void> {
+  settingsStore.settingsOpen = false;
+  await nextTick();
+  settingsStore.openSettingsAt('Studio MCP exec');
 }
 const agentAccess = useApiAgentAccess();
 const sharedVariableCount = computed(() =>
@@ -159,7 +165,7 @@ const approvalItems = computed(() => [
           variant="link"
           size="inline"
           data-testid="settings-db-mcp-api-rules-link"
-          @click="settingsStore.openSettingsAt('Studio MCP exec')"
+          @click="openExecRules"
         >
           {{ t('studio.settings.dbMcp.apiExecRules.link.label') }}
         </Button>

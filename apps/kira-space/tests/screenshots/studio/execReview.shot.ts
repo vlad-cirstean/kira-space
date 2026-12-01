@@ -363,6 +363,9 @@ for (const [id, key] of [
       ...CAPTURE_LAUNCH,
       control: [
         { channel: IPC.settingsGetAll, response: { ...defaultSettings, dbMcp } },
+        { channel: IPC.kubernetesClusters, response: { clusters: [] } },
+        { channel: IPC.connectionsList, response: [] },
+        { channel: IPC.apiConfigAgentAccess, response: [] },
         { channel: IPC.dbMcpExecTools, response: contract<unknown>('dbmcp-exec', key) },
       ],
     });
