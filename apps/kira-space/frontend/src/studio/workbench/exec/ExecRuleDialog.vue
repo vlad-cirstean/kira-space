@@ -35,6 +35,36 @@ const props = defineProps<{
 const open = defineModel<boolean>('open', { required: true });
 const emit = defineEmits<{ save: [rule: ExecRule] }>();
 
+// Target label, example and hint per CLI; a CLI without an entry falls back on its target kind.
+function targetText(): { label: string; example: string; hint: string } {
+  switch (props.tool.target === 'host' ? 'curl' : props.tool.binary) {
+    case 'docker':
+      return {
+        label: t('studio.settings.exec.rule.dockerTargets.label'),
+        example: t('studio.settings.exec.rule.dockerTargets.example'),
+        hint: t('studio.settings.exec.rule.dockerTargets.hint'),
+      };
+    case 'gh':
+      return {
+        label: t('common.module.repositories.label'),
+        example: t('studio.settings.exec.rule.ghTargets.example'),
+        hint: t('studio.settings.exec.rule.ghTargets.hint'),
+      };
+    case 'curl':
+      return {
+        label: t('studio.settings.exec.rule.curlTargets.label'),
+        example: t('studio.settings.exec.rule.curlTargets.example'),
+        hint: t('studio.settings.exec.rule.curlTargets.hint'),
+      };
+    default:
+      return {
+        label: t('studio.settings.exec.rule.kubectlTargets.label'),
+        example: t('studio.settings.exec.rule.kubectlTargets.example'),
+        hint: t('studio.settings.exec.rule.kubectlTargets.hint'),
+      };
+  }
+}
+
 const actionItems = computed(() =>
   (['allow', 'ask', 'deny'] as const).map((a) => ({
     value: a,
@@ -138,13 +168,7 @@ function onSave(): void {
           }}</FieldDescription>
         </Field>
         <Field>
-          <FieldLabel>{{
-            t(
-              tool.target === 'host'
-                ? 'studio.settings.exec.rule.hosts.label'
-                : 'studio.settings.exec.rule.contexts.label',
-            )
-          }}</FieldLabel>
+          <FieldLabel>{{ targetText().label }}</FieldLabel>
           <TagsInput
             v-model="targets"
             add-on-blur
@@ -156,13 +180,7 @@ function onSave(): void {
               <TagsInputItemDelete />
             </TagsInputItem>
             <TagsInputInput
-              :placeholder="
-                t(
-                  tool.target === 'host'
-                    ? 'studio.settings.exec.rule.hosts.example'
-                    : 'studio.settings.exec.rule.contexts.example',
-                )
-              "
+              :placeholder="targetText().example"
               :aria-label="t('studio.settings.exec.rule.targets.aria')"
             />
           </TagsInput>
@@ -170,11 +188,7 @@ function onSave(): void {
             t('studio.settings.exec.rule.targetInvalid.error', { target: badTarget })
           }}</FieldError>
           <FieldDescription data-testid="exec-rule-target-forms">{{
-            t(
-              tool.target === 'host'
-                ? 'studio.settings.exec.rule.hosts.hint'
-                : 'studio.settings.exec.rule.contexts.hint',
-            )
+            targetText().hint
           }}</FieldDescription>
         </Field>
         <Field>

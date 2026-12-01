@@ -386,6 +386,7 @@ export const execPayloadSchema = /*#__PURE__*/ z.object({
   outside: z.boolean(),
   raw: z.string(),
   context: z.string(),
+  repo: z.string().default(''),
   server: z.string(),
   stages: z.array(
     z.array(

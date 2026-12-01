@@ -16426,7 +16426,7 @@
           "label": "Enable the Studio MCP server"
         },
         "exec": {
-          "description": "Lists the exec tool. Agents send a kubectl or curl command; Kira parses it, shows what it will do and asks as the exec rules in settings say. Off by default.",
+          "description": "Lists the exec tool. Agents send one command of a listed CLI; Kira parses it, shows what it will do and asks as the exec rules in settings say. Off by default.",
           "label": "Let agents run kubectl and curl commands"
         },
         "execUnknown": {
@@ -16554,13 +16554,18 @@
           "anyVerb": {
             "label": "Any verb"
           },
-          "contexts": {
-            "example": "prod-*, minikube",
-            "hint": "An entry is a kubeconfig context name. * matches any run of characters.",
-            "label": "Contexts"
+          "curlTargets": {
+            "example": "127.0.0.1, *.example.com",
+            "hint": "An entry is a host, a host with a port such as localhost:3000, a wildcard domain, or *. No port means any port. A wildcard domain matches subdomains, not the domain itself. A rule matches http and https alike.",
+            "label": "Hosts"
           },
           "dialog": {
             "title": "{tool} rule"
+          },
+          "dockerTargets": {
+            "example": "colima, prod-*",
+            "hint": "A docker context name from docker context ls. * matches any run of characters.",
+            "label": "Docker contexts"
           },
           "edit": {
             "aria": "Edit rule"
@@ -16568,10 +16573,14 @@
           "effects": {
             "label": "Effects"
           },
-          "hosts": {
-            "example": "127.0.0.1, *.example.com",
-            "hint": "An entry is a host, a host with a port such as localhost:3000, a wildcard domain, or *. No port means any port. A wildcard domain matches subdomains, not the domain itself. A rule matches http and https alike.",
-            "label": "Hosts"
+          "ghTargets": {
+            "example": "github.com/acme/*",
+            "hint": "An entry is a host, an owner and a repository joined by slashes, or a host alone for API calls outside a repository. * matches any run of characters."
+          },
+          "kubectlTargets": {
+            "example": "prod-*, minikube",
+            "hint": "An entry is a kubeconfig context name. * matches any run of characters.",
+            "label": "Contexts"
           },
           "save": {
             "label": "Save rule"

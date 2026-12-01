@@ -505,13 +505,14 @@ function execVerdict(item: ApprovalItem): ApprovalVerdict {
   };
 }
 
-// The cluster's API server for kubectl, the request host for curl; the context as a chip.
+// The cluster's API server for kubectl, the docker endpoint or gh host, the request host for curl; the context or repository as a chip.
 function execWhere(item: ApprovalItem): ApprovalWherePart[] {
   const p = execPayloadSchema.parse(item.payload);
   if (p.request) return [{ text: p.request.host, label: 'host', data: true }];
   return [
     ...(p.server ? [{ text: p.server, label: 'server', data: true }] : []),
     ...(p.context ? [{ text: p.context, label: 'context', chip: true }] : []),
+    ...(p.repo ? [{ text: p.repo, label: 'repo', chip: true }] : []),
   ];
 }
 
