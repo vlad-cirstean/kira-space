@@ -44,6 +44,8 @@ type DbMcpSettings struct {
 	// KubeReviewResponses holds kube_read list, describe and logs results for the user's
 	// review; a cluster can override it.
 	KubeReviewResponses bool `json:"kubeReviewResponses"`
+	// ExecTool lists the exec tool to agents; off by default.
+	ExecTool bool `json:"execTool"`
 }
 
 // ApiSettings mirrors packages/shared/domain/settings.ts's apiSettingsSchema — the
@@ -97,6 +99,7 @@ type DbMcpPatch struct {
 	APIScripts           *bool `json:"apiScripts,omitempty"`
 	APIReviewResponses   *bool `json:"apiReviewResponses,omitempty"`
 	KubeReviewResponses  *bool `json:"kubeReviewResponses,omitempty"`
+	ExecTool             *bool `json:"execTool,omitempty"`
 }
 
 // ValidHTTPVersion mirrors settings.ts's HTTP_VERSIONS — Go's HTTP/1 *is* 1.1, so "1" is never a

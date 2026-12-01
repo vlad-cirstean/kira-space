@@ -33,6 +33,9 @@ const preview = useAsyncAction((enabled: boolean) =>
 const kubePreview = useAsyncAction((enabled: boolean) =>
   settingsStore.patchSettings({ dbMcp: { kubeReviewResponses: enabled } }),
 );
+const execTool = useAsyncAction((enabled: boolean) =>
+  settingsStore.patchSettings({ dbMcp: { execTool: enabled } }),
+);
 const focus = useAsyncAction((enabled: boolean) =>
   settingsStore.patchSettings({ dbMcp: { focusOnApproval: enabled } }),
 );
@@ -46,6 +49,7 @@ const actionError = computed(
     toggle.error.value ??
     preview.error.value ??
     kubePreview.error.value ??
+    execTool.error.value ??
     focus.error.value ??
     regenerate.error.value ??
     install.error.value,
@@ -54,6 +58,7 @@ function clearActionErrors(): void {
   toggle.reset();
   preview.reset();
   kubePreview.reset();
+  execTool.reset();
   focus.reset();
   regenerate.reset();
   install.reset();
@@ -69,6 +74,10 @@ async function onTogglePreviewResponses(enabled: boolean): Promise<void> {
 async function onToggleKubePreviewResponses(enabled: boolean): Promise<void> {
   clearActionErrors();
   await kubePreview.run(enabled);
+}
+async function onToggleExecTool(enabled: boolean): Promise<void> {
+  clearActionErrors();
+  await execTool.run(enabled);
 }
 async function onToggleFocusOnApproval(enabled: boolean): Promise<void> {
   clearActionErrors();
@@ -105,6 +114,7 @@ const dbMcpTokenExpired = computed(() => tokenExpired(dbMcpStore.status.expiresA
 const dbMcpEnabledId = useId();
 const dbMcpPreviewId = useId();
 const dbMcpKubePreviewId = useId();
+const dbMcpExecId = useId();
 const dbMcpFocusId = useId();
 </script>
 
@@ -163,6 +173,20 @@ const dbMcpFocusId = useId();
         <FieldDescription>{{
           t('studio.settings.dbMcp.kubePreview.description')
         }}</FieldDescription>
+      </FieldContent>
+    </Field>
+
+    <Field orientation="horizontal">
+      <Switch
+        :id="dbMcpExecId"
+        :model-value="settingsStore.dbMcp.execTool"
+        :disabled="execTool.pending.value"
+        data-testid="settings-db-mcp-exec"
+        @update:model-value="(v) => onToggleExecTool(v === true)"
+      />
+      <FieldContent>
+        <FieldLabel :for="dbMcpExecId">{{ t('studio.settings.dbMcp.exec.label') }}</FieldLabel>
+        <FieldDescription>{{ t('studio.settings.dbMcp.exec.description') }}</FieldDescription>
       </FieldContent>
     </Field>
 

@@ -16961,6 +16961,10 @@
           "description": "Lets an MCP client list, browse and query the connections exposed below, through the same path this app’s own SQL console uses. Starts and stops with this toggle.",
           "label": "Enable the Studio MCP server"
         },
+        "exec": {
+          "description": "Lists the exec tool. Agents send a kubectl or curl command; Kira parses it, shows what it will do and asks before anything but a read runs. Off by default.",
+          "label": "Let agents run kubectl and curl commands"
+        },
         "exposed": {
           "description": "Deny by default. Only connections with MCP turned on are visible to an MCP client through this server.",
           "label": "Exposed connections",
