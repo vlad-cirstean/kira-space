@@ -85,6 +85,21 @@ func (e Entry) RuleVerbs() []string {
 	return out
 }
 
+// Effects lists, in rank order, the effects this CLI's commands can have: those of its verb table, or all
+// three when it has none (curl, whose effect follows the HTTP method).
+func (e Entry) Effects() []Effect {
+	if len(e.Renderer.Verbs) == 0 {
+		return AllEffects
+	}
+	var out []Effect
+	for _, ef := range AllEffects {
+		if slices.ContainsFunc(e.Renderer.Verbs, func(v Verb) bool { return v.Effect == ef }) {
+			out = append(out, ef)
+		}
+	}
+	return out
+}
+
 var (
 	regMu   sync.RWMutex
 	entries = map[string]Entry{}

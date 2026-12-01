@@ -179,6 +179,189 @@
       }
     }
   },
+  "cliList": {
+    "tools": [
+      {
+        "binary": "curl",
+        "builtin": true,
+        "defaults": {
+          "destructive": "ask",
+          "read": "ask",
+          "write": "ask"
+        },
+        "effects": [
+          "read",
+          "write",
+          "destructive"
+        ],
+        "label": "curl",
+        "setup": {
+          "docsUrl": "",
+          "steps": []
+        },
+        "status": {
+          "kind": "builtin"
+        },
+        "target": "host",
+        "verbs": [
+          "GET",
+          "HEAD",
+          "OPTIONS",
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ]
+      },
+      {
+        "binary": "kubectl",
+        "builtin": false,
+        "defaults": {
+          "destructive": "ask",
+          "read": "allow",
+          "write": "ask"
+        },
+        "effects": [
+          "read",
+          "write",
+          "destructive"
+        ],
+        "label": "kubectl",
+        "setup": {
+          "docsUrl": "https://kubernetes.io/docs/tasks/tools/",
+          "steps": [
+            {
+              "command": "brew install kubectl",
+              "os": "darwin",
+              "purpose": "install"
+            },
+            {
+              "command": "sudo snap install kubectl --classic",
+              "os": "linux",
+              "purpose": "install"
+            },
+            {
+              "command": "winget install -e --id Kubernetes.kubectl",
+              "os": "windows",
+              "purpose": "install"
+            },
+            {
+              "command": "kubectl version --client",
+              "purpose": "check"
+            }
+          ]
+        },
+        "status": {
+          "kind": "ok",
+          "path": "<bin>/kubectl",
+          "version": "1.31.0"
+        },
+        "target": "name",
+        "verbs": [
+          "get",
+          "describe",
+          "logs",
+          "top",
+          "rollout",
+          "apply",
+          "scale",
+          "delete",
+          "exec"
+        ]
+      }
+    ]
+  },
+  "cliMissing": {
+    "tools": [
+      {
+        "binary": "curl",
+        "builtin": true,
+        "defaults": {
+          "destructive": "ask",
+          "read": "ask",
+          "write": "ask"
+        },
+        "effects": [
+          "read",
+          "write",
+          "destructive"
+        ],
+        "label": "curl",
+        "setup": {
+          "docsUrl": "",
+          "steps": []
+        },
+        "status": {
+          "kind": "builtin"
+        },
+        "target": "host",
+        "verbs": [
+          "GET",
+          "HEAD",
+          "OPTIONS",
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ]
+      },
+      {
+        "binary": "kubectl",
+        "builtin": false,
+        "defaults": {
+          "destructive": "ask",
+          "read": "allow",
+          "write": "ask"
+        },
+        "effects": [
+          "read",
+          "write",
+          "destructive"
+        ],
+        "label": "kubectl",
+        "setup": {
+          "docsUrl": "https://kubernetes.io/docs/tasks/tools/",
+          "steps": [
+            {
+              "command": "brew install kubectl",
+              "os": "darwin",
+              "purpose": "install"
+            },
+            {
+              "command": "sudo snap install kubectl --classic",
+              "os": "linux",
+              "purpose": "install"
+            },
+            {
+              "command": "winget install -e --id Kubernetes.kubectl",
+              "os": "windows",
+              "purpose": "install"
+            },
+            {
+              "command": "kubectl version --client",
+              "purpose": "check"
+            }
+          ]
+        },
+        "status": {
+          "kind": "notFound",
+          "reason": "kubectl is not on the PATH exec uses (your login shell's PATH)"
+        },
+        "target": "name",
+        "verbs": [
+          "get",
+          "describe",
+          "logs",
+          "top",
+          "rollout",
+          "apply",
+          "scale",
+          "delete",
+          "exec"
+        ]
+      }
+    ]
+  },
   "curlAskRule": {
     "agentNote": "flow test",
     "createdAt": 0,

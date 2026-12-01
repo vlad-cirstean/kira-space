@@ -47,6 +47,7 @@ func execAllow() kubernetes.McpSettings {
 func TestExecTool(t *testing.T) {
 	k := newKubeFixture(t)
 	k.app.Scenario(fakeagent.Scenario{Kubectl: []fakeagent.KubectlRule{
+		{Match: "version --client", Stdout: "Client Version: v1.31.0\nKustomize Version: v5.4.2\n"},
 		{Match: "-o json", Stdout: `{"items":[{"metadata":{"name":"web-1"}},{"metadata":{"name":"web-2"}}]}`},
 		{Match: "get pods", Stdout: "NAME READY\nweb-1 1/1\n"},
 		{Match: "delete pod", Stdout: "pod \"web-1\" deleted\n"},
@@ -547,6 +548,51 @@ func TestExecTool(t *testing.T) {
 			t.Fatal("a denied outside command raised an approval")
 		}
 		k.contractExec(t, "unknownDeny", map[string]string{"error": text(res)})
+	})
+
+	t.Run("cliList", func(t *testing.T) {
+		res, err := k.app.W.DbMcp.ExecTools(ctx, bridge.ExecToolsArgs{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		by := map[string]bridge.ExecTool{}
+		for _, tool := range res.Tools {
+			by[tool.Binary] = tool
+		}
+		curl, kubectl := by["curl"], by["kubectl"]
+		if len(res.Tools) != 2 || !curl.Builtin || curl.Status.Kind != "builtin" || curl.Target != "host" {
+			t.Fatalf("tools = %+v, want builtin curl and kubectl", res.Tools)
+		}
+		if kubectl.Status.Kind != "ok" || kubectl.Status.Version != "1.31.0" || kubectl.Target != "name" || len(kubectl.Setup.Steps) == 0 {
+			t.Fatalf("kubectl = %+v, want installed 1.31.0", kubectl)
+		}
+		probed := false
+		for n := 1; n < 10 && !probed; n++ {
+			if b, err := os.ReadFile(filepath.Join(k.app.FakeDir, "kubectl-"+string(rune('0'+n))+".args")); err == nil {
+				probed = strings.Contains(string(b), "version\n--client")
+			}
+		}
+		if !probed {
+			t.Fatal("kubectl was never asked for its version")
+		}
+		k.contractExec(t, "cliList", res, flowharness.Replace(k.app.BinDir, "<bin>"))
+	})
+
+	t.Run("cliMissing", func(t *testing.T) {
+		prev := k.app.W.DbMcp.ExecKubeEnv
+		empty := t.TempDir()
+		k.app.W.DbMcp.ExecKubeEnv = func() kubernetes.Env { return kubernetes.Env{Path: empty} }
+		t.Cleanup(func() { k.app.W.DbMcp.ExecKubeEnv = prev })
+		res, err := k.app.W.DbMcp.ExecTools(ctx, bridge.ExecToolsArgs{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tool := range res.Tools {
+			if tool.Binary == "kubectl" && (tool.Status.Kind != "notFound" || tool.Status.Reason == "") {
+				t.Fatalf("kubectl status = %+v, want notFound with a reason", tool.Status)
+			}
+		}
+		k.contractExec(t, "cliMissing", res)
 	})
 
 	kinds := map[string]int{}
