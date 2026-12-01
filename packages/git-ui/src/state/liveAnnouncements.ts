@@ -151,7 +151,6 @@ export type OpAction =
   | 'deleteTag'
   | 'pushTag'
   | 'deleteRemoteTag'
-  | 'undo'
   | 'fetch'
   | 'pull'
   | 'push'
@@ -223,27 +222,9 @@ export function composeStashPushAnnouncement(pushed: boolean): string {
   return t(pushed ? 'git.op.stashed.announce' : 'git.op.nothingToStash.announce');
 }
 
-// The backend owns this label (`RepoService`'s stash-drop undo capture) and it stays English.
-const STASH_DROP_UNDO_LABEL_PREFIX = 'Dropped stash@{';
-
-/** Undoing a dropped stash does not restore it to its old stack position
- *  — it always lands back at `stash@{0}` — so the generic "Undone: `<label>`" text
- *  would read as if `stash@{2}` (say) came back exactly as it was, which a user watching for that
- *  position would take as a sign the undo failed. Detected from the slot's own `label` rather
- *  than a dedicated field: `UndoSlotSnapshot` carries no "kind" to switch on. */
-export function composeUndoAnnouncement(label: string): string {
-  return label.startsWith(STASH_DROP_UNDO_LABEL_PREFIX)
-    ? t('git.op.undoStash.announce', { ref: stashRef(0) })
-    : t('git.op.undone.announce', { label });
-}
-
 /** A literal `stash@{N}` cannot sit in a catalog message (`{0}` is a positional placeholder). */
 export function stashRef(index: number | string): string {
   return `stash@{${index}}`;
-}
-
-export function composeUndoTooltip(label: string): string {
-  return t('git.undo.tooltipDefault.tooltip', { label });
 }
 
 /** A failure reads like `composeOpFailureAnnouncement`'s own output; a success is a short

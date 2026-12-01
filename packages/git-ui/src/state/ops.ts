@@ -19,7 +19,6 @@ import type {
   StashBranchPreflight,
   StashEntry,
   StatusSummary,
-  UndoSlotSnapshot,
 } from '@kira/git-ipc';
 import { TransportError } from '@kira/git-ipc';
 import { joinSentences, t } from '@theme/i18n';
@@ -38,7 +37,6 @@ import {
   composeOpFailureAnnouncement,
   composeStashAnnouncement,
   composeStashPushAnnouncement,
-  composeUndoAnnouncement,
   createAnnouncementRef,
   type OpAction,
   type OpFailureError,
@@ -51,8 +49,7 @@ import { RepoScopedReload } from './repoScopedReload.ts';
 import type { RepoSettingsState } from './repoSettings.ts';
 
 /** The common subset of `OpResult` and `RemoteOpResult` the `stashAndCarry` route reads —
- *  `checkout` and `pull` return different result shapes (`undo` vs.
- *  `updates`), but both carry exactly this much, which is all `#stashAndCarry` needs from
+ *  `checkout` and `pull` return different result shapes (`updates`), but both carry exactly this much, which is all `#stashAndCarry` needs from
  *  whichever one its caller ran. */
 interface CarryMiddleResult {
   readonly ok: boolean;
@@ -144,7 +141,6 @@ export class OpsState {
   /** The latest failure, for the visible banner (`FailureBanner.vue`); the live region keeps
    *  announcing through `announcement` unchanged. Cleared when a later op settles OK. */
   readonly lastFailure: ShallowRef<FailureNotice | undefined> = shallowRef(undefined);
-  readonly undoSlot: ShallowRef<UndoSlotSnapshot | null> = shallowRef(null);
   /** Set after every action, success or failure — `App.vue` forwards it to the one live region,
    *  the same way it already does for `DetailState.announcement` (P5 W11). */
   readonly announcement: Ref<string> = createAnnouncementRef();
@@ -159,8 +155,7 @@ export class OpsState {
   // Remote ops. Deliberately a sibling to the four steps above, not folded into `#runSimple` —
   // cancellation and progress are genuinely different concerns, and merging them would make the
   // local path pay for the remote path's complexity. `#applyRemoteResult` below (not
-  // `#applyResult`) is the other half of that split: `RemoteOpResult` carries no `undo` field
-  // at all, by construction (no remote operation ever touches the undo slot in either direction).
+  // `#applyResult`) is the other half of that split.
   // -------------------------------------------------------------------------------------
 
   /** Which `RemoteOpKind` is currently running against this repo, or `undefined` — the toolbar's
@@ -197,12 +192,9 @@ export class OpsState {
   #resolvePostCheckoutPull: ((proceed: boolean) => void) | undefined;
   readonly #unsubscribeProgress: () => void;
   readonly #unsubscribeAutoFetch: () => void;
-  /** The server runs one goroutine per request, so two `refreshStatus`/`refreshUndo` calls in
-   *  quick succession (two `repo.changed` events back to back) can reply out of order — each its
-   *  own tracker, so a stale status reply can never be mistaken for a stale undo reply or vice
-   *  versa. */
+  /** The server runs one goroutine per request, so two `refreshStatus` calls in quick succession
+   *  (two `repo.changed` events back to back) can reply out of order. */
   readonly #statusRequest = createLatestRequest<StatusSummary>(isCancelledTransport);
-  readonly #undoRequest = createLatestRequest<UndoSlotSnapshot | null>(isCancelledTransport);
 
   constructor(bridge: BridgeClient, refs: RefsState, repoSettings: RepoSettingsState) {
     this.#bridge = bridge;
@@ -214,12 +206,6 @@ export class OpsState {
     this.#repo = new RepoScopedReload(bridge, 'gitOps', {
       onChanged: () => {
         this.#repo.fireAndForget(() => this.refreshStatus());
-        // The server's undo slot is per `RepoEntry`, shared by every surface holding this
-        // repo (another webview, the native app, a review view). An op run from one of those
-        // replaces the slot; without this, this surface kept showing its own stale slot and got
-        // NotFound on click. Previously refreshed only from `setRepoId` (this surface's own repo
-        // switch), which never observes another surface's write.
-        this.#repo.fireAndForget(() => this.refreshUndo());
       },
     });
     this.#unsubscribeProgress = bridge.on('remote.progress', (event) => {
@@ -250,11 +236,9 @@ export class OpsState {
     this.lastFailure.value = undefined;
     if (repoId === undefined) {
       this.statusSummary.value = undefined;
-      this.undoSlot.value = null;
       return;
     }
     this.#repo.fireAndForget(() => this.refreshStatus());
-    this.#repo.fireAndForget(() => this.refreshUndo());
   }
 
   /** F6: settles every pending confirm dialog and pull prompt with its own cancel value — shared
@@ -292,18 +276,6 @@ export class OpsState {
     if (next !== null && was === null) {
       this.announcement.value = composeAutoFetchStoppedAnnouncement(next.kind);
     }
-  }
-
-  async refreshUndo(): Promise<void> {
-    const repoId = this.#repo.repoId;
-    if (repoId === undefined) return;
-    const outcome = await this.#undoRequest.run(
-      (signal) =>
-        this.#bridge.request('undo.peek', { repoId }, signal).then((result) => result.slot),
-      () => this.#repo.repoId === repoId,
-    );
-    if (outcome.status === 'ok') this.undoSlot.value = outcome.value;
-    else if (outcome.status === 'error') throw new Error(outcome.message);
   }
 
   /** "Review branch changes", from either menu `buildRefMenu` puts it on
@@ -630,11 +602,9 @@ export class OpsState {
     }
   }
 
-  /** The undo slot has no stash-specific exception — the very next operation clears
-   *  it exactly like any other undoable op — so the one honest thing to promise here is the bound
-   *  itself, not a guarantee. No pre-flight endpoint exists for `stashDrop` (`git stash drop`
-   *  cannot fail in a way worth predicting), so — like `tagDelete`/`branchDelete` — this runs
-   *  directly with no confirm dialog; the announcement below stands in as the "confirmation". */
+  /** No pre-flight endpoint exists for `stashDrop` (`git stash drop` cannot fail in a way worth
+   *  predicting), so — like `tagDelete`/`branchDelete` — this runs directly with no confirm
+   *  dialog; the announcement below stands in as the "confirmation". */
   async runStashDrop(entry: StashEntry): Promise<OpResult> {
     return this.#runSimple(
       { kind: 'stashDrop', sha: entry.sha, index: entry.index },
@@ -889,25 +859,6 @@ export class OpsState {
     );
   }
 
-  async undo(): Promise<OpResult | undefined> {
-    const repoId = this.#repo.repoId;
-    const slot = this.undoSlot.value;
-    if (repoId === undefined || slot === null || this.busy.value) return undefined;
-    this.busy.value = true;
-    try {
-      const result = await this.#bridge.request('undo.run', { repoId, id: slot.id });
-      this.#applyResult(repoId, result);
-      if (result.ok) this.announcement.value = composeUndoAnnouncement(slot.label);
-      else this.#fail('undo', result.error, true);
-      return result;
-    } catch (error) {
-      this.#announceRejection('undo', error);
-      return undefined;
-    } finally {
-      this.busy.value = false;
-    }
-  }
-
   // -------------------------------------------------------------------------------------
   // remote ops (P8 W17)
   // -------------------------------------------------------------------------------------
@@ -923,7 +874,7 @@ export class OpsState {
   }
 
   /** §7.1: `--prune` on, `--prune-tags` off, both by default (D49 — an unpushed tag is user
-   *  work and fetch offers no undo). Neither is exposed as a toolbar option at P8; a future
+   *  work). Neither is exposed as a toolbar option at P8; a future
    *  phase can surface them without changing this method's shape. */
   async runFetch(remote: string): Promise<void> {
     await this.#runRemote(
@@ -1203,9 +1154,7 @@ export class OpsState {
 
   /** The remote-op half of `#applyResult`: reconciles `head`/`inProgress` exactly the same way
    *  (so a conflicting pull lands in the existing in-progress banner, unchanged), but — unlike
-   *  `#applyResult` — never touches `undoSlot` in either direction. `RemoteOpResult` carries no
-   *  `undo` field at all, by construction; this method's whole reason to exist separately
-   *  is that the answer must be structurally impossible to get wrong, not merely remembered. */
+   *  `#applyResult` — never touches the op's own result shape. */
   #applyRemoteResult(result: RemoteOpResult): void {
     if (result.ok) this.lastFailure.value = undefined;
     this.#refs.applyHead(result.head);
@@ -1261,7 +1210,6 @@ export class OpsState {
     return {
       ok: false,
       error: { kind: 'Unknown', message },
-      undo: this.undoSlot.value,
       head: this.#refs.head.value ?? { kind: 'unborn', name: '' },
       inProgress: this.statusSummary.value?.inProgress ?? null,
     };
@@ -1293,17 +1241,17 @@ export class OpsState {
     }
   }
 
-  /** Step 4's synchronous half: applies `head`/`inProgress`/`undo`
+  /** Step 4's synchronous half: applies `head`/`inProgress`
    *  before the matching `repo.changed` event — which always follows a real op — has a chance to
    *  arrive and trigger `RefsState.reload()`/`refreshStatus()`'s own, fuller reconcile.
    *
    *  `repoId` is the CALLING op's own captured repo id, not read fresh here: every caller already
    *  awaited at least one request or dialog before reaching this point, during which the active
    *  repo can have changed (`App.vue`'s "Open in graph" calls `repo.open` directly, independent of
-   *  any op's own `busy` hold). Applying a stale op's own head/inProgress/undo into
+   *  any op's own `busy` hold). Applying a stale op's own head/inProgress into
    *  `RefsState`/`statusSummary` after such a switch would silently corrupt the NOW-displayed
    *  repo's state with another repo's own result — the same identity check
-   *  `refreshStatus`/`refreshUndo`/`#runRemote` already apply to their own writes. */
+   *  `refreshStatus`/`#runRemote` already apply to their own writes. */
   #applyResult(repoId: string, result: OpResult): void {
     if (this.#repo.repoId !== repoId) return;
     if (result.ok) this.lastFailure.value = undefined;
@@ -1321,7 +1269,6 @@ export class OpsState {
           inProgress: result.inProgress,
           autoFetch: null,
         };
-    this.undoSlot.value = result.undo;
   }
 
   dispose(): void {
@@ -1329,7 +1276,6 @@ export class OpsState {
     this.#unsubscribeProgress();
     this.#unsubscribeAutoFetch();
     this.#statusRequest.abort();
-    this.#undoRequest.abort();
     this.#abandonPending();
   }
 }

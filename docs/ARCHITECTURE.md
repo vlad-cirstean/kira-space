@@ -907,7 +907,7 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - A background failure with the same (module, repo root, kind, first error line) within 10 minutes folds into the earlier row and bumps `repeat`.
 - `oplog.Origin` (module, trigger, label, task id, background) travels in ctx. Stamp sites: the gitrpc `ForConn`, `RepoEntry.life`, the auto-fetch ctx, the Files and ADE bridge methods, the ADE board's own ctx. A child op carries `parentId` of the enclosing op in ctx. No row has module `app` unless a spawn has no stamp.
 - `oplog.RecordingRunner` decorates the one `gitclient.Runner`, so every spawn is recorded at one seam: a step of the enclosing op, else its own row. `Spec.Stdin` spawns (the persistent `cat-file` pair) are not recorded. `Spec.OKExits` marks expected non-zero exits (`merge-base --is-ancestor`, `check-ref-format`) as ok. The `command` of a git op is its write steps only.
-- `OKExits` audit (every caller; each is a documented answer, not a failure): `rev-parse --verify -q` in tip checks and undo capture (exit 1: ref gone), `symbolic-ref -q HEAD` and `rev-parse -q --verify HEAD` in `ResolveHead` (exit 1: detached or unborn), `merge-tree` (exit 1: conflict predicted), `config --get-regexp` (exit 1: no match), `merge-base --is-ancestor` (exit 1 or 128: not an ancestor, unknown commit), `check-ref-format` (exit 1: invalid name). Wired through `runAllowingExit`, `runInDirAllowing` and the ops.go/repo.go sites.
+- `OKExits` audit (every caller; each is a documented answer, not a failure): `rev-parse --verify -q` (exit 1: ref gone), `symbolic-ref -q HEAD` and `rev-parse -q --verify HEAD` in `ResolveHead` (exit 1: detached or unborn), `merge-tree` (exit 1: conflict predicted), `config --get-regexp` (exit 1: no match), `merge-base --is-ancestor` (exit 1 or 128: not an ancestor, unknown commit), `check-ref-format` (exit 1: invalid name). Wired through `runAllowingExit`, `runInDirAllowing` and the ops.go/repo.go sites.
 - Non-read spawn census: `ReadOnly: false` spawns are `RunOp`, pull's integrate step, remote fetch/push (`runRemoteSpawn`) and the ADE agent `git` tool (`TaskBoard.RunGit`); each runs under an op, so it is a step. `WorktreeAbort` is the one write with no enclosing op: it becomes its own foreground row through the runner.
 - Redaction runs before anything is stored or sent: URL userinfo, secret-keyed `-c` and `--config-env` values, `--password=`-style flags, secret keys and `args` arrays in MCP arguments.
 - Agent ops (category `agent`, v0.3.11): `agentApproval` (a wait on a `state` adopt, rename or change approval, or on `create_task`; ok, cancelled `denied`, `timeout` or `abandoned`), `agentBranches` (creating the approved branches; error `failed: <nick>, ...`), `agentRename`, `agentChange`, `agentWorktreeRemove` (P702); each is a child of the tool's mcp op. `branch.request` slots of different repos are created in parallel (errgroup, `boardFanOut`) under the caller's `taskMu`; slots of one repo stay serial. Session ops (category `session`: `start`, `adHoc`, `takeOver`, `restart`, `manual`, `reviewAgent`, `run`, `resume`, `rebase`, `review`, `setup`, `stop`) and in-app MCP ops (category `mcp`, `trigger mcp`) share the record shape; a running session op registers Cancel that stops the run. MCP calls are recorded by one receiving middleware (`mcpcall.Record`, fed by `agentmcp.Options.OnToolCall` and `mcpserver.Options.OnToolCall`), so no tool wraps itself; the status mapping is `oplog.FinishCall`.
@@ -1268,7 +1268,7 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - Source-guard exemptions are in scripts/copy/exemptions.ts, one rule for one file with a reason; a stale exemption with no hit left fails. They cover only font names, protocol tokens, command syntax, EJSON syntax, CLI flag names, Go-mirrored run notes, agent prompt text.
 - bun scripts/copy/check-copy.ts --all prints every source-guard hit.
 - The Go reader packages/theme/src/i18n/catalog.go embeds en.json; i18n.T replaces {name} placeholders (given a map such as map[string]string{"appName": name}) and panics on an unknown key.
-- backend.* keys hold native menu text, OS notification and prompt titles, native dialog titles, git undo labels, definition section titles and query plan roots; named placeholders only, no plural.
+- backend.* keys hold native menu text, OS notification and prompt titles, native dialog titles, definition section titles and query plan roots; named placeholders only, no plural.
 - Go call sites of i18n.T must pass a literal key and nil or a map literal, because catalog_test.go checks key existence and placeholders for every i18n.T( in the repo.
 - Menu text duplicates common.* wording by design, because Go reads backend.* only.
 - Add new strings to en.json under the owning module's namespace (common.* if shared), keeping it sorted; biome check --write sorts and formats. Use t('…') in script or template, or CatalogText around elements.
@@ -1835,7 +1835,7 @@ departure from a single-session design that conflates the two.
 Registry (internal/gitsession): map[RepoID]*RepoEntry — mutex + refcount
   RepoEntry — SHARED by every connection open on that repository
     reader/writer gate · git driver · cat-file --batch session · repo watcher
-    detail / diff / refs caches · live HEAD · undo slot · active remote op (<=1)
+    detail / diff / refs caches · live HEAD · active remote op (<=1)
     subscribers: map[ConnID]chan Event
 Conn (internal/gitsession): one per native window key (bridge.GitWindows, shared by GitService and the window's graph plane) or ADE connection
   client identity · its own ctx · its own Handlers (request table, graph stream)
@@ -1855,7 +1855,6 @@ Conn (internal/gitsession): one per native window key (bridge.GitWindows, shared
 - A client disconnect never kills a write: on plane close the graph streams are cancelled and a bound call cancelled by its page abandons the reply, the connection's log-session processes are killed and RepoEntry refcounts released, but an in-flight write is detached and finishes with its result delivered nowhere.
 - Closing a window (`GitWindows.Close`) behaves the same: the Conn closes, a pending credential prompt is withdrawn and its remote op fails with its auth error, but a local write finishes. The repository entry lingers 5 minutes with zero holders before teardown can force-cancel an op slot.
 - Writes are detached on disconnect because a half-applied checkout from a closed window is far worse than a result nobody reads.
-- The undo slot is one per repository, not per connection, and its label names the originating client, e.g. "Undo reset of main (window: repo-review)".
 - A window's Conn is created on its first git call and released by `GitWindows.Close` (from OnWindowClosing) or `GitService.ResetWindow` (page boot). A call on a closed window answers `E_CONFLICT` and never recreates the Conn; only `ResetWindow` revives the key. Credential routing and auto-fetch off are set once at creation.
 - Credential prompts open in Kira Space's own window (P178): internal/gitcred.Relay holds each prompt labelled "<source> · <repo folder>" and pushes the full pending list on kira:git:credential.
 - The gitCredential Pinia store queues relay prompts behind the native stream's own prompts in one dialog; when the relay withdraws a prompt (answered elsewhere, op cancelled, 120 s timeout) the next snapshot closes the stale dialog.
@@ -1882,7 +1881,7 @@ Conn (internal/gitsession): one per native window key (bridge.GitWindows, shared
 | `gitclient/catfile`, `gitclient/logsession` | The two persistent child processes: one `cat-file --batch` pair per repository, and the pausable/resumable paged log walk |
 | `gitpath` | The module's single Unicode-canonicalisation point (below) |
 | `gitstore` | The column-wise commit store, sha table, string interner and `PackedCommitChunk` builder. It only ever appends and packs — a parent's sha is stored directly and never resolved to a row, because resolving is a renderer concern |
-| `gitpreflight` | Hazard classification for checkout, push, pull, stash-branch and worktree add/remove, plus the protected-branch glob matcher and the undo slot. Computed server-side and crossed as data — never duplicated client-side, so the two can't disagree |
+| `gitpreflight` | Hazard classification for checkout, push, pull, stash-branch and worktree add/remove, plus the protected-branch glob matcher. Computed server-side and crossed as data — never duplicated client-side, so the two can't disagree |
 | `gitops` | The write side: branch, checkout, tag, stash, fetch, push, pull, worktree, conflict handling, and stderr progress parsing |
 | `gitsearch` | The cancellable, time-boxed tail scan and the Go matcher, plus the RE2/`RegExp` dialect reconciliation (below) |
 | `gitreview` | `review.db`'s whole surface: compressed content snapshots, fast/slow-path diff selection, partial-review ranges, the flat AI-comment list, and the TTL reaper (Storage, above) |
@@ -4461,8 +4460,7 @@ repo-wide).
   has no `MergeDialog`/`RebaseDialog`. Merge and rebase are reachable only as `remote.run`'s own pull
   strategies (`ff-only`/`merge`/`rebase`).
   P111 only added a `rebaseMerges` flag onto that existing pull path — still
-  no standalone operation. Building one needs a new `OpRequest` kind, a new `opSpec` with an undo
-  policy, a new preflight, a new dialog and a contract change — out of scope until a
+  no standalone operation. Building one needs a new `OpRequest` kind, a new `opSpec`, a new preflight, a new dialog and a contract change — out of scope until a
   phase actually asks for it.
 
 Performance:

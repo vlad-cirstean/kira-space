@@ -173,7 +173,7 @@ func (e *RepoEntry) pauseAutoFetch() {
 // autoFetchTick re-reads the server-owned interval fresh (a setting change takes effect within one
 // interval) and, when nothing else is using the repository, runs one silent fetch through the SAME
 // RunRemote path an explicit fetch takes — with conn == nil, which makes it credential-free
-// structurally: no askpass env, no progress emission, never the undo slot. Busy right now
+// structurally: no askpass env, no progress emission. Busy right now
 // reschedules; settleAutoFetch decides what each failure kind means.
 func (e *RepoEntry) autoFetchTick() {
 	if e.autoFetchDisabled() {

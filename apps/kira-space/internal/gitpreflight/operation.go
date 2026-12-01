@@ -1,6 +1,6 @@
 // Package gitpreflight is the pure, server-side half of the pre-flight engine — built with
 // exactly what the RPCs read: the in-progress classifier, the status folds,
-// the checkout and revert classifiers, and the undo slot. Later phases each extend this package
+// the checkout classifier. Later phases each extend this package
 // with one file of their own; nothing here is a stub for a classifier a later phase owns.
 //
 // Nothing in this package spawns a process or touches the filesystem — every classifier is a pure

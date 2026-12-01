@@ -103,9 +103,8 @@ checklist.
   **Go to file** that works on history not checked out on disk.
 - **Refs** — branches and tags, checkout; the head bar names a merge, rebase, cherry-pick or revert
   left mid-flight.
-- **Pre-flight and undo** — every hazardous operation is classified in Go before it runs
-  (uncommitted work, detached `HEAD`, protected branch). A single-slot undo covers the last
-  undoable operation per repository.
+- **Pre-flight** — every hazardous operation is classified in Go before it runs
+  (uncommitted work, detached `HEAD`, protected branch).
 - **Remote operations** — fetch, push, force-with-lease, a decomposed pull with a strategy picker,
   background auto-fetch and real cancellation. A credential prompt opens in the app window.
 - **Stash and worktrees** — the full stash stack,

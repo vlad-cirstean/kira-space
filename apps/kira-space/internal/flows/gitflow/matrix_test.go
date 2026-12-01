@@ -19,83 +19,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-func undoLabel(t *testing.T, gs *flowharness.GitStream, id string) (string, bool) {
-	t.Helper()
-	peek := call[gitrpc.UndoPeekResult](t, gs, "undo.peek", gitrpc.UndoPeekParams{RepoID: id})
-	if peek.Slot == nil {
-		return "", false
-	}
-	return peek.Slot.Label, true
-}
-
-func TestUndoSlotIsSharedAndAttributed(t *testing.T) {
-	r := newRig(t)
-	repo := r.app.NewRepo("proj")
-	repo.Commit("one", map[string]string{"f.txt": "1\n"})
-	repo.Tag("t1")
-	repo.Tag("t2")
-	repo.Branch("sibling", "")
-	idA := r.open(repo.Dir).RepoID
-	other := r.app.OpenGitStream()
-	idB := openOn(t, other, repo.Dir).RepoID
-
-	r.mustOp(idA, gitsession.OpRequest{Kind: "tagDelete", Name: "t1"})
-	own, _ := undoLabel(t, r.gs, idA)
-	seen, _ := undoLabel(t, other, idB)
-	if own != "Deleted tag t1" || seen != "Deleted tag t1 (window: Kira Space)" {
-		t.Fatalf("labels after A's delete: own %q, other %q", own, seen)
-	}
-
-	var del gitsession.OpResult
-	other.MustRequest("op.run", gitrpc.OpRunParams{RepoID: idB, Op: gitsession.OpRequest{Kind: "tagDelete", Name: "t2"}}, &del)
-	own, _ = undoLabel(t, other, idB)
-	seen, _ = undoLabel(t, r.gs, idA)
-	if own != "Deleted tag t2" || seen != "Deleted tag t2 (window: Kira Space)" {
-		t.Fatalf("labels after B's delete: own %q, other %q", own, seen)
-	}
-
-	r.mustOp(idA, gitsession.OpRequest{Kind: "branchRename", From: "sibling", To: "sibling2"})
-	if label, ok := undoLabel(t, other, idB); ok {
-		t.Fatalf("slot after another op = %q, want empty", label)
-	}
-}
-
-// Guards the undo of a branch delete: sha and tracking config come back, and a second undo is refused.
-func TestUndoBranchDeleteRestoresTracking(t *testing.T) {
-	r := newRig(t)
-	repo := r.app.NewRepo("proj")
-	tip := repo.Commit("one", map[string]string{"f.txt": "1\n"})
-	repo.Branch("tracked", "")
-	repo.Git("config", "--local", "branch.tracked.remote", "origin")
-	repo.Git("config", "--local", "branch.tracked.merge", "refs/heads/tracked")
-	id := r.open(repo.Dir).RepoID
-
-	del := r.mustOp(id, gitsession.OpRequest{Kind: "branchDelete", Name: "tracked", Force: true})
-	if del.Undo == nil || del.Undo.Label != "Deleted branch tracked" {
-		t.Fatalf("undo snapshot = %+v", del.Undo)
-	}
-	if label, _ := undoLabel(t, r.gs, id); label != del.Undo.Label {
-		t.Fatalf("undo.peek = %q, want %q", label, del.Undo.Label)
-	}
-
-	undo := call[gitsession.OpResult](t, r.gs, "undo.run", gitrpc.UndoRunParams{RepoID: id, ID: del.Undo.ID})
-	if !undo.OK {
-		t.Fatalf("undo.run failed: %+v", undo.Error)
-	}
-	if got := repo.Git("rev-parse", "--verify", "refs/heads/tracked"); got != tip {
-		t.Fatalf("restored branch = %s, want %s", got, tip)
-	}
-	cfg := repo.Git("config", "--get-regexp", `^branch\.tracked\.`)
-	if !strings.Contains(cfg, "branch.tracked.remote origin") || !strings.Contains(cfg, "branch.tracked.merge refs/heads/tracked") {
-		t.Fatalf("restored config = %q", cfg)
-	}
-
-	again := call[gitsession.OpResult](t, r.gs, "undo.run", gitrpc.UndoRunParams{RepoID: id, ID: del.Undo.ID})
-	if again.OK || again.Error == nil || again.Error.Kind != "NotFound" {
-		t.Fatalf("second undo.run = %+v, want NotFound", again)
-	}
-}
-
 func TestDetailCacheDropsForEveryWindowOnRefsChanged(t *testing.T) {
 	r := newRig(t)
 	repo := r.app.NewRepo("proj")
@@ -338,9 +261,6 @@ func TestTwoRepositoriesShareNothing(t *testing.T) {
 
 	r.mustOp(idA, gitsession.OpRequest{Kind: "branchCreate", Name: "tmp", StartPoint: "main"})
 	r.mustOp(idA, gitsession.OpRequest{Kind: "branchDelete", Name: "tmp"})
-	if label, ok := undoLabel(t, other, idB); ok {
-		t.Fatalf("B's undo slot = %q after A's delete, want empty", label)
-	}
 	for gs, id := range map[*flowharness.GitStream]string{r.gs: idA, other: idB} {
 		if call[gitrpc.RemoteCancelResult](t, gs, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id}).Cancelled {
 			t.Fatal("remote.cancel reported true with nothing running")

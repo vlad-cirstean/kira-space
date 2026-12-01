@@ -11,7 +11,7 @@ import (
 
 // refs.list, status.get, preflight.checkout and preflight.revert — thin dispatch (D20): decode
 // params, resolve c's held RepoEntry, call one RepoEntry method, marshal. All four are reads, so
-// none of them detach ctx (D8 — that's op.run/undo.run's own concern, ops.go).
+// none of them detach ctx (D8 — that's op.run's own concern, ops.go).
 
 func (r *Router) handleRefsList(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "refs.list", params,

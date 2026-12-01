@@ -55,7 +55,7 @@ type Spec struct {
 	// passphrase straight from /dev/tty when one exists (consulting SSH_ASKPASS only when it does
 	// not), and so does gpg's pinentry for a commit-signing passphrase, or a custom merge driver
 	// writing to a tty. G7 D6 opted in every remote-op spawn; G8 D6 extends this to every LOCAL
-	// WRITE spawn too (op.run's ten kinds, undo.run's replays, pull's integrate phase) — a write can
+	// WRITE spawn too (op.run's kinds, pull's integrate phase) — a write can
 	// invoke exactly the same interactive helpers a remote op can, and a hang there blocks
 	// Repo.Write, which blocks every read in every window sharing the repository (G7 F8), the worst
 	// blocking outcome in the whole concurrency model. Every READ spawn (log, diff, status,

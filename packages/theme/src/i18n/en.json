@@ -1377,19 +1377,6 @@
         "body": "{name} no longer exists."
       }
     },
-    "git": {
-      "undo": {
-        "deletedBranch": {
-          "label": "Deleted branch {name}"
-        },
-        "deletedTag": {
-          "label": "Deleted tag {name}"
-        },
-        "droppedStash": {
-          "label": "Dropped stash: {message}"
-        }
-      }
-    },
     "llmPrompts": {
       "badEncoding": {
         "body": "The prompt contains invalid text encoding."
@@ -4979,9 +4966,6 @@
       "fullSha": {
         "announce": "Copied full SHA"
       },
-      "recoverySha": {
-        "announce": "Copied recovery SHA"
-      },
       "reviewComments": {
         "announce": "Copied review comments"
       }
@@ -5513,7 +5497,7 @@
         "label": "{target} (detached)"
       },
       "dropStash": {
-        "body": "Dropped {ref}: {message}. Undo is available until your next operation."
+        "body": "Dropped {ref}: {message}."
       },
       "failed": {
         "checkout": {
@@ -5578,9 +5562,6 @@
         },
         "stashPop": {
           "error": "Couldn’t pop the stash."
-        },
-        "undo": {
-          "error": "Couldn’t undo."
         }
       },
       "fetched": {
@@ -5742,12 +5723,6 @@
       },
       "stashIndexNotRestored": {
         "body": "{done}. Your staged changes came back unstaged. The new commit changed the files they were staged against."
-      },
-      "undone": {
-        "announce": "Undone: {label}"
-      },
-      "undoStash": {
-        "announce": "Restored as {ref}"
       }
     },
     "picker": {
@@ -6271,14 +6246,6 @@
       "stash": {
         "label": "Stash",
         "tooltip": "Stash changes"
-      }
-    },
-    "undo": {
-      "copyRecovery": {
-        "tooltip": "Copy recovery SHA {sha}"
-      },
-      "tooltipDefault": {
-        "tooltip": "{label}. One level only, and does not restore uncommitted work"
       }
     },
     "worktree": {

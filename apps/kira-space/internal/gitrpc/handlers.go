@@ -208,12 +208,6 @@ var requestHandlers = map[string]requestHandler{
 	"op.run": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 		return r.handleOpRun(ctx, c, params)
 	},
-	"undo.peek": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-		return r.handleUndoPeek(ctx, c, params)
-	},
-	"undo.run": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-		return r.handleUndoRun(ctx, c, params)
-	},
 	"review.resolveBase": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 		return r.handleReviewResolveBase(ctx, c, params)
 	},

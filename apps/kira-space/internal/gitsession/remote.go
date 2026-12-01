@@ -586,18 +586,6 @@ func (e *RepoEntry) runPullOp(roCtx, spawnCtx context.Context, conn *Conn, deps 
 	e.remoteOp.setKillable(false)
 	oplog.OpFrom(roCtx).ClearCancel()
 
-	// G32 round-3 functional-correctness review, finding #2: RunOp's own undo slot is invalidated
-	// by every LOCAL write it performs (D6's "the very next operation clears it," SPEC §7.12) — a
-	// pull's merge/rebase step is exactly such a write, but remote.run never went through RunOp and
-	// so never touched the slot at all. Left alone, a reset's undo record survives a subsequent
-	// pull: the record's replay is an absolute ref write (`reset --mixed <origHead>`,
-	// `reset --keep <oldOID>`) that assumes nothing has moved the branch since it was captured —
-	// exactly what this pull is about to do. Cleared unconditionally, before the write is even
-	// attempted: a conflicting merge/rebase is caught by the in-progress banner before any new
-	// destructive op could run anyway, so there is no cost to treating "pull reached its local
-	// write phase" as invalidating, the same way RunOp treats reaching its own write phase.
-	e.undo.Set(nil)
-
 	upstream := "refs/remotes/" + params.Remote + "/" + remoteBranch
 	var integrateArgv []string
 	switch gitpreflight.PullStrategy(params.Strategy) {
@@ -731,9 +719,7 @@ func (e *RepoEntry) PushPreflightTo(ctx context.Context, remote, branch, remoteB
 }
 
 // parsePullConfig parses gitops.PullConfigArgs' own `--null` output (F16/probe P10):
-// NUL-terminated records, key and value separated by a NEWLINE — not the space-separated form
-// captureBranchDeleteUndo already parses, a different format that happens to live in this same
-// package.
+// NUL-terminated records, key and value separated by a NEWLINE.
 func parsePullConfig(raw []byte, branch string) gitpreflight.PullConfigValues {
 	var cfg gitpreflight.PullConfigValues
 	branchKey := "branch." + branch + ".rebase"

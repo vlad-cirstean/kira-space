@@ -44,8 +44,8 @@ export interface InProgressOperation {
 }
 
 // ---------------------------------------------------------------------------------------
-// The op.run union, and the undo slot's own wire-shaped snapshot (structurally copied onto
-// the wire by packages/ipc — see that package's contract.ts).
+// The op.run union (structurally copied onto the wire by packages/ipc — see that package's
+// contract.ts).
 // ---------------------------------------------------------------------------------------
 
 export type OpRequest =
@@ -189,21 +189,9 @@ export type OpErrorKind =
   | 'BranchChanged'
   | 'Unknown';
 
-export interface UndoSlotSnapshot {
-  readonly id: string;
-  /** "Deleted branch feature" — §7.12's "labelled with what it will undo". */
-  readonly label: string;
-  /** "was d657c6e" — §7.12's "captured recovery sha is shown alongside the button". */
-  readonly recoverySha: string;
-  readonly createdAt: number;
-}
-
 export interface OpResult {
   readonly ok: boolean;
   readonly error: { readonly kind: OpErrorKind; readonly message: string } | undefined;
-  /** The slot AFTER this op: a new record for an undoable op, `null` for any other (which
-   *  clears it — §7.12's "performing another operation clears the undo slot"). */
-  readonly undo: UndoSlotSnapshot | null;
   /** Read back after the op, success or failure — the reconcile step. */
   readonly head: HeadState;
   readonly inProgress: InProgressOperation | null;

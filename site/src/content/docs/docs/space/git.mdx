@@ -38,11 +38,9 @@ Open a commit to see its file tree and diffs. **Go to file** works on historical
 
 Resolve conflicts in your own external editor, then continue.
 
-## Pre-flight and undo
+## Pre-flight
 
-The backend classifies every hazardous operation before it runs. Examples: uncommitted work, a detached `HEAD`, a protected branch, a conflicting pop. The verdict reaches the UI as data.
-
-A single-slot undo covers the last undoable operation per repository.
+The backend classifies every hazardous operation before it runs. Examples: uncommitted work, a detached `HEAD`, a protected branch. The verdict reaches the UI as data.
 
 ## Remote operations
 

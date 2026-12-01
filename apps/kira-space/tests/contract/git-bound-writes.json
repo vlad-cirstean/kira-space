@@ -5,8 +5,7 @@
       "name": "sibling"
     },
     "inProgress": null,
-    "ok": true,
-    "undo": null
+    "ok": true
   },
   "git:remote.cancel#bound": {
     "cancelled": false
@@ -48,14 +47,6 @@
         "timestamp": 0
       }
     ]
-  },
-  "git:undo.peek#bound": {
-    "slot": {
-      "createdAt": 0,
-      "id": "<masked>",
-      "label": "Deleted tag t1",
-      "recoverySha": "9e428c1da904ce514a54d1bbf595f7bf9e249cc4"
-    }
   },
   "git:worktree.list#bound": {
     "worktrees": [

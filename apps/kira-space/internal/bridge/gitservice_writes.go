@@ -38,18 +38,6 @@ type GitOpRunArgs struct {
 	Params    gitrpc.OpRunParams `json:"params"`
 }
 
-// GitUndoPeekArgs is UndoPeek's request.
-type GitUndoPeekArgs struct {
-	WindowKey string                `json:"windowKey"`
-	Params    gitrpc.UndoPeekParams `json:"params"`
-}
-
-// GitUndoRunArgs is UndoRun's request.
-type GitUndoRunArgs struct {
-	WindowKey string               `json:"windowKey"`
-	Params    gitrpc.UndoRunParams `json:"params"`
-}
-
 // GitRemotePullPreflightArgs is RemotePullPreflight's request.
 type GitRemotePullPreflightArgs struct {
 	WindowKey string                           `json:"windowKey"`
@@ -115,16 +103,6 @@ func (s *GitService) PreflightStashBranch(ctx context.Context, a GitPreflightSta
 // OpRun answers op.run. Detached: finishes after the caller cancels or the window closes.
 func (s *GitService) OpRun(ctx context.Context, a GitOpRunArgs) (gitsession.OpResult, error) {
 	return callGit[gitsession.OpResult](ctx, s.windows, a.WindowKey, "op.run", a.Params)
-}
-
-// UndoPeek answers undo.peek.
-func (s *GitService) UndoPeek(ctx context.Context, a GitUndoPeekArgs) (gitrpc.UndoPeekResult, error) {
-	return callGit[gitrpc.UndoPeekResult](ctx, s.windows, a.WindowKey, "undo.peek", a.Params)
-}
-
-// UndoRun answers undo.run. Detached: finishes after the caller cancels or the window closes.
-func (s *GitService) UndoRun(ctx context.Context, a GitUndoRunArgs) (gitsession.OpResult, error) {
-	return callGit[gitsession.OpResult](ctx, s.windows, a.WindowKey, "undo.run", a.Params)
 }
 
 // RemotePullPreflight answers remote.pullPreflight.

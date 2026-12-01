@@ -9,7 +9,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/catfile"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -49,7 +48,7 @@ type subscriptionID uint64
 // one viewer. It has the identity, the reader/writer gate (unchanged from gitclient, now shared
 // across connections instead of within one), the watcher, and the subscriber fan-out. It has the
 // cat-file session and the two detail/diff caches. It has the live head, the refs cache and the
-// per-repo undo slot — still to come: stash shapes and active remote op.
+// still to come: stash shapes and active remote op.
 type RepoEntry struct {
 	Summary gitclient.RepoSummary
 	Repo    *gitclient.Repo
@@ -102,10 +101,6 @@ type RepoEntry struct {
 	headMu    sync.Mutex
 	head      gitclient.HeadState
 	headStale bool
-
-	// undo is SPEC §6's undo slot — one per repo, not per connection (D7). Its own mutex, following
-	// this file's own cache pattern.
-	undo *gitpreflight.UndoSlot
 
 	// rangeCount is G6 D9's one-entry range-count slot (review.go) — a fact about the repository,
 	// shared the same way detail/diff/refs are.
@@ -184,7 +179,6 @@ func newRepoEntry(
 		mergeBases:      newMergeBaseCache(),
 		meta:            newEntryMeta(),
 		head:            summary.Head,
-		undo:            &gitpreflight.UndoSlot{},
 		settings:        settings,
 		repoSettingsGet: repoSettingsGet,
 		review:          review,
@@ -471,7 +465,6 @@ func (e *RepoEntry) teardown() {
 	e.refs.drop()
 	e.mergeBases.dropAll()
 	e.rangeCount.drop()
-	e.undo.Set(nil)
 
 	for _, s := range subs {
 		s.close()

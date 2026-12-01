@@ -207,7 +207,7 @@ export interface PackedCommitChunk {
 
 // ---------------------------------------------------------------------------------------
 // Refs, status, pre-flight and operations. Structural copies of `packages/core`'s own
-// (`model/ref.ts`, `model/operation.ts`, `model/status.ts`, `preflight/types.ts`, `undo/slot.ts`),
+// (`model/ref.ts`, `model/operation.ts`, `model/status.ts`, `preflight/types.ts`),
 // kept honest by `tests/unit/ipc/wireConformance.spec.ts` rather than an import.
 // ---------------------------------------------------------------------------------------
 
@@ -234,7 +234,7 @@ export interface RefRow {
   readonly refname: string; // refs/heads/main
   readonly kind: RefKind;
   readonly shortName: string; // main, origin/main, v1.2.0
-  /** For an annotated tag: the TAG OBJECT's sha — which is what undo needs (probe P3). */
+  /** For an annotated tag: the TAG OBJECT's sha. */
   readonly objectId: string;
   readonly peeledObjectId: string | undefined; // %(*objectname); annotated tags only
   readonly upstream: string | undefined;
@@ -758,22 +758,9 @@ export type OpErrorKind =
   | 'BranchChanged'
   | 'Unknown';
 
-export interface UndoSlotSnapshot {
-  readonly id: string;
-  /** "Deleted branch feature" — §7.12's "labelled with what it will undo". */
-  readonly label: string;
-  /** "was d657c6e" — §7.12's "captured recovery sha is shown alongside the button, so the user
-   *  can recover manually even after the slot is cleared". */
-  readonly recoverySha: string;
-  readonly createdAt: number;
-}
-
 export interface OpResult {
   readonly ok: boolean;
   readonly error: { readonly kind: OpErrorKind; readonly message: string } | undefined;
-  /** The slot AFTER this op: a new record for an undoable op, `null` for any other (which clears
-   *  it — §7.12's "performing another operation clears the undo slot"). */
-  readonly undo: UndoSlotSnapshot | null;
   /** Read back after the op, success or failure — the reconcile step, closing the window before
    *  the watcher's debounce. */
   readonly head: HeadState;
@@ -1602,14 +1589,6 @@ export type Contract = {
     };
     'op.run': {
       params: { repoId: string; op: OpRequest };
-      result: OpResult;
-    };
-    'undo.peek': {
-      params: { repoId: string };
-      result: { slot: UndoSlotSnapshot | null };
-    };
-    'undo.run': {
-      params: { repoId: string; id: string };
       result: OpResult;
     };
     'remote.pullPreflight': {

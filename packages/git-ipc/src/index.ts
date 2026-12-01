@@ -91,7 +91,6 @@ export type {
   StreamParamsOf,
   TagAnnotation,
   UiActionKind,
-  UndoSlotSnapshot,
   WireErrorCode,
   WorktreeAddBlocker,
   WorktreeAddNote,

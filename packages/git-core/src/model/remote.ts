@@ -94,8 +94,6 @@ export interface RemoteOpResult {
         readonly remoteMessage: string | undefined;
       }
     | undefined;
-  /** Never `undo` (§7.12: fetch/push/force-push never offer one) — this is the field
-   *  `RemoteOpResult` has instead of `OpResult.undo`, not an oversight of a missing one. */
   readonly updates: readonly RefUpdate[];
   readonly head: HeadState;
   readonly inProgress: InProgressOperation | null;

@@ -75,12 +75,6 @@ func (s *GitStream) boundCall(method string) (boundFn, bool) {
 		"op.run": bind(func(ctx context.Context, key string, p gitrpc.OpRunParams) (any, error) {
 			return svc.OpRun(ctx, bridge.GitOpRunArgs{WindowKey: key, Params: p})
 		}),
-		"undo.peek": bind(func(ctx context.Context, key string, p gitrpc.UndoPeekParams) (any, error) {
-			return svc.UndoPeek(ctx, bridge.GitUndoPeekArgs{WindowKey: key, Params: p})
-		}),
-		"undo.run": bind(func(ctx context.Context, key string, p gitrpc.UndoRunParams) (any, error) {
-			return svc.UndoRun(ctx, bridge.GitUndoRunArgs{WindowKey: key, Params: p})
-		}),
 		"remote.pullPreflight": bind(func(ctx context.Context, key string, p gitrpc.RemotePullPreflightParams) (any, error) {
 			return svc.RemotePullPreflight(ctx, bridge.GitRemotePullPreflightArgs{WindowKey: key, Params: p})
 		}),

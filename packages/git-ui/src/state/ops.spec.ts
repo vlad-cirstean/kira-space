@@ -69,7 +69,6 @@ describe('OpsState — #stashAndCarry (via runPull) never touches a pre-existing
     const pushResult: OpResult = {
       ok: true,
       error: undefined,
-      undo: null,
       head: { kind: 'branch', name: 'main' },
       inProgress: null,
     };
@@ -85,8 +84,6 @@ describe('OpsState — #stashAndCarry (via runPull) never touches a pre-existing
       switch (method) {
         case 'status.get':
           return STATUS;
-        case 'undo.peek':
-          return { slot: null };
         case 'remote.pullPreflight':
           return preflight;
         case 'stash.list':
@@ -101,7 +98,7 @@ describe('OpsState — #stashAndCarry (via runPull) never touches a pre-existing
       }
     };
     ops.setRepoId(REPO);
-    await sleep(); // let setRepoId's own fire-and-forget refreshStatus/refreshUndo settle first.
+    await sleep(); // let setRepoId's own fire-and-forget refreshStatus settle first.
 
     const runPromise = ops.runPull('origin', 'main');
     // runPull's blockers.length > 0 branch awaits #confirmPull before doing anything else —
@@ -129,8 +126,6 @@ describe('OpsState — rejected requests are announced, not thrown', () => {
       switch (method) {
         case 'status.get':
           return STATUS;
-        case 'undo.peek':
-          return { slot: null };
         case 'remote.pullPreflight':
           return {
             strategy: 'merge',
@@ -149,7 +144,6 @@ describe('OpsState — rejected requests are announced, not thrown', () => {
           return {
             ok: true,
             error: undefined,
-            undo: null,
             head: { kind: 'branch', name: 'main' },
             inProgress: null,
           } satisfies OpResult;
@@ -257,7 +251,6 @@ describe('OpsState — post-checkout pull prompt', () => {
   const CHECKOUT_RESULT: OpResult = {
     ok: true,
     error: undefined,
-    undo: null,
     head: { kind: 'branch', name: 'feature' },
     inProgress: null,
   };
@@ -275,8 +268,6 @@ describe('OpsState — post-checkout pull prompt', () => {
       switch (method) {
         case 'status.get':
           return STATUS;
-        case 'undo.peek':
-          return { slot: null };
         case 'preflight.checkout':
           return CLEAN_CHECKOUT_PREFLIGHT;
         case 'op.run':
@@ -421,8 +412,6 @@ describe('OpsState — a stale confirm dialog no-ops if the active repo changed 
       switch (method) {
         case 'status.get':
           return STATUS;
-        case 'undo.peek':
-          return { slot: null };
         case 'preflight.checkout':
           return preflight;
         default:
@@ -464,8 +453,6 @@ describe('OpsState — runPull carries rebaseMerges from the preflight, not a cl
       switch (method) {
         case 'status.get':
           return STATUS;
-        case 'undo.peek':
-          return { slot: null };
         case 'remote.pullPreflight':
           return {
             strategy: 'rebase',
@@ -520,7 +507,6 @@ describe('OpsState — #stashAndCarry when the staged state cannot be restored',
   const ok = (): OpResult => ({
     ok: true,
     error: undefined,
-    undo: null,
     head: { kind: 'branch', name: 'main' },
     inProgress: null,
   });
@@ -535,8 +521,6 @@ describe('OpsState — #stashAndCarry when the staged state cannot be restored',
       switch (method) {
         case 'status.get':
           return STATUS;
-        case 'undo.peek':
-          return { slot: null };
         case 'remote.pullPreflight':
           return {
             strategy: 'merge',

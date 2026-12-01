@@ -63,12 +63,10 @@ func (e *RepoEntry) runOne(ctx context.Context, args []string) ([]byte, error) {
 }
 
 // runAllowingExit is runOne over the same read gate, but classifies through gitclient.Classify
-// only when the resulting ExitCode is outside ok — used by exactly three callers,
+// only when the resulting ExitCode is outside ok — used by callers,
 // each with its own reason at the call site for which exit codes are ordinary outcomes rather
 // than failures: merge-tree (0 or 1 — a conflict prediction is a successful prediction),
-// `config --get-regexp` (0 or 1 — no matching config is the common case), and `rev-parse
-// --verify` during undo capture (0 or 1 — a ref that has already vanished is a nil record, not an
-// error).
+// and `rev-parse --verify` (0 or 1 — a ref that does not exist is an answer, not an error).
 func (e *RepoEntry) runAllowingExit(ctx context.Context, args []string, ok ...int) (gitclient.Result, error) {
 	var res gitclient.Result
 	err := e.Repo.Read(ctx, func(ctx context.Context) error {

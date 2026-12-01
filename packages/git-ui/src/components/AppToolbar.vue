@@ -1,8 +1,7 @@
 <script setup lang="ts">
 /**
  * The toolbar: `[repo ▾] [branch ▾] │ ⟳ │ Fetch Pull Push │ Stash ▾ │ ⚙`. The second group — the
- * branch/tag picker — and the undo affordance are there since both need the ref list and op
- * executor. The trailing `⚙` is a settings gear: the gear opens
+ * branch/tag picker — is there since it needs the ref list and op executor. The trailing `⚙` is a settings gear: the gear opens
  * `App.vue`'s own `RepoSettingsDialog.vue`, this toolbar owning no dialog state of its own
  * (`openRepoSettings` emit), the same shape `stashChanges` already follows.
  *
@@ -57,7 +56,6 @@ import RefreshButton from './RefreshButton.vue';
 // `InstanceType<typeof …>`, so biome's useImportType cannot tell (it is off for `**/*.vue` in
 // `biome.json` for exactly this class of false positive); the template is the real caller.
 import RefsPopover from './RefsPopover.vue';
-import UndoButton from './UndoButton.vue';
 
 const props = defineProps<{
   graphView: GraphViewState;
@@ -102,10 +100,6 @@ const emit = defineEmits<{
    *  collapse state of its own, same "emit, don't own" shape as `toggleSearch` above. */
   (event: 'toggleCollapseBranches'): void;
 }>();
-
-function copy(text: string, message: string): void {
-  props.actions?.copy(text, message);
-}
 
 // P74 §3.3: RefsPopover.vue's own branch-row badge opens
 // a PR the same way CommitMeta.vue's facts-row icon/change request row do — one action, threaded
@@ -405,7 +399,5 @@ const stashDisabled = computed(
         @click="doCancel"
       />
     </div>
-
-    <UndoButton :ops="opsState" :copy="copy" />
   </ViewToolbar>
 </template>

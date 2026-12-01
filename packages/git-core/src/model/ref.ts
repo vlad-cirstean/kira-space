@@ -31,8 +31,7 @@ export interface RefRecord {
   /** `refname` with its `refs/heads|remotes|tags/` prefix stripped, e.g. `origin/main`. */
   readonly shortName: string;
   /** `%(objectname)` verbatim. For an annotated tag this is the TAG OBJECT's sha, not the
-   *  commit's — P6's undo (`update-ref refs/tags/<name> <objectId>`) depends on that staying
-   *  true, so this field must never be silently peeled here. */
+   *  commit's; this field must never be silently peeled here. */
   readonly objectId: string;
   readonly objectType: 'commit' | 'tag' | 'tree' | 'blob';
   /** For an annotated tag: the commit it points at. Undefined for anything else. */

@@ -67,9 +67,9 @@ The git backend runs inside this app — spawn discipline, porcelain parsing, th
 pre-flight hazard analysis, every write — and serves this window's own native workspace (a pinned
 native graph tab and a native code-review layer, both described under Code workspace above).
 
-The native surface performs fetch/pull/push/force-push, undo, restack, stash and worktree
+The native surface performs fetch/pull/push/force-push, stash and worktree
 operations, with a native credential prompt for HTTPS remotes. Conflicts are resolved in your own
-external editor, then Continue, Skip or Abort.
+external editor or terminal.
 
 - **Commit graph** — a virtualized, lane-drawn log over the whole ref set, paged and streamed from
   the backend as binary FlatBuffers chunks; per-lane ref badges, a checked-out-HEAD indicator, and
@@ -82,9 +82,8 @@ external editor, then Continue, Skip or Abort.
 - **Refs and checkout** — branches and tags (create/rename/delete, local and remote), checkout;
   the head bar names a merge or rebase left mid-flight.
 - **Pre-flight, computed in Go** — every hazardous operation is classified server-side before it
-  runs (uncommitted work, a detached `HEAD`, a protected branch, a conflicting pop) and the verdict
-  crosses as data, so the editor never re-derives it. A single-slot **undo** covers the last
-  undoable operation per repository, labelled with the window that ran it.
+  runs (uncommitted work, a detached `HEAD`, a protected branch) and the verdict
+  crosses as data, so the editor never re-derives it.
 - **Remote operations** — fetch, push, force-with-lease, a decomposed pull with a strategy picker,
   background auto-fetch, and real cancellation. A credential prompt opens in this app's
   window, through an askpass broker that fails rather than hangs.

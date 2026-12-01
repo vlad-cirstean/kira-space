@@ -35,8 +35,7 @@ export interface StashEntry {
   readonly untrackedSha: string | undefined;
   /** `%gs`, the REFLOG subject — what `git stash list` itself shows, and what survives a
    *  `stash store -m` restore. NOT `%s`, the commit subject minted once at push time: the two
-   *  diverge the instant a `store` runs, which is exactly what P9's undo replay does
-   *  (P9 probe 9). */
+   *  diverge the instant a `store` runs. */
   readonly message: string;
   /** Parsed out of `message`'s `WIP on <b>:` / `On <b>:` prefix; `null` on a detached-HEAD
    *  stash (`On (no branch): …`). */

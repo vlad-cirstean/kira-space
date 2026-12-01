@@ -31,7 +31,7 @@ func boundHead(t *testing.T, svc *bridge.GitService, window, id string) string {
 }
 
 // GitService carries the write methods too, with the stream's results: every preflight, stash, op,
-// undo, remote, worktree and stack method answers bound; cancel, window close and credential
+// remote, worktree and stack method answers bound; cancel, window close and credential
 // prompts behave as they do over a stream.
 func TestGitServiceBoundWrites(t *testing.T) {
 	const scenario = "git-bound-writes"
@@ -95,23 +95,12 @@ func TestGitServiceBoundWrites(t *testing.T) {
 	chk(err)
 	run(gitsession.OpRequest{Kind: "stashDrop", Sha: sha})
 
-	// Ops and undo.
+	// Ops.
 	checkout := run(gitsession.OpRequest{Kind: "checkout", Target: "sibling", Mode: "switch"})
 	app.Contract(t, scenario, "git:op.run#bound", checkout, mask)
 	run(gitsession.OpRequest{Kind: "checkout", Target: "main", Mode: "switch"})
 	local.Tag("t1")
-	created := run(gitsession.OpRequest{Kind: "tagDelete", Name: "t1"})
-	peek, err := svc.UndoPeek(ctx, bridge.GitUndoPeekArgs{WindowKey: "w1", Params: gitrpc.UndoPeekParams{RepoID: id}})
-	chk(err)
-	if peek.Slot == nil || created.Undo == nil {
-		t.Fatalf("UndoPeek = %+v after tagDelete (undo %+v)", peek, created.Undo)
-	}
-	app.Contract(t, scenario, "git:undo.peek#bound", peek, mask)
-	undone, err := svc.UndoRun(ctx, bridge.GitUndoRunArgs{WindowKey: "w1", Params: gitrpc.UndoRunParams{RepoID: id, ID: created.Undo.ID}})
-	chk(err)
-	if !undone.OK {
-		t.Fatalf("UndoRun = %+v", undone.Error)
-	}
+	run(gitsession.OpRequest{Kind: "tagDelete", Name: "t1"})
 
 	// Worktree.
 	wtPath := filepath.Join(app.Work, "wt")

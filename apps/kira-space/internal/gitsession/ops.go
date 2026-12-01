@@ -6,16 +6,12 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
-	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/catfile"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitops"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
-	"github.com/kirathecat/kira-studio/internal/ids"
-	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
 // ErrInvalidOpArg mirrors gitrpc's own validRefArg (review.go): every read-side RPC that lets a
@@ -99,7 +95,7 @@ type OpRequest struct {
 	Path string `json:"path,omitempty"` // worktreeAdd, worktreeRemove
 }
 
-// OpError mirrors @kira/git-ipc's own op.run/undo.run per-op error shape.
+// OpError mirrors @kira/git-ipc's own op.run per-op error shape.
 type OpError struct {
 	Kind    string `json:"kind"`
 	Message string `json:"message"`
@@ -109,7 +105,6 @@ type OpError struct {
 type OpResult struct {
 	OK         bool                              `json:"ok"`
 	Error      *OpError                          `json:"error,omitempty"`
-	Undo       *gitpreflight.UndoSlotSnapshot    `json:"undo"`
 	Head       gitclient.HeadState               `json:"head"`
 	InProgress *gitpreflight.InProgressOperation `json:"inProgress"`
 }
@@ -123,12 +118,10 @@ func (e ErrUnservedOpKind) Error() string {
 	return "gitsession: op.run: " + e.Kind + " is not served yet"
 }
 
-// prepared is #prepareOp's own return shape (D6's opSpec.Prepare): the argv sequence to write, an
-// undo record captured BEFORE any write (nil for a notUndoable kind or a failed best-effort
-// capture), and earlyError for a refusal that never reaches a write at all.
+// prepared is #prepareOp's own return shape (D6's opSpec.Prepare): the argv sequence to write and
+// earlyError for a refusal that never reaches a write at all.
 type prepared struct {
 	argvList   [][]string
-	undo       *gitpreflight.UndoRecord
 	earlyError *OpError
 	// autoStashApplied is prepareCheckout's own signal: true exactly
 	// when argvList's own first entry is the auto-stash's `stash push` — RunOp uses it to enrich
@@ -138,17 +131,11 @@ type prepared struct {
 	// partialNote names what already landed when a later argv fails (failedAt > 0); empty falls
 	// back to a generic sentence.
 	partialNote string
-	// expectRefs names the refs whose post-op tips guard the undo replay (see UndoRecord.ExpectedTips).
-	expectRefs []string
 }
 
-// opSpec is one opTable entry — the Go stand-in for upstream's TypeScript mapped type
-// (UNDO_POLICY): Undo and Prepare live in the SAME struct literal, so there is no second place to
-// forget an undo policy when adding an operation. TestOpTable_EveryEntryStatesAnUndoPolicy is what
-// stands where `tsc` stood upstream.
+// opSpec is one opTable entry.
 type opSpec struct {
-	Undo    gitpreflight.UndoPolicy
-	Prepare func(ctx context.Context, e *RepoEntry, conn ConnID, connLabel string, op OpRequest) (prepared, error)
+	Prepare func(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error)
 	// Reclassify: nil for every kind that does not need it (fourteen of seventeen served kinds).
 	// When set, called AFTER the write loop and AFTER the post-write
 	// statusAndInProgress read RunOp already performs — reusing that read, not adding a second one
@@ -161,87 +148,21 @@ type opSpec struct {
 	Reclassify func(opErr *OpError, status porcelain.StatusResult, inProgress *gitpreflight.InProgressOperation) *OpError
 }
 
-// opTable serves thirteen of OpRequest's fifteen kinds — the other two (tagPush/
-// tagDeleteRemote) answer ErrUnservedOpKind, never a stub. Labels are ported verbatim from
-// undo/slot.ts's own UNDO_POLICY; the five stash kinds (note stashDrop's own Undo:
-// undo/slot.ts marks it undoable, not notUndoable like its four stash siblings —
-// captureStashDropUndo below is why).
+// opTable serves OpRequest's kinds; a kind not present answers ErrUnservedOpKind, never a stub.
 var opTable = map[string]opSpec{
-	// checkout: notUndoable, its reason widened to name the auto-stash honestly — an
-	// auto-stashed switch leaves a clean tree on the new branch, and the reason text is the one
-	// place a user re-discovering this op later (via the undo-slot tooltip's own reason fallback)
-	// learns where their work went.
-	"checkout": {
-		Undo: gitpreflight.UndoPolicy{
-			Kind: gitpreflight.NotUndoable,
-			Reason: "Switch back to the previous ref to undo this. Auto-stashed changes stay in the stash list, " +
-				"tagged with the branch they came from.",
-		},
-		Prepare: prepareCheckout,
-	},
-	"branchCreate": {
-		Undo:    gitpreflight.UndoPolicy{Kind: gitpreflight.NotUndoable, Reason: "Delete the branch to undo this."},
-		Prepare: prepareBranchCreate,
-	},
-	"branchDelete": {
-		Undo:    gitpreflight.UndoPolicy{Kind: gitpreflight.Undoable},
-		Prepare: prepareBranchDelete,
-	},
-	"branchRename": {
-		Undo:    gitpreflight.UndoPolicy{Kind: gitpreflight.NotUndoable, Reason: "Rename it back to undo this."},
-		Prepare: prepareBranchRename,
-	},
-	"tagCreate": {
-		Undo:    gitpreflight.UndoPolicy{Kind: gitpreflight.NotUndoable, Reason: "Delete the tag to undo this."},
-		Prepare: prepareTagCreate,
-	},
-	"tagDelete": {
-		Undo:    gitpreflight.UndoPolicy{Kind: gitpreflight.Undoable},
-		Prepare: prepareTagDelete,
-	},
-	"stashPush": {
-		Undo:    gitpreflight.UndoPolicy{Kind: gitpreflight.NotUndoable, Reason: "Pop the stash to undo this."},
-		Prepare: prepareStashPush,
-	},
-	"stashApply": {
-		Undo:       gitpreflight.UndoPolicy{Kind: gitpreflight.NotUndoable, Reason: "The stash is still in the list; discard the applied changes to undo this."},
-		Prepare:    prepareStashApply,
-		Reclassify: reclassifyStashPop,
-	},
-	"stashPop": {
-		Undo:       gitpreflight.UndoPolicy{Kind: gitpreflight.NotUndoable, Reason: "The stash was removed once applied; stash again to undo this."},
-		Prepare:    prepareStashPop,
-		Reclassify: reclassifyStashPop,
-	},
-	// stashDrop: undoable, NOT notUndoable like its four stash siblings — undo/slot.ts's own
-	// UNDO_POLICY names it so, and StashDialog's own runStashDrop announcement ("undo available
-	// until your next operation") already expects a real undo slot. captureStashDropUndo captures
-	// the entry's own sha/message immediately before the drop; the replay is `stash store`, which
-	// re-inserts it at the top of the stack under the same message.
-	"stashDrop": {
-		Undo:    gitpreflight.UndoPolicy{Kind: gitpreflight.Undoable},
-		Prepare: prepareStashDrop,
-	},
-	"stashBranch": {
-		Undo:    gitpreflight.UndoPolicy{Kind: gitpreflight.NotUndoable, Reason: "Delete the branch and stash again to undo this."},
-		Prepare: prepareStashBranch,
-	},
-	// worktreeAdd: notUndoable (F8/D2) — a created worktree is a fresh directory plus a fresh
-	// branch/detached checkout; "undo" would mean deleting a worktree, which is itself
-	// worktreeRemove's own destructive, typed-confirmation path, never a one-click silent undo.
-	"worktreeAdd": {
-		Undo:    gitpreflight.UndoPolicy{Kind: gitpreflight.NotUndoable, Reason: "Remove the worktree to undo this."},
-		Prepare: prepareWorktreeAdd,
-	},
-	// worktreeRemove: notUndoable — a removed worktree's own modified/untracked files are not
-	// recoverable by any git argv at all; this is the one kind in the whole
-	// opTable whose "undo" would require restoring deleted files from nowhere, so it is never
-	// offered even the honest "no undo" framing a ref-only op gets — the typed-confirmation
-	// pattern (prepareWorktreeRemove) is what stands in for undo here instead.
-	"worktreeRemove": {
-		Undo:    gitpreflight.UndoPolicy{Kind: gitpreflight.NotUndoable, Reason: "Removed worktree files cannot be recovered — there is no undo for this."},
-		Prepare: prepareWorktreeRemove,
-	},
+	"checkout":       {Prepare: prepareCheckout},
+	"branchCreate":   {Prepare: prepareBranchCreate},
+	"branchDelete":   {Prepare: prepareBranchDelete},
+	"branchRename":   {Prepare: prepareBranchRename},
+	"tagCreate":      {Prepare: prepareTagCreate},
+	"tagDelete":      {Prepare: prepareTagDelete},
+	"stashPush":      {Prepare: prepareStashPush},
+	"stashApply":     {Prepare: prepareStashApply, Reclassify: reclassifyStashPop},
+	"stashPop":       {Prepare: prepareStashPop, Reclassify: reclassifyStashPop},
+	"stashDrop":      {Prepare: prepareStashDrop},
+	"stashBranch":    {Prepare: prepareStashBranch},
+	"worktreeAdd":    {Prepare: prepareWorktreeAdd},
+	"worktreeRemove": {Prepare: prepareWorktreeRemove},
 }
 
 // prepareCheckout is checkout's own Prepare, widened by the auto-stash arm: when
@@ -255,7 +176,7 @@ var opTable = map[string]opSpec{
 // rather than leaving that fact silent. Never pops back — the entry stays in the stash list,
 // tagged with the CURRENT branch via git's own reflog-
 // subject convention, cross-branch apply is the deliberate, user-initiated recovery path.
-func prepareCheckout(ctx context.Context, e *RepoEntry, _ ConnID, _ string, op OpRequest) (prepared, error) {
+func prepareCheckout(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error) {
 	// op.Target reaches SwitchArgs/SwitchDetachArgs/SwitchCreateTrackingArgs as a bare argv token
 	// below — unresolved (the "sha" fallback in resolveCheckoutTarget) when it does not match a
 	// known branch/tag/remote-branch name, so a leading "-" was never screened out on this path
@@ -337,7 +258,7 @@ func prepareCheckout(ctx context.Context, e *RepoEntry, _ ConnID, _ string, op O
 	return prepared{argvList: [][]string{stashArgv, switchArgv}, autoStashApplied: true}, nil
 }
 
-func prepareBranchCreate(_ context.Context, _ *RepoEntry, _ ConnID, _ string, op OpRequest) (prepared, error) {
+func prepareBranchCreate(_ context.Context, _ *RepoEntry, op OpRequest) (prepared, error) {
 	// G32 round-3 architecture/security review, finding #4: both reach BranchCreateArgs/
 	// BranchCreateAndSwitchArgs as bare argv tokens.
 	if err := validOpArg("name", op.Name); err != nil {
@@ -366,21 +287,19 @@ func prepareBranchCreate(_ context.Context, _ *RepoEntry, _ ConnID, _ string, op
 	return p, nil
 }
 
-// prepareBranchDelete is branchDelete's own Prepare. The undo record is captured FIRST, before
-// the delete.
-func prepareBranchDelete(ctx context.Context, e *RepoEntry, conn ConnID, connLabel string, op OpRequest) (prepared, error) {
+// prepareBranchDelete is branchDelete's own Prepare.
+func prepareBranchDelete(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error) {
 	// G32 round-3 architecture/security review, finding #4: reaches BranchDeleteArgs/
 	// BranchRevParseArgs as a bare argv token.
 	if err := validOpArg("name", op.Name); err != nil {
 		return prepared{}, err
 	}
-	undo := e.captureBranchDeleteUndo(ctx, conn, connLabel, op.Name)
-	return prepared{argvList: [][]string{gitops.BranchDeleteArgs(op.Name, op.Force)}, undo: undo}, nil
+	return prepared{argvList: [][]string{gitops.BranchDeleteArgs(op.Name, op.Force)}}, nil
 }
 
 // prepareBranchRename is branchRename's own Prepare: `git branch -m` moves the whole
 // branch.<name>.* config section itself.
-func prepareBranchRename(_ context.Context, _ *RepoEntry, _ ConnID, _ string, op OpRequest) (prepared, error) {
+func prepareBranchRename(_ context.Context, _ *RepoEntry, op OpRequest) (prepared, error) {
 	// G32 round-3 architecture/security review, finding #4: both reach BranchRenameArgs as bare
 	// argv tokens.
 	if err := validOpArg("from", op.From); err != nil {
@@ -396,7 +315,7 @@ func prepareBranchRename(_ context.Context, _ *RepoEntry, _ ConnID, _ string, op
 	return prepared{argvList: argv}, nil
 }
 
-func prepareTagCreate(_ context.Context, _ *RepoEntry, _ ConnID, _ string, op OpRequest) (prepared, error) {
+func prepareTagCreate(_ context.Context, _ *RepoEntry, op OpRequest) (prepared, error) {
 	// G32 round-3 architecture/security review, finding #4: both reach TagCreateArgs as bare argv
 	// tokens.
 	if err := validOpArg("name", op.Name); err != nil {
@@ -408,21 +327,20 @@ func prepareTagCreate(_ context.Context, _ *RepoEntry, _ ConnID, _ string, op Op
 	return prepared{argvList: [][]string{gitops.TagCreateArgs(op.Name, op.Target, op.Message, op.Force)}}, nil
 }
 
-func prepareTagDelete(ctx context.Context, e *RepoEntry, conn ConnID, connLabel string, op OpRequest) (prepared, error) {
+func prepareTagDelete(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error) {
 	// G32 round-3 architecture/security review, finding #4: reaches TagDeleteArgs as a bare argv
 	// token.
 	if err := validOpArg("name", op.Name); err != nil {
 		return prepared{}, err
 	}
-	undo := e.captureTagDeleteUndo(ctx, conn, connLabel, op.Name)
-	return prepared{argvList: [][]string{gitops.TagDeleteArgs(op.Name)}, undo: undo}, nil
+	return prepared{argvList: [][]string{gitops.TagDeleteArgs(op.Name)}}, nil
 }
 
-func prepareStashPush(_ context.Context, _ *RepoEntry, _ ConnID, _ string, op OpRequest) (prepared, error) {
+func prepareStashPush(_ context.Context, _ *RepoEntry, op OpRequest) (prepared, error) {
 	return prepared{argvList: [][]string{gitops.StashPushArgs(op.Message, op.IncludeUntracked, op.KeepIndex, op.Paths)}}, nil
 }
 
-func prepareStashApply(_ context.Context, _ *RepoEntry, _ ConnID, _ string, op OpRequest) (prepared, error) {
+func prepareStashApply(_ context.Context, _ *RepoEntry, op OpRequest) (prepared, error) {
 	// G32 round-3 architecture/security review, finding #4: unlike pop/drop/branch (position-
 	// addressed, verified against a fresh rev-parse before writing), apply accepts a raw sha
 	// directly (probe 8) — it reaches StashApplyArgs as a bare argv token with no resolution step
@@ -452,7 +370,7 @@ func stashPositionMismatch(ctx context.Context, e *RepoEntry, index int, sha str
 	return nil, nil
 }
 
-func prepareStashPop(ctx context.Context, e *RepoEntry, _ ConnID, _ string, op OpRequest) (prepared, error) {
+func prepareStashPop(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error) {
 	mismatch, err := stashPositionMismatch(ctx, e, op.Index, op.Sha)
 	if err != nil {
 		return prepared{}, err
@@ -463,7 +381,7 @@ func prepareStashPop(ctx context.Context, e *RepoEntry, _ ConnID, _ string, op O
 	return prepared{argvList: [][]string{gitops.StashPopArgs(op.Index, op.RestoreIndex)}}, nil
 }
 
-func prepareStashDrop(ctx context.Context, e *RepoEntry, conn ConnID, connLabel string, op OpRequest) (prepared, error) {
+func prepareStashDrop(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error) {
 	mismatch, err := stashPositionMismatch(ctx, e, op.Index, op.Sha)
 	if err != nil {
 		return prepared{}, err
@@ -471,11 +389,10 @@ func prepareStashDrop(ctx context.Context, e *RepoEntry, conn ConnID, connLabel 
 	if mismatch != nil {
 		return prepared{earlyError: mismatch}, nil
 	}
-	undo := e.captureStashDropUndo(ctx, conn, connLabel, op.Sha)
-	return prepared{argvList: [][]string{gitops.StashDropArgs(op.Index)}, undo: undo}, nil
+	return prepared{argvList: [][]string{gitops.StashDropArgs(op.Index)}}, nil
 }
 
-func prepareStashBranch(ctx context.Context, e *RepoEntry, _ ConnID, _ string, op OpRequest) (prepared, error) {
+func prepareStashBranch(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error) {
 	// op.Branch reaches StashBranchArgs as a bare argv token; the stash addresses by position,
 	// verified fresh by stashPositionMismatch, never by op.Sha itself.
 	if err := validOpArg("branch", op.Branch); err != nil {
@@ -515,98 +432,10 @@ func reclassifyStashPop(opErr *OpError, status porcelain.StatusResult, _ *gitpre
 	// generic table caught that is not the untracked remap above) passes through unchanged.
 }
 
-func newUndoID() string { return ids.NewID() }
-
-// captureBranchDeleteUndo is undo-capture for a branch delete, captured BEFORE the
-// write: the branch's current tip sha plus every branch.<name>.* config line, replayed back in
-// order on undo. Best-effort — any failure (a race with something else deleting the branch first)
-// yields nil rather than aborting the delete itself.
-func (e *RepoEntry) captureBranchDeleteUndo(ctx context.Context, conn ConnID, connLabel, name string) *gitpreflight.UndoRecord {
-	res, err := e.runAllowingExit(ctx, gitops.BranchRevParseArgs(name), 0, 1)
-	if err != nil || res.ExitCode != 0 {
-		return nil
-	}
-	sha := strings.TrimSpace(string(res.Stdout))
-	if sha == "" {
-		return nil
-	}
-
-	replay := [][]string{gitops.RecreateRefArgs("refs/heads/"+name, sha)}
-	if cfgRes, cfgErr := e.runAllowingExit(ctx, gitops.BranchConfigRegexpArgs(name), 0, 1); cfgErr == nil && cfgRes.ExitCode == 0 {
-		replay = append(replay, gitops.BranchConfigRestoreArgs(cfgRes.Stdout)...)
-	}
-
-	return &gitpreflight.UndoRecord{
-		ID: newUndoID(), Label: i18n.T("backend.git.undo.deletedBranch.label", map[string]string{"name": name}), RecoverySha: sha,
-		CreatedAt: time.Now().UnixMilli(), Replay: replay,
-		OriginConn: string(conn), OriginLabel: connLabel,
-	}
-}
-
-// captureTagDeleteUndo is undo-capture for a tag delete: reads the ref fresh (never the
-// refs cache), immediately before the delete. The replay sha (row.ObjectID) is already the right
-// value for either kind without branching on ObjectType: for an annotated tag it is the TAG
-// OBJECT's own sha (still resolvable after `tag -d`, which only removes the ref); for a
-// lightweight tag it already IS the commit sha, since %(objectname) on a non-annotated tag ref is
-// the commit directly.
-func (e *RepoEntry) captureTagDeleteUndo(ctx context.Context, conn ConnID, connLabel, name string) *gitpreflight.UndoRecord {
-	raw, err := e.runOne(ctx, porcelain.SingleRefArgs("refs/tags/"+name))
-	if err != nil {
-		return nil
-	}
-	rows, err := porcelain.ParseRefRows(raw, false)
-	if err != nil || len(rows) == 0 {
-		return nil
-	}
-	row := rows[0]
-
-	return &gitpreflight.UndoRecord{
-		ID: newUndoID(), Label: i18n.T("backend.git.undo.deletedTag.label", map[string]string{"name": name}), RecoverySha: row.ObjectID,
-		CreatedAt:  time.Now().UnixMilli(),
-		Replay:     [][]string{gitops.UndoTagArgs(name, row.ObjectID)},
-		OriginConn: string(conn), OriginLabel: connLabel,
-	}
-}
-
-// captureStashDropUndo is undo-capture for a stash drop (undo/slot.ts's own UNDO_POLICY marks
-// stashDrop undoable, unlike its four stash siblings): reads the current stash list fresh
-// (never the cache — there is none here) immediately before the drop, to capture the entry's own
-// message (the drop's own OpRequest carries only sha/index, not message). Best-effort — any
-// failure (a race with something else already having dropped it) yields nil rather than aborting
-// the drop itself, same convention captureBranchDeleteUndo/captureTagDeleteUndo already use. The
-// replay is `stash store -m <message> <sha>` — re-inserts the entry at the top of the stack under
-// the same message; it is not guaranteed to land back at the exact same index, the same honest
-// limit branchDelete's/tagDelete's own replay carries (a ref recreated by name/tag, not by
-// position).
-func (e *RepoEntry) captureStashDropUndo(ctx context.Context, conn ConnID, connLabel, sha string) *gitpreflight.UndoRecord {
-	entries, err := e.StashList(ctx)
-	if err != nil {
-		return nil
-	}
-	var message string
-	found := false
-	for _, entry := range entries {
-		if entry.Sha == sha {
-			message = entry.Message
-			found = true
-			break
-		}
-	}
-	if !found {
-		return nil
-	}
-
-	return &gitpreflight.UndoRecord{
-		ID: newUndoID(), Label: i18n.T("backend.git.undo.droppedStash.label", map[string]string{"message": message}), RecoverySha: sha,
-		CreatedAt: time.Now().UnixMilli(), Replay: [][]string{gitops.StashStoreArgs(message, sha)},
-		OriginConn: string(conn), OriginLabel: connLabel,
-	}
-}
-
 // runWriteArgv spawns one write argv through the repo's exclusive write gate. A cancelled ctx or a
 // genuine spawn failure comes back as a real Go error (propagated by the caller, never folded into
 // an OpResult); a non-zero exit that the process itself completed is classified through
-// gitops.ClassifyOpError and returned as *OpError instead — op.run/undo.run's own "a git failure
+// gitops.ClassifyOpError and returned as *OpError instead — op.run's own "a git failure
 // is an expected outcome with a rendering" rule.
 func (e *RepoEntry) runWriteArgv(ctx context.Context, argv []string) (*OpError, error) {
 	opErr, _, err := e.runWriteArgvList(ctx, [][]string{argv})
@@ -622,23 +451,8 @@ func (e *RepoEntry) runWriteArgv(ctx context.Context, argv []string) (*OpError, 
 // completed cleanly. A cancelled ctx or a genuine spawn failure comes back as a real Go error,
 // exactly like runWriteArgv's own single-argv contract.
 func (e *RepoEntry) runWriteArgvList(ctx context.Context, argvList [][]string) (opErr *OpError, failedAt int, err error) {
-	return e.runGuardedWriteArgvList(ctx, argvList, nil)
-}
-
-// runGuardedWriteArgvList is runWriteArgvList with a guard that runs first, inside the same write
-// acquisition. A non-nil guard result is returned as opErr with failedAt 0 and no argv runs; a
-// replay pinned to nothing at write time (reset --keep) needs its precondition checked here, not
-// before the gate.
-func (e *RepoEntry) runGuardedWriteArgvList(ctx context.Context, argvList [][]string, guard func(ctx context.Context) (*OpError, error)) (opErr *OpError, failedAt int, err error) {
 	failedAt = -1
 	err = e.Repo.Write(ctx, func(ctx context.Context) error {
-		if guard != nil {
-			gerr, err := guard(ctx)
-			if err != nil || gerr != nil {
-				opErr, failedAt = gerr, 0
-				return err
-			}
-		}
 		for i, argv := range argvList {
 			res, rerr := gitclient.Run(ctx, e.Repo.Runner(), e.Repo.GitPath(), gitclient.Spec{
 				Dir: repoWorkingDir(e.Summary), Args: argv, ReadOnly: false,
@@ -664,19 +478,15 @@ func (e *RepoEntry) runGuardedWriteArgvList(ctx context.Context, argvList [][]st
 //  0. ctx is already detached from the request by the caller (gitrpc) — RunOp does not detach
 //     it itself, it only ever sees the already-detached one.
 //  1. spec, ok := opTable[op.Kind]; !ok -> ErrUnservedOpKind.
-//  2. prepared, err := spec.Prepare(...) — argv, and the undo record CAPTURED FIRST, before any
-//     write. earlyError short-circuits with no write ever spawned.
+//  2. prepared, err := spec.Prepare(...) — argv. earlyError short-circuits with no write ever
+//     spawned.
 //  3. Each argv is written in order through e.Repo.Write (cross-connection serial) — the
 //     first classified failure stops the remaining argv (there is at most one entry beyond the
 //     first for any kind this phase serves, so this only matters for branchCreate+track).
-//  4. Arm the undo slot iff the write succeeded (or an earlier argv already landed) AND
-//     opTable[kind].Undo is undoable — consulting the table, not merely whether Prepare happened to
-//     build a record, keeps the policy in one place. Armed before the read-back so a read
-//     failure never drops the record of a write that landed.
-//  5. Read back head + in-progress state, ALWAYS (a conflicting revert fails with Conflict and
-//     LEAVES REVERT_HEAD; this is what surfaces it here rather than a watcher tick). A read error
+//  4. Read back head + in-progress state, ALWAYS (a conflicting stash pop fails and leaves
+//     unmerged paths; this is what surfaces it here rather than a watcher tick). A read error
 //     degrades to the last known head; the write is still reported.
-//  6. Return OpResult{ok, error, undo (attributed for conn), head, inProgress}.
+//  5. Return OpResult{ok, error, head, inProgress}.
 func (e *RepoEntry) RunOp(ctx context.Context, conn ConnID, connLabel string, op OpRequest) (result OpResult, runErr error) {
 	spec, ok := opTable[op.Kind]
 	if !ok {
@@ -686,13 +496,12 @@ func (e *RepoEntry) RunOp(ctx context.Context, conn ConnID, connLabel string, op
 	defer func() { finishOpResult(logOp, result, runErr) }()
 	ctx = oplog.WithOp(ctx, logOp)
 
-	prep, err := spec.Prepare(ctx, e, conn, connLabel, op)
+	prep, err := spec.Prepare(ctx, e, op)
 	if err != nil {
 		return OpResult{}, err
 	}
 
 	if prep.earlyError != nil {
-		e.undo.Set(nil)
 		_, inProgress, serr := e.statusAndInProgress(ctx)
 		if serr != nil {
 			return OpResult{}, serr
@@ -701,7 +510,7 @@ func (e *RepoEntry) RunOp(ctx context.Context, conn ConnID, connLabel string, op
 		if herr != nil {
 			return OpResult{}, herr
 		}
-		return OpResult{OK: false, Error: prep.earlyError, Undo: nil, Head: head, InProgress: inProgress}, nil
+		return OpResult{OK: false, Error: prep.earlyError, Head: head, InProgress: inProgress}, nil
 	}
 
 	// Drops the shared caches synchronously once a write has been attempted, on EVERY
@@ -709,14 +518,6 @@ func (e *RepoEntry) RunOp(ctx context.Context, conn ConnID, connLabel string, op
 	// invalidates just as much as a whole one, and the watcher's own debounced signal must not be
 	// the only thing that ever notices our own write.
 	defer e.invalidateAfterWrite()
-
-	// F9 (P108 Part 16 review), same precedent as runPullOp:576: clear the PRIOR op's undo record
-	// before the first write below, not only on this op's own eventual success. A stale record
-	// (from before this op even started) would otherwise survive a mid-loop spawn error — argvList's
-	// second argv failing after the first already wrote — and its replay is an absolute-ref write
-	// that assumes nothing has moved since it was captured, exactly what this op's own first argv
-	// just did. e.undo.Set(record) below still runs this op's own record once it actually succeeds.
-	e.undo.Set(nil)
 
 	// The whole argvList runs under ONE Repo.Write acquisition —
 	// prepareCheckout's own doc comment already claimed this ("there is no window in which the
@@ -727,8 +528,7 @@ func (e *RepoEntry) RunOp(ctx context.Context, conn ConnID, connLabel string, op
 		return OpResult{}, werr
 	}
 	if opErr != nil && failedAt > 0 {
-		// An earlier argv already wrote for real: the user must hear it, and the prepared undo
-		// record (captured before any write) still restores it.
+		// An earlier argv already wrote for real: the user must hear it.
 		switch {
 		case prep.autoStashApplied:
 			opErr.Message += e.autoStashFailureNote(ctx)
@@ -738,38 +538,14 @@ func (e *RepoEntry) RunOp(ctx context.Context, conn ConnID, connLabel string, op
 			opErr.Message += " Earlier steps of this operation were already applied."
 		}
 	}
-	undoable := spec.Undo.Kind == gitpreflight.Undoable && prep.undo != nil
-	// Set before the read-back: a read failure must never drop the record of a write that landed.
-	armed := undoable && (opErr == nil || failedAt > 0)
-	if armed && len(prep.expectRefs) > 0 {
-		// An unguarded absolute-position replay could drop commits made outside the app, so a
-		// record that cannot be pinned is not armed.
-		if err := e.stampExpectedTips(ctx, prep.undo, prep.expectRefs); err != nil {
-			slog.Warn("gitsession: pin undo tips failed; undo withheld", "scope", "gitsession", "repo", e.Summary.RepoID, "err", err)
-			armed = false
-		}
-	}
-	if armed {
-		e.undo.Set(prep.undo)
-	}
 	statusResult, inProgress, head, readOK := e.readBackAfterWrite(ctx)
 	if readOK && spec.Reclassify != nil {
 		// D6: reuses the status read above to let a kind reclassify its own stderr-only result. A
 		// nil Reclassify is a no-op by construction.
 		opErr = spec.Reclassify(opErr, statusResult, inProgress)
 	}
-	succeeded := opErr == nil
-	if armed && !succeeded && failedAt == 0 {
-		e.undo.Set(nil)
-	}
 
-	var undoSnapshot *gitpreflight.UndoSlotSnapshot
-	if armed {
-		snap := prep.undo.SnapshotFor(string(conn))
-		undoSnapshot = &snap
-	}
-
-	return OpResult{OK: succeeded, Error: opErr, Undo: undoSnapshot, Head: head, InProgress: inProgress}, nil
+	return OpResult{OK: opErr == nil, Error: opErr, Head: head, InProgress: inProgress}, nil
 }
 
 // autoStashFailureNote names the stash a failed switch left behind: the auto-stash's own `stash
@@ -809,138 +585,4 @@ func (e *RepoEntry) lastKnownHead() gitclient.HeadState {
 	e.headMu.Lock()
 	defer e.headMu.Unlock()
 	return e.head
-}
-
-// UndoPeek is undo.peek's own query — the current slot, attributed for conn (D7's SnapshotFor), or
-// nil. Never mutates the slot.
-func (e *RepoEntry) UndoPeek(conn ConnID) *gitpreflight.UndoSlotSnapshot {
-	record := e.undo.Peek()
-	if record == nil {
-		return nil
-	}
-	snap := record.SnapshotFor(string(conn))
-	return &snap
-}
-
-// stampExpectedTips records where refs sit now (right after the write) on record, pinning its
-// replay to that state.
-func (e *RepoEntry) stampExpectedTips(ctx context.Context, record *gitpreflight.UndoRecord, refs []string) error {
-	tips, err := e.resolveTips(ctx, refs)
-	if err != nil {
-		return err
-	}
-	record.ExpectTips(tips)
-	return nil
-}
-
-func (e *RepoEntry) resolveTips(ctx context.Context, refs []string) (map[string]string, error) {
-	tips := make(map[string]string, len(refs))
-	for _, ref := range refs {
-		raw, err := e.runOne(ctx, []string{"rev-parse", "--verify", "--end-of-options", ref})
-		if err != nil {
-			return nil, err
-		}
-		tips[ref] = strings.TrimSpace(string(raw))
-	}
-	return tips, nil
-}
-
-// tipsMoved reports whether any ref in want no longer sits at its recorded tip. It runs inside
-// Repo.Write's callback, so it spawns directly: Repo.Read would wait on the write it sits in.
-func (e *RepoEntry) tipsMoved(ctx context.Context, want map[string]string) (bool, error) {
-	for ref, sha := range want {
-		argv := []string{"rev-parse", "--verify", "-q", "--end-of-options", ref}
-		res, err := gitclient.Run(ctx, e.Repo.Runner(), e.Repo.GitPath(), gitclient.Spec{
-			Dir: repoWorkingDir(e.Summary), Args: argv, ReadOnly: true, OKExits: []int{1},
-		})
-		if err != nil {
-			return false, gitclient.Classify(ctx, argv, res, err)
-		}
-		if res.ExitCode != 0 && res.ExitCode != 1 {
-			return false, gitclient.Classify(ctx, argv, res, nil)
-		}
-		if res.ExitCode != 0 || strings.TrimSpace(string(res.Stdout)) != sha {
-			return true, nil
-		}
-	}
-	return false, nil
-}
-
-// UndoRun is undo.run's own executor. It validates first — the record is only Taken (so a replayed
-// undo cannot be replayed twice, and a stale/already-superseded id answers NotFound) once the
-// recovery sha still exists (the "so the user can recover manually even after the slot is
-// cleared" only holds if a stale sha is refused rather than replayed against something else) and
-// no ref the op moved has moved again. A transient check error therefore leaves the record armed.
-// The replay then runs as one write list, the same read-back/error-mapping shape as RunOp.
-func (e *RepoEntry) UndoRun(ctx context.Context, connLabel, id string) (result OpResult, runErr error) {
-	logOp := e.startOp(ctx, "undo", connLabel)
-	defer func() { finishOpResult(logOp, result, runErr) }()
-	ctx = oplog.WithOp(ctx, logOp)
-
-	record := e.undo.Peek()
-	if record == nil || record.ID != id {
-		return e.undoRunFailure(ctx, "NotFound", "This undo is no longer available.")
-	}
-
-	session := e.CatFile()
-	if session == nil {
-		return OpResult{}, ErrRepoTornDown
-	}
-	if _, err := session.Check(ctx, record.RecoverySha+"^{commit}"); err != nil {
-		if errors.Is(err, catfile.ErrMissing) {
-			short := gitclient.ShortSHA(record.RecoverySha)
-			return e.undoRunFailure(ctx, "NotFound", fmt.Sprintf("The recovered commit %s no longer exists.", short))
-		}
-		return OpResult{}, err
-	}
-	// G30 round-1 functional-correctness review, finding #5: RunOp drops the shared caches on
-	// EVERY write it attempts (D7's own defer, above) specifically because "the watcher's own
-	// debounced signal must not be the only thing that ever notices our own write" — UndoRun IS
-	// one of those writes (update-ref, reset --keep, switch, config --local, depending on what is
-	// being undone) and had no equivalent defer, so an undo's own effect stayed invisible in
-	// e.refs/e.detail/e.diff/e.rangeCount/e.stack until the watcher's debounce caught up — or
-	// indefinitely, if the watch itself was lost (entry.go's own documented reason this
-	// second-line-of-defence exists at all).
-	defer e.invalidateAfterWrite()
-
-	// Checked and Taken inside the write that replays: a ref moved by another window between an
-	// earlier check and the gate would otherwise be reset past. A transient check error leaves the
-	// record armed.
-	guard := func(ctx context.Context) (*OpError, error) {
-		moved, err := e.tipsMoved(ctx, record.ExpectedTips)
-		if err != nil {
-			return nil, err
-		}
-		if moved {
-			return &OpError{Kind: "Unknown", Message: "The repository changed since this operation, so the undo was refused."}, nil
-		}
-		if e.undo.Take(id) == nil {
-			return &OpError{Kind: "NotFound", Message: "This undo is no longer available."}, nil
-		}
-		return nil, nil
-	}
-	opErr, _, werr := e.runGuardedWriteArgvList(ctx, record.Replay, guard)
-	if werr != nil {
-		return OpResult{}, werr
-	}
-	// A one-argv replay git refused (reset --keep over a colliding edit) changed nothing: keep the
-	// undo armed so it works again once the user clears the collision.
-	if opErr != nil && len(record.Replay) == 1 && e.undo.Peek() == nil && opErr.Kind != "NotFound" {
-		e.undo.Set(record)
-	}
-	_, inProgress, head, _ := e.readBackAfterWrite(ctx)
-
-	return OpResult{OK: opErr == nil, Error: opErr, Undo: nil, Head: head, InProgress: inProgress}, nil
-}
-
-func (e *RepoEntry) undoRunFailure(ctx context.Context, kind, message string) (OpResult, error) {
-	_, inProgress, serr := e.statusAndInProgress(ctx)
-	if serr != nil {
-		return OpResult{}, serr
-	}
-	head, herr := e.Head(ctx)
-	if herr != nil {
-		return OpResult{}, herr
-	}
-	return OpResult{OK: false, Error: &OpError{Kind: kind, Message: message}, Undo: nil, Head: head, InProgress: inProgress}, nil
 }

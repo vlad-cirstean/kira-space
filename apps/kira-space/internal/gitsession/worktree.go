@@ -319,7 +319,7 @@ func worktreeAddBlockedError(pf gitpreflight.WorktreeAddPreflight) *OpError {
 // classification host-side immediately before the write (never trusting a client-side preflight
 // that may have gone stale), then builds exactly one of the three explicit-commit-ish argv
 // variants — bare DWIM is never reachable from this path.
-func prepareWorktreeAdd(ctx context.Context, e *RepoEntry, _ ConnID, _ string, op OpRequest) (prepared, error) {
+func prepareWorktreeAdd(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error) {
 	pf, err := e.WorktreeAddPreflight(ctx, WorktreeAddParams{
 		Path: op.Path, Mode: op.Mode, Branch: op.Branch, StartPoint: op.StartPoint,
 	})
@@ -381,7 +381,7 @@ func WorktreeRemoveBlockedMessage(pf gitpreflight.WorktreeRemovePreflight) strin
 // server-side from the fresh verdict, never taken as the client's own claim (fail-safe over
 // fail-open, the stated principle for this destructive path). The token hashes the uncommitted set, so
 // a worktree that changed since the user looked is refused.
-func prepareWorktreeRemove(ctx context.Context, e *RepoEntry, _ ConnID, _ string, op OpRequest) (prepared, error) {
+func prepareWorktreeRemove(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error) {
 	pf, err := e.WorktreeRemovePreflight(ctx, op.Path)
 	if err != nil {
 		return prepared{}, err

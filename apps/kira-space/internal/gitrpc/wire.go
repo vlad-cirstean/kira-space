@@ -4,7 +4,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
@@ -235,7 +234,7 @@ type graphChunk struct {
 // ---------------------------------------------------------------------------------------
 // Refs, status, pre-flight and operations. Results are gitsession's/
 // gitpreflight's own wire-shaped types (RefsResult, StatusSummary, CheckoutPreflight,
-// RevertPreflight, OpResult, UndoSlotSnapshot) — the precedent applied again: no second,
+// RevertPreflight, OpResult) — the precedent applied again: no second,
 // gitrpc-owned copy of a shape those packages already produce JSON-tagged.
 // ---------------------------------------------------------------------------------------
 
@@ -258,20 +257,6 @@ type PreflightCheckoutParams struct {
 type OpRunParams struct {
 	RepoID string               `json:"repoId"`
 	Op     gitsession.OpRequest `json:"op"`
-}
-
-type UndoPeekParams struct {
-	RepoID string `json:"repoId"`
-}
-
-// UndoPeekResult mirrors @kira/git-ipc's own undo.peek result — `{slot: UndoSlotSnapshot | null}`.
-type UndoPeekResult struct {
-	Slot *gitpreflight.UndoSlotSnapshot `json:"slot"`
-}
-
-type UndoRunParams struct {
-	RepoID string `json:"repoId"`
-	ID     string `json:"id"`
 }
 
 // ---------------------------------------------------------------------------------------

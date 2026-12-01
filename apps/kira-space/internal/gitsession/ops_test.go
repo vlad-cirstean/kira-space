@@ -14,36 +14,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 )
 
-// TestOpTable_EveryEntryStatesAnUndoPolicy is the Go stand-in for upstream's TypeScript
-// mapped type (UNDO_POLICY: {[K in OpRequest["kind"]]: UndoPolicy}), which fails tsc when a new
-// operation kind is added without a corresponding undo policy. Go has no such compiler check, so
-// this test is what stands in its place: every opTable entry's Undo.Kind must be one of the two
-// legal values, and every notUndoable entry must carry a real, non-empty reason (never a
-// placeholder — "we never present an undo we cannot honour").
-func TestOpTable_EveryEntryStatesAnUndoPolicy(t *testing.T) {
-	t.Parallel()
-	if len(opTable) != 13 {
-		t.Fatalf("opTable has %d entries, want exactly 13 (D5)", len(opTable))
-	}
-	for kind, spec := range opTable {
-		switch spec.Undo.Kind {
-		case gitpreflight.Undoable:
-			if spec.Undo.Reason != "" {
-				t.Errorf("%s: undoable entries carry no reason, got %q", kind, spec.Undo.Reason)
-			}
-		case gitpreflight.NotUndoable:
-			if spec.Undo.Reason == "" {
-				t.Errorf("%s: notUndoable entry has an empty reason", kind)
-			}
-		default:
-			t.Errorf("%s: Undo.Kind = %q, not one of the two legal values", kind, spec.Undo.Kind)
-		}
-		if spec.Prepare == nil {
-			t.Errorf("%s: Prepare is nil", kind)
-		}
-	}
-}
-
 // TestOpTable_ServesExactlyTheThirteenNamedKinds locks D5's own list — a kind absent here answers
 // ErrUnservedOpKind, never a stub.
 func TestOpTable_ServesExactlyTheThirteenNamedKinds(t *testing.T) {
@@ -66,26 +36,6 @@ func TestOpTable_ServesExactlyTheThirteenNamedKinds(t *testing.T) {
 	for _, k := range unserved {
 		if _, ok := opTable[k]; ok {
 			t.Errorf("opTable unexpectedly serves %q — it must still be refused (D5)", k)
-		}
-	}
-}
-
-// TestOpTable_UndoableKindsAreExactlyThreeNamedKinds locks the three kinds this phase captures a
-// real undo record for (branchDelete, tagDelete, stashDrop).
-func TestOpTable_UndoableKindsAreExactlyThreeNamedKinds(t *testing.T) {
-	t.Parallel()
-	var undoable []string
-	for kind, spec := range opTable {
-		if spec.Undo.Kind == gitpreflight.Undoable {
-			undoable = append(undoable, kind)
-		}
-	}
-	if len(undoable) != 3 {
-		t.Fatalf("undoable kinds = %v, want exactly 3 (branchDelete, tagDelete, stashDrop)", undoable)
-	}
-	for _, k := range []string{"branchDelete", "tagDelete", "stashDrop"} {
-		if opTable[k].Undo.Kind != gitpreflight.Undoable {
-			t.Fatalf("%s must be undoable", k)
 		}
 	}
 }
@@ -204,7 +154,7 @@ func TestPrepareCheckout_AutoStash_DirtyProducesStashThenSwitch(t *testing.T) {
 	entry := newQueriesTestEntry(t, dir)
 	ctx := context.Background()
 
-	prep, err := prepareCheckout(ctx, entry, ConnID("test-conn"), "test-label", OpRequest{
+	prep, err := prepareCheckout(ctx, entry, OpRequest{
 		Kind: "checkout", Target: "target", Mode: "switch", AutoStash: true,
 	})
 	if err != nil {
@@ -240,7 +190,7 @@ func TestPrepareCheckout_AutoStash_CleanTreeOneArgv(t *testing.T) {
 	entry := newQueriesTestEntry(t, dir)
 	ctx := context.Background()
 
-	prep, err := prepareCheckout(ctx, entry, ConnID("test-conn"), "test-label", OpRequest{
+	prep, err := prepareCheckout(ctx, entry, OpRequest{
 		Kind: "checkout", Target: "target", Mode: "switch", AutoStash: true,
 	})
 	if err != nil {
@@ -270,7 +220,7 @@ func TestPrepareCheckout_AutoStash_UntrackedOnly_IncludesDashU(t *testing.T) {
 	entry := newQueriesTestEntry(t, dir)
 	ctx := context.Background()
 
-	prep, err := prepareCheckout(ctx, entry, ConnID("test-conn"), "test-label", OpRequest{
+	prep, err := prepareCheckout(ctx, entry, OpRequest{
 		Kind: "checkout", Target: "target", Mode: "switch", AutoStash: true,
 	})
 	if err != nil {
@@ -305,7 +255,7 @@ func TestPrepareCheckout_AutoStash_BothFlagsRefusedWithZeroSpawns(t *testing.T) 
 		runner.counts[v] = new(int32)
 	}
 
-	prep, err := prepareCheckout(ctx, entry, ConnID("test-conn"), "test-label", OpRequest{
+	prep, err := prepareCheckout(ctx, entry, OpRequest{
 		Kind: "checkout", Target: "target", Mode: "switch", AutoStash: true, DiscardLocalChanges: true,
 	})
 	if err != nil {
@@ -335,7 +285,7 @@ func TestPrepareCheckout_AutoStash_InProgressRefusesWithNoArgv(t *testing.T) {
 	entry := newQueriesTestEntry(t, dir)
 	ctx := context.Background()
 
-	prep, err := prepareCheckout(ctx, entry, ConnID("test-conn"), "test-label", OpRequest{
+	prep, err := prepareCheckout(ctx, entry, OpRequest{
 		Kind: "checkout", Target: "other", Mode: "switch", AutoStash: true,
 	})
 	if err != nil {
@@ -399,121 +349,6 @@ func TestRunOp_AutoStash_DoesNotPopBack(t *testing.T) {
 	}
 }
 
-// TestUndoRun_InvalidatesRefsCache:
-// UndoRun had no equivalent of RunOp's own `defer e.invalidateAfterWrite()`, so a real write
-// UndoRun makes (here, branchDelete's own undo — an update-ref recreating the branch) left the
-// shared refs cache stale. Warms the cache to a DEFINITE "branch absent" value after the delete
-// (so this test cannot pass merely because RunOp's own invalidation happened to still be in
-// effect), then asserts the very next Refs() call after UndoRun sees the branch again — with no
-// refsChanged event of any kind involved (this fixture has no live watcher), so the only thing
-// that can make that call see fresh state is UndoRun's own invalidation.
-func TestUndoRun_InvalidatesRefsCache(t *testing.T) {
-	t.Parallel()
-	skipWithoutGitQueries(t)
-	dir := t.TempDir()
-	runGitQ(t, dir, "init", "-q", "-b", "main")
-	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("one\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	runGitQ(t, dir, "add", "f.txt")
-	runGitQ(t, dir, "commit", "-q", "-m", "base")
-	runGitQ(t, dir, "branch", "feature")
-
-	entry := newQueriesTestEntry(t, dir)
-	ctx := context.Background()
-
-	hasFeature := func() bool {
-		refs, err := entry.Refs(ctx)
-		if err != nil {
-			t.Fatalf("Refs: %v", err)
-		}
-		for _, b := range refs.Branches {
-			if b.ShortName == "feature" {
-				return true
-			}
-		}
-		return false
-	}
-
-	if !hasFeature() {
-		t.Fatal("feature should exist before any delete")
-	}
-
-	result, err := entry.RunOp(ctx, ConnID("undo-cache-test-conn"), "test", OpRequest{Kind: "branchDelete", Name: "feature"})
-	if err != nil {
-		t.Fatalf("RunOp: %v", err)
-	}
-	if !result.OK || result.Undo == nil {
-		t.Fatalf("RunOp branchDelete = %+v, want ok with an undo record", result)
-	}
-
-	// Re-warms the cache to a DEFINITE "absent" value, post-delete — RunOp's own invalidation
-	// already fired; this read is deliberately AFTER that, so nothing from RunOp's own defer can
-	// carry over into what UndoRun is being tested for.
-	if hasFeature() {
-		t.Fatal("feature should be absent immediately after RunOp branchDelete")
-	}
-
-	undoResult, err := entry.UndoRun(ctx, "test-client-label", result.Undo.ID)
-	if err != nil {
-		t.Fatalf("UndoRun: %v", err)
-	}
-	if !undoResult.OK {
-		t.Fatalf("UndoRun = %+v, want ok", undoResult)
-	}
-
-	if !hasFeature() {
-		t.Fatal("Refs() after UndoRun still reports feature absent — the cache was not invalidated")
-	}
-}
-
-// TestCaptureBranchDeleteUndo_PipeInBranchNameDoesNotOverCaptureUnrelatedConfig is the regression
-// proof. gitops.BranchConfigRegexpArgs
-// used to splice the branch name straight into a POSIX ERE unescaped; "|" is a legal git branch-
-// name character (check-ref-format forbids space/~/^/:/?/*/[/\/".."/"@{", but not "|"), and ERE
-// gives "|" the LOWEST precedence of any operator — `^branch\.x|y\.` parses as "starts with
-// branch.x, OR contains y. anywhere", not "starts with branch.x|y.". Deleting a branch literally
-// named "x|y" therefore over-captured a wholly unrelated branch "y"'s own config into "x|y"'s undo
-// record — and that record's Replay unconditionally `git config`-SETs every captured key on undo,
-// so undoing "x|y"'s delete would have silently stomped branch "y"'s own remote/merge config back
-// to a stale snapshot.
-func TestCaptureBranchDeleteUndo_PipeInBranchNameDoesNotOverCaptureUnrelatedConfig(t *testing.T) {
-	t.Parallel()
-	skipWithoutGitQueries(t)
-	dir := t.TempDir()
-	runGitQ(t, dir, "init", "-q", "-b", "main")
-	runGitQ(t, dir, "commit", "-q", "--allow-empty", "-m", "c1")
-	runGitQ(t, dir, "branch", "x|y")
-	runGitQ(t, dir, "branch", "y")
-	runGitQ(t, dir, "config", "--local", "branch.x|y.remote", "origin")
-	runGitQ(t, dir, "config", "--local", "branch.y.remote", "origin2")
-
-	entry := newQueriesTestEntry(t, dir)
-	ctx := context.Background()
-
-	undo := entry.captureBranchDeleteUndo(ctx, ConnID("branch-delete-undo-test-conn"), "test", "x|y")
-	if undo == nil {
-		t.Fatal("captureBranchDeleteUndo returned nil")
-	}
-
-	sawOwnConfig := false
-	for _, argv := range undo.Replay {
-		if len(argv) < 3 || argv[0] != "config" {
-			continue
-		}
-		key := argv[len(argv)-2]
-		if strings.HasPrefix(key, "branch.y.") {
-			t.Fatalf("undo replay for deleting %q captured unrelated branch %q's own config (%v)", "x|y", "y", argv)
-		}
-		if strings.HasPrefix(key, "branch.x|y.") {
-			sawOwnConfig = true
-		}
-	}
-	if !sawOwnConfig {
-		t.Fatalf("undo replay never captured x|y's own branch.x|y.* config at all: %v", undo.Replay)
-	}
-}
-
 // gitOutputAllowingFailure runs a git command that is EXPECTED to exit non-zero (a real merge
 // conflict) — runGitQ itself t.Fatals on any non-zero exit, so this is the one spawn in this file
 // that goes through exec directly.
@@ -574,48 +409,6 @@ func (r failOnArgsRunner) Start(ctx context.Context, gitPath string, spec gitcli
 		return nil, fmt.Errorf("failOnArgsRunner: injected failure for %q", r.failOn)
 	}
 	return r.Runner.Start(ctx, gitPath, spec)
-}
-
-// TestRunOp_UndoClearedBeforeSecondArgvFails is the regression proof:
-// a stale undo record (from an EARLIER, unrelated successful op) used to survive a LATER op whose
-// own second argv fails with a genuine Go-level error after its first argv already wrote for
-// real — RunOp returned early on that werr, skipping the end-of-function e.undo.Set(record) call
-// (which would at least have set it to nil) entirely. Its replay is an absolute-ref write that
-// assumes nothing has moved since it was captured, exactly what this op's own first argv (the
-// auto-stash's own `stash push`) just did.
-func TestRunOp_UndoClearedBeforeSecondArgvFails(t *testing.T) {
-	t.Parallel()
-	skipWithoutGitQueries(t)
-	dir := initAutoStashRepo(t)
-	runGitQ(t, dir, "branch", "feature")
-	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("line1\nDIRTY\n"), 0o644); err != nil {
-		t.Fatalf("write f.txt (dirty): %v", err)
-	}
-
-	runner := failOnArgsRunner{Runner: gitclient.NewExecRunner(), failOn: "switch"}
-	_, entry := newTestEntry(t, ConnID("f9-test-conn"), dir, testEntryOpts{runner: runner})
-	ctx := context.Background()
-
-	// Seed a real, PRIOR undoable op's own record -- stands in for "any earlier successful
-	// Undoable op happened before the one this test is actually about."
-	seed, err := entry.RunOp(ctx, ConnID("f9-test-conn"), "test", OpRequest{Kind: "branchDelete", Name: "feature"})
-	if err != nil || !seed.OK || seed.Undo == nil {
-		t.Fatalf("seed RunOp(branchDelete) = %+v, %v, want an ok result with an undo record", seed, err)
-	}
-	if entry.undo.Peek() == nil {
-		t.Fatal("undo slot must be populated before the auto-stash checkout this test is actually about")
-	}
-
-	result, err := entry.RunOp(ctx, ConnID("f9-test-conn"), "test", OpRequest{
-		Kind: "checkout", Target: "target", Mode: "switch", AutoStash: true,
-	})
-	if err == nil {
-		t.Fatalf("RunOp(checkout, AutoStash): expected a genuine spawn error from the injected switch failure, result = %+v", result)
-	}
-
-	if entry.undo.Peek() != nil {
-		t.Fatal("undo slot must be cleared -- the auto-stash's own `stash push` already wrote for real before `switch` failed, so the PRIOR op's record is no longer safe to replay")
-	}
 }
 
 // TestRunOp_AutoStashCheckout_SwitchFailureMentionsTheStash is F12's own regression proof (P108

@@ -87,10 +87,3 @@ func StashRevParseArgs(index int) []string {
 func stashRef(index int) string {
 	return "stash@{" + strconv.Itoa(index) + "}"
 }
-
-// StashStoreArgs builds `stash store -m <message> <sha>` — stashDrop's own undo replay (D6's
-// analogue for branchDelete/tagDelete's own capture-before/replay-after undo shape): re-inserts a
-// dropped stash back onto the top of the stack under the same message it had.
-func StashStoreArgs(message, sha string) []string {
-	return []string{"stash", "store", "-m", message, sha}
-}

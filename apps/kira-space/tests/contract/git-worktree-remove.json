@@ -9,8 +9,7 @@
       "name": "main"
     },
     "inProgress": null,
-    "ok": false,
-    "undo": null
+    "ok": false
   },
   "git:preflight.worktreeRemove#clean": {
     "blockers": [],
