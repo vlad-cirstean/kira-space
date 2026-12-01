@@ -42,12 +42,13 @@ export function inkVar(hue: Hue): string {
   return `var(--kira-hue-${hue})`;
 }
 
-/** The `--band` / `--band-hover` custom properties a banded surface reads. */
+/** The `--band` / `--band-hover` / `--band-ink` custom properties a banded surface reads. */
 export function bandStyle(hue: Hue | null | undefined): Record<string, string> | undefined {
   return hue
     ? {
         '--band': `var(--kira-hue-${hue}-band)`,
         '--band-hover': `var(--kira-hue-${hue}-band-hover)`,
+        '--band-ink': inkVar(hue),
       }
     : undefined;
 }
