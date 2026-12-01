@@ -34,7 +34,7 @@ const (
 var summaryKeys = map[string]bool{
 	"connectionId": true, "path": true, "mode": true, "clusterId": true, "namespace": true, "kind": true,
 	"name": true, "pod": true, "container": true, "scriptId": true, "method": true, "url": true,
-	"limit": true, "refresh": true, "tail": true, "intent": true, "effect": true, "outsideSubset": true,
+	"limit": true, "refresh": true, "tail": true, "intent": true, "effect": true, "outsideSubset": true, "select": true, "environmentId": true,
 }
 
 // Store is the part of repos.DbAuditRepo the recorder writes through.

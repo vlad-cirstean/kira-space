@@ -323,3 +323,20 @@ func contains(l []string, s string) bool {
 	}
 	return false
 }
+
+// WithJSONOutput appends -o json to a kubectl get that names no output format, so a select filter gets parsed JSON.
+// Other verbs and an agent-chosen format stay as sent.
+func WithJSONOutput(argv []string) ([]string, bool) {
+	if len(argv) < 2 || argv[0] != "kubectl" || argv[1] != "get" {
+		return argv, false
+	}
+	for _, a := range argv {
+		if a == "--" {
+			break
+		}
+		if a == "--output" || strings.HasPrefix(a, "--output=") || strings.HasPrefix(a, "-o") {
+			return argv, false
+		}
+	}
+	return append(append([]string(nil), argv...), "-o", "json"), true
+}

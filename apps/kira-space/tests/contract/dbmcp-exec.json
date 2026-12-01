@@ -343,6 +343,273 @@
     "exitCode": 0,
     "stdout": "NAME READY\nweb-1 1/1\n"
   },
+  "selectHint": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "write",
+      "tone": "caution"
+    },
+    "origin": {
+      "client": "Claude Code 2.1.318",
+      "cwd": "",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "context": "",
+      "declared": "write",
+      "effect": "write",
+      "outside": false,
+      "raw": "",
+      "request": {
+        "auth": null,
+        "body": null,
+        "credentials": [],
+        "environment": null,
+        "followRedirects": true,
+        "headers": [],
+        "host": "127.0.0.1",
+        "inputs": [],
+        "method": "POST",
+        "query": [
+          {
+            "name": "n",
+            "value": "3"
+          }
+        ],
+        "reviewOffered": false,
+        "reviewResult": false,
+        "script": null,
+        "timeoutSeconds": 30,
+        "url": "<http>/lines?n=3",
+        "variables": []
+      },
+      "select": ".foo",
+      "server": "",
+      "stages": [
+        [
+          {
+            "argv": null,
+            "binary": "curl",
+            "details": [
+              {
+                "label": "Method",
+                "value": "POST"
+              },
+              {
+                "label": "Host",
+                "value": "<addr>"
+              }
+            ],
+            "effect": "write",
+            "summary": "POST <addr>"
+          }
+        ]
+      ],
+      "summary": "POST <addr>"
+    },
+    "reason": "permission",
+    "target": {
+      "color": "none",
+      "kind": "http",
+      "location": "No environment",
+      "name": "127.0.0.1",
+      "readOnly": false
+    }
+  },
+  "selectJSON": {
+    "note": "filter ran on json, 1 KB",
+    "output": [
+      "web-1",
+      "web-2"
+    ],
+    "select": {
+      "inputBytes": 71,
+      "mode": "json",
+      "truncated": false
+    },
+    "status": 0
+  },
+  "selectTail": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "write",
+      "tone": "caution"
+    },
+    "origin": {
+      "client": "Claude Code 2.1.318",
+      "cwd": "",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "context": "",
+      "declared": "write",
+      "effect": "write",
+      "outside": false,
+      "raw": "",
+      "request": {
+        "auth": null,
+        "body": null,
+        "credentials": [],
+        "environment": null,
+        "followRedirects": true,
+        "headers": [],
+        "host": "127.0.0.1",
+        "inputs": [],
+        "method": "POST",
+        "query": [
+          {
+            "name": "n",
+            "value": "300000"
+          }
+        ],
+        "reviewOffered": false,
+        "reviewResult": false,
+        "script": null,
+        "timeoutSeconds": 30,
+        "url": "<http>/lines?n=300000",
+        "variables": []
+      },
+      "select": "split(\"\\n\") | map(select(. != \"\")) | [first, last]",
+      "server": "",
+      "stages": [
+        [
+          {
+            "argv": null,
+            "binary": "curl",
+            "details": [
+              {
+                "label": "Method",
+                "value": "POST"
+              },
+              {
+                "label": "Host",
+                "value": "<addr>"
+              }
+            ],
+            "effect": "write",
+            "summary": "POST <addr>"
+          }
+        ]
+      ],
+      "summary": "POST <addr>"
+    },
+    "reason": "permission",
+    "target": {
+      "color": "none",
+      "kind": "http",
+      "location": "No environment",
+      "name": "127.0.0.1",
+      "readOnly": false
+    }
+  },
+  "selectText": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "write",
+      "tone": "caution"
+    },
+    "origin": {
+      "client": "Claude Code 2.1.318",
+      "cwd": "",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "context": "",
+      "declared": "write",
+      "effect": "write",
+      "outside": false,
+      "raw": "",
+      "request": {
+        "auth": null,
+        "body": null,
+        "credentials": [],
+        "environment": null,
+        "followRedirects": true,
+        "headers": [],
+        "host": "127.0.0.1",
+        "inputs": [],
+        "method": "POST",
+        "query": [
+          {
+            "name": "hex",
+            "value": "737461727465640a4552524f52206469736b2066756c6c0a6f6b0a4552524f5220616761696e0a"
+          },
+          {
+            "name": "ct",
+            "value": "text/plain"
+          }
+        ],
+        "reviewOffered": false,
+        "reviewResult": false,
+        "script": null,
+        "timeoutSeconds": 30,
+        "url": "<http>/raw?hex=737461727465640a4552524f52206469736b2066756c6c0a6f6b0a4552524f5220616761696e0a&ct=text/plain",
+        "variables": []
+      },
+      "select": "split(\"\\n\") | map(select(test(\"ERROR\")))",
+      "server": "",
+      "stages": [
+        [
+          {
+            "argv": null,
+            "binary": "curl",
+            "details": [
+              {
+                "label": "Method",
+                "value": "POST"
+              },
+              {
+                "label": "Host",
+                "value": "<addr>"
+              }
+            ],
+            "effect": "write",
+            "summary": "POST <addr>"
+          }
+        ]
+      ],
+      "summary": "POST <addr>"
+    },
+    "reason": "permission",
+    "target": {
+      "color": "none",
+      "kind": "http",
+      "location": "No environment",
+      "name": "127.0.0.1",
+      "readOnly": false
+    }
+  },
+  "selectTextResult": {
+    "note": "filter ran on text, 1 KB",
+    "output": [
+      "ERROR disk full",
+      "ERROR again"
+    ],
+    "select": {
+      "inputBytes": 39,
+      "mode": "text",
+      "truncated": false
+    },
+    "status": 200
+  },
   "unknownDeny": {
     "error": "commands outside the kubectl and curl subset are denied in Settings. Nothing ran."
   }

@@ -145,6 +145,7 @@ func (s *HTTPServer) handler() http.Handler {
 	mux.HandleFunc("/bytes", bytesHandler)
 	mux.HandleFunc("/gzip", gzipHandler)
 	mux.HandleFunc("/raw", rawHandler)
+	mux.HandleFunc("/lines", linesHandler)
 	mux.HandleFunc("/slow", slow)
 	mux.HandleFunc("/status", statusHandler)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -295,6 +296,17 @@ func rawHandler(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", ct)
 	}
 	_, _ = w.Write(data)
+}
+
+// linesHandler answers with n text lines, "line 0000001" and on.
+func linesHandler(w http.ResponseWriter, r *http.Request) {
+	n, _ := strconv.Atoi(r.URL.Query().Get("n"))
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	for i := 1; i <= n; i++ {
+		if _, err := fmt.Fprintf(w, "line %07d\n", i); err != nil {
+			return
+		}
+	}
 }
 
 func gzipHandler(w http.ResponseWriter, _ *http.Request) {

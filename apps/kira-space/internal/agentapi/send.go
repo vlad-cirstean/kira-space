@@ -175,7 +175,7 @@ func (s *Service) run(ctx context.Context, p Planned, req httpclient.Request, op
 		return Result{}, errors.New(m.text(err.Error()))
 	}
 	resp, _ := value.(httpclient.Response)
-	res := maskResult(resp, m, cmp.Or(p.bodyCap, p.MaxResponseBytes))
+	res := maskResult(resp, m, cmp.Or(p.bodyCap, p.MaxResponseBytes), p.tailCap)
 	res.Mask = m.text
 	return res, nil
 }
@@ -251,7 +251,7 @@ func (m mask) text(s string) string {
 }
 
 // maskResult masks every agent-visible field and applies the response cap.
-func maskResult(resp httpclient.Response, m mask, capBytes int) Result {
+func maskResult(resp httpclient.Response, m mask, capBytes int, tail bool) Result {
 	r := Result{
 		Status: resp.Status, StatusText: m.text(resp.StatusText), BodyBytes: resp.BodyBytes, ElapsedMs: resp.ElapsedMs,
 		FinalURL: m.text(resp.FinalURL), Headers: []NameValue{}, Redirects: []Redirect{},
@@ -274,7 +274,11 @@ func maskResult(resp httpclient.Response, m mask, capBytes int) Result {
 		// A secret cut by the client's own cap would leave a prefix the masker cannot match.
 		body = body[:max(len(body)-6*m.maxLen, 0)]
 	}
-	r.Body, r.Truncated = capText(m.text(body), capBytes)
+	if tail {
+		r.Body, r.Truncated = TailLines(m.text(body), capBytes)
+	} else {
+		r.Body, r.Truncated = capText(m.text(body), capBytes)
+	}
 	r.Truncated = r.Truncated || resp.BodyTruncated
 	return r
 }

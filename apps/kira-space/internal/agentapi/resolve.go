@@ -277,7 +277,7 @@ func buildPlanned(env EnvInfo, in Input, avail map[string]available, usedBefore 
 		Headers: in.Headers, Body: in.Body, ContentType: in.ContentType, Form: in.Form,
 		Variables:       variablesUsed(usedBefore, creds, avail),
 		FollowRedirects: followOf(in), TimeoutSeconds: in.TimeoutSeconds, MaxResponseBytes: in.MaxResponseBytes,
-		bodyCap: in.ScriptBodyBytes, base: in.URL, extra: in.Query, creds: creds,
+		bodyCap: in.ScriptBodyBytes, tailCap: in.TailCap, base: in.URL, extra: in.Query, creds: creds,
 	}
 	for _, c := range creds {
 		hosts := make([]string, len(c.rules))

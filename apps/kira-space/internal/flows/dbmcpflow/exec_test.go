@@ -1,6 +1,7 @@
 package dbmcpflow
 
 import (
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -15,6 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 const execScenario = "dbmcp-exec"
@@ -43,6 +45,7 @@ func execAllow() kubernetes.McpSettings {
 func TestExecTool(t *testing.T) {
 	k := newKubeFixture(t)
 	k.app.Scenario(fakeagent.Scenario{Kubectl: []fakeagent.KubectlRule{
+		{Match: "-o json", Stdout: `{"items":[{"metadata":{"name":"web-1"}},{"metadata":{"name":"web-2"}}]}`},
 		{Match: "get pods", Stdout: "NAME READY\nweb-1 1/1\n"},
 		{Match: "delete pod", Stdout: "pod \"web-1\" deleted\n"},
 		{Match: "scale", Stdout: "deployment.apps/web scaled\n"},
@@ -202,6 +205,101 @@ func TestExecTool(t *testing.T) {
 		kube["environmentId"] = envID
 		if res := callTool(t, sess, "exec", kube); !res.IsError || !strings.Contains(text(res), "environmentId applies to curl only") {
 			t.Fatalf("kubectl with environmentId = error %v %q", res.IsError, text(res))
+		}
+	})
+
+	selectCard := func(t *testing.T, args map[string]any, key string) *mcp.CallToolResult {
+		t.Helper()
+		ch := callToolAsync(sess, "exec", args)
+		p := k.pending(t)
+		if !strings.Contains(string(p.Item.Payload), `"select":`) {
+			t.Fatalf("card payload has no select line: %s", p.Item.Payload)
+		}
+		k.contractExec(t, key, p.Item, flowharness.Replace(srv.URL, "<http>"), flowharness.Replace(srv.Addr, "<addr>"))
+		k.answerItems(t, true, p.Item.ID)
+		return wait(t, ch)
+	}
+	type selected struct {
+		Select struct {
+			Mode       string `json:"mode"`
+			InputBytes int    `json:"inputBytes"`
+			Truncated  bool   `json:"truncated"`
+		} `json:"select"`
+		Output any    `json:"output"`
+		Note   string `json:"note"`
+		Status int    `json:"status"`
+	}
+
+	t.Run("selectJSON", func(t *testing.T) {
+		args := execCall("kubectl get pods -n default --context kind-dev", "read", false)
+		args["select"] = ".items[].metadata.name"
+		res := callTool(t, sess, "exec", args)
+		if res.IsError {
+			t.Fatalf("select failed: %s", text(res))
+		}
+		out := decodeResult[selected](t, res)
+		names, _ := out.Output.([]any)
+		if out.Select.Mode != "json" || len(names) != 2 || names[0] != "web-1" || names[1] != "web-2" {
+			t.Fatalf("select = %+v", out)
+		}
+		ops := k.opsRecent(t)
+		if len(ops) == 0 || ops[0].Command == nil || !strings.HasSuffix(*ops[0].Command, "-o json") {
+			t.Fatalf("newest op = %+v, want the argv with -o json", ops[0])
+		}
+		k.contractExec(t, "selectJSON", out)
+	})
+
+	t.Run("selectText", func(t *testing.T) {
+		body := hex.EncodeToString([]byte("started\nERROR disk full\nok\nERROR again\n"))
+		args := execCall("curl -X POST --url '"+srv.URL+"/raw?hex="+body+"&ct=text/plain'", "write", false)
+		args["select"] = `split("\n") | map(select(test("ERROR")))`
+		res := selectCard(t, args, "selectText")
+		if res.IsError {
+			t.Fatalf("select failed: %s", text(res))
+		}
+		out := decodeResult[selected](t, res)
+		lines, _ := out.Output.([]any)
+		if out.Select.Mode != "text" || len(lines) != 2 || lines[0] != "ERROR disk full" || out.Status != 200 {
+			t.Fatalf("select = %+v", out)
+		}
+		k.contractExec(t, "selectTextResult", out)
+	})
+
+	t.Run("selectTail", func(t *testing.T) {
+		args := execCall("curl -X POST --url '"+srv.URL+"/lines?n=300000'", "write", false)
+		args["select"] = `split("\n") | map(select(. != "")) | [first, last]`
+		res := selectCard(t, args, "selectTail")
+		if res.IsError {
+			t.Fatalf("select failed: %s", text(res))
+		}
+		out := decodeResult[selected](t, res)
+		got, _ := out.Output.([]any)
+		if !out.Select.Truncated || len(got) != 2 || got[1] != "line 0300000" || got[0] == "line 0000001" || out.Select.InputBytes > 2<<20 {
+			t.Fatalf("select = %+v, want the last lines kept and the first dropped", out)
+		}
+		if !strings.Contains(out.Note, "last lines kept") {
+			t.Fatalf("note = %q", out.Note)
+		}
+	})
+
+	t.Run("selectHint", func(t *testing.T) {
+		args := execCall("curl -X POST --url '"+srv.URL+"/lines?n=3'", "write", false)
+		args["select"] = ".foo"
+		res := selectCard(t, args, "selectHint")
+		if !res.IsError || !strings.Contains(text(res), `response is text, not JSON; use split("\n") to work with lines`) {
+			t.Fatalf("select = error %v %q, want the text hint", res.IsError, text(res))
+		}
+	})
+
+	t.Run("selectOutside", func(t *testing.T) {
+		args := execCall("kubectl get pods --bogus --context kind-dev", "read", true)
+		args["select"] = "."
+		if res := callTool(t, sess, "exec", args); !res.IsError || !strings.Contains(text(res), "select applies to kubectl and curl only") {
+			t.Fatalf("outside select = error %v %q", res.IsError, text(res))
+		}
+		args["select"] = "input"
+		if res := callTool(t, sess, "exec", args); !res.IsError || !strings.Contains(text(res), "not valid jq") {
+			t.Fatalf("bad select = error %v %q", res.IsError, text(res))
 		}
 	})
 

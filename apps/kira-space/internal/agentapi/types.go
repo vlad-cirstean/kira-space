@@ -40,6 +40,9 @@ type Input struct {
 	// ScriptBodyBytes is the masked body cap for a response a transform script reads (0: no transform,
 	// MaxResponseBytes applies). Bounded to MaxScriptBodyBytes; not part of sameRequest.
 	ScriptBodyBytes int
+	// TailCap makes the body cap keep the last whole lines instead of the first bytes, for a response a
+	// select filter reads. Not part of sameRequest.
+	TailCap bool
 	// Inputs are the values the agent asks the user for; each is used as {{secret.<name>}}.
 	Inputs []InputDecl
 	// Staged are the values a prepare script saved in this run, by name: {{plain.x}} and {{secret.x}} in the
@@ -110,6 +113,8 @@ type Planned struct {
 
 	// bodyCap is the masked body cap Send applies; 0 means MaxResponseBytes.
 	bodyCap int
+	// tailCap makes bodyCap a cut from the end of the body, on a line boundary.
+	tailCap bool
 
 	// base is the URL template before the agent's query entries (extra) are appended.
 	base  string

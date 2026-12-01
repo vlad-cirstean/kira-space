@@ -22,8 +22,8 @@ type (
 const (
 	// toolListTokenBudget caps what a client loads on connect: instructions plus every tool, as the
 	// repo estimates tokens (ceil(runes/3)). Aim is efficient texts, not the number: lower it with the
-	// texts; raise it only by what a new arg needs, after trimming duplicated text and with terse arg text (P742: 4000 to 4020; P769: exec, measured at 427 tokens, 4020 to 4447).
-	toolListTokenBudget = 4447
+	// texts; raise it only by what a new arg needs, after trimming duplicated text and with terse arg text (P742: 4000 to 4020; P769: exec, measured at 427 tokens, 4020 to 4447; P769 iter2: exec environmentId and select with jq patterns, +128, to 4575).
+	toolListTokenBudget = 4575
 	toolDescriptionMax  = 300
 )
 

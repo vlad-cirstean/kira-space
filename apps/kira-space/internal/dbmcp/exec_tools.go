@@ -2,12 +2,14 @@ package dbmcp
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"strconv"
 	"strings"
 
+	"github.com/itchyny/gojq"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
@@ -43,6 +45,7 @@ type execArgs struct {
 	Intent        string `json:"intent"`
 	Effect        string `json:"effect"`
 	EnvironmentID string `json:"environmentId,omitempty"`
+	Select        string `json:"select,omitempty"`
 	OutsideSubset bool   `json:"outsideSubset,omitempty"`
 }
 
@@ -92,6 +95,15 @@ func (s *Server) exec(ctx context.Context, _ *mcp.CallToolRequest, a execArgs) (
 	if len(script.Stages) != 1 || len(script.Stages[0]) != 1 {
 		return errResult("exec refused: pipes and && are not supported yet; send one command per call. " + execNothingRan)
 	}
+	var sel *gojq.Code
+	if a.Select != "" {
+		if sel, err = execcmd.CompileSelect(a.Select); err != nil {
+			return errResult(err.Error() + ". " + execNothingRan)
+		}
+		if argv, ok := execcmd.WithJSONOutput(script.Stages[0][0].Argv); ok {
+			script.Stages[0][0].Argv = argv
+		}
+	}
 	cmd := script.Stages[0][0]
 	plan, err := execcmd.Classify(script, execcmd.RenderCtx{Worktree: origin.Cwd})
 	if err != nil {
@@ -105,10 +117,13 @@ func (s *Server) exec(ctx context.Context, _ *mcp.CallToolRequest, a execArgs) (
 	} else if err := execcmd.CheckDeclared(plan, declared); err != nil {
 		return errResult(err.Error())
 	}
+	if sel != nil && plan.Outside {
+		return errResult("select applies to kubectl and curl only. " + execNothingRan)
+	}
 	if a.EnvironmentID != "" && (plan.Outside || plan.Stages[0][0].Curl == nil) {
 		return errResult("environmentId applies to curl only. " + execNothingRan)
 	}
-	run := execRun{s: s, ctx: ctx, plan: plan, cmd: cmd, intent: intent, declared: a.Effect, origin: origin, raw: a.Command, environmentID: a.EnvironmentID}
+	run := execRun{s: s, ctx: ctx, plan: plan, cmd: cmd, intent: intent, declared: a.Effect, origin: origin, raw: a.Command, environmentID: a.EnvironmentID, sel: sel, selectExpr: a.Select}
 	switch {
 	case plan.Outside:
 		return run.outside()
@@ -130,6 +145,9 @@ type execRun struct {
 	raw      string
 	// environmentID is the curl environment the agent picked.
 	environmentID string
+	// sel is the compiled select filter; selectExpr its text, shown on the card.
+	sel        *gojq.Code
+	selectExpr string
 }
 
 func (r execRun) request(base ApprovalRequest) ApprovalRequest {
@@ -201,7 +219,7 @@ func (r execRun) kubectl() (*mcp.CallToolResult, any, error) {
 	if r.plan.Prompt || level != "allow" {
 		req := r.request(ApprovalRequest{
 			ConnectionID: c.ID, ConnectionName: c.Context, Kind: "kubernetes", Statement: argvText(res.Argv),
-			Exec: &ApprovalExec{Plan: r.plan, Declared: r.declared, Server: c.Server},
+			Exec: &ApprovalExec{Plan: r.plan, Declared: r.declared, Server: c.Server, Select: r.selectExpr},
 		})
 		if res := r.ask(req); res != nil {
 			return res, nil, nil
@@ -275,8 +293,43 @@ func (r execRun) spawn(rec kubernetes.Recorder, bin string, env []string) (*mcp.
 	if err != nil && !errors.Is(err, errExecExit) {
 		return errResult("exec failed: " + err.Error())
 	}
+	if r.sel != nil && out.ExitCode == 0 {
+		return r.selected(out)
+	}
 	text, cut := capUTF8(out.Stdout, execOutputMax)
 	return jsonResult(execOutput{ExitCode: out.ExitCode, Stdout: text, Stderr: out.Stderr, Truncated: cut})
+}
+
+// execSelected is a filtered result; Status is the HTTP status (curl), ExitCode and Stderr come from kubectl.
+type execSelected struct {
+	execcmd.SelectResult
+	Status   int    `json:"status,omitempty"`
+	ExitCode *int   `json:"exitCode,omitempty"`
+	Stderr   string `json:"stderr,omitempty"`
+}
+
+// selected filters kubectl's stdout: its last 2 MiB of lines, then the filter.
+func (r execRun) selected(out execcmd.Output) (*mcp.CallToolResult, any, error) {
+	body, cut := agentapi.TailLines(out.Stdout, agentapi.MaxScriptBodyBytes)
+	res, err := execcmd.Select(r.ctx, r.sel, body, cut)
+	if err != nil {
+		return errResult("select failed: " + err.Error() + ". The command ran (exit 0); its output is not returned.")
+	}
+	zero := out.ExitCode
+	return selectResult(execSelected{SelectResult: res, ExitCode: &zero, Stderr: out.Stderr}, func(s string) string { return s })
+}
+
+// selectResult encodes a filter result after masking it; mask runs on the whole JSON text.
+func selectResult(v execSelected, mask func(string) string) (*mcp.CallToolResult, any, error) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return errResult("select output could not be encoded; nothing was returned")
+	}
+	masked := mask(string(b))
+	if !json.Valid([]byte(masked)) {
+		return errResult("select output could not be masked; nothing was returned")
+	}
+	return textResult(masked)
 }
 
 func (r execRun) curl() (*mcp.CallToolResult, any, error) {
@@ -294,6 +347,9 @@ func (r execRun) curl() (*mcp.CallToolResult, any, error) {
 	if cr.Body != "" && !hasType {
 		in.ContentType = "application/json"
 	}
+	if r.sel != nil {
+		in.ScriptBodyBytes, in.TailCap = agentapi.MaxScriptBodyBytes, true
+	}
 	ap, err := s.cfg.API.Plan(in)
 	if err != nil {
 		return errResult(err.Error())
@@ -301,7 +357,7 @@ func (r execRun) curl() (*mcp.CallToolResult, any, error) {
 	if needsAPIApproval(s.apiSettings(), ap) || ap.MissingInputs() > 0 {
 		req := r.request(ApprovalRequest{
 			ConnectionName: ap.Host, Kind: "http", Statement: ap.Method + " " + ap.URL,
-			Exec: &ApprovalExec{Plan: r.plan, Declared: r.declared, API: &ap},
+			Exec: &ApprovalExec{Plan: r.plan, Declared: r.declared, API: &ap, Select: r.selectExpr},
 		})
 		if res := r.ask(req); res != nil {
 			return res, nil, nil
@@ -314,7 +370,17 @@ func (r execRun) curl() (*mcp.CallToolResult, any, error) {
 	if err != nil {
 		return errResult(err.Error())
 	}
-	return apiAgentResult(nil, apiOutcome{Raw: raw}, nil, nil, nil)
+	if r.sel == nil {
+		return apiAgentResult(nil, apiOutcome{Raw: raw}, nil, nil, nil)
+	}
+	if raw.Binary {
+		return errResult(s.maskText(raw, fmt.Sprintf("select needs a text response; this one is binary. The request was sent (HTTP %d).", raw.Status)))
+	}
+	res, err := execcmd.Select(r.ctx, r.sel, raw.Body, raw.Truncated)
+	if err != nil {
+		return errResult(s.maskText(raw, fmt.Sprintf("select failed: %s. The request was sent (HTTP %d); its response is not returned.", err, raw.Status)))
+	}
+	return selectResult(execSelected{SelectResult: res, Status: raw.Status}, func(t string) string { return s.maskText(raw, t) })
 }
 
 // argvText joins argv for display and the op row, quoting a token that needs it.

@@ -920,6 +920,7 @@ var (
 	_ = arg(DbmcpToolExec.id, "intent", studioApp, NextCall, `One sentence for the user: why.`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "effect", studioApp, NextCall, `What it does: read, write or destructive. Lower than Kira finds is refused.`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "environmentId", studioApp, NextCall, `curl only. From list. Omit for none.`, NoVars{})
+	_ = arg(DbmcpToolExec.id, "select", studioApp, NextCall, `jq filter on the response, after masking. JSON: gets the parsed value. Other text: one string. Over 2 MiB: last lines kept. Filter an array: .items | map(select(.status == "Failed")). Count by field: group_by(.kind) | map({kind: .[0].kind, n: length}). Last 20 lines: split("\n") | .[-20:] | join("\n").`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "outsideSubset", studioApp, NextCall, `A command the grammar lacks. Always asks the user and shows it raw.`, NoVars{})
 )
 

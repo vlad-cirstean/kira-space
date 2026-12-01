@@ -402,6 +402,7 @@ export const execPayloadSchema = /*#__PURE__*/ z.object({
     ),
   ),
   request: apiRequestPayloadSchema.nullish().transform((v) => v ?? null),
+  select: z.string().optional(),
 });
 export type ExecPayload = z.infer<typeof execPayloadSchema>;
 

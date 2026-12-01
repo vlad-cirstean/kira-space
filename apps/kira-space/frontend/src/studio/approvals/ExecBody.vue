@@ -60,6 +60,16 @@ const quote = (a: string): string => (/^[\w@%+=:,./-]+$/.test(a) ? a : JSON.stri
           :kept="payload.request.kept"
         />
       </ApprovalBox>
+      <ApprovalBox v-if="payload.select" testid="exec-approval-box-select">
+        <ApprovalDetails>
+          <ApprovalDetailItem
+            :label="t('studio.dbMcp.approval.exec.select.label')"
+            testid="exec-approval-select"
+          >
+            <span class="font-data">{{ payload.select }}</span>
+          </ApprovalDetailItem>
+        </ApprovalDetails>
+      </ApprovalBox>
     </template>
   </div>
 </template>
