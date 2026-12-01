@@ -8,7 +8,7 @@ direction (below) is worth building. No chapter close row until then.
 
 | # | Phase | Status |
 |---|-------|--------|
-| P769 | Generic `exec` MCP tool: parsed shell, per-binary renderers, audited approvals, allow/deny rules and a response `select` filter; kubectl and restricted curl first, with side-by-side screenshots against `kube_read` and `api_request` | In progress |
+| P769 | Generic `exec` MCP tool: parsed shell, per-binary renderers, audited approvals, allow/deny rules and a response `select` filter; kubectl and restricted curl first, with side-by-side screenshots against `kube_read` and `api_request` | Done |
 
 ## P769
 
@@ -87,4 +87,24 @@ per call: pipes and `&&` are refused for now; the parser keeps the reduction rul
   `api_request`.
 - Not done: audited refused rows for the contract come from hand-built entries in the shot file, not a
   live session-server run; the external helper-token server is never audited.
+
+Iteration 2 (`plans/P769-iter2.md`), 9 commits:
+
+- curl: `exec` applies `apiaccess` deny/allow rules and `dbMcp.apiDefault`; `environmentId` maps to the
+  agentapi environment. Allow rule or approval `never` now runs a curl write unasked; owner accepted
+  login-then-use under an allow rule.
+- kubectl: per-cluster `mcp_exec_read/write/destructive` (allow|prompt|deny, defaults allow/prompt/prompt),
+  migration `0115_p769_kube_exec_levels`, cluster dialog "Run with exec". Deny refuses without prompt.
+- `dbMcp.execUnknown` ask|deny governs `outsideSubset`; fails closed on an unreadable value.
+- `select`: gojq (v0.12.20) restricted runner, no env, `input`/`import`/`halt` refused, 2 s, 64 KiB output,
+  1000-byte expression. JSON or text mode with hint; 2 MiB input keeps last lines. Card shows "Return".
+- `keep`: map name to jq filter, stored as secret kept variables (max 8, curl 2xx or kubectl exit 0),
+  masked from output; card shows "Keeps". kubectl keep values bind to no origin.
+- Tool-list budget now 4647 tokens (select and keep descriptions, stock jq patterns).
+- Tests: flow `TestExecTool` subtests for each case with contract `dbmcp-exec`; UI specs
+  `approvals-exec`, `kubernetes-mcp`; screenshots `exec-review-select`, `exec-review-keep`, rule and level
+  refused audit rows, cluster levels dialog.
+- Not done: two kube-review visual baselines differ legitimately and need an owner snapshot update;
+  wails bindings not regenerated (no wails3 here, untracked); refused-audit rows for rule/level denials are
+  hand-built in the shot file, not reachable in the external-session flow.
 
