@@ -46,8 +46,7 @@ func AutoStashMessage(target string) string {
 
 // StashCreateArgs builds `stash create [<label>]` — produces a stash-shaped commit
 // WITHOUT touching the worktree, the index, or refs/stash at all: git's own latitude for a
-// read-pool spawn that only writes loose objects, the same latitude stashPopPrediction's own
-// `merge-tree --write-tree` already takes. `-u` is not supported here — a label
+// read-pool spawn that only writes loose objects. `-u` is not supported here — a label
 // containing "-u" would be consumed as the message's own first token by git's own flag parsing if
 // this were built any other way, which is exactly why label is passed as ONE positional argument,
 // never split.

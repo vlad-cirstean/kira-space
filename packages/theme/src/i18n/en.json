@@ -5081,17 +5081,6 @@
         "confirm": "Pull now",
         "title": "Pull the latest changes?"
       },
-      "preflight": {
-        "clean": {
-          "status": "No conflicts predicted"
-        },
-        "conflicts": {
-          "body": "This will likely conflict in these files."
-        },
-        "unknown": {
-          "error": "Couldn’t predict the outcome: {reason}"
-        }
-      },
       "pull": {
         "body": "Pulling with {strategy} would rewrite history here, and your working tree has uncommitted changes that would be overwritten.",
         "stash": {
@@ -5164,12 +5153,6 @@
         }
       },
       "stash": {
-        "applyAnyway": {
-          "confirm": "Apply anyway"
-        },
-        "applyConfirm": {
-          "title": "Apply {stash}?"
-        },
         "blocked": {
           "hint": "The branch will be created, but switching to it isn’t clean. Your working tree has changes that would be overwritten. You stay on your current branch until you resolve that yourself."
         },
@@ -5188,16 +5171,6 @@
         "keepIndex": {
           "label": "Keep staged changes staged ({flag})"
         },
-        "keptApply": {
-          "hint": "Your stash stays in the list either way. Nothing is lost."
-        },
-        "keptPop": {
-          "hint": "Your stash stays in the list if this conflicts. Nothing is lost."
-        },
-        "localChanges": {
-          "body": "Your uncommitted changes to these files would be overwritten.",
-          "hint": "Commit or discard those changes first."
-        },
         "message": {
           "label": "Message (optional)",
           "placeholder": "Git’s default message"
@@ -5205,12 +5178,8 @@
         "pathspec": {
           "hint": "Only {count} selected file will be stashed, not the whole working tree. | Only {count} selected files will be stashed, not the whole working tree."
         },
-        "popAnyway": {
-          "confirm": "Pop anyway"
-        },
         "popConfirm": {
-          "confirm": "Pop",
-          "title": "Pop {stash}?"
+          "confirm": "Pop"
         },
         "save": {
           "title": "Save global stash entry"
@@ -5220,10 +5189,6 @@
         },
         "untracked": {
           "label": "Include untracked files ({flag})"
-        },
-        "untrackedCollision": {
-          "body": "These untracked files already exist in your working tree and would be overwritten.",
-          "hint": "Move or remove them yourself, or discard them and retry."
         },
         "untrackedLimit": {
           "hint": "Untracked files won’t be included. {command} can’t save them. Promote an existing stash entry that already includes them if you need to keep those too."
@@ -5521,20 +5486,6 @@
       "appliedFrom": {
         "announce": "Applied {label} (from {origin})"
       },
-      "applyMismatch": {
-        "cleanConflicts": {
-          "body": "This apply conflicted, though the pre-flight predicted a clean apply. The tree changed in between."
-        },
-        "cleanRefused": {
-          "body": "This apply was refused, though the pre-flight predicted a clean apply. The tree changed in between."
-        },
-        "conflictsClean": {
-          "body": "This apply applied cleanly, though the pre-flight predicted conflicts. The tree changed in between."
-        },
-        "conflictsRefused": {
-          "body": "This apply was refused, though the pre-flight predicted conflicts. The tree changed in between."
-        }
-      },
       "autoDetach": {
         "body": "{target} is checked out in {path}. HEAD is now detached at its commit. Create a branch here, or switch to another branch, when you’re done."
       },
@@ -5559,12 +5510,6 @@
         },
         "pull": {
           "announce": "Cancelled the pull"
-        },
-        "stashApply": {
-          "announce": "Cancelled the stash apply"
-        },
-        "stashPop": {
-          "announce": "Cancelled the stash pop"
         }
       },
       "checkout": {
@@ -5709,31 +5654,11 @@
           "label": "Unresolved conflict"
         }
       },
-      "mismatchKept": {
-        "body": "Your stash was kept."
-      },
-      "mismatchOrigin": {
-        "body": "The stash came from {origin}."
-      },
       "noRepository": {
         "error": "No repository is open."
       },
       "nothingToStash": {
         "announce": "Nothing to stash, the working tree has no local changes"
-      },
-      "popMismatch": {
-        "cleanConflicts": {
-          "body": "This pop conflicted, though the pre-flight predicted a clean apply. The tree changed in between."
-        },
-        "cleanRefused": {
-          "body": "This pop was refused, though the pre-flight predicted a clean apply. The tree changed in between."
-        },
-        "conflictsClean": {
-          "body": "This pop applied cleanly, though the pre-flight predicted conflicts. The tree changed in between."
-        },
-        "conflictsRefused": {
-          "body": "This pop was refused, though the pre-flight predicted conflicts. The tree changed in between."
-        }
       },
       "popped": {
         "announce": "Popped {label}"
@@ -5859,9 +5784,6 @@
       },
       "stashIndexNotRestored": {
         "body": "{done}. Your staged changes came back unstaged. The new commit changed the files they were staged against."
-      },
-      "stashKept": {
-        "body": "{done}. Your stashed changes were kept because popping them back would conflict. Pop {ref} manually when ready."
       },
       "undone": {
         "announce": "Undone: {label}"

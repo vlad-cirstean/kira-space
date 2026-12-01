@@ -48,7 +48,7 @@ const PRE_EXISTING_STASH: StashEntry = {
 // just pushed". When the worktree is dirty ONLY with untracked files, stashPush (called with
 // includeUntracked: false) is a git no-op — "No local changes to save", exit 0 — so pushResult.ok
 // is true but the stash stack is unchanged. If the user already had a stash of their own, that
-// PRE-EXISTING entry is still entries[0], and the old code ran preflight.stashPop + op.run stashPop
+// PRE-EXISTING entry is still entries[0], and the old code ran op.run stashPop
 // against it — silently applying and deleting a stash this pull never created.
 describe('OpsState — #stashAndCarry (via runPull) never touches a pre-existing, unrelated stash', () => {
   test('an untracked-only no-op stashPush leaves a pre-existing stash alone', async () => {
@@ -113,9 +113,7 @@ describe('OpsState — #stashAndCarry (via runPull) never touches a pre-existing
     await runPromise;
 
     const stashPopAttempted = transport.calls.some(
-      (c) =>
-        c.method === 'preflight.stashPop' ||
-        (c.method === 'op.run' && (c.params as { op: { kind: string } }).op.kind === 'stashPop'),
+      (c) => c.method === 'op.run' && (c.params as { op: { kind: string } }).op.kind === 'stashPop',
     );
     expect(stashPopAttempted).toBe(false);
     expect(ops.announcement.value).toBe('Pulled origin/main (merge)');
@@ -555,8 +553,6 @@ describe('OpsState — #stashAndCarry when the staged state cannot be restored',
           } satisfies PullPreflight;
         case 'stash.list':
           return { entries: listed++ === 0 ? [] : [CARRIED] };
-        case 'preflight.stashPop':
-          return { verdict: 'clean', prediction: { kind: 'clean' } };
         case 'op.run': {
           const op = (params as { op: { kind: string } }).op;
           if (op.kind !== 'stashPop') return ok();

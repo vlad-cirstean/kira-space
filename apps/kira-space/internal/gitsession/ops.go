@@ -539,8 +539,7 @@ func prepareStashBranch(ctx context.Context, e *RepoEntry, _ ConnID, _ string, o
 //     subject-shaped line every reader of this bucket parses).
 //  2. Source = the CURRENT working tree (op.Sha == ""): `git stash create <label>` through runOne
 //     — a read-pool spawn that writes only loose objects and touches no ref, index or worktree,
-//     the same latitude stashPopPrediction's own `merge-tree --write-tree` already
-//     takes. Empty output means a clean tree -> NothingToStash, no write.
+//     git's own latitude for a read-pool spawn. Empty output means a clean tree -> NothingToStash, no write.
 //  3. Source = an EXISTING entry (op.Sha != ""): resolved fresh across BOTH buckets
 //     (resolveStashEntryAnyScope) -> NotFound if absent. `commit-tree` over the source's own tree
 //     and parent list under a NEW subject that PRESERVES the source's own origin-branch tag

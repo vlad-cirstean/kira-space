@@ -277,7 +277,7 @@ type UndoRunParams struct {
 // ---------------------------------------------------------------------------------------
 // Stash. Results are gitsession's/gitpreflight's own wire-shaped types
 // ([]porcelain.StashEntry wrapped in StashListResult, gitsession.StashShowResult,
-// gitpreflight.StashPopPreflight, gitpreflight.StashBranchPreflight) — the precedent applied
+// gitpreflight.StashBranchPreflight) — the precedent applied
 // again: no second, gitrpc-owned copy of a shape those packages already produce JSON-tagged.
 // ---------------------------------------------------------------------------------------
 
@@ -297,20 +297,6 @@ type StashShowParams struct {
 	RepoID string `json:"repoId"`
 	SHA    string `json:"sha"`
 	Scope  string `json:"scope,omitempty"`
-}
-
-// PreflightStashPopParams is preflight.stashPop's own request. Index is accepted for wire-shape
-// fidelity with the contract but not otherwise used by the Go orchestration below: PreflightStashPop
-// re-resolves the entry fresh by sha (resolveStashEntryScoped, gitsession/stash.go) and reads its
-// own CURRENT index off that fresh read — more correct than trusting a client-supplied index that
-// may already be stale by the time this request lands, the same race the sha itself guards
-// against. Scope: G28 D17, same optional "stack"/"global" shape as StashShowParams.
-type PreflightStashPopParams struct {
-	RepoID    string  `json:"repoId"`
-	SHA       string  `json:"sha"`
-	Index     int     `json:"index"`
-	TargetSHA *string `json:"targetSha,omitempty"`
-	Scope     string  `json:"scope,omitempty"`
 }
 
 // PreflightStashBranchParams is preflight.stashBranch's own request. Scope: G28 D17.

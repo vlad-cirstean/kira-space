@@ -69,9 +69,6 @@ func (s *GitStream) boundCall(method string) (boundFn, bool) {
 		"stash.show": bind(func(ctx context.Context, key string, p gitrpc.StashShowParams) (any, error) {
 			return svc.StashShow(ctx, bridge.GitStashShowArgs{WindowKey: key, Params: p})
 		}),
-		"preflight.stashPop": bind(func(ctx context.Context, key string, p gitrpc.PreflightStashPopParams) (any, error) {
-			return svc.PreflightStashPop(ctx, bridge.GitPreflightStashPopArgs{WindowKey: key, Params: p})
-		}),
 		"preflight.stashBranch": bind(func(ctx context.Context, key string, p gitrpc.PreflightStashBranchParams) (any, error) {
 			return svc.PreflightStashBranch(ctx, bridge.GitPreflightStashBranchArgs{WindowKey: key, Params: p})
 		}),

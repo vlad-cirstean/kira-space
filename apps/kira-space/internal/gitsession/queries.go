@@ -115,7 +115,7 @@ func (e *RepoEntry) runRecords(ctx context.Context, args []string) ([][]byte, er
 }
 
 // fileChanges runs a name-status spawn and parses it — the shared file-list query of
-// CommitDetail/RangeFiles/StashShow/WorkingDetail/PreflightStashPop.
+// CommitDetail/RangeFiles/StashShow/WorkingDetail.
 func (e *RepoEntry) fileChanges(ctx context.Context, nameStatusArgs []string) ([]porcelain.FileChange, error) {
 	recs, err := e.runRecords(ctx, nameStatusArgs)
 	if err != nil {

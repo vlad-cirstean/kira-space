@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
@@ -152,79 +151,6 @@ func TestStashHandlers_UnknownScopeIsBadRequestWithNoSpawn(t *testing.T) {
 		if got := runner.count(v); got != 0 {
 			t.Fatalf("%s spawn count = %d, want 0 (refused before any spawn)", v, got)
 		}
-	}
-}
-
-// TestPreflightStashPop_GlobalScope_ResolvesFromTheBucket is §7.1 item 10's own exit criterion: a
-// scope:'global' request resolves the entry from the bucket and produces a StashPopPreflight whose
-// targetSha is the current HEAD (PreflightStashPop's own default when targetSha is omitted).
-func TestPreflightStashPop_GlobalScope_ResolvesFromTheBucket(t *testing.T) {
-	if _, err := exec.LookPath("git"); err != nil {
-		t.Skip("git not on PATH")
-	}
-	dir := initStashRpcRepo(t)
-	// Build a global entry directly: dirty the tree, `stash create`, `update-ref` into the bucket.
-	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("hello\nglobal change\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	out, err := exec.Command("git", "-C", dir, "stash", "create", "my global entry").CombinedOutput()
-	if err != nil {
-		t.Fatalf("git stash create: %v\n%s", err, out)
-	}
-	sha := string(out)
-	for len(sha) > 0 && (sha[len(sha)-1] == '\n' || sha[len(sha)-1] == '\r') {
-		sha = sha[:len(sha)-1]
-	}
-	if sha == "" {
-		t.Fatal("git stash create produced no sha")
-	}
-	stashRpcGit(t, dir, "update-ref", "refs/kira/globalstash/"+sha, sha)
-	stashRpcGit(t, dir, "checkout", "-q", "--", "f.txt")
-	head := ""
-	{
-		out, err := exec.Command("git", "-C", dir, "rev-parse", "HEAD").CombinedOutput()
-		if err != nil {
-			t.Fatalf("rev-parse HEAD: %v\n%s", err, out)
-		}
-		head = string(out)
-		for len(head) > 0 && (head[len(head)-1] == '\n' || head[len(head)-1] == '\r') {
-			head = head[:len(head)-1]
-		}
-	}
-
-	runner := gitclient.NewExecRunner()
-	registry := gitsession.NewRegistry(runner)
-	t.Cleanup(registry.Close)
-	discovery := gitclient.NewDiscovery(alwaysGitLocator{}, runner, gitclient.NewRealClock())
-	router := New(Deps{Discovery: discovery, Runner: runner, Registry: registry, ServerVersion: "test"})
-	ctx := context.Background()
-	_ = router.handleAppInit(ctx)
-
-	conn := gitsession.NewConn(gitsession.ConnID("stash-rpc-global-preflight-conn"), "test-client", "test-label", nil)
-	t.Cleanup(conn.Close)
-	handlers := router.ForConn(conn)
-
-	openParams, _ := json.Marshal(RepoOpenParams{Path: dir})
-	openResultAny, err := handlers.Request(ctx, "repo.open", openParams)
-	if err != nil {
-		t.Fatalf("repo.open: %v", err)
-	}
-	repoID := openResultAny.(RepoOpenResult).Repo.RepoID
-
-	popParams, _ := json.Marshal(PreflightStashPopParams{RepoID: repoID, SHA: sha, Scope: "global"})
-	resultAny, err := handlers.Request(ctx, "preflight.stashPop", popParams)
-	if err != nil {
-		t.Fatalf("preflight.stashPop: %v", err)
-	}
-	result, ok := resultAny.(gitpreflight.StashPopPreflight)
-	if !ok {
-		t.Fatalf("preflight.stashPop result = %T, want StashPopPreflight", resultAny)
-	}
-	if result.StashSha != sha {
-		t.Fatalf("StashSha = %q, want %q", result.StashSha, sha)
-	}
-	if result.TargetSha != head {
-		t.Fatalf("TargetSha = %q, want the current HEAD %q", result.TargetSha, head)
 	}
 }
 

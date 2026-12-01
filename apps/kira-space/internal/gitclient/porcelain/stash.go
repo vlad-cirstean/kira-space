@@ -47,8 +47,8 @@ func StashUntrackedLsTreeArgs(sha string) []string {
 // StashEntry mirrors @kira/git-ipc's own StashEntry field for field:
 // UntrackedSha is `string | undefined` (omitempty), Branch is `string | null` (present, no
 // omitempty). This widens it by two fields rather than forking a parallel
-// GlobalStashEntry type (the fork would touch StashDetailPane.vue, stash.show, PreflightStashPop,
-// ClassifyStashPop, StashPopPreflight and every announcement helper for one field's worth of real
+// GlobalStashEntry type (the fork would touch StashDetailPane.vue, stash.show,
+// ClassifyStashBranch and every announcement helper for one field's worth of real
 // difference): Scope discriminates "stack"/"global" (StashScopeStack/StashScopeGlobal below);
 // Index becomes the sentinel -1 for a global entry, which has no stack position at all — guarded
 // structurally, not by convention, since stashPop/stashDrop are never offered for a global entry

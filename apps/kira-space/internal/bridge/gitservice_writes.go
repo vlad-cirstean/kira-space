@@ -26,12 +26,6 @@ type GitStashShowArgs struct {
 	Params    gitrpc.StashShowParams `json:"params"`
 }
 
-// GitPreflightStashPopArgs is PreflightStashPop's request.
-type GitPreflightStashPopArgs struct {
-	WindowKey string                         `json:"windowKey"`
-	Params    gitrpc.PreflightStashPopParams `json:"params"`
-}
-
 // GitPreflightStashBranchArgs is PreflightStashBranch's request.
 type GitPreflightStashBranchArgs struct {
 	WindowKey string                            `json:"windowKey"`
@@ -117,11 +111,6 @@ func (s *GitService) StashList(ctx context.Context, a GitStashListArgs) (gitrpc.
 // StashShow answers stash.show.
 func (s *GitService) StashShow(ctx context.Context, a GitStashShowArgs) (gitsession.StashShowResult, error) {
 	return callGit[gitsession.StashShowResult](ctx, s.windows, a.WindowKey, "stash.show", a.Params)
-}
-
-// PreflightStashPop answers preflight.stashPop.
-func (s *GitService) PreflightStashPop(ctx context.Context, a GitPreflightStashPopArgs) (gitpreflight.StashPopPreflight, error) {
-	return callGit[gitpreflight.StashPopPreflight](ctx, s.windows, a.WindowKey, "preflight.stashPop", a.Params)
 }
 
 // PreflightStashBranch answers preflight.stashBranch.

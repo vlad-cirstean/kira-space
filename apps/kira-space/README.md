@@ -88,8 +88,7 @@ external editor, then Continue, Skip or Abort.
 - **Remote operations** — fetch, push, force-with-lease, a decomposed pull with a strategy picker,
   background auto-fetch, and real cancellation. A credential prompt opens in this app's
   window, through an askpass broker that fails rather than hangs.
-- **Stash** — the full stack (push/apply/pop/drop/branch-from-stash) with `merge-tree`-based pop
-  prediction, plus branch-scoped extras: auto-stash on checkout tagged with the branch it came
+- **Stash** — the full stack (push/apply/pop/drop/branch-from-stash), plus branch-scoped extras: auto-stash on checkout tagged with the branch it came
   from, cross-branch apply, and a reusable global stash kept under this app's own `refs/kira/*`
   namespace, which never appears in your graph.
 - **Branch review** — a base resolver and a ranged walk, with **incremental review state**: what

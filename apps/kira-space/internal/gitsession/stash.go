@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitops"
 )
 
-// ErrStashNotFound is stash.show/preflight.stashPop/preflight.stashBranch's own answer for a sha
+// ErrStashNotFound is stash.show/preflight.stashBranch's own answer for a sha
 // that no longer names any entry in the stash list — a caller mistake (the webview only ever passes
 // a sha it read out of a previous stash.list result) or a genuine race (the stack changed between
 // list and this call). gitrpc maps this to E_BAD_REQUEST, same as every other "the caller's own
@@ -79,7 +79,7 @@ func (e *RepoEntry) StashList(ctx context.Context) ([]porcelain.StashEntry, erro
 }
 
 // resolveStashEntry re-reads stash.list and returns the entry matching sha — the fresh read every
-// stash.show/preflight.stashPop/preflight.stashBranch call starts from (contract.ts's own
+// stash.show/preflight.stashBranch call starts from (contract.ts's own
 // "verifies... immediately before writing" convention applies equally to a preflight read: a stack
 // reshuffle between an earlier stash.list and this call is exactly the race that convention exists
 // to catch).

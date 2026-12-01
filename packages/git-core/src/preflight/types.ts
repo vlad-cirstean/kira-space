@@ -53,13 +53,6 @@ export interface CheckoutPreflight {
   readonly routes: readonly ('discard' | 'stashAndCarry' | 'autoStash' | 'detachHere')[];
 }
 
-/** One `merge-tree` outcome; `RevertPrediction` is its alias. */
-export type MergeOutcomePrediction =
-  | { readonly kind: 'clean' }
-  | { readonly kind: 'conflicts'; readonly paths: readonly string[] }
-  | { readonly kind: 'unknown'; readonly reason: string };
-export type RevertPrediction = MergeOutcomePrediction;
-
 // ---------------------------------------------------------------------------------------
 // P8 — pull and push pre-flight (§7.3/§7.4). Also the two the wire carries.
 // ---------------------------------------------------------------------------------------
@@ -120,27 +113,8 @@ export interface TagCreatePreflight {
 }
 
 // ---------------------------------------------------------------------------------------
-// P9 — stash pop / stash branch pre-flight (§7.6). Both are wire-carried.
+// P9 — stash branch pre-flight (§7.6), wire-carried.
 // ---------------------------------------------------------------------------------------
-
-/** §7.6's two pre-flight blockers, same D∩T pattern as `CheckoutBlocker` — `untrackedCollision`
- *  is non-atomic (probe 4: git restores the untracked files it *can*, then fails), while
- *  `localChangesWouldBeOverwritten` is atomic (probe 5: git refuses before touching anything). */
-export type StashPopBlocker =
-  | { readonly kind: 'untrackedCollision'; readonly paths: readonly string[] }
-  | { readonly kind: 'localChangesWouldBeOverwritten'; readonly paths: readonly string[] }
-  | { readonly kind: 'inProgressOperation'; readonly operation: InProgressOperation };
-
-export interface StashPopPreflight {
-  readonly stashSha: string;
-  readonly stashIndex: number;
-  readonly targetSha: string;
-  /** Always predicted with `--merge-base=<stash^>` (probe 2) — never omit this, see
-   *  `MergeOutcomePrediction`'s own callers in `repoService.ts`. */
-  readonly prediction: RevertPrediction;
-  readonly blockers: readonly StashPopBlocker[];
-  readonly verdict: 'clean' | 'willConflict' | 'blocked';
-}
 
 /** `stash branch <name> <sha>` gets no pop prediction — checking out the stash's base then
  *  applying it against that same base is clean by construction — but it is still

@@ -114,10 +114,6 @@ func TestStashFlows(t *testing.T) {
 	// A commit that touches the stashed file turns the pop into a conflict.
 	r.external(func() { repo.Commit("diverge b", map[string]string{"b.txt": "b committed\n"}) })
 	top := list.Entries[0]
-	pf := call[gitpreflight.StashPopPreflight](t, r.gs, "preflight.stashPop", gitrpc.PreflightStashPopParams{RepoID: id, SHA: top.Sha, Index: top.Index})
-	if pf.Verdict != "willConflict" {
-		t.Fatalf("preflight.stashPop = %q, want willConflict", pf.Verdict)
-	}
 	res := r.op(id, gitsession.OpRequest{Kind: "stashPop", Sha: top.Sha, Index: top.Index})
 	if res.OK || res.Error == nil || res.Error.Kind != "StashConflict" {
 		t.Fatalf("conflicting pop = %+v err %+v, want a StashConflict error", res, res.Error)

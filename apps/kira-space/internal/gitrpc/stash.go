@@ -10,9 +10,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// stash.list, stash.show, preflight.stashPop, preflight.stashBranch and the globalStash.list
+// stash.list, stash.show, preflight.stashBranch and the globalStash.list
 // — thin dispatch (matching refs.go's own shape for this exact category of handler): decode
-// params, resolve c's held RepoEntry, call one RepoEntry method, marshal. All five are reads, so
+// params, resolve c's held RepoEntry, call one RepoEntry method, marshal. All four are reads, so
 // none of them detach ctx (that's op.run/undo.run's own concern, ops.go).
 
 // validStashScope is G28 D17's own closed vocabulary for the three widened requests' Scope param:
@@ -66,35 +66,6 @@ func (r *Router) handleStashShow(ctx context.Context, c *gitsession.Conn, params
 			result, err := entry.StashShow(ctx, p.SHA, p.Scope)
 			if err != nil {
 				return gitsession.StashShowResult{}, mapStashError(err)
-			}
-			return result, nil
-		},
-	)
-}
-
-func (r *Router) handlePreflightStashPop(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-	return handleRepoCall(ctx, c, "preflight.stashPop", params,
-		func(p PreflightStashPopParams) (string, error) {
-			if err := requireNonEmpty("preflight.stashPop", "repoId", p.RepoID, "sha", p.SHA); err != nil {
-				return "", err
-			}
-			if !validStashScope(p.Scope) {
-				return "", ipcerr.Contract("gitrpc: preflight.stashPop: invalid scope %s", p.Scope)
-			}
-			// F1 (P108 Part 16 review), defense in depth: targetSha reaches MergeTreeArgs as a
-			// bare argv token (gitsession.PreflightStashPop already guards it — this is the second
-			// layer at the boundary).
-			if p.TargetSHA != nil {
-				if err := validRefArg("targetSha", *p.TargetSHA); err != nil {
-					return "", err
-				}
-			}
-			return p.RepoID, nil
-		},
-		func(ctx context.Context, entry *gitsession.RepoEntry, p PreflightStashPopParams) (gitpreflight.StashPopPreflight, error) {
-			result, err := entry.PreflightStashPop(ctx, p.SHA, p.TargetSHA, p.Scope)
-			if err != nil {
-				return gitpreflight.StashPopPreflight{}, mapStashError(err)
 			}
 			return result, nil
 		},

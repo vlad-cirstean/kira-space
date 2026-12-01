@@ -226,19 +226,6 @@ export function composeStashPushAnnouncement(pushed: boolean): string {
   return t(pushed ? 'git.op.stashed.announce' : 'git.op.nothingToStash.announce');
 }
 
-/** Non-null only when an executed pop/apply disagreed with the prediction the user was shown
- *  (a race between pre-flight and write, or a gap pre-flight
- *  could not see — never a false positive, since `composeStashAnnouncement` never compares at all
- *  when the prediction itself was `"unknown"`). `stashKept` is a fact for every failure mode
- *  probed (conflict, untracked collision, local-overwrite refusal) — the stash always survives —
- *  except a genuinely CLEAN `pop` (as opposed to `apply`), which removes it exactly as intended
- *  even when that clean outcome is itself the surprise (`predicted: "conflicts"`). */
-export interface StashPredictionMismatch {
-  readonly predicted: 'clean' | 'conflicts';
-  readonly actual: 'clean' | 'conflicts' | 'refused';
-  readonly stashKept: boolean;
-}
-
 // The backend owns this label (`RepoService`'s stash-drop undo capture) and it stays English.
 const STASH_DROP_UNDO_LABEL_PREFIX = 'Dropped stash@{';
 
@@ -262,40 +249,8 @@ export function composeUndoTooltip(label: string): string {
   return t('git.undo.tooltipDefault.tooltip', { label });
 }
 
-const STASH_MISMATCH: Record<
-  'apply' | 'pop',
-  Record<
-    StashPredictionMismatch['predicted'],
-    Partial<Record<StashPredictionMismatch['actual'], MessageKey>>
-  >
-> = {
-  apply: {
-    clean: {
-      conflicts: 'git.op.applyMismatch.cleanConflicts.body',
-      refused: 'git.op.applyMismatch.cleanRefused.body',
-    },
-    conflicts: {
-      clean: 'git.op.applyMismatch.conflictsClean.body',
-      refused: 'git.op.applyMismatch.conflictsRefused.body',
-    },
-  },
-  pop: {
-    clean: {
-      conflicts: 'git.op.popMismatch.cleanConflicts.body',
-      refused: 'git.op.popMismatch.cleanRefused.body',
-    },
-    conflicts: {
-      clean: 'git.op.popMismatch.conflictsClean.body',
-      refused: 'git.op.popMismatch.conflictsRefused.body',
-    },
-  },
-};
-
-/** The worked example, given a voice: *"This pop conflicted, though the pre-flight
- *  predicted a clean apply. The tree changed in between. Your stash was kept."* A `mismatch`
- *  takes priority over the plain success/failure text — it is the more specific, more surprising
- *  fact. With no mismatch, this reads exactly like `composeOpFailureAnnouncement`'s own output
- *  for a failure, or a short "Applied"/"Popped" sentence for a plain, agreeing success.
+/** A failure reads like `composeOpFailureAnnouncement`'s own output; a success is a short
+ *  "Applied"/"Popped" sentence.
  *
  *  `currentBranch` (optional — omitted means "the caller does not know", which suppresses
  *  the origin clause rather than comparing against `undefined`) adds the origin whenever `entry`'s
@@ -307,19 +262,10 @@ export function composeStashAnnouncement(
   verb: 'apply' | 'pop',
   entry: StashEntry,
   result: OpResult,
-  mismatch: StashPredictionMismatch | null,
   currentBranch?: string | null,
 ): string {
   const label = stashLabel(entry);
   const origin = currentBranch === undefined ? undefined : originLabel(entry, currentBranch);
-  if (mismatch) {
-    const key = STASH_MISMATCH[verb][mismatch.predicted][mismatch.actual];
-    const parts = key === undefined ? [] : [t(key)];
-    if (origin !== undefined) parts.push(t('git.op.mismatchOrigin.body', { origin }));
-    if (mismatch.stashKept) parts.push(t('git.op.mismatchKept.body'));
-    // A bare "Done" is no sentence: it stands alone only when no sentence follows.
-    return parts.length === 0 ? t('common.done.status') : joinSentences(...parts);
-  }
   if (!result.ok)
     return composeOpFailureAnnouncement(verb === 'apply' ? 'stashApply' : 'stashPop', result.error);
   if (origin === undefined)

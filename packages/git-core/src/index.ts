@@ -125,15 +125,11 @@ export type {
   CheckoutBlocker,
   CheckoutPreflight,
   DirtyPath,
-  MergeOutcomePrediction,
   PullBlocker,
   PullPreflight,
   PullRoute,
   PushPreflight,
-  RevertPrediction,
   StashBranchPreflight,
-  StashPopBlocker,
-  StashPopPreflight,
   TagCreatePreflight,
 } from './preflight/types.ts';
 export type {

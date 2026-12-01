@@ -108,7 +108,7 @@ checklist.
   undoable operation per repository.
 - **Remote operations** — fetch, push, force-with-lease, a decomposed pull with a strategy picker,
   background auto-fetch and real cancellation. A credential prompt opens in the app window.
-- **Stash and worktrees** — the full stash stack with conflict prediction,
+- **Stash and worktrees** — the full stash stack,
   and `git worktree` management with an optional prepare script.
 - **Branch review** — incremental review state kept per file as a content snapshot, so a rebase,
   squash or amend still diffs correctly, plus AI review comments you export as plain text.

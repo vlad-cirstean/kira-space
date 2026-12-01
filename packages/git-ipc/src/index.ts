@@ -85,8 +85,6 @@ export type {
   SignatureStatus,
   StashBranchPreflight,
   StashEntry,
-  StashPopBlocker,
-  StashPopPreflight,
   StatusSummary,
   StreamChunkOf,
   StreamKey,

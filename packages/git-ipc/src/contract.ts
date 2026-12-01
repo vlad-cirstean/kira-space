@@ -368,34 +368,13 @@ export interface StashEntry {
   /** Which bucket this entry lives in — `'stack'` (an ordinary `refs/stash` entry,
    *  `stash.list`) or `'global'` (`refs/kira/globalstash/<sha>`, `globalStash.list`). Widening this
    *  one field, rather than a parallel `GlobalStashEntry` interface, is the closing
-   *  argument: a fork would touch `StashDetailPane.vue`, `stash.show`, `preflight.stashPop`,
+   *  argument: a fork would touch `StashDetailPane.vue`, `stash.show`,
    *  `preflight.stashBranch` and every announcement helper for one field's worth of real
    *  difference. */
   readonly scope: 'stack' | 'global';
   /** G28 D8/D17: `''` for a stack entry (addressed by position, never by ref); the entry's own
    *  `refs/kira/globalstash/<sha>` for a global one. */
   readonly ref: string;
-}
-
-export type StashPopBlocker =
-  | { readonly kind: 'untrackedCollision'; readonly paths: readonly string[] }
-  | { readonly kind: 'localChangesWouldBeOverwritten'; readonly paths: readonly string[] }
-  | { readonly kind: 'inProgressOperation'; readonly operation: InProgressOperation };
-
-export interface StashPopPreflight {
-  readonly stashSha: string;
-  readonly stashIndex: number;
-  /** The commit the stash would be applied onto — HEAD today, or the checkout target when this
-   *  is the `stashAndCarry` route's second step. */
-  readonly targetSha: string;
-  /** §7.6's exact prediction. Covers the WORKTREE MERGE ONLY — never `--index` restoration and
-   *  never the two blockers below. */
-  readonly prediction:
-    | { readonly kind: 'clean' }
-    | { readonly kind: 'conflicts'; readonly paths: readonly string[] }
-    | { readonly kind: 'unknown'; readonly reason: string };
-  readonly blockers: readonly StashPopBlocker[];
-  readonly verdict: 'clean' | 'willConflict' | 'blocked';
 }
 
 export interface StashBranchPreflight {
@@ -1648,21 +1627,6 @@ export type Contract = {
     'stash.show': {
       params: { repoId: string; sha: string; scope?: 'stack' | 'global' };
       result: { sha: string; changes: readonly FileChange[] };
-    };
-    /** `targetSha` omitted ⇒ HEAD. Supplied by the `stashAndCarry` route, which predicts against
-     *  the commit it is about to switch to. `scope`: same optional 'stack'/'global' shape
-     *  as `stash.show` — the prediction machinery itself (`stashPopPrediction`,
-     *  `ClassifyStashPop`) is UNCHANGED either way: only which bucket the entry is
-     *  resolved from differs. */
-    'preflight.stashPop': {
-      params: {
-        repoId: string;
-        sha: string;
-        index: number;
-        targetSha?: string;
-        scope?: 'stack' | 'global';
-      };
-      result: StashPopPreflight;
     };
     /** `scope` (G28 D17): same optional shape. For `scope: 'global'` there is no stack position to
      *  verify (`ClassifyStashBranch` is unaffected; `op.run`'s own `stashBranch` kind takes a

@@ -1,20 +1,14 @@
 <script setup lang="ts">
 /**
  * The normative tree names exactly one `StashDialog.vue`, unlike
- * `BranchDialog.vue`/`TagDialog.vue`/`RevertDialog.vue`'s one-dialog-per-file precedent (all three
+ * `BranchDialog.vue`/`TagDialog.vue`'s one-dialog-per-file precedent (all three
  * of its "collect input" moments live in this one file rather than being split further to match
  * that precedent):
  *
  * - **create** — `runStashPush`'s own confirm step (no pre-flight endpoint exists for it).
  * - **branch** — name entry plus `previewStashBranch`'s live pre-flight, re-run on every keystroke.
- * - **popConfirm** — the shared apply/pop confirmation, driven directly by
- *   `ops.pendingStashPop` with no props of its own, exactly like `RevertDialog.vue`/
- *   `CheckoutDialog.vue` are driven by their own `ops.pending*` fields.
  *
- * At most one mode is ever active — `mode` below picks in that order (create/branch never overlap
- * `popConfirm` in practice, since `previewStashBranch` never opens `ops.pendingStashPop`, but the
- * order still matters if a caller opened `createOpen`/`branchTarget` while a pop confirmation from
- * an unrelated row happened to already be pending).
+ * At most one mode is ever active — `mode` below picks in that order.
  *
  * The modal shell is shadcn's `Dialog`/`DialogContent` now, `title` feeds
  * `DialogTitle`'s default slot, and the four modes' own controls are Input/Checkbox/SecondaryTabs —
@@ -76,10 +70,9 @@ const props = defineProps<{
 
 const emit = defineEmits<(e: 'close') => void>();
 
-type Mode = 'create' | 'branch' | 'save' | 'popConfirm' | undefined;
+type Mode = 'create' | 'branch' | 'save' | undefined;
 
 const mode = computed<Mode>(() => {
-  if (props.ops.pendingStashPop.value) return 'popConfirm';
   if (props.branchTarget !== undefined) return 'branch';
   if (props.saveOpen || props.saveSourceEntry !== undefined) return 'save';
   if (props.createOpen) return 'create';
@@ -268,28 +261,6 @@ async function submitSave(): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------------------
-// popConfirm mode (OQ7: one dialog, verb and one sentence differ)
-// ---------------------------------------------------------------------------------------
-
-const pending = computed(() => props.ops.pendingStashPop.value);
-
-function cancelPop(): void {
-  props.ops.resolveStashPopDialog(false);
-}
-
-const popConfirmLabel = computed(() => {
-  const forced = pending.value?.preflight.verdict === 'blocked';
-  if (pending.value?.verb === 'pop') {
-    return t(forced ? 'git.dialog.stash.popAnyway.confirm' : 'git.dialog.stash.popConfirm.confirm');
-  }
-  return t(forced ? 'git.dialog.stash.applyAnyway.confirm' : 'common.action.apply.label');
-});
-
-function confirmPop(): void {
-  props.ops.resolveStashPopDialog(true);
-}
-
-// ---------------------------------------------------------------------------------------
 // mode-dispatched title / close, for the one shared dialog shell
 // ---------------------------------------------------------------------------------------
 
@@ -297,14 +268,6 @@ const title = computed(() => {
   if (mode.value === 'create') return t('git.toolbar.stash.tooltip');
   if (mode.value === 'branch') return t('git.dialog.stash.branch.title');
   if (mode.value === 'save') return t('git.dialog.stash.save.title');
-  if (mode.value === 'popConfirm' && pending.value) {
-    return t(
-      pending.value.verb === 'pop'
-        ? 'git.dialog.stash.popConfirm.title'
-        : 'git.dialog.stash.applyConfirm.title',
-      { stash: stashRef(pending.value.preflight.stashIndex) },
-    );
-  }
   return '';
 });
 
@@ -318,7 +281,6 @@ function onClose(): void {
   if (mode.value === 'create') cancelCreate();
   else if (mode.value === 'branch') cancelBranch();
   else if (mode.value === 'save') cancelSave();
-  else if (mode.value === 'popConfirm') cancelPop();
 }
 </script>
 
@@ -423,62 +385,6 @@ function onClose(): void {
           </FieldSet>
           <FieldDescription>{{ t('git.dialog.stash.copied.hint') }}</FieldDescription>
         </template>
-
-        <template v-else-if="mode === 'popConfirm' && pending">
-          <template v-for="blocker in pending.preflight.blockers" :key="blocker.kind">
-            <Alert v-if="blocker.kind === 'untrackedCollision'" variant="warn"
-              ><AlertDescription>
-                <p>{{ t('git.dialog.stash.untrackedCollision.body') }}</p>
-                <ul class="max-h-40 overflow-y-auto pl-3 font-data text-kira-md">
-                  <li v-for="path in blocker.paths" :key="path"><Identifier :value="path" /></li>
-                </ul>
-                <p>{{ t('git.dialog.stash.untrackedCollision.hint') }}</p>
-              </AlertDescription></Alert
-            >
-            <Alert v-else-if="blocker.kind === 'localChangesWouldBeOverwritten'" variant="warn"
-              ><AlertDescription>
-                <p>{{ t('git.dialog.stash.localChanges.body') }}</p>
-                <ul class="max-h-40 overflow-y-auto pl-3 font-data text-kira-md">
-                  <li v-for="path in blocker.paths" :key="path"><Identifier :value="path" /></li>
-                </ul>
-                <p>{{ t('git.dialog.stash.localChanges.hint') }}</p>
-              </AlertDescription></Alert
-            >
-            <Alert v-else variant="warn">
-              <AlertDescription>{{ t('git.common.operationInProgress.body') }}</AlertDescription>
-            </Alert>
-          </template>
-
-          <template v-if="pending.preflight.blockers.length === 0">
-            <div v-if="pending.preflight.prediction.kind === 'clean'" class="text-ok">
-              {{ t('git.dialog.preflight.clean.status') }}
-            </div>
-            <Alert v-else-if="pending.preflight.prediction.kind === 'conflicts'" variant="warn"
-              ><AlertDescription>
-                <p>{{ t('git.dialog.preflight.conflicts.body') }}</p>
-                <ul class="max-h-40 overflow-y-auto pl-3 font-data text-kira-md">
-                  <li v-for="path in pending.preflight.prediction.paths" :key="path">
-                    <Identifier :value="path" />
-                  </li>
-                </ul>
-                <p>{{
-                  t(
-                    pending.verb === 'pop'
-                      ? 'git.dialog.stash.keptPop.hint'
-                      : 'git.dialog.stash.keptApply.hint',
-                  )
-                }}</p>
-              </AlertDescription></Alert
-            >
-            <FieldDescription v-else>
-              {{
-                t('git.dialog.preflight.unknown.error', {
-                  reason: pending.preflight.prediction.reason,
-                })
-              }}
-            </FieldDescription>
-          </template>
-        </template>
       </DialogBody>
 
       <DialogFooter>
@@ -505,11 +411,6 @@ function onClose(): void {
             @click="submitSave"
           >
             {{ t('common.action.save.label') }}
-          </Button>
-        </template>
-        <template v-else-if="mode === 'popConfirm' && pending">
-          <Button variant="dialog-primary" size="kira-lg" @click="confirmPop">
-            {{ popConfirmLabel }}
           </Button>
         </template>
       </DialogFooter>

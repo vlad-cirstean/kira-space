@@ -91,8 +91,6 @@ func TestGitServiceBoundWrites(t *testing.T) {
 	sha := stashes.Entries[0].Sha
 	_, err = svc.StashShow(ctx, bridge.GitStashShowArgs{WindowKey: "w1", Params: gitrpc.StashShowParams{RepoID: id, SHA: sha}})
 	chk(err)
-	_, err = svc.PreflightStashPop(ctx, bridge.GitPreflightStashPopArgs{WindowKey: "w1", Params: gitrpc.PreflightStashPopParams{RepoID: id, SHA: sha}})
-	chk(err)
 	_, err = svc.PreflightStashBranch(ctx, bridge.GitPreflightStashBranchArgs{WindowKey: "w1", Params: gitrpc.PreflightStashBranchParams{RepoID: id, SHA: sha, Branch: "from-stash"}})
 	chk(err)
 	_, err = svc.GlobalStashList(ctx, bridge.GitGlobalStashListArgs{WindowKey: "w1", Params: gitrpc.GlobalStashListParams{RepoID: id}})

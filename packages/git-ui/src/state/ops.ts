@@ -18,7 +18,6 @@ import type {
   RemoteProgress,
   StashBranchPreflight,
   StashEntry,
-  StashPopPreflight,
   StatusSummary,
   UndoSlotSnapshot,
 } from '@kira/git-ipc';
@@ -44,31 +43,12 @@ import {
   type OpAction,
   type OpFailureError,
   opFailedTitle,
-  type StashPredictionMismatch,
   stashRef,
 } from './liveAnnouncements.ts';
 import { createPendingSlot } from './pendingSlot.ts';
 import type { RefsState } from './refs.ts';
 import { RepoScopedReload } from './repoScopedReload.ts';
 import type { RepoSettingsState } from './repoSettings.ts';
-
-export type { StashPredictionMismatch } from './liveAnnouncements.ts';
-
-/** `StashPopPreflight.prediction`'s own inline shape, named here since `@kira/git-ipc` has no
- *  standalone export for it (it is a structural copy of core's `MergeOutcomePrediction`, inlined
- *  at each of its two call sites rather than given its own top-level name). */
-type StashPrediction = StashPopPreflight['prediction'];
-
-/** `StashDialog.vue`'s own pending state for the shared apply/pop confirmation (one dialog,
- *  the verb and one sentence differing) — opened only when `preflight.stashPop`'s verdict is not
- *  `"clean"` (the confirm dialog opens only for a non-clean verdict). There is no route data beyond
- *  proceed/cancel: `restoreIndex` is chosen by the caller before the preflight round trip even
- *  starts (`runStashApply`/`runStashPop`'s own parameter), since it is a user preference the
- *  merge-tree prediction never depends on, not a hazard the dialog discovers. */
-export interface PendingStashPop {
-  readonly verb: 'apply' | 'pop';
-  readonly preflight: StashPopPreflight;
-}
 
 /** The common subset of `OpResult` and `RemoteOpResult` the `stashAndCarry` route reads —
  *  `checkout` and `pull` return different result shapes (`undo` vs.
@@ -174,10 +154,6 @@ export class OpsState {
   // dialog component watches, now `#xSlot.pending` rather than its own `shallowRef`.
   readonly #checkoutSlot = createPendingSlot<CheckoutPreflight, CheckoutRoute | null>();
   readonly pendingCheckout = this.#checkoutSlot.pending;
-  /** P9 W13: the shared apply/pop confirmation's own pending state — see `PendingStashPop`'s own
-   *  doc comment on why one field, not two, covers both verbs (OQ7). */
-  readonly #stashPopSlot = createPendingSlot<PendingStashPop, boolean>();
-  readonly pendingStashPop = this.#stashPopSlot.pending;
 
   // -------------------------------------------------------------------------------------
   // Remote ops. Deliberately a sibling to the four steps above, not folded into `#runSimple` —
@@ -285,7 +261,6 @@ export class OpsState {
    *  by `setRepoId` (a repo switch) and `dispose` (the whole class going away). */
   #abandonPending(): void {
     this.#checkoutSlot.abandon(null);
-    this.#stashPopSlot.abandon(false);
     this.#forcePushSlot.abandon(null);
     this.resolvePullDialog(false);
     this.resolvePostCheckoutPullDialog(false);
@@ -610,9 +585,8 @@ export class OpsState {
   }
 
   /** `apply` — the stash survives regardless of outcome (it accepts a raw sha, so this
-   *  needs no `stash@{index}` addressing or position re-verification at all). `restoreIndex` defaults to true (`--index`: staged state comes back as stashed); it is a
-   *  plain caller preference (`StashList.vue`'s own row-menu choice), never discovered by the
-   *  pre-flight — the merge-tree prediction covers the worktree half only. */
+   *  needs no `stash@{index}` addressing or position re-verification at all). `restoreIndex` defaults to true (`--index`: staged state comes back as stashed), a
+   *  plain caller preference (`StashList.vue`'s own row-menu choice). */
   async runStashApply(entry: StashEntry, restoreIndex = true): Promise<OpResult | undefined> {
     return this.#runStashPopLike('apply', entry, restoreIndex);
   }
@@ -633,42 +607,16 @@ export class OpsState {
     if (repoId === undefined || this.busy.value) return undefined;
     this.busy.value = true;
     try {
-      // entry.scope threads through to the pre-flight so a global entry's own
-      // merge-tree prediction resolves it from the bucket — `op.run`'s own 'stashApply'/'stashPop'
-      // kinds need NO scope at all (`apply`/`pop` already address by sha/stack-position, the
-      // "zero server plumbing" claim).
-      const preflight = await this.#bridge.request('preflight.stashPop', {
-        repoId,
-        sha: entry.sha,
-        index: entry.index,
-        scope: entry.scope,
-      });
-      if (preflight.verdict !== 'clean') {
-        const proceed = await this.#stashPopSlot.ask({ verb, preflight });
-        // G32 round-3 functional-correctness review, finding #7: same guard as runCheckout's own
-        // #checkoutSlot.ask above — the active repo can change while this dialog is open.
-        if (this.#repo.repoId !== repoId) return undefined;
-        if (!proceed) {
-          this.announcement.value = t(
-            verb === 'apply'
-              ? 'git.op.cancelled.stashApply.announce'
-              : 'git.op.cancelled.stashPop.announce',
-          );
-          return undefined;
-        }
-      }
       const op: OpRequest =
         verb === 'apply'
           ? { kind: 'stashApply', sha: entry.sha, restoreIndex }
           : { kind: 'stashPop', sha: entry.sha, index: entry.index, restoreIndex };
       const result = await this.#bridge.request('op.run', { repoId, op });
       this.#applyResult(repoId, result);
-      const mismatch = this.#reconcileStashPop(verb, preflight.prediction, result);
       this.announcement.value = composeStashAnnouncement(
         verb,
         entry,
         result,
-        mismatch,
         this.#refs.currentBranchName.value ?? null,
       );
       if (!result.ok)
@@ -680,37 +628,6 @@ export class OpsState {
     } finally {
       this.busy.value = false;
     }
-  }
-
-  /** `StashDialog.vue`'s shared apply/pop confirmation calls this — `false` for Cancel, matching
-   *  `resolveCheckoutDialog`'s own `null`-for-cancel convention as closely
-   *  as a boolean route can (there is no route data to withhold on cancel here, per
-   *  `PendingStashPop`'s own doc comment). */
-  resolveStashPopDialog(proceed: boolean): void {
-    this.#stashPopSlot.resolve(proceed);
-  }
-
-  /** Only ever non-null when reality disagreed with the prediction the user was shown. `unknown`
-   *  predictions are never compared against — there is nothing to disagree WITH when pre-flight
-   *  itself could not predict. `actual` is read from `result.ok`/`result.error.kind` — `runOp`'s
-   *  own read-back already turns a real conflicting pop into `StashConflict` (never a thrown
-   *  error), so no second git read is needed here. Every non-clean outcome keeps the stash;
-   *  a genuinely clean `pop` is the one outcome that does not, `apply` never drops
-   *  it either way. */
-  #reconcileStashPop(
-    verb: 'apply' | 'pop',
-    predicted: StashPrediction,
-    result: OpResult,
-  ): StashPredictionMismatch | null {
-    if (predicted.kind === 'unknown') return null;
-    const actual: 'clean' | 'conflicts' | 'refused' = result.ok
-      ? 'clean'
-      : result.error?.kind === 'StashConflict'
-        ? 'conflicts'
-        : 'refused';
-    if (actual === predicted.kind) return null;
-    const stashKept = verb === 'apply' || actual !== 'clean';
-    return { predicted: predicted.kind, actual, stashKept };
   }
 
   /** The undo slot has no stash-specific exception — the very next operation clears
@@ -824,24 +741,8 @@ export class OpsState {
    * dialog first, so there is no separate public `run*StashAndCarry` entry point), which differ
    * only in `runMiddle` (the blocked operation itself) and its own success wording.
    *
-   * **Push, then run, then pop only if predicted clean.** The middle op ALWAYS runs once
-   * the stash push succeeds — carrying the user's changes across is the entire point of the
-   * route, and a predicted-conflict pop is a reason to leave the stash for the user to resolve
-   * by hand, never a reason to also withhold the checkout/pull they explicitly asked for. A
-   * predicted conflict (or a blocker) therefore ends the route with the stash intentionally
-   * still in the stack, not an error — the middle op's own success is what gets announced.
-   *
-   * **`targetSha` is omitted deliberately.** `preflight.stashPop`'s own contract documents this
-   * field as the `stashAndCarry` route's way to predict against a target the walk has not
-   * switched to yet — accurate for `checkout`, whose target is already a known revision before
-   * the middle op runs. `pull` has no such revision to offer: its target is whatever the fetch
-   * half of a single atomic `remote.run` resolves to, not something this class learns ahead of
-   * running it. Predicting AFTER `runMiddle` (the default `targetSha` ⇒ current HEAD, which by
-   * then already reflects whatever the middle op did) is correct for both — even for `checkout`,
-   * it is the ACTUAL resulting tree rather than a hypothetical one — so both routes share this one
-   * predict-after shape rather than checkout alone taking the more elaborate predict-before path
-   * the field's doc comment names. This is a deliberate, documented deviation from that comment's
-   * literal reading.
+   * **Push, run, then pop.** The middle op always runs once the stash push succeeds. A pop that
+   * conflicts keeps the stash and leaves the conflict in the tree; the failure is announced.
    */
   /** `repoId` is the CALLER's own captured repo id (`runCheckout`/`runPull`), a required
    *  parameter rather than a fresh `this.#repo.repoId` read (G32 round-3 functional-correctness
@@ -918,39 +819,21 @@ export class OpsState {
       return;
     }
 
-    const preflight = await this.#bridge.request('preflight.stashPop', {
-      repoId,
-      sha: top.sha,
-      index: top.index,
-    });
-    if (preflight.verdict !== 'clean') {
-      this.announcement.value = t('git.op.stashKept.body', {
-        done: announceMiddleOk(),
-        ref: stashRef(top.index),
-      });
-      return;
-    }
-
     const popWith = (restoreIndex: boolean) =>
       this.#bridge.request('op.run', {
         repoId,
         op: { kind: 'stashPop', sha: top.sha, index: top.index, restoreIndex },
       });
     let popResult = await popWith(true);
-    // The middle step moved HEAD, and the preflight predicts the worktree merge only: staged
-    // changes can no longer apply as staged although the merge is clean. The refused pop leaves
-    // the stash in place, so retry once without the index and say so.
+    // The middle step moved HEAD, so staged changes may no longer apply as staged. The refused
+    // pop leaves the stash in place, so retry once without the index and say so.
     let indexDropped = false;
     if (!popResult.ok && popResult.error?.kind === 'StashIndexConflict') {
       popResult = await popWith(false);
       indexDropped = popResult.ok;
     }
     this.#applyResult(repoId, popResult);
-    const mismatch = this.#reconcileStashPop('pop', preflight.prediction, popResult);
-    if (mismatch) {
-      this.announcement.value = composeStashAnnouncement('pop', top, popResult, mismatch);
-      if (!popResult.ok) this.#noteFailure('stashPop', popResult.error, true);
-    } else if (popResult.ok) {
+    if (popResult.ok) {
       this.announcement.value = indexDropped
         ? t('git.op.stashIndexNotRestored.body', { done: announceMiddleOk() })
         : announceMiddleOk();

@@ -2,16 +2,12 @@ package gitsession
 
 import (
 	"context"
-	"path/filepath"
 	"strings"
 	"sync"
-
-	"golang.org/x/sync/errgroup"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitops"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
-	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
 // rewrittenPaths reads T — the paths target's checkout would rewrite (gitops.RewrittenPathsArgs).
@@ -79,25 +75,6 @@ func (e *RepoEntry) PreflightCheckout(ctx context.Context, target, mode string) 
 	}), nil
 }
 
-// stashPopPrediction runs §7.6's merge-tree pop prediction — ALWAYS with --merge-base=<the stash's
-// own base> (probe 2: omitting it makes a genuinely conflicting pop report clean) — against target.
-// A small, deliberate duplicate of predictRevert's own merge-tree-plus-parse shape above (queries.go
-// is not touched by this phase, §3.14) rather than a shared refactor of an existing function.
-func (e *RepoEntry) stashPopPrediction(ctx context.Context, target, stashSha, baseSha string) gitpreflight.RevertPrediction {
-	res, err := e.runAllowingExit(ctx, porcelain.MergeTreeArgs(target, stashSha, baseSha), 0, 1)
-	if err != nil {
-		return gitpreflight.RevertPrediction{Kind: "unknown", Reason: err.Error()}
-	}
-	pred, err := porcelain.ParseMergeTreeOutput(res.Stdout, res.ExitCode)
-	if err != nil {
-		return gitpreflight.RevertPrediction{Kind: "unknown", Reason: err.Error()}
-	}
-	if pred.Kind == "clean" {
-		return gitpreflight.RevertPrediction{Kind: "clean"}
-	}
-	return gitpreflight.RevertPrediction{Kind: "conflicts", Paths: pred.Paths}
-}
-
 // resolvedCommit is resolveCommit's own return shape — a commit's canonical sha and subject.
 type resolvedCommit struct {
 	Sha     string
@@ -105,20 +82,11 @@ type resolvedCommit struct {
 }
 
 // resolveCommit resolves ref (anything `git show` can resolve — a branch, tag, or bare sha) to its
-// canonical sha and subject, or (nil, nil) when ref does not resolve at all — the bad-target
-// guard, shared by preflightReset (target existence + display subject) and prepareReset's own
-// re-check host-side immediately before the write. Exit 128 is a resolution failure, never a spawn
-// error to propagate: `show -s` on an unresolvable ref exits non-zero with real stderr, cleanly
-// distinguishable from a genuine spawn failure.
+// canonical sha and subject, or (nil, nil) when ref does not resolve at all (exit 128 is a
+// resolution failure, never a spawn error). Only caller is WorktreeAddPreflight's start point.
 //
-// ref reaches ShowMetadataArgs as a bare
-// argv token — a leading "-" would let it be read by `git show` as a flag of its own (e.g.
-// --output=<path>, an arbitrary-file-write primitive) rather than the rev it is meant to be, and
-// none of resolveCommit's four callers (PreflightReset, PreflightCherryPick,
-// WorktreeAddPreflight's startPointRef, prepareReset's own re-check) ever ran it through anything
-// resembling gitrpc's own validRefArg first. Every one of them already treats "does not resolve" as
-// an ordinary, expected outcome — so the minimal fix is to answer exactly that way here too (nil,
-// nil), rather than inventing a new error path each of the four would have to separately learn.
+// A leading "-" would let `git show` read ref as a flag (e.g. --output=<path>, an arbitrary-file-
+// write primitive), so it answers (nil, nil) here too.
 func (e *RepoEntry) resolveCommit(ctx context.Context, ref string) (*resolvedCommit, error) {
 	if ref == "" || strings.HasPrefix(ref, "-") {
 		return nil, nil
@@ -148,112 +116,11 @@ func (e *RepoEntry) isAncestorOrNot(ctx context.Context, a, b string) (bool, err
 	return res.ExitCode == 0, nil
 }
 
-// PreflightStashPop is preflight.stashPop's own orchestration: re-resolves the stash
-// entry fresh (resolveStashEntryScoped's own doc comment), gathers stashPaths (stash.show's own
-// name-status), stashUntrackedPaths (an ls-tree over the untracked helper commit, when one exists),
-// dirty/inProgress and the filesystem-stat existingUntrackedPaths, plus the merge-tree
-// prediction against targetSha (defaulting to HEAD — the `stashAndCarry` route's own use of a
-// non-HEAD target, per the contract's own doc comment on preflight.stashPop's targetSha param) —
-// then calls the pure classifier. Scope ("" or "stack" for the ordinary stack, "global"
-// for the bucket) only changes how entry is resolved — everything downstream (ClassifyStashPop,
-// stashPopPrediction, the untracked-collision os.Stat loop) takes a porcelain.StashEntry and does
-// not care where it came from.
-// resolveStashPopTarget resolves PreflightStashPop's own targetSha param: a client-supplied value
-// (validated — it reaches MergeTreeArgs as a bare argv token) or, absent
-// one, a fresh `rev-parse HEAD`. Split out of PreflightStashPop itself to keep that function's own
-// cognitive complexity under the linter's threshold.
-func (e *RepoEntry) resolveStashPopTarget(ctx context.Context, targetSha *string) (string, error) {
-	if targetSha == nil {
-		raw, err := e.runOne(ctx, []string{"rev-parse", "HEAD"})
-		if err != nil {
-			return "", err
-		}
-		return strings.TrimSpace(string(raw)), nil
-	}
-	if err := validOpArg("targetSha", *targetSha); err != nil {
-		return "", err
-	}
-	return *targetSha, nil
-}
-
-func (e *RepoEntry) PreflightStashPop(ctx context.Context, sha string, targetSha *string, scope string) (gitpreflight.StashPopPreflight, error) {
-	entry, err := e.resolveStashEntryScoped(ctx, sha, scope)
-	if err != nil {
-		return gitpreflight.StashPopPreflight{}, err
-	}
-
-	target, err := e.resolveStashPopTarget(ctx, targetSha)
-	if err != nil {
-		return gitpreflight.StashPopPreflight{}, err
-	}
-
-	var (
-		statusResult   porcelain.StatusResult
-		inProgress     *gitpreflight.InProgressOperation
-		stashPaths     []string
-		untrackedPaths []string
-		g              errgroup.Group
-	)
-	g.Go(func() error {
-		var serr error
-		statusResult, inProgress, serr = e.statusAndInProgress(ctx)
-		return serr
-	})
-	g.Go(func() error {
-		changes, rerr := e.fileChanges(ctx, porcelain.NameStatusArgs(&entry.BaseSha, entry.Sha))
-		if rerr != nil {
-			return rerr
-		}
-		stashPaths = make([]string, len(changes))
-		for i, c := range changes {
-			stashPaths[i] = c.Path
-		}
-		return nil
-	})
-	if entry.UntrackedSha != nil {
-		g.Go(func() error {
-			var uerr error
-			untrackedPaths, uerr = e.stashUntrackedPaths(ctx, *entry.UntrackedSha)
-			return uerr
-		})
-	}
-	if err := g.Wait(); err != nil {
-		return gitpreflight.StashPopPreflight{}, err
-	}
-
-	// D4: a real filesystem stat per untracked path — never a git spawn (probe 3: an ignored file,
-	// or one status elides, still collides; default `status` output omits ignored paths by design).
-	existingUntrackedPaths := []string{}
-	root := repoWorkingDir(e.Summary)
-	for _, p := range untrackedPaths {
-		if _, statErr := fileservice.Host().Stat(filepath.Join(root, p)); statErr == nil {
-			existingUntrackedPaths = append(existingUntrackedPaths, p)
-		}
-	}
-
-	prediction := e.stashPopPrediction(ctx, target, entry.Sha, entry.BaseSha)
-
-	if stashPaths == nil {
-		stashPaths = []string{}
-	}
-	if untrackedPaths == nil {
-		untrackedPaths = []string{}
-	}
-
-	return gitpreflight.ClassifyStashPop(gitpreflight.ClassifyStashPopInput{
-		Stash: entry, TargetSha: target, Prediction: prediction,
-		StashPaths: stashPaths, StashUntrackedPaths: untrackedPaths,
-		Dirty: gitpreflight.DirtyPaths(statusResult), ExistingUntrackedPaths: existingUntrackedPaths,
-		InProgress: inProgress,
-	}), nil
-}
-
 // PreflightStashBranch is preflight.stashBranch's own orchestration: re-resolves the
 // stash entry fresh, then reuses the PreflightCheckout-shaped classification path at the stash's
 // own base as the target ("no pop prediction — clean by construction", so this reuses
-// ClassifyCheckout, never ClassifyStashPop), plus the branch-name validation ClassifyStashBranch
-// itself performs. Scope-aware via resolveStashEntryScoped, same one-line change as
-// PreflightStashPop above.
+// ClassifyCheckout), plus the branch-name validation ClassifyStashBranch
+// itself performs. Scope-aware via resolveStashEntryScoped.
 func (e *RepoEntry) PreflightStashBranch(ctx context.Context, sha, branch, scope string) (gitpreflight.StashBranchPreflight, error) {
 	entry, err := e.resolveStashEntryScoped(ctx, sha, scope)
 	if err != nil {
