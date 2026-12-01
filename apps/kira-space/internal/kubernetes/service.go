@@ -57,6 +57,9 @@ type Option func(*Service)
 // WithEnv replaces the login-shell environment probe (a flow-test seam).
 func WithEnv(fn func() Env) Option { return func(s *Service) { s.env = fn } }
 
+// Env is the kubeconfig and PATH the module resolves from; exec runs kubectl with the same.
+func (s *Service) Env() Env { return s.env() }
+
 // WithListLimits sets the page size and row cap of List (a flow-test seam).
 func WithListLimits(page, max int) Option {
 	return func(s *Service) { s.listPage, s.listMax = page, max }
