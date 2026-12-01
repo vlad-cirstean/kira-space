@@ -122,30 +122,6 @@ type GitPreflightWorktreeRemoveArgs struct {
 	Params    gitrpc.PreflightWorktreeRemoveParams `json:"params"`
 }
 
-// GitStackListArgs is StackList's request.
-type GitStackListArgs struct {
-	WindowKey string                 `json:"windowKey"`
-	Params    gitrpc.StackListParams `json:"params"`
-}
-
-// GitPreflightRestackArgs is PreflightRestack's request.
-type GitPreflightRestackArgs struct {
-	WindowKey string                        `json:"windowKey"`
-	Params    gitrpc.PreflightRestackParams `json:"params"`
-}
-
-// GitStackRestackArgs is StackRestack's request.
-type GitStackRestackArgs struct {
-	WindowKey string                    `json:"windowKey"`
-	Params    gitrpc.StackRestackParams `json:"params"`
-}
-
-// GitStackCancelRestackArgs is StackCancelRestack's request.
-type GitStackCancelRestackArgs struct {
-	WindowKey string                          `json:"windowKey"`
-	Params    gitrpc.StackCancelRestackParams `json:"params"`
-}
-
 // PreflightCheckout answers preflight.checkout.
 func (s *GitService) PreflightCheckout(ctx context.Context, a GitPreflightCheckoutArgs) (gitpreflight.CheckoutPreflight, error) {
 	return callGit[gitpreflight.CheckoutPreflight](ctx, s.windows, a.WindowKey, "preflight.checkout", a.Params)
@@ -239,24 +215,4 @@ func (s *GitService) PreflightWorktreeAdd(ctx context.Context, a GitPreflightWor
 // PreflightWorktreeRemove answers preflight.worktreeRemove.
 func (s *GitService) PreflightWorktreeRemove(ctx context.Context, a GitPreflightWorktreeRemoveArgs) (gitpreflight.WorktreeRemovePreflight, error) {
 	return callGit[gitpreflight.WorktreeRemovePreflight](ctx, s.windows, a.WindowKey, "preflight.worktreeRemove", a.Params)
-}
-
-// StackList answers stack.list.
-func (s *GitService) StackList(ctx context.Context, a GitStackListArgs) (gitpreflight.StackListResult, error) {
-	return callGit[gitpreflight.StackListResult](ctx, s.windows, a.WindowKey, "stack.list", a.Params)
-}
-
-// PreflightRestack answers preflight.restack.
-func (s *GitService) PreflightRestack(ctx context.Context, a GitPreflightRestackArgs) (gitpreflight.RestackPreflight, error) {
-	return callGit[gitpreflight.RestackPreflight](ctx, s.windows, a.WindowKey, "preflight.restack", a.Params)
-}
-
-// StackRestack answers stack.restack. Detached: finishes after the caller cancels or the window closes.
-func (s *GitService) StackRestack(ctx context.Context, a GitStackRestackArgs) (gitsession.RestackResult, error) {
-	return callGit[gitsession.RestackResult](ctx, s.windows, a.WindowKey, "stack.restack", a.Params)
-}
-
-// StackCancelRestack answers stack.cancelRestack.
-func (s *GitService) StackCancelRestack(ctx context.Context, a GitStackCancelRestackArgs) (gitrpc.StackCancelRestackResult, error) {
-	return callGit[gitrpc.StackCancelRestackResult](ctx, s.windows, a.WindowKey, "stack.cancelRestack", a.Params)
 }

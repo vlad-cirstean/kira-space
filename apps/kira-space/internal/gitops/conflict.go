@@ -119,8 +119,6 @@ func sequencerArgs(kind gitpreflight.InProgressKind, action string, allowed ...g
 
 // ContinueArgs is the Ordering table's own --continue column: (nil, false) for the two kinds v1
 // never offers it for — bisect (nothing to continue) and unmergedOnly (no state file to advance).
-// Rebase gained Continue at G26 D12, retiring G5's "§9 report-only posture": that posture was
-// correct only while nothing in the app could START a rebase, and G26's restack executor does.
 // GIT_EDITOR=true is already in hygieneEnv (runner.go) and probe M5/P11 both confirm
 // `rebase --continue` never opens an editor anyway (no -i in play here).
 func ContinueArgs(kind gitpreflight.InProgressKind) ([]string, bool) {

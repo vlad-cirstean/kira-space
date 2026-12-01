@@ -117,18 +117,6 @@ func (s *GitStream) boundCall(method string) (boundFn, bool) {
 		"preflight.worktreeRemove": bind(func(ctx context.Context, key string, p gitrpc.PreflightWorktreeRemoveParams) (any, error) {
 			return svc.PreflightWorktreeRemove(ctx, bridge.GitPreflightWorktreeRemoveArgs{WindowKey: key, Params: p})
 		}),
-		"stack.list": bind(func(ctx context.Context, key string, p gitrpc.StackListParams) (any, error) {
-			return svc.StackList(ctx, bridge.GitStackListArgs{WindowKey: key, Params: p})
-		}),
-		"preflight.restack": bind(func(ctx context.Context, key string, p gitrpc.PreflightRestackParams) (any, error) {
-			return svc.PreflightRestack(ctx, bridge.GitPreflightRestackArgs{WindowKey: key, Params: p})
-		}),
-		"stack.restack": bind(func(ctx context.Context, key string, p gitrpc.StackRestackParams) (any, error) {
-			return svc.StackRestack(ctx, bridge.GitStackRestackArgs{WindowKey: key, Params: p})
-		}),
-		"stack.cancelRestack": bind(func(ctx context.Context, key string, p gitrpc.StackCancelRestackParams) (any, error) {
-			return svc.StackCancelRestack(ctx, bridge.GitStackCancelRestackArgs{WindowKey: key, Params: p})
-		}),
 		"review.resolveBase": bind(func(ctx context.Context, key string, p gitrpc.ReviewResolveBaseParams) (any, error) {
 			return svc.ReviewResolveBase(ctx, bridge.GitReviewResolveBaseArgs{WindowKey: key, Params: p})
 		}),

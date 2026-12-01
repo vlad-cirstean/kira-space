@@ -29,9 +29,6 @@ describe('classifyInProgress — precedence table (§7.11)', () => {
     expect(classifyInProgress({ stateFiles: stateFiles({}), unmergedPaths: [] })).toBeNull();
   });
 
-  // G26 D12 inverts this test (renamed from its G5 original, which asserted "cannot continue" —
-  // that "§9 report-only posture" held only while nothing in the app could START a rebase;
-  // stack.restack now does).
   test('rebase-merge dir present ⇒ rebase, can continue, can abort, can skip (G26 D12)', () => {
     const op = classifyInProgress({
       stateFiles: stateFiles({

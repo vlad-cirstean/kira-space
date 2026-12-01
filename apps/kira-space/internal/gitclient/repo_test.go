@@ -369,7 +369,7 @@ func TestIdentify_DetachedHead(t *testing.T) {
 // TestIdentify_BranchNameSharedWithATag is the regression guard: `symbolic-ref --short`
 // shortens AMBIGUOUSLY when a tag shares the current branch's own name, returning "heads/<b>"
 // instead of "<b>" (verified against real git 2.43) — desyncing every later comparison against
-// status/refs.list's own plain "<b>" answer (gitsession's own pull and restack-undo lookups among
+// status/refs.list's own plain "<b>" answer (gitsession's own pull lookups among
 // them). ResolveHead now reads the plain, unshortened symbolic-ref and strips "refs/heads/" itself.
 func TestIdentify_BranchNameSharedWithATag(t *testing.T) {
 	dir := initFixtureRepo(t)

@@ -7,7 +7,6 @@ import (
 	lru "github.com/hashicorp/golang-lru/v2"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 )
 
 // detailCacheCap is upstream's own 64-entry cap (D7).
@@ -52,11 +51,11 @@ func (c *detailCache) dropAll() {
 	c.c.Purge()
 }
 
-// valueCache is refsCache/stackCache's own shared shape: one repository, one cached
-// value — refs.list and stack.list each have exactly one answer per repository, never many, so no
+// valueCache is refsCache's own shape: one repository, one cached
+// value — refs.list has exactly one answer per repository, never many, so no
 // LRU is needed here, unlike detailCache/diffCache. Dropped whole on refsChanged, before the
 // fan-out (entry.go's note), the same ordering as the detail cache. Pre-flight and the write
-// executor never read either: a decision that precedes a write always takes a fresh snapshot.
+// executor never read it: a decision that precedes a write always takes a fresh snapshot.
 type valueCache[T any] struct {
 	mu    sync.Mutex
 	value T
@@ -94,12 +93,6 @@ func (c *valueCache[T]) drop() {
 type refsCache = valueCache[RefsResult]
 
 func newRefsCache() *refsCache { return newValueCache[RefsResult]() }
-
-// stackCache is stack.list's own single-value cache (G26 D3/D16) — see valueCache's own doc
-// comment.
-type stackCache = valueCache[gitpreflight.StackListResult]
-
-func newStackCache() *stackCache { return newValueCache[gitpreflight.StackListResult]() }
 
 // mergeBaseCacheCap mirrors detailCacheCap — a merge-base result is small and roughly fixed-size,
 // the same shape reasoning that constant already documents.
@@ -143,7 +136,7 @@ func (c *mergeBaseCache) set(base, branch string, v mergeBaseCacheValue) {
 }
 
 // dropAll evicts every entry — called on refsChanged and by invalidateAfterWrite, mirroring
-// detailCache/refsCache/stackCache's own ordering (entry.go's note, before the fan-out).
+// detailCache/refsCache's own ordering (entry.go's note, before the fan-out).
 func (c *mergeBaseCache) dropAll() {
 	c.c.Purge()
 }

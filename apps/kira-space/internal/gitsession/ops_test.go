@@ -25,8 +25,8 @@ import (
 // placeholder — "we never present an undo we cannot honour").
 func TestOpTable_EveryEntryStatesAnUndoPolicy(t *testing.T) {
 	t.Parallel()
-	if len(opTable) != 22 {
-		t.Fatalf("opTable has %d entries, want exactly 22 (D5, G28 adds globalStashSave/globalStashRemove)", len(opTable))
+	if len(opTable) != 21 {
+		t.Fatalf("opTable has %d entries, want exactly 21 (D5, G28 adds globalStashSave/globalStashRemove)", len(opTable))
 	}
 	for kind, spec := range opTable {
 		switch spec.Undo.Kind {
@@ -47,20 +47,20 @@ func TestOpTable_EveryEntryStatesAnUndoPolicy(t *testing.T) {
 	}
 }
 
-// TestOpTable_ServesExactlyTheTwentyTwoNamedKinds locks D5's own list, updated by G28's two new
+// TestOpTable_ServesExactlyTheTwentyOneNamedKinds locks D5's own list, updated by G28's two new
 // entries (globalStashSave, globalStashRemove, D17) — a kind absent here answers
 // ErrUnservedOpKind, never a stub.
-func TestOpTable_ServesExactlyTheTwentyTwoNamedKinds(t *testing.T) {
+func TestOpTable_ServesExactlyTheTwentyOneNamedKinds(t *testing.T) {
 	t.Parallel()
 	want := []string{
 		"checkout", "branchCreate", "branchDelete", "branchRename",
 		"tagCreate", "tagDelete", "revert", "opContinue", "opAbort", "opSkip",
 		"stashPush", "stashApply", "stashPop", "stashDrop", "stashBranch",
-		"reset", "cherryPick", "worktreeAdd", "worktreeRemove", "stackSet",
+		"reset", "cherryPick", "worktreeAdd", "worktreeRemove",
 		"globalStashSave", "globalStashRemove",
 	}
-	if len(want) != 22 {
-		t.Fatalf("test fixture itself lists %d kinds, want 22", len(want))
+	if len(want) != 21 {
+		t.Fatalf("test fixture itself lists %d kinds, want 21", len(want))
 	}
 	for _, k := range want {
 		if _, ok := opTable[k]; !ok {
@@ -75,10 +75,9 @@ func TestOpTable_ServesExactlyTheTwentyTwoNamedKinds(t *testing.T) {
 	}
 }
 
-// TestOpTable_UndoableKindsAreExactlySevenNamedKinds locks the seven kinds this phase captures a
-// real undo record for — G28 D17 adds globalStashRemove to the six G26 already established
-// (branchDelete, tagDelete, stashDrop, reset, cherryPick, stackSet).
-func TestOpTable_UndoableKindsAreExactlySevenNamedKinds(t *testing.T) {
+// TestOpTable_UndoableKindsAreExactlySixNamedKinds locks the six kinds this phase captures a
+// real undo record for (branchDelete, tagDelete, stashDrop, reset, cherryPick, globalStashRemove).
+func TestOpTable_UndoableKindsAreExactlySixNamedKinds(t *testing.T) {
 	t.Parallel()
 	var undoable []string
 	for kind, spec := range opTable {
@@ -86,10 +85,10 @@ func TestOpTable_UndoableKindsAreExactlySevenNamedKinds(t *testing.T) {
 			undoable = append(undoable, kind)
 		}
 	}
-	if len(undoable) != 7 {
-		t.Fatalf("undoable kinds = %v, want exactly 7 (branchDelete, tagDelete, stashDrop, reset, cherryPick, stackSet, globalStashRemove)", undoable)
+	if len(undoable) != 6 {
+		t.Fatalf("undoable kinds = %v, want exactly 6 (branchDelete, tagDelete, stashDrop, reset, cherryPick, globalStashRemove)", undoable)
 	}
-	for _, k := range []string{"branchDelete", "tagDelete", "stashDrop", "reset", "cherryPick", "stackSet", "globalStashRemove"} {
+	for _, k := range []string{"branchDelete", "tagDelete", "stashDrop", "reset", "cherryPick", "globalStashRemove"} {
 		if opTable[k].Undo.Kind != gitpreflight.Undoable {
 			t.Fatalf("%s must be undoable", k)
 		}

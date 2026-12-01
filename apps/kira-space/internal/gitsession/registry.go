@@ -88,7 +88,7 @@ type Registry struct {
 	CRStore ChangeRequestStore
 	CRSync  CRSyncConfig
 
-	// OpLog records user-initiated writes (RunOp, UndoRun, RunRemote with a conn, RunRestack).
+	// OpLog records user-initiated writes (RunOp, UndoRun, RunRemote with a conn).
 	// Nil turns logging off. Set before the first Acquire.
 	OpLog *oplog.Log
 

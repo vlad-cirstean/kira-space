@@ -80,12 +80,9 @@ type RepoEntry struct {
 	detail *detailCache
 	diff   *diffCache
 	refs   *refsCache
-	// stack is G26 D3/D16's own stack.list cache — one value per repository, dropped on
-	// refsChanged and by invalidateAfterWrite exactly like refs.
-	stack *stackCache
 	// mergeBases is the cache — RangeFiles's two callers (review.files, review.fileDiff) re-spawned
 	// merge-base uncached on every request; dropped on refsChanged and by invalidateAfterWrite
-	// exactly like refs/stack (cache.go's own doc comment on mergeBaseCache).
+	// exactly like refs (cache.go's own doc comment on mergeBaseCache).
 	mergeBases *mergeBaseCache
 	// meta caches remotes, origin HEAD and config reads for entryMetaTTL; invalidateAfterWrite drops it.
 	meta *entryMeta
@@ -155,10 +152,6 @@ type RepoEntry struct {
 	// by an older test never worries about worktree cross-window checks in the first place).
 	isOpen func(repoID string) bool
 
-	// restack is G26 D6/D9's own "≤1 restack run per repository" box — teardown force-cancels it
-	// exactly like remoteOp.
-	restack opSlot
-
 	// opLog is the app-wide op log; nil turns logging off.
 	opLog *oplog.Log
 
@@ -188,7 +181,6 @@ func newRepoEntry(
 		detail:          newDetailCache(),
 		diff:            newDiffCache(diffCacheCapBytes),
 		refs:            newRefsCache(),
-		stack:           newStackCache(),
 		mergeBases:      newMergeBaseCache(),
 		meta:            newEntryMeta(),
 		head:            summary.Head,
@@ -255,7 +247,6 @@ func (e *RepoEntry) note(sig gitclient.Signal) {
 		e.cacheGen.Add(1)
 		e.detail.dropAll()
 		e.refs.drop()
-		e.stack.drop()
 		e.mergeBases.dropAll()
 		e.rangeCount.drop()
 		e.headMu.Lock()
@@ -382,7 +373,6 @@ func (e *RepoEntry) invalidateAfterWrite() {
 	e.cacheGen.Add(1)
 	e.detail.dropAll()
 	e.refs.drop()
-	e.stack.drop()
 	e.mergeBases.dropAll()
 	e.rangeCount.drop()
 	e.meta.drop()
@@ -471,7 +461,6 @@ func (e *RepoEntry) teardown() {
 		e.crSync.stop()
 	}
 	e.remoteOp.forceCancel()
-	e.restack.forceCancel() // G26 D6/D9: a restack in flight is killed, not left orphaned.
 	_ = e.watcher.Close()
 	<-e.done
 
@@ -480,7 +469,6 @@ func (e *RepoEntry) teardown() {
 	e.detail.dropAll()
 	e.diff.clear()
 	e.refs.drop()
-	e.stack.drop()
 	e.mergeBases.dropAll()
 	e.rangeCount.drop()
 	e.undo.Set(nil)

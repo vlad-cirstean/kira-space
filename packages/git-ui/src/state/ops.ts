@@ -19,7 +19,6 @@ import type {
   RemoteProgress,
   ResetMode,
   ResetPreflight,
-  RestackResult,
   RevertPreflight,
   StashBranchPreflight,
   StashEntry,
@@ -46,7 +45,6 @@ import {
   composeCherryPickMismatchAnnouncement,
   composeOpFailureAnnouncement,
   composeResetAnnouncement,
-  composeRestackAnnouncement,
   composeRevertAnnouncement,
   composeStashAnnouncement,
   composeStashPushAnnouncement,
@@ -62,7 +60,6 @@ import { createPendingSlot, type PendingSlot } from './pendingSlot.ts';
 import type { RefsState } from './refs.ts';
 import { RepoScopedReload } from './repoScopedReload.ts';
 import type { RepoSettingsState } from './repoSettings.ts';
-import type { StackState } from './stack.ts';
 
 export type { StashPredictionMismatch } from './liveAnnouncements.ts';
 
@@ -264,13 +261,6 @@ export class OpsState {
 
   readonly #bridge: BridgeClient;
   readonly #refs: RefsState;
-  /** `runRestack`/`cancelRestack` DELEGATE to this instance's own execution
-   *  (`StackState.runRestack`/`cancelRestack` already hold `restacking`/`progress` reactively,
-   *  mirroring `WorktreeState`'s own "domain class holds the list and the read preview" scope) —
-   *  this class only layers `busy`/`announcement` on top, the same uniform lifecycle every other
-   *  mutating action here gets. Optional so a test can construct `OpsState` without one, mirroring
-   *  `ChangeRequestState`'s own optional threading through `StackState`/`SearchState`. */
-  readonly #stack: StackState | undefined;
   /** G28 D16: `kiraSpace.checkout.autoStash`'s own read point. Required: an omitted instance
    *  would silently pin the schema default and ignore the user's opt-out (P168 Part 18 F13). */
   readonly #repoSettings: RepoSettingsState;
@@ -286,15 +276,9 @@ export class OpsState {
   readonly #statusRequest = createLatestRequest<StatusSummary>(isCancelledTransport);
   readonly #undoRequest = createLatestRequest<UndoSlotSnapshot | null>(isCancelledTransport);
 
-  constructor(
-    bridge: BridgeClient,
-    refs: RefsState,
-    repoSettings: RepoSettingsState,
-    stack?: StackState,
-  ) {
+  constructor(bridge: BridgeClient, refs: RefsState, repoSettings: RepoSettingsState) {
     this.#bridge = bridge;
     this.#refs = refs;
-    this.#stack = stack;
     this.#repoSettings = repoSettings;
     // Any change at all (a ref write OR a worktree/index touch) can move `inProgress`,
     // `dirtyPaths` or the upstream ahead/behind counts — unlike `RefsState`, which only cares
@@ -1161,80 +1145,6 @@ export class OpsState {
       (ok) => (ok ? t('git.op.removeWorktree.announce', { path }) : undefined),
       'removeWorktree',
     );
-  }
-
-  // -------------------------------------------------------------------------------------
-  // stackSet is an ordinary #runSimple one-liner (StackDialog's own set-parent mode
-  // has already collected the target branch/parent by the time this is called). runRestack/
-  // cancelRestack delegate to StackState (see #stack's own doc comment above) and layer this
-  // class's own busy/announcement lifecycle on top — StackState holds the reactive progress.
-  // -------------------------------------------------------------------------------------
-
-  async runStackSet(branch: string, parent: string | undefined): Promise<OpResult> {
-    return this.#runSimple(
-      { kind: 'stackSet', branch, parent },
-      (ok) =>
-        ok
-          ? parent === undefined
-            ? t('git.op.removeFromStack.announce', { branch })
-            : t('git.op.setStackParent.announce', { branch, parent })
-          : undefined,
-      'setStackParent',
-    );
-  }
-
-  /** `stack.restack`'s own client-facing entry point — NOT an `op.run` kind, so this bypasses
-   *  `#runSimple` entirely and delegates the actual execution to
-   *  `StackState.runRestack`, which already holds `restacking`/`progress` reactively. `busy` is
-   *  set for the same duration `#runSimple` would set it, so every other button this app disables
-   *  while `busy` is true (checkout, reset, …) is disabled during a restack too — a restack
-   *  rewrites the very branches those buttons would act on. */
-  async runRestack(branch: string): Promise<RestackResult | undefined> {
-    if (this.#stack === undefined) return undefined;
-    if (this.busy.value) {
-      this.announcement.value = joinSentences(opFailedTitle('restack'), t('git.op.busy.error'));
-      return undefined;
-    }
-    // F3: captured for the same reason `#applyResult`'s own doc comment gives every other
-    // caller's identity guard — `#stack.runRestack` awaits real git work (one rebase per
-    // branch), long enough for the active repo to have changed underneath it.
-    const repoId = this.#repo.repoId;
-    this.busy.value = true;
-    try {
-      const result = await this.#stack.runRestack(branch);
-      if (result !== undefined && repoId !== undefined) {
-        // Route through the same reconcile every other mutating op uses — this used to
-        // apply only `head` via `#refs.applyHead`, so a restack's own undo record never
-        // appeared (the Undo button kept showing the previous op's, now-superseded, label) and
-        // a restack paused on conflict left `statusSummary.inProgress` null (wrong `canRun`
-        // conflict gating) until the next `repo.changed` round trip. `#applyResult` itself
-        // re-checks repo identity, so this is safe even if the repo changed mid-restack.
-        this.#applyResult(repoId, {
-          ok: result.ok,
-          error: result.error,
-          undo: result.undo ?? null,
-          head: result.head,
-          inProgress: result.inProgress,
-        });
-        this.announcement.value = result.ok
-          ? composeRestackAnnouncement(result.restacked, undefined, [])
-          : composeRestackAnnouncement(result.restacked, result.stoppedAt, result.remaining);
-        if (!result.ok && result.error) this.#noteFailure('restack', result.error, true);
-      }
-      return result;
-    } catch (error) {
-      this.#announceRejection('restack', error);
-      return undefined;
-    } finally {
-      this.busy.value = false;
-    }
-  }
-
-  /** `stack.cancelRestack` — always safe to call, mirroring `cancelRemote`'s/
-   *  `cancelRemote`'s own doc comment: `false` (never an error) when there was
-   *  nothing to cancel. */
-  async cancelRestack(): Promise<boolean> {
-    return (await this.#stack?.cancelRestack()) ?? false;
   }
 
   /**

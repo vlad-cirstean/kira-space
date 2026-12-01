@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { RefRow, StackBranch, StashEntry, WorktreeEntry } from '@kira/git-ipc';
+import type { RefRow, StashEntry, WorktreeEntry } from '@kira/git-ipc';
 import { compareNatural } from '@workbench/behaviour/match';
 import {
   filterPickerInput,
@@ -64,23 +64,6 @@ function worktree(overrides: Partial<WorktreeEntry> & { path: string }): Worktre
   };
 }
 
-function stackBranch(overrides: Partial<StackBranch> & { name: string }): StackBranch {
-  return {
-    parent: 'main',
-    depth: 0,
-    tip: 't',
-    parentTip: 'p',
-    recordedBase: 'p',
-    behind: 0,
-    ahead: 1,
-    state: 'upToDate',
-    checkedOutIn: undefined,
-    track: undefined,
-    isHead: false,
-    ...overrides,
-  };
-}
-
 function emptyInput(overrides: Partial<PickerInput> = {}): PickerInput {
   return {
     branches: [],
@@ -89,8 +72,6 @@ function emptyInput(overrides: Partial<PickerInput> = {}): PickerInput {
     stashes: [],
     globalStashes: [],
     worktrees: [],
-    stacks: [],
-    orphans: [],
     ...overrides,
   };
 }
@@ -212,29 +193,6 @@ describe('buildPickerModel — filter scope per tab', () => {
     const model = buildPickerModel(input, 'auth', 'worktrees');
     expect(model.worktrees.map((w) => w.path)).toEqual(['/repo/feature-auth']);
   });
-
-  test('11: stack filtering matches a branch name and its stack’s base', () => {
-    const input = emptyInput({
-      stacks: [
-        {
-          base: 'auth-base',
-          baseTip: 't',
-          needsRestack: false,
-          branches: [stackBranch({ name: 'unrelated-name' })],
-        },
-        {
-          base: 'main',
-          baseTip: 't',
-          needsRestack: false,
-          branches: [stackBranch({ name: 'auth-feature' }), stackBranch({ name: 'other' })],
-        },
-      ],
-    });
-    const model = buildPickerModel(input, 'auth', 'stacks');
-    expect(model.stacks.map((g) => g.summary.base)).toEqual(['auth-base', 'main']);
-    expect(model.stacks[0]?.branches.map((b) => b.name)).toEqual(['unrelated-name']);
-    expect(model.stacks[1]?.branches.map((b) => b.name)).toEqual(['auth-feature']);
-  });
 });
 
 describe('buildPickerModel — counts', () => {
@@ -252,22 +210,18 @@ describe('buildPickerModel — counts', () => {
     expect(filtered.counts.tags).toBe(0);
   });
 
-  test('13: counts are computed for all five tabs while only the active tab materialises rows', () => {
+  test('13: counts are computed for all four tabs while only the active tab materialises rows', () => {
     const input = emptyInput({
       branches: [ref({ shortName: 'main' })],
       tags: [ref({ shortName: 'v1', kind: 'tag' })],
       stashes: [stash({ sha: 's0' })],
       worktrees: [worktree({ path: '/repo' })],
-      stacks: [
-        { base: 'main', baseTip: 't', needsRestack: false, branches: [stackBranch({ name: 'a' })] },
-      ],
     });
     const model = buildPickerModel(input, '', 'branches');
-    expect(model.counts).toEqual({ branches: 1, tags: 1, stashes: 1, worktrees: 1, stacks: 1 });
+    expect(model.counts).toEqual({ branches: 1, tags: 1, stashes: 1, worktrees: 1 });
     expect(model.tags.length).toBe(0);
     expect(model.stashStack.length).toBe(0);
     expect(model.worktrees.length).toBe(0);
-    expect(model.stacks.length).toBe(0);
   });
 });
 
@@ -278,15 +232,6 @@ describe('buildPickerModel — rowIds', () => {
       remoteBranches: [ref({ shortName: 'origin/main', kind: 'remoteBranch' })],
       stashes: [stash({ sha: 'stack-sha' })],
       globalStashes: [stash({ sha: 'global-sha' })],
-      stacks: [
-        {
-          base: 'main',
-          baseTip: 't',
-          needsRestack: false,
-          branches: [stackBranch({ name: 'stacked' })],
-        },
-      ],
-      orphans: [stackBranch({ name: 'orphaned', parent: 'gone' })],
     });
 
     const branchesModel = buildPickerModel(input, '', 'branches');
@@ -298,10 +243,7 @@ describe('buildPickerModel — rowIds', () => {
     const stashesModel = buildPickerModel(input, '', 'stashes');
     expect(stashesModel.rowIds.map((r) => r.id)).toEqual(['stash:stack-sha', 'global:global-sha']);
 
-    const stacksModel = buildPickerModel(input, '', 'stacks');
-    expect(stacksModel.rowIds.map((r) => r.id)).toEqual(['stack:stacked', 'orphan:orphaned']);
-
-    for (const model of [branchesModel, stashesModel, stacksModel]) {
+    for (const model of [branchesModel, stashesModel]) {
       const ids = model.rowIds.map((r) => r.id);
       expect(new Set(ids).size).toBe(ids.length);
     }

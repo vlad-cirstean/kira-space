@@ -7,9 +7,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 )
@@ -600,3 +602,30 @@ func TestMarkFile_RangedMarkAfterTooLargeFileShrinks(t *testing.T) {
 		t.Fatalf("record = %+v, want LineCount %d and partial range %v", rec, shrunk, want)
 	}
 }
+
+// argSpawnCountingRunner wraps a real Runner, counting spawns whose argv[0] matches one of the
+// given verbs.
+type argSpawnCountingRunner struct {
+	gitclient.Runner
+	verbs  map[string]bool
+	counts map[string]*int32
+}
+
+func newArgSpawnCountingRunner(verbs ...string) *argSpawnCountingRunner {
+	r := &argSpawnCountingRunner{Runner: gitclient.NewExecRunner(), verbs: map[string]bool{}, counts: map[string]*int32{}}
+	for _, v := range verbs {
+		r.verbs[v] = true
+		var n int32
+		r.counts[v] = &n
+	}
+	return r
+}
+
+func (r *argSpawnCountingRunner) Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error) {
+	if len(spec.Args) > 0 && r.verbs[spec.Args[0]] {
+		atomic.AddInt32(r.counts[spec.Args[0]], 1)
+	}
+	return r.Runner.Start(ctx, gitPath, spec)
+}
+
+func (r *argSpawnCountingRunner) count(verb string) int32 { return atomic.LoadInt32(r.counts[verb]) }

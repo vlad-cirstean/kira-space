@@ -89,7 +89,7 @@ func TestClassifyOpError_WorktreeRemoveDirty(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_RebaseDirtyWorktree is G26 D5/probe P12's own verbatim stderr — a restack's
+// TestClassifyOpError_RebaseDirtyWorktree is G26 D5/probe P12's own verbatim stderr — a
 // rebase refuses a dirty tree with these two exact strings, reused DirtyWorktree, not a new kind.
 func TestClassifyOpError_RebaseDirtyWorktree(t *testing.T) {
 	t.Parallel()
@@ -151,7 +151,7 @@ func TestClassifyOpError_NotFound(t *testing.T) {
 }
 
 // TestClassifyOpError_RebaseNoSuchBranchCommit is the verbatim stderr — a
-// restack's rebase with a nonexistent third (branch) argument, reused NotFound, added as its own
+// rebase with a nonexistent third (branch) argument, reused NotFound, added as its own
 // row rather than widening the existing NotFound pattern list (the stated reason: the probe
 // citation sits next to the exact string it came from).
 func TestClassifyOpError_RebaseNoSuchBranchCommit(t *testing.T) {

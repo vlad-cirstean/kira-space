@@ -104,13 +104,12 @@ external editor, then Continue, Skip or Abort.
   approximated: a literal query runs no regex engine at all, a regex query is translated construct
   by construct, and what RE2 genuinely cannot express (lookaround, backreferences) is refused as a
   named result rather than silently mismatched.
-- **Worktrees and stacked branches** — `git worktree` create/list/switch/remove with an optional
-  per-repository prepare script you approve once, and stacked branches with restacking and stack
-  navigation. **Create worktree** is also offered from the row context menu on a branch, a remote
+- **Worktrees** — `git worktree` create/list/switch/remove with an optional
+  per-repository prepare script you approve once. **Create worktree** is also offered from the row context menu on a branch, a remote
   branch and a commit row, seeded from that row — the same create machinery the worktree list
   already used.
-- **One tabbed picker for refs and working state** — branches, tags, stashes, worktrees and stacks
-  fold into five tabs behind one filter box, with a live per-tab match count (so a query typed on
+- **One tabbed picker for refs and working state** — branches, tags, stashes and worktrees
+  fold into four tabs behind one filter box, with a live per-tab match count (so a query typed on
   one tab still hints a match on another), HEAD and any branch checked out in another worktree
   pinned to the top, the rest ranked by recency, a per-list "Show more" step, and
   arrow-key/Home/End/Enter roaming from the filter box down into the rows.

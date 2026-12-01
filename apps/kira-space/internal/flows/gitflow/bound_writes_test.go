@@ -123,25 +123,6 @@ func TestGitServiceBoundWrites(t *testing.T) {
 		t.Fatalf("UndoRun = %+v", undone.Error)
 	}
 
-	// Stack.
-	parent := "main"
-	run(gitsession.OpRequest{Kind: "stackSet", Branch: "feat", Parent: &parent})
-	stacks, err := svc.StackList(ctx, bridge.GitStackListArgs{WindowKey: "w1", Params: gitrpc.StackListParams{RepoID: id}})
-	chk(err)
-	app.Contract(t, scenario, "git:stack.list#bound", stacks, mask)
-	_, err = svc.PreflightRestack(ctx, bridge.GitPreflightRestackArgs{WindowKey: "w1", Params: gitrpc.PreflightRestackParams{RepoID: id, Branch: "feat"}})
-	chk(err)
-	restacked, err := svc.StackRestack(ctx, bridge.GitStackRestackArgs{WindowKey: "w1", Params: gitrpc.StackRestackParams{RepoID: id, Branch: "feat"}})
-	chk(err)
-	if !restacked.OK {
-		t.Fatalf("StackRestack = %+v", restacked)
-	}
-	idle, err := svc.StackCancelRestack(ctx, bridge.GitStackCancelRestackArgs{WindowKey: "w1", Params: gitrpc.StackCancelRestackParams{RepoID: id}})
-	chk(err)
-	if idle.Cancelled {
-		t.Fatal("StackCancelRestack reported cancelling an idle repo")
-	}
-
 	// Worktree.
 	wtPath := filepath.Join(app.Work, "wt")
 	_, err = svc.PreflightWorktreeAdd(ctx, bridge.GitPreflightWorktreeAddArgs{WindowKey: "w1", Params: gitrpc.PreflightWorktreeAddParams{RepoID: id, Path: wtPath, Mode: "newBranch", Branch: "wt-b", StartPoint: "main"}})

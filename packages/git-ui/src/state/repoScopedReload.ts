@@ -3,7 +3,7 @@ import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import type { BridgeClient } from '../bridge/client.ts';
 
 /**
- * `RefsState`/`WorktreeState`/`StackState`/`StashState`/`OpsState` each wire the same
+ * `RefsState`/`WorktreeState`/`StashState`/`OpsState` each wire the same
  * frame around their own `repo.changed` subscription — ignore an event for any other repo (and,
  * for four of the five, any event `kind` but the one that invalidates this class's own
  * data), track the active repoId for `reload()`'s own in-flight-repo-switch guard, and log a
@@ -28,7 +28,7 @@ export class RepoScopedReload {
     opts: {
       /** Omitted: react to every `repo.changed` event for this repo (`OpsState`'s own shape — a
        *  ref write OR a worktree/index touch can both move its data). Set: react only to that
-       *  event kind (`RefsState`/`WorktreeState`/`StackState`/`StashState`'s own shape). */
+       *  event kind (`RefsState`/`WorktreeState`/`StashState`'s own shape). */
       kind?: EventPayload<'repo.changed'>['kind'];
       onChanged: () => void;
     },

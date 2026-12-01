@@ -198,7 +198,6 @@ const OP_ERROR_REASON: Record<OpErrorKind, MessageKey> = {
   EmptyCherryPick: 'git.op.reason.emptyCherryPick.error',
   MainlineRequired: 'git.op.reason.mainlineRequired.error',
   WorktreeLocked: 'git.op.reason.worktreeLocked.error',
-  StackCycle: 'git.op.reason.stackCycle.error',
   NothingToStash: 'git.op.reason.nothingToStash.error',
   BranchChanged: 'git.op.reason.branchChanged.error',
   Unknown: 'git.op.reason.unknown.error',
@@ -219,8 +218,6 @@ export type OpAction =
   | 'removeGlobalStash'
   | 'createWorktree'
   | 'removeWorktree'
-  | 'setStackParent'
-  | 'restack'
   | 'createBranch'
   | 'deleteBranch'
   | 'renameBranch'
@@ -420,31 +417,4 @@ export function composeStashAnnouncement(
     label,
     origin,
   });
-}
-
-/** `stack.restack`'s own live-region text — a full success, a paused conflict
- *  (`stoppedAt` set), and a cancellation (`stoppedAt` undefined but `remaining` non-empty) all read
- *  differently. `StackList.vue`'s own paused-restack strip renders the same "paused on X" text
- *  inline, not just the live region — kept as one function so the two can never disagree. */
-export function composeRestackAnnouncement(
-  restacked: readonly string[],
-  stoppedAt: string | undefined,
-  remaining: readonly string[],
-): string {
-  if (stoppedAt !== undefined) {
-    return restacked.length > 0
-      ? t('git.op.restackPausedDone.body', {
-          branch: stoppedAt,
-          done: restacked.length,
-          count: remaining.length,
-        })
-      : t('git.op.restackPaused.body', { branch: stoppedAt, count: remaining.length });
-  }
-  if (remaining.length > 0) {
-    return t('git.op.restackCancelled.body', { done: restacked.length, count: remaining.length });
-  }
-  if (restacked.length === 0) return t('git.op.restackUpToDate.body');
-  return restacked.length === 1
-    ? t('git.op.restackedOne.announce', { branch: restacked[0] })
-    : t('git.op.restackedMany.announce', { count: restacked.length });
 }

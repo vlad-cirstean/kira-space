@@ -337,18 +337,6 @@ var requestHandlers = map[string]requestHandler{
 	"preflight.worktreeRemove": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 		return r.handlePreflightWorktreeRemove(ctx, c, params)
 	},
-	"stack.list": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-		return r.handleStackList(ctx, c, params)
-	},
-	"preflight.restack": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-		return r.handlePreflightRestack(ctx, c, params)
-	},
-	"stack.restack": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-		return r.handleStackRestack(ctx, c, params)
-	},
-	"stack.cancelRestack": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-		return r.handleStackCancelRestack(ctx, c, params)
-	},
 }
 
 func (r *Router) handleAppInit(ctx context.Context) AppInitResult {

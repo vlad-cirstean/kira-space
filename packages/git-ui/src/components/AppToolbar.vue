@@ -44,7 +44,6 @@ import { composeAutoFetchStoppedAnnouncement } from '../state/liveAnnouncements.
 import type { OpsState } from '../state/ops.ts';
 import type { RefsState } from '../state/refs.ts';
 import type { RepoState } from '../state/repo.ts';
-import type { StackState } from '../state/stack.ts';
 import type { StashState } from '../state/stash.ts';
 import type { WorktreeCreateSeed, WorktreeState } from '../state/worktrees.ts';
 import PullStrategyPicker from './PullStrategyPicker.vue';
@@ -67,8 +66,6 @@ const props = defineProps<{
   opsState: OpsState;
   stashState: StashState;
   worktreeState: WorktreeState;
-  /** G26 D3 — see `StackList.vue`'s own doc comment. */
-  stackState: StackState;
   actions: DetailActions | undefined;
   /** G24 D9: `RefsPopover.vue`'s own `#123` branch-tip badge source — optional, mirrors every
    *  other G24 prop threaded through this toolbar's own children. */
@@ -97,11 +94,6 @@ const emit = defineEmits<{
    *  `WorktreeList.vue`'s own doc comment on why this toolbar does not act on them itself. */
   (event: 'switchWorktree', path: string): void;
   (event: 'createWorktree', seed?: WorktreeCreateSeed): void;
-  /** G26: forwarded straight from `RefsPopover.vue` -> `StackList.vue`'s own emits — `App.vue`
-   *  owns `StackDialog.vue`'s actual open state, the same "toolbar owns no dialog state itself"
-   *  shape every other dialog-opening emit above already follows. */
-  (event: 'openRestackDialog', branch: string): void;
-  (event: 'openSetStackParentDialog', branch: string): void;
   /** G18 D13: the settings gear (`⚙`) this toolbar's own ascii layout has named since §6.2 but no
    *  phase implemented until now — opens `App.vue`'s own `RepoSettingsDialog.vue`, the same
    *  "toolbar owns no dialog state itself" shape `stashChanges` above already follows. */
@@ -119,7 +111,7 @@ function copy(text: string, message: string): void {
   props.actions?.copy(text, message);
 }
 
-// P74 §3.3: RefsPopover.vue's own branch-row badge and StackList.vue's own row badge each open
+// P74 §3.3: RefsPopover.vue's own branch-row badge opens
 // a PR the same way CommitMeta.vue's facts-row icon/change request row do — one action, threaded
 // down rather than reimplemented at either call site.
 function openChangeRequest(number: number): void {
@@ -292,7 +284,6 @@ const stashDisabled = computed(
       :ops="opsState"
       :stash="stashState"
       :worktrees="worktreeState"
-      :stack="stackState"
       :change-requests="changeRequestState"
       :open-change-request="openChangeRequest"
       @branchFromStash="(entry) => emit('branchFromStash', entry)"
@@ -300,18 +291,7 @@ const stashDisabled = computed(
       @saveEntryToGlobalStash="(entry) => emit('saveEntryToGlobalStash', entry)"
       @switchWorktree="(path) => emit('switchWorktree', path)"
       @createWorktree="(seed) => emit('createWorktree', seed)"
-      @openRestackDialog="(branch) => emit('openRestackDialog', branch)"
-      @openSetStackParentDialog="(branch) => emit('openSetStackParentDialog', branch)"
     />
-    <span
-      v-if="stackState.restacking.value"
-      class="inline-flex items-center h-control-sm px-1.5 rounded-kira-sm gap-1 text-muted-foreground text-kira-sm whitespace-nowrap"
-      role="status"
-      aria-live="polite"
-    >
-      <Spinner icon="sync" label="" />
-      {{ t('git.toolbar.restacking.loading') }}
-    </span>
     <ToolbarSeparator />
     <RefreshButton
       ref="refreshButtonRef"

@@ -58,10 +58,6 @@ const BOUND_METHODS = {
   'preflight.worktreeAdd': (w, p) => GitService.PreflightWorktreeAdd({ windowKey: w, params: p }),
   'preflight.worktreeRemove': (w, p) =>
     GitService.PreflightWorktreeRemove({ windowKey: w, params: p }),
-  'stack.list': (w, p) => GitService.StackList({ windowKey: w, params: p }),
-  'preflight.restack': (w, p) => GitService.PreflightRestack({ windowKey: w, params: p }),
-  'stack.restack': (w, p) => GitService.StackRestack({ windowKey: w, params: p }),
-  'stack.cancelRestack': (w, p) => GitService.StackCancelRestack({ windowKey: w, params: p }),
   'review.resolveBase': (w, p) => GitService.ReviewResolveBase({ windowKey: w, params: p }),
   'review.files': (w, p) => GitService.ReviewFiles({ windowKey: w, params: p }),
   'review.removed.list': (w, p) => GitService.ReviewRemovedList({ windowKey: w, params: p }),

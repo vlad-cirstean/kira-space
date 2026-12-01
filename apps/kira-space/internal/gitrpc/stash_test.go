@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
@@ -14,7 +15,7 @@ import (
 )
 
 // These tests exercise the real Router.ForConn dispatch (D16/§7.1 item 9) — the same convention
-// stack_test.go/worktree_test.go already established.
+// worktree_test.go already established.
 
 func stashRpcGit(t *testing.T, dir string, args ...string) {
 	t.Helper()
@@ -226,3 +227,30 @@ func TestPreflightStashPop_GlobalScope_ResolvesFromTheBucket(t *testing.T) {
 		t.Fatalf("TargetSha = %q, want the current HEAD %q", result.TargetSha, head)
 	}
 }
+
+// verbCountingRunner wraps a real Runner, counting spawns whose argv[0] matches one of the given
+// verbs — the Router-level analogue of gitsession's own argSpawnCountingRunner.
+type verbCountingRunner struct {
+	gitclient.Runner
+	counts map[string]*int32
+}
+
+func newVerbCountingRunner(verbs ...string) *verbCountingRunner {
+	r := &verbCountingRunner{Runner: gitclient.NewExecRunner(), counts: map[string]*int32{}}
+	for _, v := range verbs {
+		var n int32
+		r.counts[v] = &n
+	}
+	return r
+}
+
+func (r *verbCountingRunner) Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error) {
+	if len(spec.Args) > 0 {
+		if n, ok := r.counts[spec.Args[0]]; ok {
+			atomic.AddInt32(n, 1)
+		}
+	}
+	return r.Runner.Start(ctx, gitPath, spec)
+}
+
+func (r *verbCountingRunner) count(verb string) int32 { return atomic.LoadInt32(r.counts[verb]) }

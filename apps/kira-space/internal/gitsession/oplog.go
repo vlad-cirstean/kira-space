@@ -20,13 +20,6 @@ func (e *RepoEntry) recordFailure(ctx context.Context, kind, source, message str
 	e.opLog.Record(ctx, oplog.Meta{Category: oplog.CategoryGit, Kind: kind, RepoRoot: root, RepoName: filepath.Base(root), Source: source}, oplog.StatusError, message)
 }
 
-func connLabelOf(conn *Conn) string {
-	if conn == nil {
-		return ""
-	}
-	return conn.ClientLabel
-}
-
 // finishOp maps an entry point's outcome onto a log status. errKind is the classified error's
 // Kind ("" when none); err is a genuine Go error.
 func finishOp(op *oplog.Op, ok bool, errKind, errMsg string, err error) {
@@ -53,14 +46,6 @@ func finishOpResult(op *oplog.Op, r OpResult, err error) {
 }
 
 func finishRemoteResult(op *oplog.Op, r RemoteOpResult, err error) {
-	kind, msg := "", ""
-	if r.Error != nil {
-		kind, msg = r.Error.Kind, r.Error.Message
-	}
-	finishOp(op, r.OK, kind, msg, err)
-}
-
-func finishRestackResult(op *oplog.Op, r RestackResult, err error) {
 	kind, msg := "", ""
 	if r.Error != nil {
 		kind, msg = r.Error.Kind, r.Error.Message

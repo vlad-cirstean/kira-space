@@ -388,9 +388,8 @@ func TestUndoAfterLocalEdits(t *testing.T) {
 	})
 }
 
-// J-GIT-029: deleting a stack parent re-parents its child; undo restores the ref, the branch
-// config and the child's parent.
-func TestDeleteStackParentAndUndo(t *testing.T) {
+// J-GIT-029: undo of a branch delete restores the ref and the branch config.
+func TestDeleteBranchAndUndo(t *testing.T) {
 	r := newRig(t)
 	repo := r.app.NewRepo("proj")
 	repo.Commit("base", map[string]string{"base.txt": "b\n"})
@@ -403,18 +402,9 @@ func TestDeleteStackParentAndUndo(t *testing.T) {
 	repo.Git("config", "branch.a.merge", "refs/heads/a")
 	repo.Git("config", "branch.a.description", "the a branch")
 	id := r.open(repo.Dir).RepoID
-	parent := "main"
-	for _, b := range []string{"a", "b", "c"} {
-		p := parent
-		r.mustOp(id, gitsession.OpRequest{Kind: "stackSet", Branch: b, Parent: &p})
-		parent = b
-	}
 	tipA := repo.Git("rev-parse", "a")
 
 	res := r.mustOp(id, gitsession.OpRequest{Kind: "branchDelete", Name: "a", Force: true})
-	if got := repo.Git("config", "branch.b.kirastackparent"); got != "main" {
-		t.Fatalf("branch.b.kirastackparent after delete = %q, want main", got)
-	}
 	if res.Undo == nil {
 		t.Fatal("branch delete has no undo")
 	}
@@ -424,14 +414,10 @@ func TestDeleteStackParentAndUndo(t *testing.T) {
 	if got := repo.Git("rev-parse", "refs/heads/a"); got != tipA {
 		t.Fatalf("refs/heads/a = %s, want %s", got, tipA)
 	}
-	for k, want := range map[string]string{"branch.a.remote": "origin", "branch.a.merge": "refs/heads/a", "branch.a.description": "the a branch", "branch.b.kirastackparent": "a"} {
+	for k, want := range map[string]string{"branch.a.remote": "origin", "branch.a.merge": "refs/heads/a", "branch.a.description": "the a branch"} {
 		if got := repo.Git("config", k); got != want {
 			t.Fatalf("%s = %q, want %q", k, got, want)
 		}
-	}
-	list := call[gitpreflight.StackListResult](t, r.gs, "stack.list", gitrpc.StackListParams{RepoID: id})
-	if len(list.Stacks) != 1 || len(list.Stacks[0].Branches) != 3 {
-		t.Fatalf("stack.list after undo = %+v, want three levels", list)
 	}
 }
 

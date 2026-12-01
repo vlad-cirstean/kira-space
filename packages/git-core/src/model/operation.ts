@@ -26,9 +26,8 @@ export interface InProgressOperation {
   /** rebase only: `rebase-merge/head-name`'s content, e.g. `refs/heads/side`. */
   readonly headName: string | undefined;
   readonly conflictedPaths: readonly string[];
-  /** True only where `git <op> --continue` exists AND v1 offers it — false only for bisect and
-   *  unmergedOnly. Rebase was false through G25 (§9's "report-only posture"); G26 D12 flips it to
-   *  true once `stack.restack` can start one. Kept independent of `unmergedCount`: the
+  /** True only where `git <op> --continue` exists — false only for bisect and
+   *  unmergedOnly. Kept independent of `unmergedCount`: the
    *  *enablement* is
    *  `canContinue && unmergedCount === 0`, which is what lets the banner say "resolve the
    *  remaining N files, then Continue" rather than hiding the button outright. */
@@ -137,7 +136,6 @@ export function classifyInProgress(input: {
     return operationOf('rebase', {
       otherSha: s.rebaseOnto,
       headName: s.rebaseHeadName,
-      // G26 D12: true — retires G5's "report-only posture", now that stack.restack can START one.
       canContinue: true,
       canAbort: true,
       isSequence: s.sequencerDir,
@@ -330,9 +328,6 @@ export type OpRequest =
       readonly force: boolean;
       readonly confirmToken: string | undefined;
     }
-  /** G26 D10: sets or clears a branch's stack parent — always exactly two `git config --local`
-   *  writes, always exit 0 (D2). `parent: undefined` removes `branch` from its stack. */
-  | { readonly kind: 'stackSet'; readonly branch: string; readonly parent: string | undefined }
   /** G28 D10: saves an entry into the global stash bucket — ALWAYS COPIES, never drops its
    *  source. `sha: undefined` snapshots the current working tree; otherwise the sha of an
    *  existing stash-stack or global entry to promote. */
@@ -399,10 +394,6 @@ export type OpErrorKind =
   /** G25 D15, probe M5: `fatal: cannot remove a locked working tree, lock reason: <reason>`.
    *  Kept distinct from `LockHeld` (another process holds index.lock — a different remedy). */
   | 'WorktreeLocked'
-  /** G26 D5/D10: this phase's own one new `OpErrorKind`, produced EXCLUSIVELY by `stackSet`'s
-   *  own cycle check — never by rebase itself (D5: rebase's own two new stderr patterns both map
-   *  onto the EXISTING `DirtyWorktree`/`NotFound` kinds above). */
-  | 'StackCycle'
   /** G28 D10: `globalStashSave` from the current working tree with nothing dirty — `git stash
    *  create` answers exit 0 with empty output on a clean tree (probe P4). */
   | 'NothingToStash'

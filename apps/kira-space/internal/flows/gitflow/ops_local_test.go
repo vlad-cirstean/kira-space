@@ -351,56 +351,6 @@ func TestResetAndUndo(t *testing.T) {
 	}
 }
 
-func TestStackRestack(t *testing.T) {
-	r := newRig(t)
-	repo := r.app.NewRepo("proj")
-	repo.Commit("base", map[string]string{"base.txt": "base\n"})
-	for _, b := range []string{"a", "b", "c"} {
-		repo.Git("checkout", "-q", "-b", b)
-		repo.Commit("work on "+b, map[string]string{b + ".txt": b + "\n"})
-	}
-	id := r.open(repo.Dir).RepoID
-	parent := "main"
-	for _, b := range []string{"a", "b", "c"} {
-		p := parent
-		r.mustOp(id, gitsession.OpRequest{Kind: "stackSet", Branch: b, Parent: &p})
-		parent = b
-	}
-	before := call[gitpreflight.StackListResult](t, r.gs, "stack.list", gitrpc.StackListParams{RepoID: id})
-	if len(before.Stacks) != 1 || len(before.Stacks[0].Branches) != 3 || before.Stacks[0].NeedsRestack {
-		t.Fatalf("stack.list = %+v, want one fresh stack of three", before)
-	}
-
-	r.external(func() {
-		repo.Checkout("a")
-		repo.Git("commit", "-q", "--amend", "-m", "work on a, reworded")
-		repo.Checkout("c")
-	})
-
-	after := call[gitpreflight.StackListResult](t, r.gs, "stack.list", gitrpc.StackListParams{RepoID: id})
-	if len(after.Stacks) != 1 || !after.Stacks[0].NeedsRestack {
-		t.Fatalf("stack.list after amending the base = %+v, want needsRestack", after)
-	}
-	pf := call[gitpreflight.RestackPreflight](t, r.gs, "preflight.restack", gitrpc.PreflightRestackParams{RepoID: id, Branch: "c"})
-	if pf.Verdict != "clean" || len(pf.Plan) != 2 {
-		t.Fatalf("preflight.restack = %+v, want clean with b and c planned", pf)
-	}
-	res := call[gitsession.RestackResult](t, r.gs, "stack.restack", gitrpc.StackRestackParams{RepoID: id, Branch: "c"})
-	if !res.OK || strings.Join(res.Restacked, ",") != "b,c" {
-		t.Fatalf("stack.restack = %+v, want b and c restacked", res)
-	}
-	tipA := repo.Git("rev-parse", "a")
-	if repo.Git("merge-base", "--is-ancestor", tipA, "b"); repo.Git("rev-parse", "b~1") != tipA {
-		t.Fatalf("b is not on the amended a")
-	}
-	if repo.Git("rev-parse", "c~1") != repo.Git("rev-parse", "b") {
-		t.Fatal("c is not on the restacked b")
-	}
-	if fresh := call[gitpreflight.StackListResult](t, r.gs, "stack.list", gitrpc.StackListParams{RepoID: id}); fresh.Stacks[0].NeedsRestack {
-		t.Fatalf("stack still needs restack: %+v", fresh)
-	}
-}
-
 // J-GIT-028 (+ J-GIT-002): a cherry-pick series onto release. A clean pick undoes, a conflicting
 // pick continues, an empty pick surfaces and skips, a no-commit pick leaves the staged diff and no
 // undo, a merge picks against mainline 1. Quitting mid-conflict leaves the operation detectable.

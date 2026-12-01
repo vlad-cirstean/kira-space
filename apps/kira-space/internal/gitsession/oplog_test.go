@@ -13,7 +13,7 @@ import (
 
 func newOpLogRepo(t *testing.T) string {
 	t.Helper()
-	skipWithoutGitStack(t)
+	skipWithoutGitQueries(t)
 	dir := t.TempDir()
 	runGitStack(t, dir, "init", "-q", "-b", "main")
 	writeFileStack(t, dir, "f.txt", "x\n")

@@ -74,7 +74,6 @@ const REPO_SCOPED_EVENTS: ReadonlySet<EventKey> = new Set([
   'repo.changed',
   'autoFetch.changed',
   'remote.progress',
-  'stack.progress',
 ]);
 
 /** Every request goes through the window's shared Go connection (`bridge.GitWindows`) as a bound

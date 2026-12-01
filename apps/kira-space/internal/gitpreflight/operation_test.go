@@ -46,11 +46,7 @@ func TestClassifyInProgress_Revert(t *testing.T) {
 	}
 }
 
-// TestClassifyInProgress_RebaseOffersContinueAndSkip_G26 inverts the original
-// TestClassifyInProgress_Rebase, which asserted canContinue/canSkip both false under "report-only
-// posture". That posture is retired: the restack executor is the first thing in this app that can
-// START a rebase, so a paused restack needs Continue (and Skip, for an already-applied commit) to
-// have any exit besides a terminal.
+// TestClassifyInProgress_RebaseOffersContinueAndSkip_G26 pins canContinue/canSkip true for a rebase.
 func TestClassifyInProgress_RebaseOffersContinueAndSkip_G26(t *testing.T) {
 	t.Parallel()
 	op := gitpreflight.ClassifyInProgress(gitpreflight.InProgressStateFiles{

@@ -22,7 +22,7 @@ import {
 // names, shas, people, paths, times) is allowed by pattern.
 
 const GIT_DATA = [
-  /\b(port-repo|feature-auth|feature\/example|stacked-branch|main|origin|v1)\b/,
+  /\b(port-repo|feature-auth|feature\/example|main|origin|v1)\b/,
   /\/tmp\/|\.git\b/,
   /[0-9a-f]{7,40}/,
   /Fake (Author|Committer)|@example\.com|Jane Coauthor/,
@@ -273,20 +273,6 @@ test('rename dialog from a ref badge uses catalog text', async ({ relaunch }) =>
     .click({ button: 'right' });
   await tid(page, 'menu-item-renameRef').click();
   await expectDialogCatalog(page);
-});
-
-test('stack dialog from the branch picker uses catalog text', async ({ relaunch }) => {
-  const page = await openGraph(relaunch);
-
-  await tid(page, 'branch-trigger').click();
-  await page
-    .locator('[data-row-id="branch:refs/heads/feature-auth"]')
-    .getByRole('button', { name: /More actions/ })
-    .click();
-  await tid(page, 'menu-item-stackSetParent').click();
-  const dialogs = page.getByRole('dialog');
-  await expect(dialogs.last()).toBeVisible();
-  await expectCatalogText(dialogs.last(), { allow: GIT_DATA });
 });
 
 test('stash dialog uses catalog text', async ({ relaunch }) => {

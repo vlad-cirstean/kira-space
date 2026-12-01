@@ -57,7 +57,6 @@ import RenameRefDialog from './components/dialogs/RenameRefDialog.vue';
 import RepoSettingsDialog from './components/dialogs/RepoSettingsDialog.vue';
 import ResetDialog from './components/dialogs/ResetDialog.vue';
 import RevertDialog from './components/dialogs/RevertDialog.vue';
-import StackDialog from './components/dialogs/StackDialog.vue';
 import StashDialog from './components/dialogs/StashDialog.vue';
 import TagDialog from './components/dialogs/TagDialog.vue';
 import WorktreeDialog from './components/dialogs/WorktreeDialog.vue';
@@ -145,11 +144,10 @@ const selection = new SelectionState(graphView.store);
 const detailState = new DetailState(bridge);
 const actions = shallowRef<DetailActions | undefined>(undefined);
 
-// One instance each of refs/pr/stack/repoSettings/ops for the life of this component, reset via
+// One instance each of refs/pr/repoSettings/ops for the life of this component, reset via
 // `setRepoId` rather than replaced. `createRepoStates` wires `repoSettingsState` into `opsState`
-// (checkout.autoStash) and `changeRequestState` into `stackState`.
-const { refsState, changeRequestState, stackState, repoSettingsState, opsState } =
-  createRepoStates(bridge);
+// (checkout.autoStash).
+const { refsState, changeRequestState, repoSettingsState, opsState } = createRepoStates(bridge);
 // `docs/plans/P9.md` W13: one `StashState` for the life of this component, exactly like
 // `refsState`/`opsState` above — reset via `setRepoId` rather than replaced.
 const stashState = new StashState(bridge);
@@ -507,8 +505,6 @@ function applyRepoIdToStates(repoId: string | undefined): void {
   searchState.setRepoId(repoId);
   repoSettingsState.setRepoId(repoId);
   changeRequestState.setRepoId(repoId);
-  // G26: after changeRequestState (StackState.reload calls changeRequestState.ensureSnapshot, F13).
-  stackState.setRepoId(repoId);
   if (repoIdStatesAppliedOnce) {
     // The commit/stash context menus resolved against the *old* repo — a genuinely
     // different repo (or a reconnect that re-opens the same one against a fresh `Conn`) makes
@@ -528,7 +524,6 @@ function applyRepoIdToStates(repoId: string | undefined): void {
     globalStashSaveSourceEntry.value = undefined;
     repoSettingsDialogOpen.value = false;
     worktreeCreateRequest.value = undefined;
-    stackDialogTarget.value = undefined;
     renameRefDialogState.value = { open: false, currentName: '' };
   }
   repoIdStatesAppliedOnce = true;
@@ -821,25 +816,10 @@ function handleSaveEntryToGlobalStash(entry: StashEntry): void {
 const repoSettingsDialogOpen = ref(false);
 
 // WorktreeDialog.vue's own create-phase seed — same "App.vue owns the state, the
-// dialog owns nothing of its own" shape stackDialogTarget below already follows. Opened (and
+// dialog owns nothing of its own" shape every dialog above follows. Opened (and
 // re-seeded) by the toolbar refs-popover button, the `createWorktree` palette action, and a
 // "Create worktree here…" row action; `undefined` closes it.
 const worktreeCreateRequest = ref<WorktreeCreateSeed | undefined>(undefined);
-
-// G26 D13/4.8: StackDialog.vue's own two-mode target — same "App.vue owns the state, the dialog
-// component owns nothing of its own" shape every other dialog above follows. `undefined` ⇒
-// closed.
-const stackDialogTarget = ref<
-  { readonly mode: 'setParent' | 'restack'; readonly branch: string } | undefined
->(undefined);
-
-function handleOpenSetStackParentDialog(branch: string): void {
-  stackDialogTarget.value = { mode: 'setParent', branch };
-}
-
-function handleOpenRestackDialog(branch: string): void {
-  stackDialogTarget.value = { mode: 'restack', branch };
-}
 
 /** `WorktreeList.vue`'s own "Switch to this worktree" row action, bubbled through
  *  `RefsPopover.vue`/`AppToolbar.vue` — the same `repo.open` + `handleRepoOpened` path
@@ -884,7 +864,6 @@ const toolbarBindings = computed(() => ({
   opsState,
   stashState,
   worktreeState,
-  stackState,
   actions: actions.value,
   changeRequestState,
   searchOpen: searchOpen.value,
@@ -899,8 +878,6 @@ const toolbarBindings = computed(() => ({
   onSaveEntryToGlobalStash: handleSaveEntryToGlobalStash,
   onSwitchWorktree: handleSwitchWorktree,
   onCreateWorktree,
-  onOpenRestackDialog: handleOpenRestackDialog,
-  onOpenSetStackParentDialog: handleOpenSetStackParentDialog,
   onOpenRepoSettings: () => {
     repoSettingsDialogOpen.value = true;
   },
@@ -1578,7 +1555,6 @@ onBeforeUnmount(() => {
   stashState.dispose();
   workingState.dispose();
   worktreeState.dispose();
-  stackState.dispose();
   searchState.dispose();
   repoSettingsState.dispose();
   changeRequestState.dispose();
@@ -1717,7 +1693,6 @@ onBeforeUnmount(() => {
               :detail-open="detailOpen"
               :search="searchState"
               :change-requests="changeRequestState"
-              :stack="stackState"
               v-bind="initialScrollRowProp"
               @update:column-widths="columnWidths = $event"
               @graph-width="gridGraphWidth = $event"
@@ -1911,13 +1886,6 @@ onBeforeUnmount(() => {
           :create-request="worktreeCreateRequest"
           :base-path-default="worktreeBasePathDefault"
           @close="worktreeCreateRequest = undefined"
-        />
-        <StackDialog
-          :stack="stackState"
-          :ops="opsState"
-          :refs="refsState"
-          :target="stackDialogTarget"
-          @close="stackDialogTarget = undefined"
         />
         <RepoSettingsDialog
           :open="repoSettingsDialogOpen"

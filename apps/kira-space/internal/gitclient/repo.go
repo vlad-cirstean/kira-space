@@ -282,7 +282,7 @@ func ResolveHead(ctx context.Context, runner Runner, gitPath, dir string) (HeadS
 	// prefix stripped by hand below — `--short` shortens AMBIGUOUSLY: when a tag shares the
 	// branch's own name, it returns "heads/<b>" instead of "<b>" (verified against real git
 	// 2.43), which `status`/`refs.list` never do, desyncing every comparison against their own
-	// plain "<b>" answer (gitsession's own pull/restack-undo lookups among them).
+	// plain "<b>" answer (gitsession's own pull lookups among them).
 	symArgs := []string{"symbolic-ref", "-q", "HEAD"}
 	symRes, symErr := Run(ctx, runner, gitPath, Spec{Dir: dir, Args: symArgs, ReadOnly: true, OKExits: []int{1}})
 	if symErr != nil {

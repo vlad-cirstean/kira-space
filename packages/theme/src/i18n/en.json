@@ -4976,9 +4976,6 @@
       },
       "refs": {
         "label": "Refs"
-      },
-      "restack": {
-        "label": "Restack"
       }
     },
     "conflict": {
@@ -5277,61 +5274,6 @@
           "hint": "This prediction covers only the first of {count} selected commits. The rest may conflict differently."
         },
         "title": "Revert {count} commit | Revert {count} commits"
-      },
-      "stack": {
-        "blocker": {
-          "checkedOut": {
-            "error": "{branch} is checked out at {path}."
-          },
-          "cycle": {
-            "error": "This stack has a cycle: {branches}."
-          },
-          "dirty": {
-            "error": "Commit, stash or discard your changes before restacking."
-          },
-          "inProgress": {
-            "error": "Another operation is already in progress."
-          },
-          "notStacked": {
-            "error": "{branch} is not part of a stack."
-          },
-          "parentMissing": {
-            "error": "The recorded parent {parent} of {branch} no longer exists."
-          }
-        },
-        "cancelRestack": {
-          "label": "Cancel restack"
-        },
-        "forcePush": {
-          "hint": "These branches will need a force push afterwards: {branches}."
-        },
-        "noParent": {
-          "option": "None (remove from stack)"
-        },
-        "parent": {
-          "label": "Parent branch"
-        },
-        "plan": {
-          "body": "These branches will be restacked onto {base}."
-        },
-        "planEntry": {
-          "label": "{branch} onto {parent} ({count} commit, {reason}, base: {source}) | {branch} onto {parent} ({count} commits, {reason}, base: {source})"
-        },
-        "progress": {
-          "status": "{branch} ({index}/{total})"
-        },
-        "reasonAncestor": {
-          "status": "Ancestor restacked"
-        },
-        "restack": {
-          "title": "Restack {branch}"
-        },
-        "setParent": {
-          "title": "Set stack parent of {branch}"
-        },
-        "upToDate": {
-          "hint": "This stack is already up to date."
-        }
       },
       "stash": {
         "applyAnyway": {
@@ -5668,18 +5610,6 @@
       },
       "revertCommit": {
         "label": "Revert this commit…"
-      },
-      "stackChangeParent": {
-        "label": "Change stack parent…"
-      },
-      "stackGoToChild": {
-        "label": "Go to child branch"
-      },
-      "stackGoToParent": {
-        "label": "Go to parent branch"
-      },
-      "stackRestack": {
-        "label": "Restack this stack"
       },
       "stashApplyHere": {
         "label": "Apply here (from {origin})"
@@ -6061,9 +5991,6 @@
         "remoteRefUpdated": {
           "error": "The remote moved since it was last fetched."
         },
-        "stackCycle": {
-          "error": "That would make a branch its own ancestor."
-        },
         "stashConflict": {
           "error": "It merged with conflicts. The stash was kept."
         },
@@ -6086,9 +6013,6 @@
           "error": "The worktree is locked."
         }
       },
-      "removeFromStack": {
-        "announce": "Removed {branch} from its stack"
-      },
       "removeGlobalStash": {
         "body": "Removed “{label}” from the global stash. Undo is available until your next operation."
       },
@@ -6104,24 +6028,6 @@
           "error": "Couldn’t reset. {target} doesn’t resolve to a commit."
         }
       },
-      "restackCancelled": {
-        "body": "Restack cancelled after {done}. {count} branch left. Restack again to finish. | Restack cancelled after {done}. {count} branches left. Restack again to finish."
-      },
-      "restackedMany": {
-        "announce": "Restacked {count} branch | Restacked {count} branches"
-      },
-      "restackedOne": {
-        "announce": "Restacked {branch}"
-      },
-      "restackPaused": {
-        "body": "Restack paused on {branch}. Resolve the conflict, then continue, then restack again to finish the remaining {count} branch. | Restack paused on {branch}. Resolve the conflict, then continue, then restack again to finish the remaining {count} branches."
-      },
-      "restackPausedDone": {
-        "body": "Restack paused on {branch}. {done} restacked so far. Resolve the conflict, then continue, then restack again to finish the remaining {count} branch. | Restack paused on {branch}. {done} restacked so far. Resolve the conflict, then continue, then restack again to finish the remaining {count} branches."
-      },
-      "restackUpToDate": {
-        "body": "Already up to date. Nothing to restack."
-      },
       "revertedMany": {
         "announce": "Reverted {count} commit | Reverted {count} commits"
       },
@@ -6136,9 +6042,6 @@
       },
       "saveGlobalStash": {
         "announce": "Saved “{label}” to the global stash"
-      },
-      "setStackParent": {
-        "announce": "Set the stack parent of {branch} to {parent}"
       },
       "stashBranch": {
         "announce": "Created branch {name} from {label}"
@@ -6174,9 +6077,6 @@
       },
       "filterBranches": {
         "placeholder": "Filter branches"
-      },
-      "filterStacks": {
-        "placeholder": "Filter stacks"
       },
       "filterStashes": {
         "placeholder": "Filter stashes"
@@ -6572,33 +6472,6 @@
         "status": "Good signature, unknown validity"
       }
     },
-    "stack": {
-      "base": {
-        "tooltip": "Base: {base}"
-      },
-      "behind": {
-        "status": "{count} commit behind | {count} commits behind"
-      },
-      "list": {
-        "empty": "No stacked branches yet",
-        "label": "Stacks"
-      },
-      "needsAttention": {
-        "label": "Needs attention"
-      },
-      "orphanCycle": {
-        "hint": "This branch sits in a cycle."
-      },
-      "orphanMissing": {
-        "hint": "Parent “{parent}” no longer exists."
-      },
-      "remove": {
-        "tooltip": "Remove from stack"
-      },
-      "setParent": {
-        "tooltip": "Set stack parent…"
-      }
-    },
     "stash": {
       "auto": {
         "hint": "Created automatically by an auto-stashed checkout.",
@@ -6721,9 +6594,6 @@
       },
       "repoSettings": {
         "tooltip": "Repository settings"
-      },
-      "restacking": {
-        "loading": "Restacking…"
       },
       "stash": {
         "label": "Stash",

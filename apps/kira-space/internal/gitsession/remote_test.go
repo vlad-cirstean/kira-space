@@ -173,7 +173,7 @@ func TestPushPreflight_DifferentlyNamedUpstreamIsNotWouldSetUpstream(t *testing.
 // entirely: MatchProtectedBranch never saw "main", so any (or no) confirmation matched by omission.
 func TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName(t *testing.T) {
 	t.Parallel()
-	skipWithoutGitStack(t)
+	skipWithoutGitQueries(t)
 
 	remoteDir := t.TempDir()
 	runGitStack(t, remoteDir, "init", "-q", "--bare", "-b", "main")
@@ -240,7 +240,7 @@ func TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName(t *testing.T) {
 // named upstream's protection never surfaced in the preflight's own protectedBy field.
 func TestPushPreflight_ProtectedByChecksUpstreamName(t *testing.T) {
 	t.Parallel()
-	skipWithoutGitStack(t)
+	skipWithoutGitQueries(t)
 	dir := t.TempDir()
 	runGitStack(t, dir, "init", "-q", "-b", "main")
 	writeFileStack(t, dir, "f.txt", "x\n")
@@ -284,7 +284,7 @@ func TestPushPreflight_ProtectedByChecksUpstreamName(t *testing.T) {
 // against a backend that (correctly) checks the upstream name.
 func TestPushPreflight_ResolvedBranchIsUpstreamName(t *testing.T) {
 	t.Parallel()
-	skipWithoutGitStack(t)
+	skipWithoutGitQueries(t)
 	dir := t.TempDir()
 	runGitStack(t, dir, "init", "-q", "-b", "main")
 	writeFileStack(t, dir, "f.txt", "x\n")
@@ -348,11 +348,12 @@ func TestRunRemote_Pull_ClearsUndoSlot(t *testing.T) {
 	conn, entry := newStackTestConnAndEntry(t, gitclient.NewExecRunner(), dir)
 	ctx := context.Background()
 
-	// Populate the undo slot with an unrelated Undoable op (stackSet is cheap: no working-tree
+	// Populate the undo slot with an unrelated Undoable op (a branch delete is cheap: no working-tree
 	// mutation needed) -- stands in for "any local write happened before the user then pulls."
-	setResult, err := entry.RunOp(ctx, conn.ID, "test", OpRequest{Kind: "stackSet", Branch: "feat", Parent: strPtr("main")})
+	runGitStack(t, dir, "branch", "spare")
+	setResult, err := entry.RunOp(ctx, conn.ID, "test", OpRequest{Kind: "branchDelete", Name: "spare", Force: true})
 	if err != nil || !setResult.OK || setResult.Undo == nil {
-		t.Fatalf("RunOp(stackSet) = %+v, %v, want an ok result with an undo record", setResult, err)
+		t.Fatalf("RunOp(branchDelete) = %+v, %v, want an ok result with an undo record", setResult, err)
 	}
 	// Pull requires the pulled branch to be the one actually checked out (FUNC1/G30 finding #2's
 	// own fresh HEAD re-check) -- back to main for that.
@@ -382,7 +383,7 @@ func TestRunRemote_Pull_ClearsUndoSlot(t *testing.T) {
 // into whatever is checked out now.
 func TestRunRemote_Pull_BranchChangedIsDetectedInsideTheWrite(t *testing.T) {
 	t.Parallel()
-	skipWithoutGitStack(t)
+	skipWithoutGitQueries(t)
 	remoteDir := t.TempDir()
 	runGitStack(t, remoteDir, "init", "-q", "--bare", "-b", "main")
 

@@ -159,18 +159,6 @@ export interface RefMenuContext {
    *  worded differently depending on whether this is even reachable for this tag. */
   readonly knownRemotes: readonly string[];
   readonly inProgress: InProgressOperation | null;
-  /** This branch's own stack membership — `undefined` when the caller has no stack
-   *  view mounted at all (a tag/remoteBranch row, or a host with no `StackState`), matching
-   *  `buildRowMenu`'s own "absent, not disabled" convention for a capability that is not
-   *  there. Meaningless for `kind !== 'branch'` (a tag/remote-tracking ref is never a stack
-   *  member) and ignored for those. */
-  readonly stack?: {
-    /** This branch has a recorded stack parent (D1) — gates "Remove from stack"/"Restack this
-     *  stack"/"Go to parent branch". */
-    readonly hasParent: boolean;
-    /** Some other branch records this one as ITS parent — gates "Go to child branch". */
-    readonly hasChild: boolean;
-  };
 }
 
 /**
@@ -284,36 +272,7 @@ export function buildRefMenu(ctx: RefMenuContext): MenuSection[] {
           true,
         ),
   );
-  const sections: MenuSection[] = [{ items }];
-  // A second section, present only when the caller has a stack view mounted
-  // (`ctx.stack !== undefined`) — never gated on `canRunOp` (stackSet/restack are config/rebase
-  // writes, not one of the in-progress-blocked kinds), matching "Review branch changes"'
-  // own un-gated posture just above.
-  if (ctx.stack !== undefined) {
-    const stackItems: MenuItem[] = [
-      plainItem(
-        'stackSetParent',
-        ctx.stack.hasParent
-          ? t('git.menu.stackChangeParent.label')
-          : t('git.stack.setParent.tooltip'),
-        'list-tree',
-      ),
-    ];
-    if (ctx.stack.hasParent) {
-      stackItems.push(plainItem('stackRemove', t('git.stack.remove.tooltip'), 'close'));
-      stackItems.push(plainItem('stackRestack', t('git.menu.stackRestack.label'), 'sync'));
-      stackItems.push(
-        plainItem('stackGoToParent', t('git.menu.stackGoToParent.label'), 'arrow-up'),
-      );
-    }
-    if (ctx.stack.hasChild) {
-      stackItems.push(
-        plainItem('stackGoToChild', t('git.menu.stackGoToChild.label'), 'arrow-down'),
-      );
-    }
-    sections.push({ items: stackItems });
-  }
-  return sections;
+  return [{ items }];
 }
 
 /**

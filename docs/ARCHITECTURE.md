@@ -908,12 +908,12 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - `oplog.Origin` (module, trigger, label, task id, background) travels in ctx. Stamp sites: the gitrpc `ForConn`, `RepoEntry.life`, the auto-fetch ctx, the Files and ADE bridge methods, the ADE board's own ctx. A child op carries `parentId` of the enclosing op in ctx. No row has module `app` unless a spawn has no stamp.
 - `oplog.RecordingRunner` decorates the one `gitclient.Runner`, so every spawn is recorded at one seam: a step of the enclosing op, else its own row. `Spec.Stdin` spawns (the persistent `cat-file` pair) are not recorded. `Spec.OKExits` marks expected non-zero exits (`merge-base --is-ancestor`, `check-ref-format`) as ok. The `command` of a git op is its write steps only.
 - `OKExits` audit (every caller; each is a documented answer, not a failure): `rev-parse --verify -q` in tip checks and undo capture (exit 1: ref gone), `symbolic-ref -q HEAD` and `rev-parse -q --verify HEAD` in `ResolveHead` (exit 1: detached or unborn), `merge-tree` (exit 1: conflict predicted), `config --get-regexp` (exit 1: no match), `merge-base --is-ancestor` (exit 1 or 128: not an ancestor, unknown commit), `check-ref-format` (exit 1: invalid name). Wired through `runAllowingExit`, `runInDirAllowing` and the ops.go/repo.go sites.
-- Non-read spawn census: `ReadOnly: false` spawns are `RunOp`, restack, pull's integrate step, remote fetch/push (`runRemoteSpawn`) and the ADE agent `git` tool (`TaskBoard.RunGit`); each runs under an op, so it is a step. `WorktreeAbort` is the one write with no enclosing op: it becomes its own foreground row through the runner.
+- Non-read spawn census: `ReadOnly: false` spawns are `RunOp`, pull's integrate step, remote fetch/push (`runRemoteSpawn`) and the ADE agent `git` tool (`TaskBoard.RunGit`); each runs under an op, so it is a step. `WorktreeAbort` is the one write with no enclosing op: it becomes its own foreground row through the runner.
 - Redaction runs before anything is stored or sent: URL userinfo, secret-keyed `-c` and `--config-env` values, `--password=`-style flags, secret keys and `args` arrays in MCP arguments.
 - Agent ops (category `agent`, v0.3.11): `agentApproval` (a wait on a `state` adopt, rename or change approval, or on `create_task`; ok, cancelled `denied`, `timeout` or `abandoned`), `agentBranches` (creating the approved branches; error `failed: <nick>, ...`), `agentRename`, `agentChange`, `agentWorktreeRemove` (P702); each is a child of the tool's mcp op. `branch.request` slots of different repos are created in parallel (errgroup, `boardFanOut`) under the caller's `taskMu`; slots of one repo stay serial. Session ops (category `session`: `start`, `adHoc`, `takeOver`, `restart`, `manual`, `reviewAgent`, `run`, `resume`, `rebase`, `review`, `setup`, `stop`) and in-app MCP ops (category `mcp`, `trigger mcp`) share the record shape; a running session op registers Cancel that stops the run. MCP calls are recorded by one receiving middleware (`mcpcall.Record`, fed by `agentmcp.Options.OnToolCall` and `mcpserver.Options.OnToolCall`), so no tool wraps itself; the status mapping is `oplog.FinishCall`.
 - Space supplies `stepsFor`, `parentOf`, the module facet and badges. "Via <tool>" shows only when the parent is filtered out. Copy details is shared through `opLogMenuItems`.
 - The op command is taken from argv only, so the askpass token in the environment is never recorded.
-- Cancel is registered only for fetch, pull's fetch stage and restack (CancelRemote/CancelRestack); the push family is never cancellable.
+- Cancel is registered only for fetch and pull's fetch stage (CancelRemote); the push family is never cancellable.
 - Each op unregisters its cancel before releasing its opSlot, and Log.Cancel calls the func under the log lock, so a late cancel never hits the next op.
 - Registry.OpLog is set in wireGit. OpsService (Recent, Cancel) and the kira:op:update event broadcast to every window; Clear is per window and renderer-only.
 - The op source is Conn.ClientLabel: "Kira Space" for the native conn (renamed from "This window", which was false in other windows), "Kira Space ade", or a VS Code client label.
@@ -1800,7 +1800,7 @@ packaged app does not), where the identical application code runs unchanged over
 - Graph rows are the one bulk payload and ride the `gitgraph` data plane: `bridge.ServeGitGraph` over `internal/graphplane` (Go), `packages/git-ipc/src/graphPlane.ts` and `repo/git/graphStream.ts` (frontend). One Wails stream per page carries every `graph.stream` of the window; it dials on the first graph call and redials after a close. `graph.status`, `graph.loadMore`, `graph.refresh` and `graph.reportFailure` are plain bound calls.
 - Plane wire: text JSON in (`open` with `id`, `windowKey`, `params`, `credit`; `credit` with `n`; `cancel`), blob frames out for chunks (`0x00 | u32BE header length | {"t":"chunk","id","chunk"} | KIG1 FlatBuffer`), a JSON text `end` with an optional error. No version envelope, no handshake. The page opens with credit 2 and grants 1 more after each awaited chunk.
 - `graphplane.Serve` runs one goroutine per stream and one writer over the send channel. Cancel and plane close cancel the stream ctx, which releases `Walk.Stream`'s lock. A duplicate live id gets an `end` error and leaves the first stream untouched. An `open` for a window with no Conn answers `E_CONFLICT`; bound calls on a closed window answer the same, so no late call recreates a closed window.
-- Cancelling a bound promise abandons the reply, never a write. `remote.cancel` and `stack.cancelRestack` are the only ways to end a remote op or restack; they answer `{cancelled:false}` when nothing runs or the phase is not killable.
+- Cancelling a bound promise abandons the reply, never a write. `remote.cancel` is the only way to end a remote op; it answers `{cancelled:false}` when nothing runs or the phase is not killable.
 - Replies and `kira:git:remote.progress` / `stack.progress` events travel apart, so a progress event can land after its reply; git-ui drops progress outside its running op.
 - Git events push as window-addressed app events `kira:git:<event>` via `EmitTo(windowKey, ...)`, not over the stream. The Space transport filters repo-scoped events (repo.changed, autoFetch.changed, remote.progress, stack.progress) by the repoIds the page holds.
 - Repo holds are window-level and refcounted (`repo/git/repoHolds.ts`): the transport, `gitCall` consumers and stores share one bound repo.open per path, and the last release sends bound repo.close; opens and closes of one path run in order. A window's Conn lives until `GitWindows.Close` (window close) or `GitService.ResetWindow`.
@@ -1836,7 +1836,7 @@ departure from a single-session design that conflates the two.
 Registry (internal/gitsession): map[RepoID]*RepoEntry — mutex + refcount
   RepoEntry — SHARED by every connection open on that repository
     reader/writer gate · git driver · cat-file --batch session · repo watcher
-    detail / diff / refs / stack caches · live HEAD · undo slot · active remote op (<=1)
+    detail / diff / refs caches · live HEAD · undo slot · active remote op (<=1)
     subscribers: map[ConnID]chan Event
 Conn (internal/gitsession): one per native window key (bridge.GitWindows, shared by GitService and the window's graph plane) or ADE connection
   client identity · its own ctx · its own Handlers (request table, graph stream)
@@ -1888,7 +1888,7 @@ Conn (internal/gitsession): one per native window key (bridge.GitWindows, shared
 | `gitsearch` | The cancellable, time-boxed tail scan and the Go matcher, plus the RE2/`RegExp` dialect reconciliation (below) |
 | `gitreview` | `review.db`'s whole surface: compressed content snapshots, fast/slow-path diff selection, partial-review ranges, the flat AI-comment list, and the TTL reaper (Storage, above) |
 | `gitsession` | `Registry`, `RepoEntry`, `Conn`, `Walk` — the session model above. Imports `gitclient`, `gitpreflight`, `gitreview`, `githost` and stdlib only |
-| `gitrpc` | The method table (`app.init` through `stack.cancelRestack`, plus the one `graph.stream` stream method), and the wire types |
+| `gitrpc` | The method table (`app.init` through `preflight.worktreeRemove`, plus the one `graph.stream` stream method), and the wire types |
 | `gitwire` | Generated FlatBuffers code for the git data plane |
 | `graphplane` | The credit-gated chunk-stream server behind the `gitgraph` stream (Transport, above); it never learns what a chunk is |
 | `gitaskpass` | The credential broker and its `GIT_ASKPASS` shim, over its own private socket, with a bounded wait |
@@ -4461,7 +4461,7 @@ repo-wide).
 - **No standalone merge or rebase operation exists anywhere in this stack** (P67e §7). `op.run`'s
   `OpRequest` kinds have no such kind, `packages/git-ipc`'s contract has none, and `packages/git-ui`
   has no `MergeDialog`/`RebaseDialog`. Merge and rebase are reachable only as `remote.run`'s own pull
-  strategies (`ff-only`/`merge`/`rebase`) and inside `stack.restack`'s own branch-by-branch rebase.
+  strategies (`ff-only`/`merge`/`rebase`).
   P111 only added a `rebaseMerges` flag onto that existing pull path — still
   no standalone operation. Building one needs a new `OpRequest` kind, a new `opSpec` with an undo
   policy, a new preflight, a new dialog and a contract change — out of scope until a
