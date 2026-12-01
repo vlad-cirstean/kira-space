@@ -79,9 +79,8 @@ external editor, then Continue, Skip or Abort.
   commit's changes opens **every** changed file as one replaceable preview cohort rather than a
   dozen permanent tabs — a cohort tab promotes to permanent on the same double-click convention the
   file tree already uses.
-- **Refs, checkout and history rewriting** — branches and tags (create/rename/delete, local and
-  remote), checkout, plus an in-progress banner with
-  Continue/Abort/Skip for a merge or rebase left mid-flight.
+- **Refs and checkout** — branches and tags (create/rename/delete, local and remote), checkout;
+  the head bar names a merge or rebase left mid-flight.
 - **Pre-flight, computed in Go** — every hazardous operation is classified server-side before it
   runs (uncommitted work, a detached `HEAD`, a protected branch, a conflicting pop) and the verdict
   crosses as data, so the editor never re-derives it. A single-slot **undo** covers the last

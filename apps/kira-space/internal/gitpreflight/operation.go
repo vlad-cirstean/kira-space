@@ -179,8 +179,7 @@ var kindLabel = map[InProgressKind]string{
 	InProgressUnmergedOnly: "Unresolved conflict",
 }
 
-// DescribeInProgress mirrors upstream's describeInProgress verbatim — used by gitsession's own
-// opContinue/opAbort/opSkip early-error messages (D5's op table).
+// DescribeInProgress names an in-progress operation in the user's terms.
 func DescribeInProgress(op *InProgressOperation) string {
 	if op.Kind == InProgressRebase {
 		branch := ""

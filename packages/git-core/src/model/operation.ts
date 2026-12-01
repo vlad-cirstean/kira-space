@@ -1,9 +1,6 @@
 /**
- * The in-progress state machine and the `OpRequest`/`OpResult` union. Pure data and pure
- * functions only; `git/src/ops/conflict.ts` is the only thing that reads `.git`'s state files
- * off disk, and it hands its result to `classifyInProgress` below as plain data
- * (`InProgressStateFiles`), which is what makes the precedence table a named unit test per row
- * instead of an integration-only fact.
+ * The in-progress operation shape (classified server-side in Go) and the `OpRequest`/`OpResult`
+ * union. Pure data and pure functions only.
  */
 
 /** `HeadState` is already `core`'s own (`model/repo.ts`) — not re-declared here. */
@@ -29,7 +26,7 @@ export interface InProgressOperation {
   /** True only where `git <op> --continue` exists — false only for bisect and
    *  unmergedOnly. Kept independent of `unmergedCount`: the
    *  *enablement* is
-   *  `canContinue && unmergedCount === 0`, which is what lets the banner say "resolve the
+   *  `canContinue && unmergedCount === 0`, which is what lets a UI say "resolve the
    *  remaining N files, then Continue" rather than hiding the button outright. */
   readonly canContinue: boolean;
   readonly canAbort: boolean;
@@ -44,168 +41,6 @@ export interface InProgressOperation {
    *  that cannot succeed on an empty pick (`CHERRY_PICK_HEAD` present, zero unmerged paths —
    *  Continue refuses, `--skip` is git's own named remedy). */
   readonly canSkip: boolean;
-}
-
-/** What `git/src/ops/conflict.ts` reads off disk (per-worktree `gitDir`, never `commonDir` —
- *  D12) — deliberately plain data, so `classifyInProgress` needs no I/O to test. A missing file
- *  is `undefined`/`false`, never a throw. */
-export interface InProgressStateFiles {
-  /** `MERGE_HEAD`'s content, trimmed. */
-  readonly mergeHead: string | undefined;
-  readonly cherryPickHead: string | undefined;
-  readonly revertHead: string | undefined;
-  /** Presence only — v1 never reads `BISECT_LOG`'s content (report-only, §9). */
-  readonly bisectLog: boolean;
-  readonly rebaseMergeDir: boolean;
-  readonly rebaseApplyDir: boolean;
-  /** `rebase-apply/applying`'s own presence (F3) — git's own marker (mirrored from wt-status.c)
-   *  distinguishing a plain `git am` (present) from an apply-backend `git rebase` (absent), both
-   *  of which use the SAME `rebase-apply/` directory. */
-  readonly rebaseApplyApplying: boolean;
-  /** `rebase-merge/head-name`'s content, trimmed, e.g. `refs/heads/side` — or `rebase-apply/`'s
-   *  own copy when it is the apply backend (or `git am`) that is in progress instead. */
-  readonly rebaseHeadName: string | undefined;
-  /** `rebase-merge/onto`'s content, trimmed — a sha — or `rebase-apply/`'s own copy, same rule. */
-  readonly rebaseOnto: string | undefined;
-  readonly sequencerDir: boolean;
-  /** Re-derived kind: when `sequencerDir` is set but every `*Head` field above is already
-   *  `undefined` (a paused multi-commit revert/cherry-pick whose current commit was finished with
-   *  a plain `git commit` instead of `--continue`), git's own sequencer state machine is still
-   *  mid-run — this is `'revert'` or `'cherryPick'`, read from `sequencer/todo`'s first pending
-   *  command, the same source git's own wt-status.c consults for exactly this state. `undefined`
-   *  when `sequencerDir` is false, or its todo does not name either. */
-  readonly sequencerTodoKind: 'revert' | 'cherryPick' | undefined;
-}
-
-function operationOf(
-  kind: InProgressKind,
-  input: {
-    readonly otherSha: string | undefined;
-    readonly headName: string | undefined;
-    readonly canContinue: boolean;
-    readonly canAbort: boolean;
-    readonly isSequence: boolean;
-    readonly unmergedPaths: readonly string[];
-  },
-): InProgressOperation {
-  return {
-    kind,
-    otherSha: input.otherSha,
-    headName: input.headName,
-    conflictedPaths: input.unmergedPaths,
-    canContinue: input.canContinue,
-    canAbort: input.canAbort,
-    isSequence: input.isSequence,
-    unmergedCount: input.unmergedPaths.length,
-    // G26 D12: rebase joins cherryPick/revert in offering Skip.
-    canSkip: kind === 'cherryPick' || kind === 'revert' || kind === 'rebase',
-  };
-}
-
-/**
- * The precedence table, exactly: rebase shadows everything else (a rebase stopped on a
- * conflict also leaves the sequencer files a cherry-pick would), then merge, cherry-pick,
- * revert, bisect, and finally a bare "unmerged paths with none of the six state files present"
- * fallback (a resolved-then-reset state, or `git checkout -m`). `AUTO_MERGE` is deliberately not
- * an input here — probe found it left behind after an aborted cherry-pick, so it is a stale
- * artefact, not a state signal.
- */
-export function classifyInProgress(input: {
-  readonly stateFiles: InProgressStateFiles;
-  readonly unmergedPaths: readonly string[];
-}): InProgressOperation | null {
-  const { stateFiles: s, unmergedPaths } = input;
-
-  if (s.rebaseMergeDir || s.rebaseApplyDir) {
-    if (s.rebaseApplyDir && s.rebaseApplyApplying) {
-      // rebase-apply/ with an "applying" marker is a plain `git am`, not a rebase at all --
-      // `rebase --continue`/`--abort`/`--skip` all refuse outright ("It looks like 'git am' is in
-      // progress. Cannot rebase."). Report-only: every Can* flag false. A dedicated `am`
-      // InProgressKind would be a git-ipc wire-contract change -- out of scope here, so this
-      // reuses `'rebase'`'s own kind with every action gated off rather than widening the union.
-      const op = operationOf('rebase', {
-        otherSha: s.rebaseOnto,
-        headName: s.rebaseHeadName,
-        canContinue: false,
-        canAbort: false,
-        isSequence: s.sequencerDir,
-        unmergedPaths,
-      });
-      return { ...op, canSkip: false }; // operationOf's own kind-based default is true; not here.
-    }
-    return operationOf('rebase', {
-      otherSha: s.rebaseOnto,
-      headName: s.rebaseHeadName,
-      canContinue: true,
-      canAbort: true,
-      isSequence: s.sequencerDir,
-      unmergedPaths,
-    });
-  }
-  if (s.mergeHead !== undefined) {
-    return operationOf('merge', {
-      otherSha: s.mergeHead,
-      headName: undefined,
-      canContinue: true,
-      canAbort: true,
-      isSequence: s.sequencerDir,
-      unmergedPaths,
-    });
-  }
-  if (s.cherryPickHead !== undefined) {
-    return operationOf('cherryPick', {
-      otherSha: s.cherryPickHead,
-      headName: undefined,
-      canContinue: true,
-      canAbort: true,
-      isSequence: s.sequencerDir,
-      unmergedPaths,
-    });
-  }
-  if (s.revertHead !== undefined) {
-    return operationOf('revert', {
-      otherSha: s.revertHead,
-      headName: undefined,
-      canContinue: true,
-      canAbort: true,
-      isSequence: s.sequencerDir,
-      unmergedPaths,
-    });
-  }
-  if (s.sequencerDir && s.sequencerTodoKind !== undefined) {
-    // F2: no `*Head` field is left (the paused commit was finished with a plain `git commit`
-    // instead of `--continue`), but git's own sequencer state machine is still mid-run --
-    // `git status`/`--continue` both still see it. `sequencerTodoKind` names which one.
-    return operationOf(s.sequencerTodoKind, {
-      otherSha: undefined,
-      headName: undefined,
-      canContinue: true,
-      canAbort: true,
-      isSequence: true,
-      unmergedPaths,
-    });
-  }
-  if (s.bisectLog) {
-    return operationOf('bisect', {
-      otherSha: undefined,
-      headName: undefined,
-      canContinue: false,
-      canAbort: true,
-      isSequence: s.sequencerDir,
-      unmergedPaths,
-    });
-  }
-  if (unmergedPaths.length > 0) {
-    return operationOf('unmergedOnly', {
-      otherSha: undefined,
-      headName: undefined,
-      canContinue: false,
-      canAbort: false,
-      isSequence: s.sequencerDir,
-      unmergedPaths,
-    });
-  }
-  return null;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -247,8 +82,6 @@ export type OpRequest =
   | { readonly kind: 'tagDelete'; readonly name: string }
   | { readonly kind: 'tagPush'; readonly remote: string; readonly names: readonly string[] | 'all' }
   | { readonly kind: 'tagDeleteRemote'; readonly remote: string; readonly name: string }
-  | { readonly kind: 'opContinue' }
-  | { readonly kind: 'opAbort' }
   | {
       readonly kind: 'stashPush';
       /** Undefined → git's own `WIP on <branch>: …`. */
@@ -278,10 +111,6 @@ export type OpRequest =
       readonly index: number;
       readonly scope?: 'stack' | 'global';
     }
-  /** §7.13/probe 6: the sequencer's own named remedy for an empty pick or revert — distinct from
-   *  `opContinue`, which git refuses outright when `CHERRY_PICK_HEAD`/`REVERT_HEAD` is present but
-   *  the change is already applied (`canSkip` is what the banner uses to know this is offered). */
-  | { readonly kind: 'opSkip' }
   /** G25 D2/D3: three explicit creation modes, always with an explicit commit-ish — bare DWIM
    *  (probe M8) is never relied on. Deliberately no `force` (G28 owns the "already checked out
    *  elsewhere" auto-detach answer). */
@@ -398,8 +227,6 @@ export interface OpResult {
 // GATED_OP_KINDS is what additionally makes the toolbar disable them. `stashPush`
 // and `stashDrop` are deliberately NOT gated: stashing during a conflicted state is a
 // legitimate escape hatch, and dropping touches only the stash stack, never the worktree.
-// `opSkip` is deliberately NOT gated: it is only ever offered *from within* the
-// gated state itself (`canSkip`), never a way to bypass it.
 // ---------------------------------------------------------------------------------------
 
 const GATED_OP_KINDS: ReadonlySet<OpRequest['kind']> = new Set([

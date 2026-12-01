@@ -45,7 +45,6 @@ import { BridgeClient } from './bridge/client.ts';
 // the template is the real caller.
 import AppToolbar from './components/AppToolbar.vue';
 import CommitGrid from './components/CommitGrid.vue';
-import ConflictBanner from './components/ConflictBanner.vue';
 import DetailPane from './components/DetailPane.vue';
 import BranchDialog from './components/dialogs/BranchDialog.vue';
 import CheckoutDialog from './components/dialogs/CheckoutDialog.vue';
@@ -1655,7 +1654,6 @@ onBeforeUnmount(() => {
             @close="closeSearch"
           />
         </div>
-        <ConflictBanner :ops="opsState" />
         <main class="flex flex-1 min-h-0 min-w-0">
           <section
             class="relative flex-1 min-w-0 flex flex-col bg-bg"

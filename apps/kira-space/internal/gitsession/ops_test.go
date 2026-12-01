@@ -23,8 +23,8 @@ import (
 // placeholder — "we never present an undo we cannot honour").
 func TestOpTable_EveryEntryStatesAnUndoPolicy(t *testing.T) {
 	t.Parallel()
-	if len(opTable) != 18 {
-		t.Fatalf("opTable has %d entries, want exactly 18 (D5, G28 adds globalStashSave/globalStashRemove)", len(opTable))
+	if len(opTable) != 15 {
+		t.Fatalf("opTable has %d entries, want exactly 15 (D5, G28 adds globalStashSave/globalStashRemove)", len(opTable))
 	}
 	for kind, spec := range opTable {
 		switch spec.Undo.Kind {
@@ -45,20 +45,20 @@ func TestOpTable_EveryEntryStatesAnUndoPolicy(t *testing.T) {
 	}
 }
 
-// TestOpTable_ServesExactlyTheEighteenNamedKinds locks D5's own list, updated by G28's two new
+// TestOpTable_ServesExactlyTheFifteenNamedKinds locks D5's own list, updated by G28's two new
 // entries (globalStashSave, globalStashRemove, D17) — a kind absent here answers
 // ErrUnservedOpKind, never a stub.
-func TestOpTable_ServesExactlyTheEighteenNamedKinds(t *testing.T) {
+func TestOpTable_ServesExactlyTheFifteenNamedKinds(t *testing.T) {
 	t.Parallel()
 	want := []string{
 		"checkout", "branchCreate", "branchDelete", "branchRename",
-		"tagCreate", "tagDelete", "opContinue", "opAbort", "opSkip",
+		"tagCreate", "tagDelete",
 		"stashPush", "stashApply", "stashPop", "stashDrop", "stashBranch",
 		"worktreeAdd", "worktreeRemove",
 		"globalStashSave", "globalStashRemove",
 	}
-	if len(want) != 18 {
-		t.Fatalf("test fixture itself lists %d kinds, want 18", len(want))
+	if len(want) != 15 {
+		t.Fatalf("test fixture itself lists %d kinds, want 15", len(want))
 	}
 	for _, k := range want {
 		if _, ok := opTable[k]; !ok {

@@ -212,24 +212,6 @@ var opTable = map[string]opSpec{
 		Undo:    gitpreflight.UndoPolicy{Kind: gitpreflight.Undoable},
 		Prepare: prepareTagDelete,
 	},
-	"opContinue": {
-		Undo: gitpreflight.UndoPolicy{Kind: gitpreflight.NotUndoable, Reason: "Continuing an operation has no undo."},
-		Prepare: func(ctx context.Context, e *RepoEntry, _ ConnID, _ string, _ OpRequest) (prepared, error) {
-			return prepareSequencerVerb(ctx, e, "Continue", gitops.ContinueArgs)
-		},
-	},
-	"opAbort": {
-		Undo: gitpreflight.UndoPolicy{Kind: gitpreflight.NotUndoable, Reason: "Aborting an operation has no undo."},
-		Prepare: func(ctx context.Context, e *RepoEntry, _ ConnID, _ string, _ OpRequest) (prepared, error) {
-			return prepareSequencerVerb(ctx, e, "Abort", gitops.AbortArgs)
-		},
-	},
-	"opSkip": {
-		Undo: gitpreflight.UndoPolicy{Kind: gitpreflight.NotUndoable, Reason: "Skipping a commit in an operation has no undo."},
-		Prepare: func(ctx context.Context, e *RepoEntry, _ ConnID, _ string, _ OpRequest) (prepared, error) {
-			return prepareSequencerVerb(ctx, e, "Skip", gitops.SkipArgs)
-		},
-	},
 	"stashPush": {
 		Undo:    gitpreflight.UndoPolicy{Kind: gitpreflight.NotUndoable, Reason: "Pop the stash to undo this."},
 		Prepare: prepareStashPush,
@@ -704,31 +686,6 @@ func reclassifyStashPop(opErr *OpError, status porcelain.StatusResult, _ *gitpre
 	}
 	return opErr // an already-classified error (StashIndexConflict, or anything ClassifyOpError's
 	// generic table caught that is not the untracked remap above) passes through unchanged.
-}
-
-// prepareSequencerVerb is opContinue/opAbort/opSkip's own shared shape: refuse (no write at all)
-// when nothing is in progress, or when the in-progress kind offers no such verb; otherwise the
-// one-argv write argsFor names. Shared because all three verbs' own early-refusal shape is
-// identical, differing only in the argv table consulted.
-func prepareSequencerVerb(
-	ctx context.Context, e *RepoEntry, verb string, argsFor func(gitpreflight.InProgressKind) ([]string, bool),
-) (prepared, error) {
-	_, inProgress, err := e.statusAndInProgress(ctx)
-	if err != nil {
-		return prepared{}, err
-	}
-	if inProgress == nil {
-		return prepared{earlyError: &OpError{
-			Kind: "Unknown", Message: fmt.Sprintf("No operation is currently in progress to %s.", strings.ToLower(verb)),
-		}}, nil
-	}
-	argv, ok := argsFor(inProgress.Kind)
-	if !ok {
-		return prepared{earlyError: &OpError{
-			Kind: "Unknown", Message: fmt.Sprintf("%s offers no %s.", gitpreflight.DescribeInProgress(inProgress), verb),
-		}}, nil
-	}
-	return prepared{argvList: [][]string{argv}}, nil
 }
 
 func newUndoID() string { return ids.NewID() }

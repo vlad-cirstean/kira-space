@@ -4972,20 +4972,6 @@
         "label": "Refs"
       }
     },
-    "conflict": {
-      "resolve": {
-        "description": "Resolve the remaining {count} file in your own editor and stage it, then continue. | Resolve the remaining {count} files in your own editor and stage them, then continue."
-      },
-      "resolved": {
-        "description": "No conflicts remain. Continue to commit this change, or skip if it is already present."
-      },
-      "resolveOrSkip": {
-        "description": "Resolve the remaining {count} file in your own editor and stage it, then continue, or skip this commit and move on. | Resolve the remaining {count} files in your own editor and stage them, then continue, or skip this commit and move on."
-      },
-      "unresolved": {
-        "label": "{count} unresolved file | {count} unresolved files"
-      }
-    },
     "copy": {
       "commitMessage": {
         "announce": "Copied commit message"
@@ -5587,9 +5573,6 @@
       "checkoutCarried": {
         "announce": "Checked out {where}, {count} local change carried over | Checked out {where}, {count} local changes carried over"
       },
-      "continued": {
-        "announce": "Continued"
-      },
       "createBranch": {
         "announce": "Created branch {name}"
       },
@@ -5615,14 +5598,8 @@
         "body": "Dropped {ref}: {message}. Undo is available until your next operation."
       },
       "failed": {
-        "abort": {
-          "error": "Couldn’t abort."
-        },
         "checkout": {
           "error": "Couldn’t check out."
-        },
-        "continue": {
-          "error": "Couldn’t continue."
         },
         "createBranch": {
           "error": "Couldn’t create the branch."
@@ -5677,9 +5654,6 @@
         },
         "setStackParent": {
           "error": "Couldn’t set the stack parent."
-        },
-        "skip": {
-          "error": "Couldn’t skip."
         },
         "stash": {
           "error": "Couldn’t stash."

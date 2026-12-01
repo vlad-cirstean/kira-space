@@ -81,13 +81,12 @@ export {
 export type {
   InProgressKind,
   InProgressOperation,
-  InProgressStateFiles,
   OpErrorKind,
   OpRequest,
   OpResult,
   UndoSlotSnapshot,
 } from './model/operation.ts';
-export { canRunOp, classifyInProgress, describeInProgress } from './model/operation.ts';
+export { canRunOp, describeInProgress } from './model/operation.ts';
 export type { RefKind, RefRecord, RefTrack, TagAnnotation } from './model/ref.ts';
 export type {
   PullStrategy,

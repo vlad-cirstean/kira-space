@@ -659,8 +659,6 @@ export type OpRequest =
   | { readonly kind: 'tagDelete'; readonly name: string }
   | { readonly kind: 'tagPush'; readonly remote: string; readonly names: readonly string[] | 'all' }
   | { readonly kind: 'tagDeleteRemote'; readonly remote: string; readonly name: string }
-  | { readonly kind: 'opContinue' }
-  | { readonly kind: 'opAbort' }
   | {
       readonly kind: 'stashPush';
       /** Undefined → git's own `WIP on <branch>: …`. */
@@ -693,8 +691,6 @@ export type OpRequest =
       readonly index: number;
       readonly scope?: 'stack' | 'global';
     }
-  /** §7.11's third sequencer verb, for cherry-pick and revert only (probe 6). */
-  | { readonly kind: 'opSkip' }
   /** Three explicit creation modes, always with an explicit commit-ish — bare DWIM
    *  (`worktree add <path>` with no commit-ish, which silently names a branch after the path's own
    *  basename) is never relied on. `branch`/`startPoint` are populated per mode:

@@ -164,7 +164,7 @@ func TestRemoteFetchPullPush(t *testing.T) {
 					if res.OK || res.InProgress == nil {
 						t.Fatalf("conflicting %s pull = %+v, want an operation in progress", strategy, res)
 					}
-					rr.mustOp(rid, gitsession.OpRequest{Kind: "opAbort"})
+					pair.x.Git(strategy, "--abort")
 					if got := pair.x.Git("rev-parse", "HEAD"); got != localTip {
 						t.Fatalf("HEAD after abort = %s, want %s", got, localTip)
 					}
@@ -176,9 +176,9 @@ func TestRemoteFetchPullPush(t *testing.T) {
 						t.Fatal(err)
 					}
 					pair.x.Git("add", "f.txt")
-					done := rr.mustOp(rid, gitsession.OpRequest{Kind: "opContinue"})
-					if done.InProgress != nil || pair.x.Git("status", "--porcelain") != "" {
-						t.Fatalf("after continue: %+v, status %q", done.InProgress, pair.x.Git("status", "--porcelain"))
+					pair.x.Git("-c", "core.editor=true", strategy, "--continue")
+					if got := pair.x.Git("status", "--porcelain"); got != "" {
+						t.Fatalf("after continue: status %q", got)
 					}
 				})
 			}
@@ -370,7 +370,7 @@ func TestPullStrategiesDirtyTree(t *testing.T) {
 		if res.OK || res.InProgress == nil {
 			t.Fatalf("conflicting rebase pull = %+v, want an operation in progress", res)
 		}
-		r.mustOp(id, gitsession.OpRequest{Kind: "opAbort"})
+		p.x.Git("rebase", "--abort")
 		if got := p.x.Git("rev-parse", "HEAD"); got != local {
 			t.Fatalf("HEAD after abort = %s, want %s", got, local)
 		}

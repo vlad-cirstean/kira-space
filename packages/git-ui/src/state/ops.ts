@@ -1035,34 +1035,6 @@ export class OpsState {
     );
   }
 
-  async continueOp(): Promise<OpResult> {
-    return this.#runSimple(
-      { kind: 'opContinue' },
-      (ok) => (ok ? t('git.op.continued.announce') : undefined),
-      'continue',
-    );
-  }
-
-  async abortOp(): Promise<OpResult> {
-    return this.#runSimple(
-      { kind: 'opAbort' },
-      (ok) => (ok ? t('common.aborted.status') : undefined),
-      'abort',
-    );
-  }
-
-  /** The third sequencer verb — `ConflictBanner.vue`'s Skip button, rendered only
-   *  when `inProgress.canSkip`. Joins `continueOp`/`abortOp` as a `#runSimple` one-liner: like
-   *  them, the confirmation already happened (the banner itself), so there is no separate confirm
-   *  step here either. */
-  async skipOp(): Promise<OpResult> {
-    return this.#runSimple(
-      { kind: 'opSkip' },
-      (ok) => (ok ? t('common.skipped.status') : undefined),
-      'skip',
-    );
-  }
-
   async undo(): Promise<OpResult | undefined> {
     const repoId = this.#repo.repoId;
     const slot = this.undoSlot.value;
