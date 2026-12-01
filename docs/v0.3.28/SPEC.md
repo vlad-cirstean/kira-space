@@ -42,7 +42,10 @@ Scope:
 - `environmentId` argument for curl so environment variables work like `api_request`.
 - Response `select`: optional jq expression (`gojq`, MIT; no env, no `input`, output cap, timeout)
   applied after secret masking; the card shows it as one "Return: ..." line. Non-JSON response with
-  `select` returns a clear error. No scripts in this phase.
+  `select` is no error: the filter runs on the body as one string and the result states the mode. Size
+  cap (2 MiB) applies before the filter; over-cap body keeps its last lines. No scripts in this phase.
+- `keep`: optional map of names to jq expressions; each result is stored as a kept secret for later
+  `{{secret.NAME}}`, never shown to the agent. Last commit, droppable.
 - Keep `kube_read` and `api_request` untouched. Nothing is removed in this phase.
 - Deliverable for owner review: screenshots of the same task as `exec` (restricted curl, kubectl) and
   as `api_request` and `kube_read`, back to back, for read, write and refused cases.
