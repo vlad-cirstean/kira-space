@@ -277,8 +277,8 @@ func New(cfg Config) (*Server, error) {
 		return nil, fmt.Errorf("dbmcp: Config.KubeReviewResponses is required with Config.Kube")
 	}
 
-	if e := cfg.Exec; e != nil && (e.Enabled == nil || e.KubeEnv == nil || e.Kubectl == nil || e.Other == nil) {
-		return nil, fmt.Errorf("dbmcp: Config.Exec needs Enabled, KubeEnv, Kubectl and Other")
+	if e := cfg.Exec; e != nil && (e.Enabled == nil || e.Env == nil || e.Recorder == nil) {
+		return nil, fmt.Errorf("dbmcp: Config.Exec needs Enabled, Env and Recorder")
 	}
 
 	// plain/minted served the old in-memory-plaintext gate (F8) — cfg.Token() (bridge's

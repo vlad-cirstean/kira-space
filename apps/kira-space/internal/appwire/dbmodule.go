@@ -29,6 +29,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbaudit"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/enginecache"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/jsengine"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/kubernetes"
@@ -218,7 +219,11 @@ func (w *Wired) wireEmbedded(deps appcore.Deps, installer harness.MCPInstaller, 
 	// never fatal.
 	dbMcpApprovals := dbmcp.NewApprovalBroker(time.Now, w.Approvals)
 	kubeSvc := &bridge.KubernetesService{BoundService: kubernetes.NewBoundService(deps.Repos.KubeClusters, deps.Events, append([]kubernetes.Option{kubernetes.WithRecorder(bridge.KubeRecorder{Host: deps.Router.Host()})}, opts.KubernetesExtra...)...)}
-	dbMcpSvc := bridge.NewDbMcpService(deps, installer, dbMcpApprovals, kubernetes.ServiceOf(kubeSvc.BoundService))
+	var kubeReader dbmcp.KubeReader = kubernetes.ServiceOf(kubeSvc.BoundService)
+	if opts.NoKubeGate {
+		kubeReader = nil
+	}
+	dbMcpSvc := bridge.NewDbMcpService(deps, installer, dbMcpApprovals, kubeReader)
 	dbMcpSvc.Port = opts.DbMcpPort
 	dbMcpSvc.SessionAudit = w.dbAudit
 	dbMcpApprovals.SetObserver(w.dbAudit)
@@ -229,7 +234,9 @@ func (w *Wired) wireEmbedded(deps appcore.Deps, installer harness.MCPInstaller, 
 	dbMcpSvc.Runs = bridge.NewScriptRunControl(w.runs)
 	dbMcpSvc.Scripts = bridge.NewScriptControl(w.runs)
 	dbMcpSvc.API = agentAPI
-	dbMcpSvc.ExecKubeEnv = kubernetes.ServiceOf(kubeSvc.BoundService).Env
+	if dbMcpSvc.ExecEnv = opts.ExecEnv; dbMcpSvc.ExecEnv == nil {
+		dbMcpSvc.ExecEnv = execcmd.ProbeEnv()
+	}
 	w.execGit = &dbmcp.LateGit{}
 	dbMcpSvc.ExecGit = w.execGit
 	dbMcpSvc.Kept = w.Kept

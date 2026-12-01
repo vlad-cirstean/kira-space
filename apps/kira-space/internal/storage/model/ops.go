@@ -9,6 +9,8 @@ var opKinds = map[string]bool{
 	"http": true,
 	// P440: a Kubernetes cluster call, from the module or MCP; connectionless like http.
 	"kubernetes": true,
+	// P773: an exec run (kubectl, curl or an unclassified command), connectionless like http.
+	"exec": true,
 	// P11 D7: a gRPC unary or server-streaming call (internal/grpcclient via bridge/grpc.go).
 	"grpc": true,
 	// Router.SchemaColumns/KeyTypes (router.go) were already passing these two

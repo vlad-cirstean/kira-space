@@ -172,7 +172,8 @@ function codeLanguage(record: Row): EditorLanguageId | null {
     !isDb(record) ||
     record.kind === 'http' ||
     record.kind === 'preconnect' ||
-    record.kind === 'kubernetes'
+    record.kind === 'kubernetes' ||
+    record.kind === 'exec'
   )
     return null;
   return consoleLanguageFor(connectionFor(record)?.kind);

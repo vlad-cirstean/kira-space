@@ -6,6 +6,8 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/clisetup"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 )
@@ -36,8 +38,8 @@ type ExecToolsResult struct {
 // one short spawn of the CLI's version command; none reads credentials.
 func (s *DbMcpService) ExecTools(ctx context.Context, _ ExecToolsArgs) (ExecToolsResult, error) {
 	path := os.Getenv("PATH")
-	if s.ExecKubeEnv != nil {
-		path = s.ExecKubeEnv().Path
+	if s.ExecEnv != nil {
+		path = s.ExecEnv().Path
 	}
 	entries := execcmd.Entries()
 	tools := make([]ExecTool, len(entries))
@@ -65,4 +67,18 @@ func effectNames(es []execcmd.Effect) []string {
 		out[i] = string(e)
 	}
 	return out
+}
+
+// ExecRecorder records each exec run as a connectionless op row of kind exec.
+type ExecRecorder struct {
+	Host *adapterhost.Host
+}
+
+// Record implements execcmd.Recorder.
+func (r ExecRecorder) Record(ctx context.Context, command string, fn func(context.Context) error) error {
+	_, _, err := r.Host.RunOp(ctx, adapterhost.OpSpec{Kind: "exec"}, func(ctx context.Context, op *adapters.OpCtx) (any, error) {
+		op.SetCommand(command)
+		return nil, fn(ctx)
+	})
+	return err
 }

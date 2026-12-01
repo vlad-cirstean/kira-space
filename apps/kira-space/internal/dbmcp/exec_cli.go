@@ -13,8 +13,8 @@ import (
 
 // execPath is the PATH registered CLIs are found on.
 func (s *Server) execPath() string {
-	if e := s.cfg.Exec; e != nil && e.KubeEnv != nil {
-		if p := e.KubeEnv().Path; p != "" {
+	if e := s.cfg.Exec; e != nil && e.Env != nil {
+		if p := e.Env().Path; p != "" {
 			return p
 		}
 	}
@@ -107,5 +107,5 @@ func (r execRun) cli(e execcmd.Entry) (*mcp.CallToolResult, any, error) {
 		defer cancel()
 		r.ctx, r.timeout = ctx, e.Timeout
 	}
-	return r.spawn(s.cfg.Exec.Other, bin, e.Env(path))
+	return r.spawn(bin, e.Env(path))
 }

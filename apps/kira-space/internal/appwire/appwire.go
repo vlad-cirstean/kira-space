@@ -32,6 +32,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbaudit"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filehandlers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitcred"
@@ -157,6 +158,10 @@ type Options struct {
 	DockerExtra []docker.Option
 	// KubernetesExtra appends kubernetes options (flow-test seams: environment, list limits).
 	KubernetesExtra []kubernetes.Option
+	// ExecEnv replaces the login-shell probe for exec's PATH and kubeconfig (flow-test seam).
+	ExecEnv func() execcmd.Env
+	// NoKubeGate lets exec's kubectl reach every kube context, without the module's exposure gate (flow-test seam).
+	NoKubeGate bool
 	// DbMcpPort overrides dbmcp.DefaultPort (flow-test seam); zero keeps the default.
 	DbMcpPort int
 	// WindowFocus replaces the registry's focus state and raise (a flow-test seam); nil keeps the registry.

@@ -30,12 +30,12 @@ type ExecConfig struct {
 	// Rules is the exec rule set (dbMcp.execRules and execDefaults), read fresh per decision. An error means
 	// the stored rules are unreadable: every kubectl decision refuses. Nil reads as built-in defaults.
 	Rules func() (execrules.Set, error)
-	// KubeEnv is the PATH and kubeconfig kubectl runs with: the kube module's own.
-	KubeEnv func() kubernetes.Env
+	// Env is the PATH and kubeconfig kubectl runs with.
+	Env func() execcmd.Env
 	// DockerContexts maps each docker context name to its endpoint host; nil skips the context check.
 	DockerContexts func() (map[string]string, error)
-	// Kubectl records a kubectl run as an op row of kind kubernetes; Other records any other binary (kind exec).
-	Kubectl, Other kubernetes.Recorder
+	// Recorder records every run as an op row of kind exec.
+	Recorder execcmd.Recorder
 	// Git runs git for task sessions; nil leaves git out of exec. It is on for every task session
 	// whatever Enabled says: the session server lists git alone to a session without db_mcp.
 	Git GitExec
@@ -73,10 +73,10 @@ type execOutput struct {
 	Kira []string `json:"kira,omitempty"`
 }
 
-// execEnabled says whether exec is listed: wired, switched on, and at least one backend to run on.
+// execEnabled says whether exec is listed: wired and switched on.
 func (s *Server) execEnabled() bool {
 	e := s.cfg.Exec
-	return e != nil && e.Enabled != nil && e.Enabled() && (s.cfg.Kube != nil || s.cfg.API != nil)
+	return e != nil && e.Enabled != nil && e.Enabled()
 }
 
 // gitExecOn says whether task sessions get git through exec: a session server with the git seam wired.
@@ -264,16 +264,20 @@ func (s *Server) execCluster(ctx context.Context, name string) (kubernetes.Clust
 
 func (r execRun) kubectl() (*mcp.CallToolResult, any, error) {
 	s := r.s
-	if s.cfg.Kube == nil {
-		return errResult("kubectl needs the Kubernetes module, which is not available here. " + execNothingRan)
-	}
 	res := r.plan.Stages[0][0]
-	c, found, exposed, err := s.execCluster(r.ctx, res.Context)
-	if err != nil {
-		return toolError(err)
-	}
-	if !found {
-		return errResult(fmt.Sprintf("no cluster with kube context %q exposed to MCP; exposed: %s. %s", res.Context, strings.Join(exposed, ", "), execNothingRan))
+	var c kubernetes.Cluster
+	if s.cfg.Kube != nil {
+		var found bool
+		var exposed []string
+		var err error
+		if c, found, exposed, err = s.execCluster(r.ctx, res.Context); err != nil {
+			return toolError(err)
+		}
+		if !found {
+			return errResult(fmt.Sprintf("no cluster with kube context %q exposed to MCP; exposed: %s. %s", res.Context, strings.Join(exposed, ", "), execNothingRan))
+		}
+	} else {
+		c.Context = res.Context
 	}
 	d, err := r.decide(res)
 	if err != nil {
@@ -282,7 +286,7 @@ func (r execRun) kubectl() (*mcp.CallToolResult, any, error) {
 	if d.Action == execcmd.Deny {
 		return errResult(execDenyText(res, r.plan.Effect, d))
 	}
-	env := s.cfg.Exec.KubeEnv()
+	env := s.cfg.Exec.Env()
 	bin, lerr := execcmd.LookPath("kubectl", env.Path)
 	if lerr != nil {
 		return errResult("E_KUBECTL_MISSING: kubectl was not found on the PATH Kira uses for Kubernetes. " + execNothingRan)
@@ -300,9 +304,11 @@ func (r execRun) kubectl() (*mcp.CallToolResult, any, error) {
 		if !s.execEnabled() {
 			return errResult(execOff + ". " + execNothingRan)
 		}
-		_, still, _, err := s.execCluster(r.ctx, res.Context)
-		if err != nil || !still {
-			return errResult(fmt.Sprintf("the cluster %q was turned off while the request waited. %s", res.Context, execNothingRan))
+		if s.cfg.Kube != nil {
+			_, still, _, err := s.execCluster(r.ctx, res.Context)
+			if err != nil || !still {
+				return errResult(fmt.Sprintf("the cluster %q was turned off while the request waited. %s", res.Context, execNothingRan))
+			}
 		}
 		d, err := r.decide(res)
 		if err != nil {
@@ -312,7 +318,7 @@ func (r execRun) kubectl() (*mcp.CallToolResult, any, error) {
 			return errResult(execDenyText(res, r.plan.Effect, d))
 		}
 	}
-	return r.spawn(s.cfg.Exec.Kubectl, bin, execcmd.MinimalEnv(env.Path, env.Kubeconfig))
+	return r.spawn(bin, execcmd.MinimalEnv(env.Path, env.Kubeconfig))
 }
 
 // execList names the registered exec CLIs.
@@ -367,13 +373,13 @@ func (r execRun) outside() (*mcp.CallToolResult, any, error) {
 	if !s.execEnabled() {
 		return errResult(execOff + ". " + execNothingRan)
 	}
-	return r.spawn(s.cfg.Exec.Other, bin, execcmd.MinimalEnv(pathVar, ""))
+	return r.spawn(bin, execcmd.MinimalEnv(pathVar, ""))
 }
 
 // spawn runs the one command under an op row and returns its capped output.
-func (r execRun) spawn(rec kubernetes.Recorder, bin string, env []string) (*mcp.CallToolResult, any, error) {
+func (r execRun) spawn(bin string, env []string) (*mcp.CallToolResult, any, error) {
 	var out execcmd.Output
-	err := rec.Record(r.ctx, argvText(r.cmd.Argv), func(ctx context.Context, _ *kubernetes.OpNote) error {
+	err := r.s.cfg.Exec.Recorder.Record(r.ctx, argvText(r.cmd.Argv), func(ctx context.Context) error {
 		var rerr error
 		if out, rerr = execcmd.Run(ctx, r.cmd, bin, r.dir(), env); rerr != nil {
 			return rerr

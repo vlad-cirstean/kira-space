@@ -581,10 +581,10 @@ func TestExecTool(t *testing.T) {
 	})
 
 	t.Run("cliMissing", func(t *testing.T) {
-		prev := k.app.W.DbMcp.ExecKubeEnv
+		prev := k.app.W.DbMcp.ExecEnv
 		empty := t.TempDir()
-		k.app.W.DbMcp.ExecKubeEnv = func() kubernetes.Env { return kubernetes.Env{Path: empty} }
-		t.Cleanup(func() { k.app.W.DbMcp.ExecKubeEnv = prev })
+		k.app.W.DbMcp.ExecEnv = func() execcmd.Env { return execcmd.Env{Path: empty} }
+		t.Cleanup(func() { k.app.W.DbMcp.ExecEnv = prev })
 		res, err := k.app.W.DbMcp.ExecTools(ctx, bridge.ExecToolsArgs{})
 		if err != nil {
 			t.Fatal(err)
@@ -606,8 +606,8 @@ func TestExecTool(t *testing.T) {
 	for _, r := range k.opsRecent(t) {
 		kinds[r.Kind]++
 	}
-	if kinds["kubernetes"] < 2 {
-		t.Errorf("op kinds = %v, want kubernetes rows for the kubectl runs", kinds)
+	if kinds["exec"] < 2 {
+		t.Errorf("op kinds = %v, want exec rows for the kubectl runs", kinds)
 	}
 }
 

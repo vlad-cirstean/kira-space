@@ -38,6 +38,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filehandlers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
@@ -97,6 +98,7 @@ type options struct {
 	dockerHubAPI    string
 	dockerExtra     []docker.Option
 	kubeExtra       []kubernetes.Option
+	noKubeGate      bool
 	dbMcpLimits     []dbmcp.Limit
 	heldCaps        *[2]int
 	approvalTimeout time.Duration
@@ -205,6 +207,9 @@ func WithKubernetesOptions(opts ...kubernetes.Option) Opt {
 	return func(o *options) { o.kubeExtra = append(o.kubeExtra, opts...) }
 }
 
+// WithoutKubeExposure lets exec's kubectl reach any context without the Kubernetes module's per-cluster exposure.
+func WithoutKubeExposure() Opt { return func(o *options) { o.noKubeGate = true } }
+
 // WithDbMcpLimits adds limits to the DB MCP server's run_query, for tests that need a limit no real
 // engine trips deterministically.
 func WithDbMcpLimits(ls ...dbmcp.Limit) Opt {
@@ -223,6 +228,11 @@ func WithApprovalTimeout(d time.Duration) Opt { return func(o *options) { o.appr
 // login shell.
 func kubeEnv() kubernetes.Env {
 	return kubernetes.Env{Path: os.Getenv("PATH"), Kubeconfig: os.Getenv("KUBECONFIG")}
+}
+
+// execEnv hands exec the test process environment instead of probing the user's login shell.
+func execEnv() execcmd.Env {
+	return execcmd.Env{Path: os.Getenv("PATH"), Kubeconfig: os.Getenv("KUBECONFIG")}
 }
 
 // noGhLocator finds no gh anywhere, system installs included.
@@ -493,6 +503,7 @@ func (a *App) build() {
 		Authorizer:   localauth.New(time.Now, a.OSAuth.evaluate, a.OSAuth.isAvailable),
 		McpInstaller: a.McpInstaller, WindowFocus: focus, DockerHubAPI: a.opts.dockerHubAPI, DockerExtra: a.opts.dockerExtra,
 		KubernetesExtra: append([]kubernetes.Option{kubernetes.WithEnv(kubeEnv)}, a.opts.kubeExtra...),
+		ExecEnv:         execEnv, NoKubeGate: a.opts.noKubeGate,
 		Providers:       registry,
 		GitHosts:        githostproviders.New(ghOptions, append([]githost.Provider{azure.New(az)}, a.opts.gitHosts...)...), TrackerGrace: a.opts.trackerGrace, SessionRestoreWindow: a.opts.restoreWindow, RebaseTimeout: a.opts.rebaseTimeout, TaskRequestWait: a.opts.taskWait, CallWait: a.opts.callWait, SmartTimeout: a.opts.smartTimeout, Sandbox: a.opts.sandbox, ScheduleTimeout: a.opts.scheduleTimeout, Clock: a.opts.clock, MobilePoll: a.opts.mobilePoll, MobileNow: a.opts.mobileNow, ChangeRequestSync: a.opts.crSync, TrackedUpdates: *a.opts.updates,
 		Repos: r, DB: db, Emitter: a.Events, Browser: a.Browser, FileOpener: a.FileOpener, TaskRevealer: a.FileOpener, Editor: a.Editor, ImageClipboard: a.ImageClipboard, Dialogs: a.Dialogs,

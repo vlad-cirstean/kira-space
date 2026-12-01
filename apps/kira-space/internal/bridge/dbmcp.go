@@ -12,7 +12,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/kubernetes"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mcpauth"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/harness"
@@ -41,9 +40,8 @@ type DbMcpService struct {
 	Approvals *dbmcp.ApprovalBroker
 	// Kube backs the kube_* tools (P440).
 	Kube dbmcp.KubeReader
-	// ExecKubeEnv is the PATH and kubeconfig exec runs kubectl with (the kube module's own); nil leaves
-	// exec unregistered.
-	ExecKubeEnv func() kubernetes.Env
+	// ExecEnv is the PATH and kubeconfig exec runs kubectl with; nil leaves exec unregistered.
+	ExecEnv func() execcmd.Env
 	// ExecDockerContexts lists the docker contexts exec may name (the docker module's own); nil skips the check.
 	// Read lazily: the docker service is built after the server starts.
 	ExecDockerContexts func() ([]docker.ContextInfo, error)
@@ -346,17 +344,16 @@ func (s *DbMcpService) execDockerContexts() (map[string]string, error) {
 	return out, nil
 }
 
-// execConfig wires exec to the kube module's PATH and kubeconfig and to the op log; nil without the
+// execConfig wires exec to the shell environment and to the op log; nil without the
 // pieces it needs.
 func (s *DbMcpService) execConfig() *dbmcp.ExecConfig {
-	if s.ExecKubeEnv == nil || s.Deps.Router == nil {
+	if s.ExecEnv == nil || s.Deps.Router == nil {
 		return nil
 	}
-	host := s.Deps.Router.Host()
 	cfg := &dbmcp.ExecConfig{
-		Enabled: s.execTool, Unknown: s.execUnknown, KubeEnv: s.ExecKubeEnv, DockerContexts: s.execDockerContexts,
-		Rules:   func() (execrules.Set, error) { return ExecRuleSet(s.Deps.Repos.Settings) },
-		Kubectl: KubeRecorder{Host: host}, Other: KubeRecorder{Host: host, Kind: "exec"},
+		Enabled: s.execTool, Unknown: s.execUnknown, Env: s.ExecEnv, DockerContexts: s.execDockerContexts,
+		Rules:    func() (execrules.Set, error) { return ExecRuleSet(s.Deps.Repos.Settings) },
+		Recorder: ExecRecorder{Host: s.Deps.Router.Host()},
 	}
 	if s.ExecGit != nil {
 		cfg.Git = s.ExecGit

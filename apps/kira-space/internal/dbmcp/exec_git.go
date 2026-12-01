@@ -6,7 +6,6 @@ import (
 	"sync"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/kubernetes"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -122,7 +121,7 @@ func (r execRun) git() (*mcp.CallToolResult, any, error) {
 		defer cancel()
 	}
 	var out GitOutcome
-	err = e.Other.Record(ctx, argvText(argv), func(ctx context.Context, _ *kubernetes.OpNote) error {
+	err = e.Recorder.Record(ctx, argvText(argv), func(ctx context.Context) error {
 		var rerr error
 		if out, rerr = e.Git.RunGit(ctx, r.origin, argv); rerr != nil {
 			return rerr
