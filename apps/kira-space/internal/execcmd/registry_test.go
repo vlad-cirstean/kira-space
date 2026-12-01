@@ -5,10 +5,13 @@ import (
 	"go/parser"
 	"go/token"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
 )
+
+var reCredName = regexp.MustCompile(`(?i)TOKEN|SECRET|PASSWORD|KEY|AUTH|CRED`)
 
 func TestRegistryComplete(t *testing.T) {
 	for _, e := range Entries() {
@@ -18,6 +21,19 @@ func TestRegistryComplete(t *testing.T) {
 			}
 			if e.Target != TargetHost && e.Target != TargetName {
 				t.Fatalf("unknown target kind %q", e.Target)
+			}
+			if e.TargetLabel == "" {
+				t.Fatal("TargetLabel is required")
+			}
+			for _, n := range e.PassEnv {
+				if reCredName.MatchString(n) {
+					t.Fatalf("PassEnv %s looks like a credential", n)
+				}
+			}
+			for _, kv := range e.SetEnv {
+				if k, _, ok := strings.Cut(kv, "="); !ok || k == "" {
+					t.Fatalf("SetEnv %q is not KEY=VALUE", kv)
+				}
 			}
 			if !e.Defaults.Valid() {
 				t.Fatalf("invalid defaults %+v", e.Defaults)

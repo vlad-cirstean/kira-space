@@ -67,12 +67,21 @@ type Result struct {
 	Summary string     `json:"summary"`
 	Details []Detail   `json:"details,omitempty"`
 	Argv    []string   `json:"argv"`
-	Context string     `json:"context,omitempty"`   // kubectl --context
+	Context string     `json:"context,omitempty"`   // kubectl and docker --context
+	Repo    string     `json:"repo,omitempty"`      // gh HOST/OWNER/REPO
 	Host    string     `json:"host,omitempty"`      // curl host
 	Curl    *CurlReq   `json:"curl,omitempty"`      // curl only
 	Prompt  bool       `json:"prompt,omitempty"`    // always asks, whatever the cluster setting
 	Alone   bool       `json:"alone,omitempty"`     // must be the whole script (no pipe, no &&)
 	Redirs  []Redirect `json:"redirects,omitempty"` // file redirects, already checked
+}
+
+// RuleTarget is what exec rules match: the context, else the repository.
+func (r Result) RuleTarget() string {
+	if r.Context != "" {
+		return r.Context
+	}
+	return r.Repo
 }
 
 // RenderCtx carries what a renderer needs beyond argv.
@@ -174,6 +183,13 @@ func (p Parsed) All(long string) []string {
 // parseFlags splits args (without argv[0]) by the renderer's flag table. Values are checked
 // against the flag's enum or pattern; repeated non-Repeat flags are refused.
 func (r Renderer) parseFlags(args []string) (Parsed, error) {
+	p, _, err := r.parseUntil(args, 0)
+	return p, err
+}
+
+// parseUntil is parseFlags that stops after the n-th positional and returns the remaining args
+// verbatim (n <= 0 parses everything). `--` ends flag parsing as in parseFlags.
+func (r Renderer) parseUntil(args []string, n int) (Parsed, []string, error) {
 	var p Parsed
 	byLong := map[string]Flag{}
 	byShort := map[string]Flag{}
@@ -203,63 +219,81 @@ func (r Renderer) parseFlags(args []string) (Parsed, error) {
 		switch {
 		case a == "--":
 			p.Pos = append(p.Pos, args[i+1:]...)
-			return p, nil
+			return p, nil, nil
 		case strings.HasPrefix(a, "--"):
 			name, val, hasVal := strings.Cut(a[2:], "=")
 			f, ok := byLong[name]
 			if !ok {
-				return p, r.deny("unknown flag --%s", name)
+				return p, nil, r.deny("unknown flag --%s", name)
 			}
 			if f.isBool() {
 				if hasVal {
-					return p, r.deny("flag --%s takes no value", name)
+					return p, nil, r.deny("flag --%s takes no value", name)
 				}
 			} else if !hasVal {
 				if i+1 >= len(args) {
-					return p, r.deny("flag --%s needs a value", name)
+					return p, nil, r.deny("flag --%s needs a value", name)
 				}
 				i++
 				val = args[i]
 			}
 			if err := add(f, val); err != nil {
-				return p, err
+				return p, nil, err
 			}
 		case len(a) > 1 && a[0] == '-':
 			cluster := a[1:]
 			for j := 0; j < len(cluster); j++ {
 				f, ok := byShort[string(cluster[j])]
 				if !ok {
-					return p, r.deny("unknown flag -%c", cluster[j])
+					return p, nil, r.deny("unknown flag -%c", cluster[j])
 				}
 				if f.isBool() {
 					if err := add(f, ""); err != nil {
-						return p, err
+						return p, nil, err
 					}
 					continue
 				}
 				val := cluster[j+1:]
 				if val == "" {
 					if i+1 >= len(args) {
-						return p, r.deny("flag -%s needs a value", f.Short)
+						return p, nil, r.deny("flag -%s needs a value", f.Short)
 					}
 					i++
 					val = args[i]
 				}
 				if err := add(f, val); err != nil {
-					return p, err
+					return p, nil, err
 				}
 				break
 			}
 		default:
 			p.Pos = append(p.Pos, a)
+			if n > 0 && len(p.Pos) == n {
+				return p, args[i+1:], nil
+			}
 		}
 	}
-	return p, nil
+	return p, nil, nil
 }
 
 // deny builds a grammar refusal for this binary.
 func (r Renderer) deny(format string, a ...any) *Refusal {
 	return &Refusal{Code: "grammar", Msg: fmt.Sprintf(format, a...), Binary: r.Binary, Escapable: true}
+}
+
+// noTemplates refuses a token holding {{: variables resolve only in curl.
+func noTemplates(r Renderer, argv []string) error {
+	for _, a := range argv {
+		if strings.Contains(a, "{{") {
+			return r.deny("{{variables}} resolve only in curl")
+		}
+	}
+	return nil
+}
+
+// credential is the non-escapable refusal for a command that touches a CLI's own credentials.
+func credential(binary, what string) *Refusal {
+	return &Refusal{Code: "credential", Binary: binary, Msg: fmt.Sprintf("exec refused: %s touches %s's credentials; Kira never runs it. Nothing ran.", what, binary)}
 }
 
 // checkFlags refuses a flag the matched verb does not allow.

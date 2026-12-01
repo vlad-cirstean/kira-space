@@ -12,8 +12,11 @@ func Grammar() string {
 	return strings.Join(lines, "\n")
 }
 
-// GrammarLine renders one binary's table, empty for an unknown binary.
-func GrammarLine(binary string) string {
+// GrammarLine renders one binary's table compactly (Hide flags left out), empty for an unknown binary.
+func GrammarLine(binary string) string { return grammarLine(binary, false) }
+
+// grammarLine renders one binary's table; full adds the Hide flags, which a refusal shows.
+func grammarLine(binary string, full bool) string {
 	e, ok := Lookup(binary)
 	if !ok {
 		return ""
@@ -31,7 +34,7 @@ func GrammarLine(binary string) string {
 	}
 	if len(r.Verbs) == 0 {
 		for _, f := range r.Flags {
-			if f.Hide {
+			if f.Hide && !full {
 				continue
 			}
 			b.WriteString(" [" + f.display() + "]")
@@ -51,7 +54,7 @@ func GrammarLine(binary string) string {
 				p += " " + v.Args
 			}
 			for _, fl := range v.Flags {
-				if f, ok := r.flag(fl); ok && !f.Hide {
+				if f, ok := r.flag(fl); ok && (full || !f.Hide) {
 					p += " [" + f.display() + "]"
 				}
 			}
@@ -73,7 +76,7 @@ func (r *Refusal) Error() string {
 	if !r.Escapable {
 		return r.Msg
 	}
-	supported := GrammarLine(r.Binary)
+	supported := grammarLine(r.Binary, true)
 	if supported == "" {
 		supported = strings.ReplaceAll(Grammar(), "\n", " | ")
 	}

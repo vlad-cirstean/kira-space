@@ -31,12 +31,13 @@ var HTTPMethods = []string{"GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DE
 func init() {
 	curlRenderer.Render = renderCurl
 	Register(Entry{
-		Renderer: curlRenderer,
-		Label:    "curl",
-		Builtin:  true,
-		Target:   TargetHost,
-		Verbs:    HTTPMethods,
-		Defaults: Levels{Read: Ask, Write: Ask, Destructive: Ask},
+		Renderer:    curlRenderer,
+		Label:       "curl",
+		Builtin:     true,
+		Target:      TargetHost,
+		TargetLabel: "host",
+		Verbs:       HTTPMethods,
+		Defaults:    Levels{Read: Ask, Write: Ask, Destructive: Ask},
 	})
 }
 

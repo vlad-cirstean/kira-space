@@ -5,6 +5,7 @@ import (
 	"slices"
 	"sort"
 	"sync"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/clisetup"
 )
@@ -67,6 +68,14 @@ type Entry struct {
 	Target      TargetKind
 	Verbs       []string // rule verb vocabulary; nil derives the distinct Renderer.Verbs names
 	Defaults    Levels   // action per effect when no rule matches and Settings stores none
+	// TargetLabel names the rule target in agent and deny text: "context", "Docker context", "repository", "host".
+	TargetLabel string
+	// PassEnv lists variables copied from Kira's environment when set; never a credential name.
+	PassEnv []string
+	// SetEnv is fixed KEY=VALUE hygiene appended last.
+	SetEnv []string
+	// Timeout is the spawn deadline; 0 means the MCP call's own.
+	Timeout time.Duration
 }
 
 // RuleVerbs is the verb vocabulary rules for this CLI name.
