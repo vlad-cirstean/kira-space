@@ -325,20 +325,6 @@ const mcpDescriptionMax = 1000
 
 func validApproval(a string) bool { return a == "prompt" || a == "allow" }
 
-func validLevel(l string) bool { return l == "allow" || l == "prompt" || l == "deny" }
-
-// fillLevels defaults an empty level: read allow, write and destructive prompt.
-func fillLevels(l *ExecLevels) {
-	for _, p := range []struct {
-		v *string
-		d string
-	}{{&l.Read, "allow"}, {&l.Write, "prompt"}, {&l.Destructive, "prompt"}} {
-		if *p.v == "" {
-			*p.v = p.d
-		}
-	}
-}
-
 func validReview(r string) bool { return r == "inherit" || r == "review" || r == "send" }
 
 // SetMcp validates and stores a cluster's MCP settings and returns what is stored.
@@ -355,12 +341,6 @@ func (s *Service) SetMcp(_ context.Context, args SetMcpArgs) (McpSettings, error
 	}
 	if !validReview(m.Review) {
 		return McpSettings{}, ipcerr.T(ipcerr.CodeBadRequest, "backend.studio.kubernetes.badMcpReview.error", map[string]string{"review": m.Review})
-	}
-	fillLevels(&m.Exec)
-	for _, l := range []string{m.Exec.Read, m.Exec.Write, m.Exec.Destructive} {
-		if !validLevel(l) {
-			return McpSettings{}, ipcerr.T(ipcerr.CodeBadRequest, "backend.studio.kubernetes.badMcpExecLevel.error", map[string]string{"level": l})
-		}
 	}
 	if utf8.RuneCountInString(m.Description) > mcpDescriptionMax {
 		return McpSettings{}, ipcerr.T(ipcerr.CodeBadRequest, "backend.studio.kubernetes.mcpDescriptionTooLong.error", map[string]string{"max": strconv.Itoa(mcpDescriptionMax)})

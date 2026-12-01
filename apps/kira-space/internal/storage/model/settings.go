@@ -4,7 +4,8 @@ import (
 	"fmt"
 	"regexp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apiaccess"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/updates"
 	"github.com/kirathecat/kira-studio/internal/appsettings"
 	"github.com/kirathecat/kira-studio/internal/shell"
@@ -242,7 +243,7 @@ func DefaultSettings() Settings {
 			MaxRedirects:     10,
 			DisableCookieJar: true,
 		},
-		DbMcp: DbMcpSettings{ServerEnabled: false, PreviewResponses: false, FocusOnApproval: true, APIRequests: false, APIApproval: "always", APIRules: []apiaccess.Rule{}, APIDefault: apiaccess.DefaultAsk, ExecUnknown: apiaccess.DefaultAsk, KeptRetentionMinutes: 60, APIScripts: true, APIReviewResponses: false},
+		DbMcp: DbMcpSettings{ServerEnabled: false, PreviewResponses: false, FocusOnApproval: true, APIRequests: false, APIApproval: "always", ExecRules: []execrules.Rule{}, ExecDefaults: map[string]execcmd.Levels{}, ExecUnknown: string(execcmd.Ask), KeptRetentionMinutes: 60, APIScripts: true, APIReviewResponses: false},
 	}
 }
 

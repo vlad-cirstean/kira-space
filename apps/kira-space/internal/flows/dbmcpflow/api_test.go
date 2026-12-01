@@ -11,8 +11,9 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apiaccess"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/servers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -72,30 +73,24 @@ func (f *fixture) patchAPI(t *testing.T, key string, patch *model.DbMcpPatch) {
 	f.app.Contract(t, "dbmcp-api-settings", "args:SettingsService.Set#"+key, args)
 }
 
-// patchRules applies one apiRules list as the settings pane does and records the call in the dbmcp-api-rules
-// contract tests/ui/studio/dbmcp-api-rules.spec.ts replays.
-func (f *fixture) patchRules(t *testing.T, key string, rules []apiaccess.Rule) {
-	t.Helper()
-	args := bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{APIRules: &rules}}}
-	if _, err := f.app.W.Settings.Set(args); err != nil {
-		t.Fatal(err)
-	}
-	f.app.Contract(t, "dbmcp-api-rules", "args:SettingsService.Set#"+key, args)
+func curlRule(action string, hosts, verbs []string) execrules.Rule {
+	return execrules.Rule{Action: execcmd.Action(action), Tool: "curl", Verbs: verbs, Targets: hosts, Effects: []string{"*"}}
 }
 
-func (f *fixture) patchDefault(t *testing.T, key string, patch *model.DbMcpPatch) {
+// patchRules applies one exec rule list as the Exec pane does.
+func (f *fixture) patchRules(t *testing.T, rules []execrules.Rule) {
 	t.Helper()
-	args := bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: patch}}
-	if _, err := f.app.W.Settings.Set(args); err != nil {
+	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecRules: &rules}}}); err != nil {
 		t.Fatal(err)
 	}
-	f.app.Contract(t, "dbmcp-api-default", "args:SettingsService.Set#"+key, args)
 }
 
-func (f *fixture) setDefault(t *testing.T, apiDefault string) {
+// setDefault sets the curl default for every effect.
+func (f *fixture) setDefault(t *testing.T, action string) {
 	t.Helper()
-	patch := &model.DbMcpPatch{APIDefault: &apiDefault}
-	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: patch}}); err != nil {
+	a := execcmd.Action(action)
+	defaults := map[string]execcmd.Levels{"curl": {Read: a, Write: a, Destructive: a}}
+	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecDefaults: &defaults}}}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -492,19 +487,19 @@ func TestApiRequestBodies(t *testing.T) {
 	}
 }
 
-// TestApiAccessRules: host and method rules gate api_request with unmatched requests denied, deny wins, allow
-// sends without approval, and unreadable stored rules refuse everything. UI half: tests/ui/studio/dbmcp-api-rules.spec.ts.
+// TestApiAccessRules: curl host and method rules gate api_request with unmatched requests denied, deny wins,
+// allow sends without approval, and unreadable stored rules refuse everything.
 func TestApiAccessRules(t *testing.T) {
 	f := newFixture(t)
 	srv, sess, envID := f.apiSetup(t, "127.0.0.1", false)
 
-	local := apiaccess.Rule{Effect: "allow", Hosts: []string{"127.0.0.1"}, Methods: []string{"GET"}}
-	wild := apiaccess.Rule{Effect: "allow", Hosts: []string{"*.example.com"}, Methods: []string{"*"}}
-	noDelete := apiaccess.Rule{Effect: "deny", Hosts: []string{"*"}, Methods: []string{"DELETE"}}
+	local := curlRule("allow", []string{"127.0.0.1"}, []string{"GET"})
+	wild := curlRule("allow", []string{"*.example.com"}, []string{"*"})
+	noDelete := curlRule("deny", []string{"*"}, []string{"DELETE"})
 	f.setDefault(t, "deny")
-	f.patchRules(t, "allow", []apiaccess.Rule{local})
-	f.patchRules(t, "wildcard", []apiaccess.Rule{local, wild})
-	f.patchRules(t, "deny", []apiaccess.Rule{local, wild, noDelete})
+	f.patchRules(t, []execrules.Rule{local})
+	f.patchRules(t, []execrules.Rule{local, wild})
+	f.patchRules(t, []execrules.Rule{local, wild, noDelete})
 
 	refused := func(res *mcp.CallToolResult, want ...string) {
 		t.Helper()
@@ -528,8 +523,8 @@ func TestApiAccessRules(t *testing.T) {
 
 	post := apiArgs(envID, "POST", "{{base_url}}/echo")
 	post["body"] = "x"
-	refused(callTool(t, sess, "api_request", post), "not allowed by the API access rules", "GET on 127.0.0.1")
-	refused(callTool(t, sess, "api_request", apiArgs(envID, "DELETE", "https://api.example.com/x")), "denied by the API access rule")
+	refused(callTool(t, sess, "api_request", post), "not allowed by the curl rules", "GET on 127.0.0.1")
+	refused(callTool(t, sess, "api_request", apiArgs(envID, "DELETE", "https://api.example.com/x")), "denied by the curl rule")
 	if len(srv.Requests()) != 1 {
 		t.Fatalf("server saw %d requests, want the one allowed GET only", len(srv.Requests()))
 	}
@@ -543,22 +538,22 @@ func TestApiAccessRules(t *testing.T) {
 	f.setAPI(t, true, "always")
 
 	// An invalid list is refused and leaves the stored rules alone.
-	bad := []apiaccess.Rule{{Effect: "allow", Hosts: []string{"a/b"}, Methods: []string{"*"}}}
-	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{APIRules: &bad}}}); err == nil {
+	bad := []execrules.Rule{curlRule("allow", []string{"a/b"}, []string{"*"})}
+	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecRules: &bad}}}); err == nil {
 		t.Fatal("Set with host a/b succeeded, want a validation error")
 	}
 	if got := f.rules(t); len(got) != 3 {
 		t.Fatalf("rules after a refused Set = %+v, want the 3 stored rules", got)
 	}
 
-	f.patchRules(t, "remove", []apiaccess.Rule{wild, noDelete})
-	refused(callTool(t, sess, "api_request", apiArgs(envID, "GET", "{{base_url}}/echo")), "not allowed by the API access rules")
-	f.patchRules(t, "removeWildcard", []apiaccess.Rule{noDelete})
-	refused(callTool(t, sess, "api_request", apiArgs(envID, "GET", "{{base_url}}/echo")), "not allowed by the API access rules")
+	f.patchRules(t, []execrules.Rule{wild, noDelete})
+	refused(callTool(t, sess, "api_request", apiArgs(envID, "GET", "{{base_url}}/echo")), "not allowed by the curl rules")
+	f.patchRules(t, []execrules.Rule{noDelete})
+	refused(callTool(t, sess, "api_request", apiArgs(envID, "GET", "{{base_url}}/echo")), "not allowed by the curl rules")
 
 	f.setAPI(t, true, "never")
 	f.setDefault(t, "ask")
-	f.patchRules(t, "clear", []apiaccess.Rule{})
+	f.patchRules(t, []execrules.Rule{})
 	if out := decodeResult[apiResult](t, callTool(t, sess, "api_request", post)); out.Status != 200 {
 		t.Fatalf("POST with no rules = %+v, want allow-all again", out)
 	}
@@ -568,46 +563,46 @@ func TestApiAccessRules(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := appsettings.UpsertLeaf(tx, "dbMcp.apiRules", map[string]int{"x": 1}); err != nil {
+	if err := appsettings.UpsertLeaf(tx, "dbMcp.execRules", map[string]int{"x": 1}); err != nil {
 		t.Fatal(err)
 	}
 	if err := tx.Commit(); err != nil {
 		t.Fatal(err)
 	}
 	all, err := f.app.W.Settings.GetAll()
-	if err != nil || !all.DbMcp.APIRulesInvalid || len(all.DbMcp.APIRules) != 0 {
-		t.Fatalf("settings = %+v, %v, want apiRulesInvalid with no rules", all.DbMcp, err)
+	if err != nil || !all.DbMcp.ExecRulesInvalid || len(all.DbMcp.ExecRules) != 0 {
+		t.Fatalf("settings = %+v, %v, want execRulesInvalid with no rules", all.DbMcp, err)
 	}
 	refused(callTool(t, sess, "api_request", apiArgs(envID, "GET", "{{base_url}}/echo")), "could not be read")
 }
 
-func (f *fixture) rules(t *testing.T) []apiaccess.Rule {
+func (f *fixture) rules(t *testing.T) []execrules.Rule {
 	t.Helper()
 	all, err := f.app.W.Settings.GetAll()
 	if err != nil {
 		t.Fatal(err)
 	}
-	return all.DbMcp.APIRules
+	return all.DbMcp.ExecRules
 }
 
 // TestApiAccessDefault: allow runs without approval, deny refuses, a request no rule matches follows the
-// default (ask or deny), and a redirect hop must go to an allowed host. UI half: tests/ui/studio/dbmcp-api-default.spec.ts.
+// default (ask or deny), and a redirect hop must go to an allowed host.
 func TestApiAccessDefault(t *testing.T) {
 	f := newFixture(t)
 	srv, sess, envID := f.apiSetup(t, "127.0.0.1", false)
 
-	if all, err := f.app.W.Settings.GetAll(); err != nil || all.DbMcp.APIDefault != "ask" {
-		t.Fatalf("fresh apiDefault = %q, %v, want ask", all.DbMcp.APIDefault, err)
+	if all, err := f.app.W.Settings.GetAll(); err != nil || len(all.DbMcp.ExecDefaults) != 0 {
+		t.Fatalf("fresh execDefaults = %+v, %v, want none (built-in ask)", all.DbMcp.ExecDefaults, err)
 	}
-	noDelete := apiaccess.Rule{Effect: "deny", Hosts: []string{"*"}, Methods: []string{"DELETE"}}
-	local := apiaccess.Rule{Effect: "allow", Hosts: []string{"127.0.0.1"}, Methods: []string{"GET"}}
-	rules := func(key string, rs ...apiaccess.Rule) {
+	noDelete := curlRule("deny", []string{"*"}, []string{"DELETE"})
+	local := curlRule("allow", []string{"127.0.0.1"}, []string{"GET"})
+	rules := func(_ string, rs ...execrules.Rule) {
 		t.Helper()
-		f.patchDefault(t, key, &model.DbMcpPatch{APIRules: &rs})
+		f.patchRules(t, rs)
 	}
-	dflt := func(key, v string) {
+	dflt := func(_, v string) {
 		t.Helper()
-		f.patchDefault(t, key, &model.DbMcpPatch{APIDefault: &v})
+		f.setDefault(t, v)
 	}
 	refused := func(res *mcp.CallToolResult, want ...string) {
 		t.Helper()
@@ -642,7 +637,7 @@ func TestApiAccessDefault(t *testing.T) {
 
 	rules("rules", noDelete)
 	approved(apiArgs(envID, "GET", "{{base_url}}/echo"))
-	refused(callTool(t, sess, "api_request", apiArgs(envID, "DELETE", "{{base_url}}/x")), "denied by the API access rule")
+	refused(callTool(t, sess, "api_request", apiArgs(envID, "DELETE", "{{base_url}}/x")), "denied by the curl rule")
 	seenHops := len(srv.Requests())
 	approved(apiArgs(envID, "GET", srv.URL+"/redirect?to="+srv.URL+"/echo"))
 	if got := len(srv.Requests()) - seenHops; got != 2 {
@@ -677,29 +672,29 @@ func TestApiAccessDefault(t *testing.T) {
 	runs(post)
 	f.setAPI(t, true, "always")
 
-	bad := "allow"
-	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{APIDefault: &bad}}}); err == nil {
-		t.Fatal("Set with apiDefault allow succeeded, want a validation error")
+	bad := map[string]execcmd.Levels{"curl": {Read: "ask", Write: "maybe", Destructive: "ask"}}
+	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecDefaults: &bad}}}); err == nil {
+		t.Fatal("Set with a bad default level succeeded, want a validation error")
 	}
-	if all, err := f.app.W.Settings.GetAll(); err != nil || all.DbMcp.APIDefault != "ask" {
-		t.Fatalf("apiDefault after a refused Set = %q, %v, want ask", all.DbMcp.APIDefault, err)
+	if all, err := f.app.W.Settings.GetAll(); err != nil || all.DbMcp.ExecDefaults["curl"].Write != "ask" {
+		t.Fatalf("execDefaults after a refused Set = %+v, %v, want ask", all.DbMcp.ExecDefaults, err)
 	}
 
-	// A stored value that is not ask or deny fails closed.
+	// A stored value that is not a levels map fails closed.
 	tx, err := f.app.W.Settings.Deps.Repos.Settings.DB.Begin()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := appsettings.UpsertLeaf(tx, "dbMcp.apiDefault", 7); err != nil {
+	if err := appsettings.UpsertLeaf(tx, "dbMcp.execDefaults", 7); err != nil {
 		t.Fatal(err)
 	}
 	if err := tx.Commit(); err != nil {
 		t.Fatal(err)
 	}
-	if all, err := f.app.W.Settings.GetAll(); err != nil || all.DbMcp.APIDefault != "deny" {
-		t.Fatalf("unreadable apiDefault reads %q, %v, want deny", all.DbMcp.APIDefault, err)
+	if all, err := f.app.W.Settings.GetAll(); err != nil || !all.DbMcp.ExecRulesInvalid {
+		t.Fatalf("unreadable execDefaults = %+v, %v, want execRulesInvalid", all.DbMcp, err)
 	}
-	refused(callTool(t, sess, "api_request", post), "no rule matches")
+	refused(callTool(t, sess, "api_request", post), "could not be read")
 }
 
 // A rule's host:port entry matches that port only; the same host on another port falls to the default.
@@ -712,8 +707,8 @@ func TestApiAccessRulesHostPort(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.setDefault(t, "deny")
-	rules := []apiaccess.Rule{{Effect: "allow", Hosts: []string{"127.0.0.1:" + u.Port()}, Methods: []string{"GET"}}}
-	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{APIRules: &rules}}}); err != nil {
+	rules := []execrules.Rule{curlRule("allow", []string{"127.0.0.1:" + u.Port()}, []string{"GET"})}
+	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecRules: &rules}}}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -721,7 +716,7 @@ func TestApiAccessRulesHostPort(t *testing.T) {
 		t.Fatalf("GET on the allowed port = %+v, queue %d, want 200 without approval", out, f.queueLen(t))
 	}
 	res := callTool(t, sess, "api_request", apiArgs(envID, "GET", other.URL+"/echo"))
-	if !res.IsError || !strings.Contains(text(res), "not allowed by the API access rules") || f.queueLen(t) != 0 || len(other.Requests()) != 0 {
+	if !res.IsError || !strings.Contains(text(res), "not allowed by the curl rules") || f.queueLen(t) != 0 || len(other.Requests()) != 0 {
 		t.Fatalf("GET on another port = %q, other server saw %d, want a refusal and no request", text(res), len(other.Requests()))
 	}
 }

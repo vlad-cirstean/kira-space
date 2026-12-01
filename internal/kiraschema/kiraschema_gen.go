@@ -1180,35 +1180,29 @@ var GitHostSyncState = struct {
 
 // KubeClusters names table kube_clusters.
 var KubeClusters = struct {
-	Table              string
-	ID                 string
-	SortOrder          string
-	CreatedAt          string
-	LastSeenAt         string
-	Context            string
-	Server             string
-	MCPDescription     string
-	MCPEnabled         string
-	MCPApproval        string
-	MCPReview          string
-	MCPExecRead        string
-	MCPExecWrite       string
-	MCPExecDestructive string
+	Table          string
+	ID             string
+	SortOrder      string
+	CreatedAt      string
+	LastSeenAt     string
+	Context        string
+	Server         string
+	MCPDescription string
+	MCPEnabled     string
+	MCPApproval    string
+	MCPReview      string
 }{
-	Table:              "kube_clusters",
-	ID:                 "id",
-	SortOrder:          "sort_order",
-	CreatedAt:          "created_at",
-	LastSeenAt:         "last_seen_at",
-	Context:            "context",
-	Server:             "server",
-	MCPDescription:     "mcp_description",
-	MCPEnabled:         "mcp_enabled",
-	MCPApproval:        "mcp_approval",
-	MCPReview:          "mcp_review",
-	MCPExecRead:        "mcp_exec_read",
-	MCPExecWrite:       "mcp_exec_write",
-	MCPExecDestructive: "mcp_exec_destructive",
+	Table:          "kube_clusters",
+	ID:             "id",
+	SortOrder:      "sort_order",
+	CreatedAt:      "created_at",
+	LastSeenAt:     "last_seen_at",
+	Context:        "context",
+	Server:         "server",
+	MCPDescription: "mcp_description",
+	MCPEnabled:     "mcp_enabled",
+	MCPApproval:    "mcp_approval",
+	MCPReview:      "mcp_review",
 }
 
 // MobileDevices names table mobile_devices.

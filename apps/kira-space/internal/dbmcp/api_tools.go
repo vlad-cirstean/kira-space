@@ -224,9 +224,13 @@ func (s *Server) openScripts(ctx context.Context, a *apiScriptArgs) (*apiScripts
 	return sc, ""
 }
 
-// needsAPIApproval says whether the request waits for the user: never when an allow rule matched; otherwise
-// always, unless the user turned approval off or the environment lets body-less reads through.
+// needsAPIApproval says whether the request waits for the user: always when an ask rule matched, never when
+// an allow rule matched; otherwise always, unless the user turned approval off or the environment lets
+// body-less reads through.
 func needsAPIApproval(st APISettings, p agentapi.Planned) bool {
+	if p.AskByRule {
+		return true
+	}
 	if p.AllowedByRule {
 		return false
 	}

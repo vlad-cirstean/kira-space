@@ -10,11 +10,6 @@
           "approval": "prompt",
           "description": "",
           "enabled": false,
-          "exec": {
-            "destructive": "prompt",
-            "read": "allow",
-            "write": "prompt"
-          },
           "review": "inherit"
         },
         "namespace": "default",
@@ -31,11 +26,6 @@
           "approval": "prompt",
           "description": "",
           "enabled": false,
-          "exec": {
-            "destructive": "prompt",
-            "read": "allow",
-            "write": "prompt"
-          },
           "review": "inherit"
         },
         "namespace": "",
@@ -52,11 +42,6 @@
           "approval": "prompt",
           "description": "",
           "enabled": false,
-          "exec": {
-            "destructive": "prompt",
-            "read": "allow",
-            "write": "prompt"
-          },
           "review": "inherit"
         },
         "namespace": "",
@@ -73,11 +58,6 @@
           "approval": "prompt",
           "description": "",
           "enabled": false,
-          "exec": {
-            "destructive": "prompt",
-            "read": "allow",
-            "write": "prompt"
-          },
           "review": "inherit"
         },
         "namespace": "",
@@ -125,11 +105,6 @@
           "approval": "prompt",
           "description": "",
           "enabled": false,
-          "exec": {
-            "destructive": "prompt",
-            "read": "allow",
-            "write": "prompt"
-          },
           "review": "inherit"
         },
         "namespace": "",
@@ -146,11 +121,6 @@
           "approval": "prompt",
           "description": "",
           "enabled": false,
-          "exec": {
-            "destructive": "prompt",
-            "read": "allow",
-            "write": "prompt"
-          },
           "review": "inherit"
         },
         "namespace": "",
@@ -579,11 +549,6 @@
           "approval": "prompt",
           "description": "",
           "enabled": false,
-          "exec": {
-            "destructive": "prompt",
-            "read": "allow",
-            "write": "prompt"
-          },
           "review": "inherit"
         },
         "namespace": "",
@@ -600,11 +565,6 @@
           "approval": "prompt",
           "description": "",
           "enabled": false,
-          "exec": {
-            "destructive": "prompt",
-            "read": "allow",
-            "write": "prompt"
-          },
           "review": "inherit"
         },
         "namespace": "default",
@@ -621,11 +581,6 @@
           "approval": "prompt",
           "description": "",
           "enabled": false,
-          "exec": {
-            "destructive": "prompt",
-            "read": "allow",
-            "write": "prompt"
-          },
           "review": "inherit"
         },
         "namespace": "",
@@ -642,11 +597,6 @@
           "approval": "prompt",
           "description": "",
           "enabled": false,
-          "exec": {
-            "destructive": "prompt",
-            "read": "allow",
-            "write": "prompt"
-          },
           "review": "inherit"
         },
         "namespace": "",

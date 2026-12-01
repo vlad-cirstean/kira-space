@@ -76,11 +76,8 @@ func (k *kubeFixture) setMcp(t *testing.T, ctxName string, m kubernetes.McpSetti
 	}
 }
 
-// execDefaults is what an empty exec level fills in: read allow, write and destructive ask.
-var execDefaults = kubernetes.ExecLevels{Read: "allow", Write: "prompt", Destructive: "prompt"}
-
 func on(approval string) kubernetes.McpSettings {
-	return kubernetes.McpSettings{Enabled: true, Approval: approval, Review: "inherit", Exec: execDefaults}
+	return kubernetes.McpSettings{Enabled: true, Approval: approval, Review: "inherit"}
 }
 
 // kubeCallOf maps a case name to the tool call: "kube.<op>" is kube_read with that op; any other name is a tool.
@@ -146,7 +143,7 @@ func TestKubeMcp(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, c := range res.Clusters {
-			if c.Mcp != (kubernetes.McpSettings{Approval: "prompt", Review: "inherit", Exec: execDefaults}) {
+			if c.Mcp != (kubernetes.McpSettings{Approval: "prompt", Review: "inherit"}) {
 				t.Fatalf("%s mcp = %+v, want off, ask and no description", c.Context, c.Mcp)
 			}
 		}
@@ -157,7 +154,6 @@ func TestKubeMcp(t *testing.T) {
 			{Enabled: true, Approval: "deny"},
 			{Enabled: true, Approval: ""},
 			{Enabled: true, Approval: "allow", Review: "bogus"},
-			{Enabled: true, Approval: "allow", Exec: kubernetes.ExecLevels{Write: "bogus"}},
 			{Enabled: true, Approval: "allow", Description: strings.Repeat("é", 1001)},
 		} {
 			_, err := k.app.W.Kubernetes.SetMcp(kubernetes.SetMcpArgs{ClusterID: dev, Mcp: bad})
@@ -180,7 +176,7 @@ func TestKubeMcp(t *testing.T) {
 
 		// The cluster dialog: description and approval.
 		args := kubernetes.SetMcpArgs{ClusterID: dev, Mcp: kubernetes.McpSettings{
-			Description: "dev cluster, safe to read", Enabled: true, Approval: "allow", Review: "inherit", Exec: execDefaults,
+			Description: "dev cluster, safe to read", Enabled: true, Approval: "allow", Review: "inherit",
 		}}
 		got, err := k.app.W.Kubernetes.SetMcp(args)
 		if err != nil || got != args.Mcp {
@@ -200,7 +196,7 @@ func TestKubeMcp(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, c := range again.Clusters {
-			want := kubernetes.McpSettings{Approval: "prompt", Review: "inherit", Exec: execDefaults}
+			want := kubernetes.McpSettings{Approval: "prompt", Review: "inherit"}
 			if c.ID == dev {
 				want = args.Mcp
 			}
@@ -210,7 +206,7 @@ func TestKubeMcp(t *testing.T) {
 		}
 		// The dialog's review choice rides the same call.
 		reviewed := kubernetes.SetMcpArgs{ClusterID: dev, Mcp: kubernetes.McpSettings{
-			Description: "dev cluster, safe to read", Enabled: true, Approval: "allow", Review: "review", Exec: execDefaults,
+			Description: "dev cluster, safe to read", Enabled: true, Approval: "allow", Review: "review",
 		}}
 		if got, err := k.app.W.Kubernetes.SetMcp(reviewed); err != nil || got != reviewed.Mcp {
 			t.Fatalf("SetMcp review = %+v (%v), want the stored settings", got, err)
@@ -219,7 +215,6 @@ func TestKubeMcp(t *testing.T) {
 		// The dialog's exec levels ride the same call and survive a restart.
 		levels := kubernetes.SetMcpArgs{ClusterID: dev, Mcp: kubernetes.McpSettings{
 			Description: "dev cluster, safe to read", Enabled: true, Approval: "allow", Review: "inherit",
-			Exec: kubernetes.ExecLevels{Read: "prompt", Write: "allow", Destructive: "deny"},
 		}}
 		if got, err := k.app.W.Kubernetes.SetMcp(levels); err != nil || got != levels.Mcp {
 			t.Fatalf("SetMcp exec levels = %+v (%v), want the stored settings", got, err)

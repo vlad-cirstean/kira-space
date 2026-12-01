@@ -2838,9 +2838,6 @@
         }
       },
       "kubernetes": {
-        "badMcpExecLevel": {
-          "error": "Unknown exec level: {level}"
-        },
         "badMcpMode": {
           "error": "Unknown MCP approval mode: {mode}"
         },

@@ -1,4 +1,80 @@
 {
+  "args:SettingsService.Set#curlAllowRule": {
+    "patch": {
+      "dbMcp": {
+        "execRules": [
+          {
+            "action": "allow",
+            "effects": [
+              "*"
+            ],
+            "targets": [
+              "127.0.0.1"
+            ],
+            "tool": "curl",
+            "verbs": [
+              "POST"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "args:SettingsService.Set#curlAskRule": {
+    "patch": {
+      "dbMcp": {
+        "execRules": [
+          {
+            "action": "ask",
+            "effects": [
+              "*"
+            ],
+            "targets": [
+              "127.0.0.1"
+            ],
+            "tool": "curl",
+            "verbs": [
+              "GET"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "args:SettingsService.Set#curlDenyRule": {
+    "patch": {
+      "dbMcp": {
+        "execRules": [
+          {
+            "action": "deny",
+            "effects": [
+              "*"
+            ],
+            "targets": [
+              "127.0.0.1"
+            ],
+            "tool": "curl",
+            "verbs": [
+              "*"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "args:SettingsService.Set#defaultDeny": {
+    "patch": {
+      "dbMcp": {
+        "execDefaults": {
+          "kubectl": {
+            "destructive": "deny",
+            "read": "allow",
+            "write": "ask"
+          }
+        }
+      }
+    }
+  },
   "args:SettingsService.Set#execUnknown": {
     "patch": {
       "dbMcp": {
@@ -6,8 +82,178 @@
       }
     }
   },
+  "args:SettingsService.Set#ruleAllowKubeWrite": {
+    "patch": {
+      "dbMcp": {
+        "execRules": [
+          {
+            "action": "allow",
+            "effects": [
+              "write"
+            ],
+            "targets": [
+              "kind-*"
+            ],
+            "tool": "kubectl",
+            "verbs": [
+              "scale"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "args:SettingsService.Set#ruleAskBeatsDefault": {
+    "patch": {
+      "dbMcp": {
+        "execRules": [
+          {
+            "action": "ask",
+            "effects": [
+              "*"
+            ],
+            "targets": [
+              "kind-dev"
+            ],
+            "tool": "kubectl",
+            "verbs": [
+              "get"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "args:SettingsService.Set#ruleDenyBeatsAllow": {
+    "patch": {
+      "dbMcp": {
+        "execRules": [
+          {
+            "action": "allow",
+            "effects": [
+              "*"
+            ],
+            "targets": [
+              "*"
+            ],
+            "tool": "kubectl",
+            "verbs": [
+              "*"
+            ]
+          },
+          {
+            "action": "deny",
+            "effects": [
+              "*"
+            ],
+            "targets": [
+              "*"
+            ],
+            "tool": "kubectl",
+            "verbs": [
+              "delete"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "args:SettingsService.Set#ruleDenyKube": {
+    "patch": {
+      "dbMcp": {
+        "execRules": [
+          {
+            "action": "deny",
+            "effects": [
+              "*"
+            ],
+            "targets": [
+              "kind-dev"
+            ],
+            "tool": "kubectl",
+            "verbs": [
+              "delete"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "curlAskRule": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "read",
+      "tone": "neutral"
+    },
+    "origin": {
+      "client": "Claude Code 2.1.318",
+      "cwd": "",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "context": "",
+      "declared": "read",
+      "effect": "read",
+      "outside": false,
+      "raw": "",
+      "request": {
+        "auth": null,
+        "body": null,
+        "credentials": [],
+        "environment": null,
+        "followRedirects": true,
+        "headers": [],
+        "host": "127.0.0.1",
+        "inputs": [],
+        "method": "GET",
+        "query": [],
+        "reviewOffered": false,
+        "reviewResult": false,
+        "script": null,
+        "timeoutSeconds": 30,
+        "url": "<http>/asked",
+        "variables": []
+      },
+      "server": "",
+      "stages": [
+        [
+          {
+            "argv": null,
+            "binary": "curl",
+            "details": [
+              {
+                "label": "Method",
+                "value": "GET"
+              },
+              {
+                "label": "Host",
+                "value": "<addr>"
+              }
+            ],
+            "effect": "read",
+            "summary": "GET <addr>"
+          }
+        ]
+      ],
+      "summary": "GET <addr>"
+    },
+    "reason": "permission",
+    "target": {
+      "color": "none",
+      "kind": "http",
+      "location": "No environment",
+      "name": "127.0.0.1",
+      "readOnly": false
+    }
+  },
   "curlDenyRule": {
-    "error": "GET http://<addr> is denied by the API access rule \"deny any method on 127.0.0.1\""
+    "error": "GET http://<addr> is denied by the curl rule \"deny curl any verb on 127.0.0.1\""
   },
   "curlEnv": {
     "agentNote": "flow test",
@@ -238,6 +484,9 @@
       "readOnly": false
     }
   },
+  "defaultDeny": {
+    "error": "kubectl destructive commands are denied by default in Settings (Studio MCP, Exec). Nothing ran."
+  },
   "destructive": {
     "agentNote": "flow test",
     "createdAt": 0,
@@ -384,12 +633,6 @@
       "readOnly": false
     }
   },
-  "kubeLevelAllowWrite": {
-    "stdout": "scaled"
-  },
-  "kubeLevelDeny": {
-    "error": "cluster kind-dev denies destructive commands through exec. Nothing ran."
-  },
   "outside": {
     "agentNote": "flow test",
     "createdAt": 0,
@@ -430,6 +673,16 @@
   "read": {
     "exitCode": 0,
     "stdout": "NAME READY\nweb-1 1/1\n"
+  },
+  "ruleAllowKubeWrite": {
+    "stdout": "scaled"
+  },
+  "ruleDenyKube": {
+    "error": "kubectl delete on context kind-dev (destructive) is denied by the exec rule \"deny kubectl delete on kind-dev\". Nothing ran."
+  },
+  "rulesInvalid": {
+    "error": "the exec rules in Settings could not be read; ask the user to replace them. Nothing ran.",
+    "invalid": true
   },
   "selectHint": {
     "agentNote": "flow test",
@@ -699,6 +952,6 @@
     "status": 200
   },
   "unknownDeny": {
-    "error": "commands outside the kubectl and curl subset are denied in Settings. Nothing ran."
+    "error": "commands outside the exec list (curl, kubectl) are denied in Settings. Nothing ran."
   }
 }

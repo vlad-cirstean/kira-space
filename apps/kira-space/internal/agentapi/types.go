@@ -10,8 +10,8 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apiaccess"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 )
 
@@ -85,7 +85,7 @@ type ReviewSetting struct {
 // Planned is a request checked against the policy but not yet sent. It holds no secret value: URL,
 // headers, body and form keep a secret as {{name}}.
 type Planned struct {
-	access      apiaccess.Policy
+	access      execrules.HTTPPolicy
 	Env         EnvInfo
 	Method      string
 	URL         string
@@ -106,6 +106,8 @@ type Planned struct {
 
 	// AllowedByRule: an allow rule matched, so the request needs no approval.
 	AllowedByRule bool
+	// AskByRule: an ask rule matched, so the owner is always asked, whatever the approval setting.
+	AskByRule bool
 
 	FollowRedirects  bool
 	TimeoutSeconds   int
@@ -219,7 +221,7 @@ type Service struct {
 	// Globals is read fresh per send.
 	Globals func() (Globals, error)
 	// Access is the user's API access rules, read fresh per plan; nil means no rules.
-	Access func() (apiaccess.Policy, error)
+	Access func() (execrules.HTTPPolicy, error)
 	// Kept resolves {{plain.<name>}} and {{secret.<name>}} references; nil refuses them all.
 	Kept KeptReader
 }

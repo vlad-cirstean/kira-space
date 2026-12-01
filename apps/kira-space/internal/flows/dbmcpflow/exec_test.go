@@ -8,13 +8,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apiaccess"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/kubernetes"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/internal/appsettings"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -39,7 +41,7 @@ func (k *kubeFixture) kubectlArgs(t *testing.T, n int) string {
 }
 
 func execAllow() kubernetes.McpSettings {
-	return kubernetes.McpSettings{Enabled: true, Approval: "allow", Review: "inherit", Exec: execDefaults}
+	return kubernetes.McpSettings{Enabled: true, Approval: "allow", Review: "inherit"}
 }
 
 func TestExecTool(t *testing.T) {
@@ -130,19 +132,28 @@ func TestExecTool(t *testing.T) {
 		}
 	})
 
-	setRules := func(t *testing.T, rules []apiaccess.Rule) {
+	// setRules applies one exec rule list; the call is a contract the Exec pane spec replays.
+	setRules := func(t *testing.T, key string, rules []execrules.Rule) {
 		t.Helper()
-		if _, err := k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{APIRules: &rules}}}); err != nil {
+		args := bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecRules: &rules}}}
+		if _, err := k.app.W.Settings.Set(args); err != nil {
 			t.Fatal(err)
 		}
+		if key != "" {
+			k.contractExec(t, "args:SettingsService.Set#"+key, args)
+		}
 	}
+	rule := func(action, tool string, verbs, targets, effects []string) execrules.Rule {
+		return execrules.Rule{Action: execcmd.Action(action), Tool: tool, Verbs: verbs, Targets: targets, Effects: effects}
+	}
+	anyOf := []string{"*"}
 
 	t.Run("curlDenyRule", func(t *testing.T) {
-		setRules(t, []apiaccess.Rule{{Effect: "deny", Hosts: []string{"127.0.0.1"}, Methods: []string{"*"}}})
-		t.Cleanup(func() { setRules(t, nil) })
+		setRules(t, "curlDenyRule", []execrules.Rule{rule("deny", "curl", anyOf, []string{"127.0.0.1"}, anyOf)})
+		t.Cleanup(func() { setRules(t, "", []execrules.Rule{}) })
 		before := len(srv.Requests())
 		res := callTool(t, sess, "exec", execCall("curl --url "+srv.URL+"/denied", "read", false))
-		if !res.IsError || !strings.Contains(text(res), "is denied by the API access rule") {
+		if !res.IsError || !strings.Contains(text(res), "is denied by the curl rule") {
 			t.Fatalf("deny rule = error %v %q", res.IsError, text(res))
 		}
 		if k.queueLen(t) != 0 || len(srv.Requests()) != before {
@@ -152,8 +163,8 @@ func TestExecTool(t *testing.T) {
 	})
 
 	t.Run("curlAllowRule", func(t *testing.T) {
-		setRules(t, []apiaccess.Rule{{Effect: "allow", Hosts: []string{"127.0.0.1"}, Methods: []string{"POST"}}})
-		t.Cleanup(func() { setRules(t, nil) })
+		setRules(t, "curlAllowRule", []execrules.Rule{rule("allow", "curl", []string{"POST"}, []string{"127.0.0.1"}, anyOf)})
+		t.Cleanup(func() { setRules(t, "", []execrules.Rule{}) })
 		res := callTool(t, sess, "exec", execCall("curl -X POST --url "+srv.URL+"/allowed --json '{\"a\":1}'", "write", false))
 		if res.IsError {
 			t.Fatalf("allowed write failed: %s", text(res))
@@ -167,6 +178,29 @@ func TestExecTool(t *testing.T) {
 		}
 		if !hit {
 			t.Fatal("the allowed POST never reached the server")
+		}
+	})
+
+	t.Run("curlAskRule", func(t *testing.T) {
+		setRules(t, "curlAskRule", []execrules.Rule{rule("ask", "curl", []string{"GET"}, []string{"127.0.0.1"}, anyOf)})
+		t.Cleanup(func() { setRules(t, "", []execrules.Rule{}) })
+		never := "never"
+		if _, err := k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{APIApproval: &never}}}); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			always := "always"
+			_, _ = k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{APIApproval: &always}}})
+		})
+		ch := callToolAsync(sess, "exec", execCall("curl --url "+srv.URL+"/asked", "read", false))
+		p := k.pending(t)
+		if p.Item.Kind != approvals.KindExecRun {
+			t.Fatalf("item = %s, want an exec.run card despite apiApproval never", p.Item.Kind)
+		}
+		k.contractExec(t, "curlAskRule", p.Item, flowharness.Replace(srv.URL, "<http>"), flowharness.Replace(srv.Addr, "<addr>"))
+		k.answerItems(t, true, p.Item.ID)
+		if res := wait(t, ch); res.IsError {
+			t.Fatalf("asked curl = %s", text(res))
 		}
 	})
 
@@ -395,37 +429,103 @@ func TestExecTool(t *testing.T) {
 			t.Fatalf("denied outside command ran: %s", text(res))
 		}
 	})
-	levels := func(l kubernetes.ExecLevels) kubernetes.McpSettings {
-		m := execAllow()
-		m.Exec = l
-		return m
+	kubeRules := func(t *testing.T, key string, rules ...execrules.Rule) {
+		setRules(t, key, rules)
+		t.Cleanup(func() { setRules(t, "", []execrules.Rule{}) })
 	}
+	kubeTarget := []string{"kind-dev"}
 
-	t.Run("kubeLevelDeny", func(t *testing.T) {
-		k.setMcp(t, "kind-dev", levels(kubernetes.ExecLevels{Read: "allow", Write: "prompt", Destructive: "deny"}))
-		t.Cleanup(func() { k.setMcp(t, "kind-dev", execAllow()) })
+	t.Run("ruleDenyKube", func(t *testing.T) {
+		kubeRules(t, "ruleDenyKube", rule("deny", "kubectl", []string{"delete"}, kubeTarget, anyOf))
 		ran := len(k.opsRecent(t))
 		res := callTool(t, sess, "exec", execCall("kubectl delete pod web-1 -n default --context kind-dev", "destructive", false))
-		if !res.IsError || !strings.Contains(text(res), "denies destructive commands through exec") {
-			t.Fatalf("deny level = error %v %q", res.IsError, text(res))
+		if !res.IsError || !strings.Contains(text(res), `kubectl delete on context kind-dev (destructive) is denied by the exec rule "deny kubectl delete on kind-dev"`) {
+			t.Fatalf("deny rule = error %v %q", res.IsError, text(res))
 		}
 		if k.queueLen(t) != 0 || len(k.opsRecent(t)) != ran {
 			t.Fatal("a denied command raised an approval or ran")
 		}
-		k.contractExec(t, "kubeLevelDeny", map[string]string{"error": text(res)})
+		k.contractExec(t, "ruleDenyKube", map[string]string{"error": text(res)})
 	})
 
-	t.Run("kubeLevelAllowWrite", func(t *testing.T) {
-		k.setMcp(t, "kind-dev", levels(kubernetes.ExecLevels{Read: "allow", Write: "allow", Destructive: "prompt"}))
-		t.Cleanup(func() { k.setMcp(t, "kind-dev", execAllow()) })
+	t.Run("ruleAllowKubeWrite", func(t *testing.T) {
+		kubeRules(t, "ruleAllowKubeWrite", rule("allow", "kubectl", []string{"scale"}, []string{"kind-*"}, []string{"write"}))
 		res := callTool(t, sess, "exec", execCall("kubectl scale deployment web --replicas=2 -n default --context kind-dev", "write", false))
 		if res.IsError || !strings.Contains(text(res), "scaled") {
 			t.Fatalf("allowed write = error %v %q", res.IsError, text(res))
 		}
 		if k.queueLen(t) != 0 {
-			t.Fatal("an allow level still raised an approval")
+			t.Fatal("an allow rule still raised an approval")
 		}
-		k.contractExec(t, "kubeLevelAllowWrite", map[string]string{"stdout": "scaled"})
+		k.contractExec(t, "ruleAllowKubeWrite", map[string]string{"stdout": "scaled"})
+	})
+
+	t.Run("ruleAskBeatsDefault", func(t *testing.T) {
+		kubeRules(t, "ruleAskBeatsDefault", rule("ask", "kubectl", []string{"get"}, kubeTarget, anyOf))
+		ch := callToolAsync(sess, "exec", execCall("kubectl get pods -n default --context kind-dev", "read", false))
+		p := k.pending(t)
+		if p.Item.Kind != approvals.KindExecRun {
+			t.Fatalf("item = %s, want an exec.run card for an ask rule over the allow default", p.Item.Kind)
+		}
+		k.answerItems(t, true, p.Item.ID)
+		if res := wait(t, ch); res.IsError {
+			t.Fatalf("asked read = %s", text(res))
+		}
+	})
+
+	t.Run("ruleDenyBeatsAllow", func(t *testing.T) {
+		kubeRules(t, "ruleDenyBeatsAllow", rule("allow", "kubectl", anyOf, anyOf, anyOf), rule("deny", "kubectl", []string{"delete"}, anyOf, anyOf))
+		res := callTool(t, sess, "exec", execCall("kubectl delete pod web-1 -n default --context kind-dev", "destructive", false))
+		if !res.IsError || !strings.Contains(text(res), "is denied by the exec rule") {
+			t.Fatalf("delete = error %v %q, want a deny", res.IsError, text(res))
+		}
+		if res := callTool(t, sess, "exec", execCall("kubectl get pods -n default --context kind-dev", "read", false)); res.IsError || k.queueLen(t) != 0 {
+			t.Fatalf("get = error %v %q queue %d, want it to run unasked", res.IsError, text(res), k.queueLen(t))
+		}
+	})
+
+	t.Run("defaultDeny", func(t *testing.T) {
+		defaults := map[string]execcmd.Levels{"kubectl": {Read: execcmd.Allow, Write: execcmd.Ask, Destructive: execcmd.Deny}}
+		args := bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecDefaults: &defaults}}}
+		if _, err := k.app.W.Settings.Set(args); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			empty := map[string]execcmd.Levels{}
+			_, _ = k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecDefaults: &empty}}})
+		})
+		k.contractExec(t, "args:SettingsService.Set#defaultDeny", args)
+		res := callTool(t, sess, "exec", execCall("kubectl delete pod web-1 -n default --context kind-dev", "destructive", false))
+		if !res.IsError || !strings.Contains(text(res), "kubectl destructive commands are denied by default in Settings (Studio MCP, Exec)") {
+			t.Fatalf("default deny = error %v %q", res.IsError, text(res))
+		}
+		if k.queueLen(t) != 0 {
+			t.Fatal("a default-denied command raised an approval")
+		}
+		k.contractExec(t, "defaultDeny", map[string]string{"error": text(res)})
+	})
+
+	t.Run("rulesInvalid", func(t *testing.T) {
+		tx, err := k.app.W.Settings.Deps.Repos.Settings.DB.Begin()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := appsettings.UpsertLeaf(tx, "dbMcp.execRules", map[string]int{"x": 1}); err != nil {
+			t.Fatal(err)
+		}
+		if err := tx.Commit(); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { setRules(t, "", []execrules.Rule{}) })
+		all, err := k.app.W.Settings.GetAll()
+		if err != nil || !all.DbMcp.ExecRulesInvalid {
+			t.Fatalf("settings = %+v, %v, want execRulesInvalid", all.DbMcp, err)
+		}
+		res := callTool(t, sess, "exec", execCall("kubectl get pods -n default --context kind-dev", "read", false))
+		if !res.IsError || !strings.Contains(text(res), "the exec rules in Settings could not be read; ask the user to replace them") {
+			t.Fatalf("invalid rules = error %v %q", res.IsError, text(res))
+		}
+		k.contractExec(t, "rulesInvalid", map[string]any{"error": text(res), "invalid": all.DbMcp.ExecRulesInvalid})
 	})
 
 	t.Run("unknownDeny", func(t *testing.T) {
@@ -440,7 +540,7 @@ func TestExecTool(t *testing.T) {
 		k.contractExec(t, "args:SettingsService.Set#execUnknown", set(deny))
 		t.Cleanup(func() { _ = set("ask") })
 		res := callTool(t, sess, "exec", execCall("kubectl get pods --bogus --context kind-dev", "read", true))
-		if !res.IsError || !strings.Contains(text(res), "outside the kubectl and curl subset are denied in Settings") {
+		if !res.IsError || !strings.Contains(text(res), "outside the exec list (curl, kubectl) are denied in Settings") {
 			t.Fatalf("unknown deny = error %v %q", res.IsError, text(res))
 		}
 		if k.queueLen(t) != 0 {

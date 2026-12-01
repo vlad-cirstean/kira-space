@@ -17,7 +17,7 @@ import (
 const kubeReviewKey = "kube-review"
 
 func review(mode string) kubernetes.McpSettings {
-	return kubernetes.McpSettings{Enabled: true, Approval: "allow", Review: mode, Exec: execDefaults}
+	return kubernetes.McpSettings{Enabled: true, Approval: "allow", Review: mode}
 }
 
 // setKubeApp sets the app leaf; a non-empty key records the call for the Settings switch spec.
@@ -251,7 +251,7 @@ func TestKubeResponseSettings(t *testing.T) {
 // result, and a cluster that already reviews shows it on.
 func TestKubeReadReviewOption(t *testing.T) {
 	k := newKubeFixture(t)
-	k.setMcp(t, "kind-dev", kubernetes.McpSettings{Enabled: true, Approval: "prompt", Review: "send", Exec: execDefaults})
+	k.setMcp(t, "kind-dev", kubernetes.McpSettings{Enabled: true, Approval: "prompt", Review: "send"})
 
 	readPayload := func(it approvals.Item) (offered, on bool) {
 		var p struct {
@@ -296,7 +296,7 @@ func TestKubeReadReviewOption(t *testing.T) {
 	}
 
 	// A cluster that reviews shows the option on.
-	k.setMcp(t, "kind-dev", kubernetes.McpSettings{Enabled: true, Approval: "prompt", Review: "review", Exec: execDefaults})
+	k.setMcp(t, "kind-dev", kubernetes.McpSettings{Enabled: true, Approval: "prompt", Review: "review"})
 	pending = k.callAsync("kube.list", k.listPods("default", nil))
 	req = k.pending(t)
 	if offered, on := readPayload(req.Item); !offered || !on {
@@ -323,7 +323,7 @@ func TestKubeResponseClusterOff(t *testing.T) {
 	k := newKubeFixture(t)
 	k.setMcp(t, "kind-dev", review("review"))
 	pending, req, _ := k.held(t, "kube.list", k.listPods("default", nil))
-	k.setMcp(t, "kind-dev", kubernetes.McpSettings{Enabled: false, Approval: "allow", Review: "review", Exec: execDefaults})
+	k.setMcp(t, "kind-dev", kubernetes.McpSettings{Enabled: false, Approval: "allow", Review: "review"})
 	k.answerItems(t, true, req.Item.ID)
 	out := <-pending
 	if out.err != nil || !out.res.IsError || !strings.Contains(text(out.res), "turned off while its result was in review") || strings.Contains(text(out.res), "web-1") {

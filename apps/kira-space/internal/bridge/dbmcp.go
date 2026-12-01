@@ -6,10 +6,11 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apiaccess"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/kubernetes"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mcpauth"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -318,7 +319,7 @@ func (s *DbMcpService) execUnknown() string {
 	settings, err := s.Deps.Repos.Settings.GetAll()
 	if err != nil {
 		slog.Warn("db mcp: read exec unknown setting, denying", "scope", "dbmcp", "err", err)
-		return apiaccess.DefaultDeny
+		return string(execcmd.Deny)
 	}
 	return settings.DbMcp.ExecUnknown
 }
@@ -332,6 +333,7 @@ func (s *DbMcpService) execConfig() *dbmcp.ExecConfig {
 	host := s.Deps.Router.Host()
 	return &dbmcp.ExecConfig{
 		Enabled: s.execTool, Unknown: s.execUnknown, KubeEnv: s.ExecKubeEnv,
+		Rules:   func() (execrules.Set, error) { return ExecRuleSet(s.Deps.Repos.Settings) },
 		Kubectl: KubeRecorder{Host: host}, Other: KubeRecorder{Host: host, Kind: "exec"},
 	}
 }
