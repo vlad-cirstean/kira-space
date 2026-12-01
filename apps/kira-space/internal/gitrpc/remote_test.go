@@ -24,18 +24,18 @@ func TestRemoteRun_RejectsOptionInjectingRemoteName(t *testing.T) {
 		t.Skip("git not on PATH")
 	}
 	dir := t.TempDir()
-	resetSmokeGit(t, dir, "init", "-q", "-b", "main")
+	smokeGitQ(t, dir, "init", "-q", "-b", "main")
 	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("one\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	resetSmokeGit(t, dir, "add", "f.txt")
-	resetSmokeGit(t, dir, "commit", "-q", "-m", "base")
+	smokeGitQ(t, dir, "add", "f.txt")
+	smokeGitQ(t, dir, "commit", "-q", "-m", "base")
 
 	// A bare local-path remote — exactly the shape ("worktree mirrors, `git clone /path` copies")
 	// the review flagged as the realistic attack surface for `--upload-pack=`.
 	upstream := t.TempDir()
-	resetSmokeGit(t, upstream, "init", "-q", "--bare")
-	resetSmokeGit(t, dir, "remote", "add", "origin", upstream)
+	smokeGitQ(t, upstream, "init", "-q", "--bare")
+	smokeGitQ(t, dir, "remote", "add", "origin", upstream)
 
 	runner := gitclient.NewExecRunner()
 	registry := gitsession.NewRegistry(runner)
@@ -80,12 +80,12 @@ func TestRemotePreflight_RejectsOptionInjectingBranchOrRemote(t *testing.T) {
 		t.Skip("git not on PATH")
 	}
 	dir := t.TempDir()
-	resetSmokeGit(t, dir, "init", "-q", "-b", "main")
+	smokeGitQ(t, dir, "init", "-q", "-b", "main")
 	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("one\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	resetSmokeGit(t, dir, "add", "f.txt")
-	resetSmokeGit(t, dir, "commit", "-q", "-m", "base")
+	smokeGitQ(t, dir, "add", "f.txt")
+	smokeGitQ(t, dir, "commit", "-q", "-m", "base")
 
 	runner := gitclient.NewExecRunner()
 	registry := gitsession.NewRegistry(runner)

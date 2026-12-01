@@ -260,7 +260,6 @@ describe('classifyInProgress — precedence table (§7.11)', () => {
 describe('canRunOp — the gate (§7.11)', () => {
   test('nothing in progress: every op kind is allowed', () => {
     expect(canRunOp(null, 'checkout')).toBe(true);
-    expect(canRunOp(null, 'revert')).toBe(true);
     expect(canRunOp(null, 'branchCreate')).toBe(true);
     expect(canRunOp(null, 'tagDelete')).toBe(true);
   });
@@ -281,10 +280,6 @@ describe('canRunOp — the gate (§7.11)', () => {
     expect(canRunOp(inProgress, 'checkout')).toBe(false);
   });
 
-  test('in progress: revert is gated', () => {
-    expect(canRunOp(inProgress, 'revert')).toBe(false);
-  });
-
   test('in progress: branch/tag creation and deletion are NOT gated (git allows them)', () => {
     expect(canRunOp(inProgress, 'branchCreate')).toBe(true);
     expect(canRunOp(inProgress, 'branchDelete')).toBe(true);
@@ -298,14 +293,6 @@ describe('canRunOp — the gate (§7.11)', () => {
   test('in progress: opContinue/opAbort are not gated', () => {
     expect(canRunOp(inProgress, 'opContinue')).toBe(true);
     expect(canRunOp(inProgress, 'opAbort')).toBe(true);
-  });
-
-  // P10 probe 3: git does not refuse `reset --mixed`/`--hard` mid-merge on its own — it silently
-  // abandons the sequencer state — so `reset` must be gated here even though no earlier phase's
-  // op needed host-side enforcement to match git's own refusal.
-  test('in progress: reset and cherryPick are gated (probe 3)', () => {
-    expect(canRunOp(inProgress, 'reset')).toBe(false);
-    expect(canRunOp(inProgress, 'cherryPick')).toBe(false);
   });
 
   // `opSkip` is only ever offered *from within* the gated state itself (`canSkip`), never a way

@@ -33,12 +33,8 @@ func (r *Router) handleOpRun(ctx context.Context, c *gitsession.Conn, params jso
 					// with for a method it does not serve at all.
 					return gitsession.OpResult{}, ipcerr.T(ipcerr.CodeUnknownMethod, "backend.space.gitrpc.unknownMethod.body", map[string]string{"method": "op.run " + unserved.Kind})
 				}
-				if errors.Is(err, gitsession.ErrInvalidResetMode) {
-					return gitsession.OpResult{}, ipcerr.BadRequest("gitrpc: op.run: " + err.Error())
-				}
-				// G32 round-3 architecture/security review, finding #4: validOpArg's own refusals
-				// (ops.go) are client input errors, exactly like ErrInvalidResetMode just above —
-				// never a git spawn failure for mapGitError's own table to classify.
+				// validOpArg's refusals (ops.go) are client input errors, never a git spawn
+				// failure for mapGitError's own table to classify.
 				if errors.Is(err, gitsession.ErrInvalidOpArg) {
 					return gitsession.OpResult{}, ipcerr.BadRequest("gitrpc: op.run: " + err.Error())
 				}

@@ -35,7 +35,7 @@ type smokeConnOpts struct {
 	discovery func(runner gitclient.Runner) *gitclient.Discovery
 }
 
-// smokeConn is resetSmokeConn's, searchSmokeConn's and worktreeSmokeConn's own shared shape: open
+// smokeConn is searchSmokeConn's and worktreeSmokeConn's own shared shape: open
 // dir through a fresh Router.ForConn dispatch, Discovery bypassed via dir's own raw gitPath
 // (gitsession's own newQueriesTestEntry does the same) unless opts.discovery says otherwise.
 // connID stays each caller's own literal.
@@ -62,4 +62,9 @@ func smokeConn(t *testing.T, connID gitsession.ConnID, dir string, opts smokeCon
 		t.Fatalf("conn.Open: %v", err)
 	}
 	return handlers, summary.RepoID
+}
+
+func smokeGitQ(t *testing.T, dir string, args ...string) {
+	t.Helper()
+	smokeGit(t, dir, nil, args...)
 }

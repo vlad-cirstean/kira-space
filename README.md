@@ -101,8 +101,8 @@ checklist.
   as binary FlatBuffers chunks, with ref badges, a HEAD indicator and in-graph search.
 - **Commit detail and diffs** — file tree, per-file and whole-commit diffs, and a line-mapped
   **Go to file** that works on history not checked out on disk.
-- **Refs and history rewriting** — branches and tags, checkout, reset in all three modes,
-  and Continue/Abort/Skip for a merge or rebase left mid-flight.
+- **Refs and history rewriting** — branches and tags, checkout, and
+  Continue/Abort/Skip for a merge or rebase left mid-flight.
 - **Pre-flight and undo** — every hazardous operation is classified in Go before it runs
   (uncommitted work, detached `HEAD`, protected branch). A single-slot undo covers the last
   undoable operation per repository.

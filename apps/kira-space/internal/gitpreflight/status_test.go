@@ -20,9 +20,6 @@ func TestDirtyPaths_StagedRenameIncludesSource(t *testing.T) {
 	if !reflect.DeepEqual(dirty, want) {
 		t.Fatalf("DirtyPaths = %v, want %v", dirty, want)
 	}
-	if got := gitpreflight.DirtySplit(status).Staged; !reflect.DeepEqual(got, []string{"b", "a"}) {
-		t.Fatalf("DirtySplit.Staged = %v, want [b a]", got)
-	}
 	pre := gitpreflight.ClassifyCheckout(gitpreflight.ClassifyCheckoutInput{
 		Target: branchTarget("t"), Mode: "switch", Dirty: dirty, Rewritten: []string{"a"},
 	})

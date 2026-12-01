@@ -26,7 +26,6 @@ const BOUND_GIT_WIRE: Readonly<Record<string, string>> = Object.fromEntries(
     RepoSettingsGet: 'repoSettings.get',
     RepoSettingsSet: 'repoSettings.set',
     PreflightCheckout: 'preflight.checkout',
-    PreflightReset: 'preflight.reset',
     StashList: 'stash.list',
     StashShow: 'stash.show',
     PreflightStashPop: 'preflight.stashPop',

@@ -54,7 +54,6 @@ import PostCheckoutPullDialog from './components/dialogs/PostCheckoutPullDialog.
 import PullDialog from './components/dialogs/PullDialog.vue';
 import RenameRefDialog from './components/dialogs/RenameRefDialog.vue';
 import RepoSettingsDialog from './components/dialogs/RepoSettingsDialog.vue';
-import ResetDialog from './components/dialogs/ResetDialog.vue';
 import StashDialog from './components/dialogs/StashDialog.vue';
 import TagDialog from './components/dialogs/TagDialog.vue';
 import WorktreeDialog from './components/dialogs/WorktreeDialog.vue';
@@ -705,11 +704,6 @@ async function onCommitMenuSelect(commit: CommitRecord, id: string): Promise<voi
     case 'createWorktreeHere':
       // P76 §9.1: a commit is a point, not a line of development — the dialog's own detach mode.
       worktreeCreateRequest.value = { mode: 'detach', startPoint: commit.sha };
-      return;
-    case 'resetToThisCommit':
-      // OQ1: mixed is the default mode — git's own default, and the only mode destructive to
-      // nothing on disk. `ResetDialog.vue` may change it before confirming (`previewResetMode`).
-      await opsState.runReset(commit.sha, 'mixed');
       return;
     case 'copySha':
       actions.value?.copy(commit.sha, t('git.copy.fullSha.announce'));
@@ -1851,7 +1845,6 @@ onBeforeUnmount(() => {
           @close="tagDialogState = { open: false, target: '' }"
         />
         <CheckoutDialog :ops="opsState" />
-        <ResetDialog :ops="opsState" />
         <ForcePushDialog :ops="opsState" />
         <PullDialog :ops="opsState" />
         <PostCheckoutPullDialog :ops="opsState" />

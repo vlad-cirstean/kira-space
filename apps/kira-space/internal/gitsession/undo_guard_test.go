@@ -1,7 +1,6 @@
 package gitsession
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"os"
@@ -58,54 +57,6 @@ func TestUndoRun_RefusesToMoveRefRecreatedOutsideApp(t *testing.T) {
 				t.Fatalf("%s = %s, want untouched %s", ref, got, newer)
 			}
 		})
-	}
-}
-
-func TestUndoRun_HardResetUndoKeepsEditsMadeSince(t *testing.T) {
-	t.Parallel()
-	dir, entry := initUndoGuardRepo(t)
-	prev := strings.TrimSpace(runOutput(t, dir, "rev-parse", "HEAD"))
-	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("two\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	runGitQ(t, dir, "commit", "-aqm", "second")
-	tip := strings.TrimSpace(runOutput(t, dir, "rev-parse", "HEAD"))
-	ctx := context.Background()
-	res, err := entry.RunOp(ctx, ConnID("c"), "t", OpRequest{Kind: "reset", Mode: "hard", Target: prev})
-	if err != nil || !res.OK || res.Undo == nil {
-		t.Fatalf("RunOp = %+v, %v", res, err)
-	}
-	edit := []byte("edited after reset\n")
-	if err := os.WriteFile(filepath.Join(dir, "f.txt"), edit, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	undo, err := entry.UndoRun(ctx, "t", res.Undo.ID)
-	if err != nil {
-		t.Fatalf("UndoRun: %v", err)
-	}
-	if undo.OK {
-		t.Fatal("hard-reset undo overwrote local edits")
-	}
-	if undo.Error == nil || undo.Error.Kind != "DirtyWorktree" {
-		t.Fatalf("undo.Error = %+v, want Kind DirtyWorktree", undo.Error)
-	}
-	if got, _ := os.ReadFile(filepath.Join(dir, "f.txt")); !bytes.Equal(got, edit) {
-		t.Fatalf("f.txt = %q, want edits kept", got)
-	}
-	if head := strings.TrimSpace(runOutput(t, dir, "rev-parse", "HEAD")); head != prev {
-		t.Fatalf("HEAD = %s, want unchanged %s", head, prev)
-	}
-
-	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("one\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	res, err = entry.RunOp(ctx, ConnID("c"), "t", OpRequest{Kind: "reset", Mode: "hard", Target: tip})
-	if err != nil || !res.OK || res.Undo == nil {
-		t.Fatalf("RunOp = %+v, %v", res, err)
-	}
-	undo, err = entry.UndoRun(ctx, "t", res.Undo.ID)
-	if err != nil || !undo.OK {
-		t.Fatalf("clean-tree undo = %+v, %v", undo, err)
 	}
 }
 

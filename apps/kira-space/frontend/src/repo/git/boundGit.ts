@@ -39,7 +39,6 @@ const BOUND_METHODS = {
   'repoSettings.get': (w, p) => GitService.RepoSettingsGet({ windowKey: w, params: p }),
   'repoSettings.set': (w, p) => GitService.RepoSettingsSet({ windowKey: w, params: p }),
   'preflight.checkout': (w, p) => GitService.PreflightCheckout({ windowKey: w, params: p }),
-  'preflight.reset': (w, p) => GitService.PreflightReset({ windowKey: w, params: p }),
   'stash.list': (w, p) => GitService.StashList({ windowKey: w, params: p }),
   'stash.show': (w, p) => GitService.StashShow({ windowKey: w, params: p }),
   'preflight.stashPop': (w, p) => GitService.PreflightStashPop({ windowKey: w, params: p }),

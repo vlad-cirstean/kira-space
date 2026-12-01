@@ -11,13 +11,7 @@
  * for the clipboard.
  */
 import { shortSha } from '@kira/git-core';
-import type {
-  CheckoutPreflight,
-  OpErrorKind,
-  OpResult,
-  ResetMode,
-  StashEntry,
-} from '@kira/git-ipc';
+import type { CheckoutPreflight, OpErrorKind, OpResult, StashEntry } from '@kira/git-ipc';
 import { joinSentences, type MessageKey, t } from '@theme/i18n';
 import { formatCount } from '@workbench/behaviour/format';
 import { customRef, type Ref } from 'vue';
@@ -111,13 +105,6 @@ export function composeAutoDetachAnnouncement(target: string, worktreePath: stri
   return t('git.op.autoDetach.body', { target: shortTarget(target), path: worktreePath });
 }
 
-/** `docs/plans/P10.md` W10: §7.7's own reset, given a voice — the target's subject is not carried
- *  here (the live region names *what was done*, not the full advisory the dialog already showed
- *  and the user already read before confirming). */
-export function composeResetAnnouncement(mode: ResetMode, target: string): string {
-  return t('git.op.reset.announce', { mode, target: shortTarget(target) });
-}
-
 const OP_ERROR_REASON: Record<OpErrorKind, MessageKey> = {
   AuthFailed: 'git.op.reason.authFailed.error',
   NonFastForward: 'git.op.reason.nonFastForward.error',
@@ -152,7 +139,6 @@ const OP_ERROR_REASON: Record<OpErrorKind, MessageKey> = {
 export type OpAction =
   | 'checkout'
   | 'stash'
-  | 'reset'
   | 'stashPop'
   | 'stashApply'
   | 'dropStash'
@@ -275,23 +261,8 @@ export function stashRef(index: number | string): string {
   return `stash@{${index}}`;
 }
 
-/** The undo button's tooltip is the one place a user learns *what a reset's undo restores* before
- *  they need it, and the three modes are not interchangeable (a mixed reset's undo does not bring
- *  back what was staged, because that index state was never written to the object database at all).
- *  Detected from `UndoRecord.label`'s own text (backend-owned, English), the same way
- *  `composeUndoAnnouncement` detects a dropped stash above. */
-const RESET_UNDO_LABEL_PATTERN = /^Reset \((soft|mixed|hard)\) to /;
-
-const RESET_UNDO_TOOLTIP: Record<ResetMode, MessageKey> = {
-  soft: 'git.undo.tooltipSoft.tooltip',
-  mixed: 'git.undo.tooltipMixed.tooltip',
-  hard: 'git.undo.tooltipHard.tooltip',
-};
-
 export function composeUndoTooltip(label: string): string {
-  const resetMatch = label.match(RESET_UNDO_LABEL_PATTERN);
-  const mode = resetMatch?.[1] as ResetMode | undefined;
-  return t(mode ? RESET_UNDO_TOOLTIP[mode] : 'git.undo.tooltipDefault.tooltip', { label });
+  return t('git.undo.tooltipDefault.tooltip', { label });
 }
 
 const STASH_MISMATCH: Record<

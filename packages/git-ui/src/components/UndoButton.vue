@@ -11,8 +11,7 @@ import { Button } from '@theme/components/ui/button';
  * `UNDO_POLICY` itself). Recovery sha is real, copyable text (`clipboardActions.ts`, matching
  * every other sha in this app), never only inside a tooltip.
  *
- * The tooltip text itself moved into `composeUndoTooltip` (mode-matched for a reset) rather than
- * staying the single fixed string this file used to render inline.
+ * The tooltip text is `composeUndoTooltip`.
  */
 import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';

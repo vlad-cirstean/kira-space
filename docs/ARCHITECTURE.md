@@ -1232,7 +1232,6 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 | Toggle a persistent part | `Show <x>` / `Hide <x>` | |
 | Remove a notice | `Dismiss` | |
 | Drop unsaved changes | `Discard` / `Discard changes` | `Revert` (git word) |
-| Git reset | `Reset` | |
 | Settings to default | `Reset to default` | |
 | Persist | `Save` | |
 | Apply pending, stay open | `Apply` | `Confirm`, `OK` |
@@ -1883,8 +1882,8 @@ Conn (internal/gitsession): one per native window key (bridge.GitWindows, shared
 | `gitclient/catfile`, `gitclient/logsession` | The two persistent child processes: one `cat-file --batch` pair per repository, and the pausable/resumable paged log walk |
 | `gitpath` | The module's single Unicode-canonicalisation point (below) |
 | `gitstore` | The column-wise commit store, sha table, string interner and `PackedCommitChunk` builder. It only ever appends and packs — a parent's sha is stored directly and never resolved to a row, because resolving is a renderer concern |
-| `gitpreflight` | Hazard classification for checkout, stash pop, reset, push, pull, stash-branch and worktree add/remove, plus the protected-branch glob matcher and the undo slot. Computed server-side and crossed as data — never duplicated client-side, so the two can't disagree |
-| `gitops` | The write side: branch, checkout, tag, reset, stash, fetch, push, pull, worktree, conflict handling, and stderr progress parsing |
+| `gitpreflight` | Hazard classification for checkout, stash pop, push, pull, stash-branch and worktree add/remove, plus the protected-branch glob matcher and the undo slot. Computed server-side and crossed as data — never duplicated client-side, so the two can't disagree |
+| `gitops` | The write side: branch, checkout, tag, stash, fetch, push, pull, worktree, conflict handling, and stderr progress parsing |
 | `gitsearch` | The cancellable, time-boxed tail scan and the Go matcher, plus the RE2/`RegExp` dialect reconciliation (below) |
 | `gitreview` | `review.db`'s whole surface: compressed content snapshots, fast/slow-path diff selection, partial-review ranges, the flat AI-comment list, and the TTL reaper (Storage, above) |
 | `gitsession` | `Registry`, `RepoEntry`, `Conn`, `Walk` — the session model above. Imports `gitclient`, `gitpreflight`, `gitreview`, `githost` and stdlib only |

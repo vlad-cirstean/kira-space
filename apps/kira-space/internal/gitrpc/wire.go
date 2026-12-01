@@ -253,13 +253,6 @@ type PreflightCheckoutParams struct {
 	Mode   string `json:"mode"` // "switch" | "detach"
 }
 
-// PreflightResetParams is preflight.reset's own request (§7.7).
-type PreflightResetParams struct {
-	RepoID string `json:"repoId"`
-	Target string `json:"target"`
-	Mode   string `json:"mode"` // "soft" | "mixed" | "hard"
-}
-
 // OpRunParams is op.run's own request — Op is gitsession's own flattened decode of the wire's
 // nineteen-member OpRequest union (D5).
 type OpRunParams struct {

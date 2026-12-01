@@ -14,12 +14,6 @@ type GitPreflightCheckoutArgs struct {
 	Params    gitrpc.PreflightCheckoutParams `json:"params"`
 }
 
-// GitPreflightResetArgs is PreflightReset's request.
-type GitPreflightResetArgs struct {
-	WindowKey string                      `json:"windowKey"`
-	Params    gitrpc.PreflightResetParams `json:"params"`
-}
-
 // GitStashListArgs is StashList's request.
 type GitStashListArgs struct {
 	WindowKey string                 `json:"windowKey"`
@@ -113,11 +107,6 @@ type GitPreflightWorktreeRemoveArgs struct {
 // PreflightCheckout answers preflight.checkout.
 func (s *GitService) PreflightCheckout(ctx context.Context, a GitPreflightCheckoutArgs) (gitpreflight.CheckoutPreflight, error) {
 	return callGit[gitpreflight.CheckoutPreflight](ctx, s.windows, a.WindowKey, "preflight.checkout", a.Params)
-}
-
-// PreflightReset answers preflight.reset.
-func (s *GitService) PreflightReset(ctx context.Context, a GitPreflightResetArgs) (gitpreflight.ResetPreflight, error) {
-	return callGit[gitpreflight.ResetPreflight](ctx, s.windows, a.WindowKey, "preflight.reset", a.Params)
 }
 
 // StashList answers stash.list.

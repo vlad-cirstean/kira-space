@@ -80,7 +80,7 @@ external editor, then Continue, Skip or Abort.
   dozen permanent tabs — a cohort tab promotes to permanent on the same double-click convention the
   file tree already uses.
 - **Refs, checkout and history rewriting** — branches and tags (create/rename/delete, local and
-  remote), checkout, reset in all three modes, plus an in-progress banner with
+  remote), checkout, plus an in-progress banner with
   Continue/Abort/Skip for a merge or rebase left mid-flight.
 - **Pre-flight, computed in Go** — every hazardous operation is classified server-side before it
   runs (uncommitted work, a detached `HEAD`, a protected branch, a conflicting pop) and the verdict

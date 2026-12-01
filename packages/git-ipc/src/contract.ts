@@ -411,41 +411,8 @@ export interface StashBranchPreflight {
 }
 
 // ---------------------------------------------------------------------------------------
-// Reset and cherry-pick pre-flight. Structural copies of
-// `@kira/git-core`'s own; `tests/unit/ipc/wireConformance.spec.ts` keeps the two in step.
-// ---------------------------------------------------------------------------------------
-
-export type ResetMode = 'soft' | 'mixed' | 'hard';
-
-export interface ResetPreflight {
-  readonly target: string;
-  readonly targetSubject: string;
-  readonly mode: ResetMode;
-  readonly currentHead: string;
-  /** `null` on a detached HEAD. */
-  readonly branch: string | null;
-  readonly leaving: number;
-  readonly gaining: number;
-  readonly leavingCommits: readonly { readonly sha: string; readonly subject: string }[];
-  readonly leavingTruncated: boolean;
-  readonly dirty: {
-    readonly staged: readonly string[];
-    readonly unstaged: readonly string[];
-    readonly untracked: readonly string[];
-  };
-  /** What `--hard` will actually destroy. Empty for `soft`/`mixed`, always. */
-  readonly destroys: readonly string[];
-  readonly inProgress: InProgressOperation | null;
-  readonly requiresTypedConfirmation: boolean;
-  readonly routes: readonly 'stashFirst'[];
-  readonly verdict: 'clean' | 'destructive' | 'blocked';
-  readonly blockers: readonly ('inProgressOperation' | 'unknownTarget')[];
-}
-
-// ---------------------------------------------------------------------------------------
 // Worktree support. No upstream to structurally copy from — these are the original design, ported
-// to `@kira/git-core`'s `preflight/worktree.ts` verbatim so the two sides never drift (the same
-// "authoritative Go twin, ported TS copy" split `preflight/reset.ts` already established).
+// to `@kira/git-core`'s `preflight/worktree.ts` verbatim so the two sides never drift.
 // ---------------------------------------------------------------------------------------
 
 /** `worktree.list`'s own per-entry shape — a direct read of `git worktree list --porcelain
@@ -726,15 +693,6 @@ export type OpRequest =
       readonly index: number;
       readonly scope?: 'stack' | 'global';
     }
-  | {
-      readonly kind: 'reset';
-      readonly mode: ResetMode;
-      /** A sha, always — resolved by the caller from the graph row. */
-      readonly target: string;
-      /** §7.7's typed confirmation, required (and re-checked host-side) exactly when
-       *  `mode === "hard"` and the pre-flight's `destroys` was non-empty. */
-      readonly confirmToken: string | undefined;
-    }
   /** §7.11's third sequencer verb, for cherry-pick and revert only (probe 6). */
   | { readonly kind: 'opSkip' }
   /** Three explicit creation modes, always with an explicit commit-ish — bare DWIM
@@ -834,9 +792,8 @@ export type OpErrorKind =
    *  non-atomic failure in the phase: the tracked half was already applied and the stash was
    *  kept (probe 3). */
   | 'StashUntrackedCollision'
-  /** P10: the typed confirmation a destructive `reset --hard` requires was absent or did not
-   *  match, re-checked host-side. Deliberately NOT `ProtectedBranch` (D52's pattern is reused;
-   *  its kind is not). */
+  /** The typed confirmation a destructive `worktreeRemove` requires was absent or did not match,
+   *  re-checked host-side. */
   | 'ConfirmationRequired'
   /** `fatal: cannot remove a locked working tree, lock reason: <reason>` —
    *  the ONE new member here (exactly one new `OpErrorKind`).
@@ -1724,10 +1681,6 @@ export type Contract = {
     'globalStash.list': {
       params: { repoId: string };
       result: { entries: readonly StashEntry[] };
-    };
-    'preflight.reset': {
-      params: { repoId: string; target: string; mode: ResetMode };
-      result: ResetPreflight;
     };
     'op.run': {
       params: { repoId: string; op: OpRequest };

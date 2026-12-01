@@ -85,7 +85,6 @@ export type {
   OpErrorKind,
   OpRequest,
   OpResult,
-  ResetMode,
   UndoSlotSnapshot,
 } from './model/operation.ts';
 export { canRunOp, classifyInProgress, describeInProgress } from './model/operation.ts';
@@ -122,7 +121,6 @@ export type {
 } from './model/status.ts';
 export { dirtyPathsFrom, summarizeStatus } from './model/status.ts';
 export { isAnnotated, tagTargetCommit } from './model/tag.ts';
-export { classifyReset } from './preflight/reset.ts';
 export { classifyTagCreate, validateRefName } from './preflight/tag.ts';
 export type {
   CheckoutBlocker,
@@ -133,7 +131,6 @@ export type {
   PullPreflight,
   PullRoute,
   PushPreflight,
-  ResetPreflight,
   RevertPrediction,
   StashBranchPreflight,
   StashPopBlocker,

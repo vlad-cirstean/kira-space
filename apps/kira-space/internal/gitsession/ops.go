@@ -18,11 +18,6 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// ErrInvalidResetMode is prepareReset's own validation refusal — op.Mode must be "soft", "mixed" or
-// "hard", the same three op.run's own write path was always meant to be reachable with;
-// preflight.reset (gitrpc/reset.go) already validates this, but the write path did not.
-var ErrInvalidResetMode = errors.New("gitsession: reset mode must be soft, mixed, or hard")
-
 // ErrInvalidOpArg mirrors gitrpc's own validRefArg (review.go): every read-side RPC that lets a
 // client-supplied ref/sha/name reach a git argv already runs it through validRefArg first
 // (non-empty, no leading "-") before "the one entrance a client-supplied ref name reaches an
@@ -90,13 +85,9 @@ type OpRequest struct {
 	RestoreIndex     bool     `json:"restoreIndex,omitempty"`     // stashApply/stashPop
 	Branch           string   `json:"branch,omitempty"`           // stashBranch
 
-	// ConfirmToken is reset's own typed confirmation, required (and re-checked host-side by
-	// prepareReset) exactly when Mode == "hard" and destroys, recomputed fresh from a status read
-	// immediately before the write, is non-empty. A pointer: the wire's own `string | undefined`
-	// (contract.ts's own OpRequest.reset.confirmToken). This same field is reused for
-	// worktreeRemove's own typed confirmation (the worktree's basename) — same "optional,
-	// re-checked host-side against a fresh recompute" shape, different op kind.
-	ConfirmToken *string `json:"confirmToken,omitempty"` // reset, worktreeRemove
+	// ConfirmToken is worktreeRemove's typed confirmation (the worktree's basename), re-checked
+	// host-side against a fresh recompute. A pointer: the wire's own `string | undefined`.
+	ConfirmToken *string `json:"confirmToken,omitempty"` // worktreeRemove
 
 	// Path is worktreeAdd's target path and worktreeRemove's target worktree, both absolute (the
 	// client always resolves against basePath/the repo root before sending).
@@ -265,13 +256,6 @@ var opTable = map[string]opSpec{
 	"stashBranch": {
 		Undo:    gitpreflight.UndoPolicy{Kind: gitpreflight.NotUndoable, Reason: "Delete the branch and stash again to undo this."},
 		Prepare: prepareStashBranch,
-	},
-	// reset: undoable (D9) — the replay is mode-matched (`reset --<mode> <prev>`), captured
-	// BEFORE the write, since the reflog cannot supply the mode a reset used (every reset logs
-	// `reset: moving to <sha>`, soft or hard alike).
-	"reset": {
-		Undo:    gitpreflight.UndoPolicy{Kind: gitpreflight.Undoable},
-		Prepare: prepareReset,
 	},
 	// worktreeAdd: notUndoable (F8/D2) — a created worktree is a fresh directory plus a fresh
 	// branch/detached checkout; "undo" would mean deleting a worktree, which is itself
@@ -696,101 +680,6 @@ func prepareGlobalStashRemove(ctx context.Context, e *RepoEntry, conn ConnID, co
 	}
 
 	return prepared{argvList: [][]string{gitops.GlobalStashDeleteArgs(op.Sha)}, undo: undo}, nil
-}
-
-// prepareReset is reset's own Prepare. git itself only refuses a --soft reset mid-merge —
-// --mixed/--hard succeed and silently delete MERGE_HEAD, abandoning the operation. This host-side
-// gate is the ONLY thing standing between a user and that data loss, re-checked here immediately
-// before the write — a pre-flight is advice, not a lock. The same status read doubles as the FRESH
-// state destroys is recomputed from below and the pre-write HEAD sha the undo record captures.
-func prepareReset(ctx context.Context, e *RepoEntry, conn ConnID, connLabel string, op OpRequest) (prepared, error) {
-	// Unlike preflight.reset (gitrpc/reset.go), the WRITE path never validated op.Mode — it reached
-	// ResetArgs verbatim, building
-	// `reset --<mode> <target>`. ResetArgs' own doc comment already documents "keep" as
-	// deliberately unreachable through this string (reserved for the undo replay's ResetKeepArgs);
-	// with no validation here a client could reach it directly (or any other `git reset` long
-	// option) via mode, and the op.Mode == "hard" confirm-token gate above/below is itself bypassed
-	// by any non-"hard" spelling of hard. Refused before any status/spawn work, same "reject
-	// malformed input before doing anything" posture every other prepare* function in this file
-	// already follows for its own kind-specific fields.
-	if op.Mode != "soft" && op.Mode != "mixed" && op.Mode != "hard" {
-		return prepared{}, ErrInvalidResetMode
-	}
-
-	statusResult, inProgress, err := e.statusAndInProgress(ctx)
-	if err != nil {
-		return prepared{}, err
-	}
-	if inProgress != nil {
-		return prepared{earlyError: &OpError{
-			Kind:    "OperationInProgress",
-			Message: gitpreflight.DescribeInProgress(inProgress) + " is in progress — finish or abort it before resetting.",
-		}}, nil
-	}
-
-	// Probe 3's bad-target guard, re-run host-side: a pre-flight's target may have since stopped
-	// resolving (the ref was deleted, or never existed at all for a hand-typed sha).
-	resolved, err := e.resolveCommit(ctx, op.Target)
-	if err != nil {
-		return prepared{}, err
-	}
-	if resolved == nil {
-		return prepared{earlyError: &OpError{
-			Kind:    "NotFound",
-			Message: op.Target + " does not resolve to a commit.",
-		}}, nil
-	}
-
-	// D8's second re-check: the typed confirmation is validated against destroys recomputed FRESH
-	// from the status read above — never the pre-flight's possibly-stale value. A dialog can sit
-	// open arbitrarily long, and the token must gate what would actually be destroyed NOW. Only
-	// membership (any of the three sets non-empty) matters for this check, so no dedup is needed.
-	if op.Mode == "hard" {
-		dirty := gitpreflight.DirtySplit(statusResult)
-		stagedNew := gitpreflight.StagedNewPaths(statusResult)
-		anyDestroyed := len(dirty.Staged) > 0 || len(dirty.Unstaged) > 0 || len(stagedNew) > 0
-		shortSha := gitclient.ShortSHA(resolved.Sha)
-		if anyDestroyed && (op.ConfirmToken == nil || *op.ConfirmToken != shortSha) {
-			return prepared{earlyError: &OpError{
-				Kind:    "ConfirmationRequired",
-				Message: "Type the target commit's short sha to confirm — this reset would discard uncommitted work.",
-			}}, nil
-		}
-	}
-
-	// Captured BEFORE the write, so the undo's replay can match THIS reset's own mode — the
-	// reflog cannot supply it (every reset logs `reset: moving to <sha>`, soft or hard alike), so
-	// capture-before is the only mechanism, exactly as for branch/tag delete and stash drop.
-	// statusResult.Branch.OID is "" on an unborn HEAD — no undo record is captured then,
-	// which is correct, since there is no commit to return to.
-	var undo *gitpreflight.UndoRecord
-	if statusResult.Branch.OID != "" {
-		labelTarget := resolved.Subject
-		if labelTarget == "" {
-			labelTarget = gitclient.ShortSHA(resolved.Sha)
-		}
-		undo = &gitpreflight.UndoRecord{
-			ID:          newUndoID(),
-			Label:       fmt.Sprintf("Reset (%s) to %s", op.Mode, labelTarget), // F9: byte-identical, guarded by a test.
-			RecoverySha: statusResult.Branch.OID,
-			CreatedAt:   time.Now().UnixMilli(),
-			Replay:      [][]string{gitops.UndoResetArgs(op.Mode, statusResult.Branch.OID)}, // hard replays as --keep.
-			OriginConn:  string(conn), OriginLabel: connLabel,
-		}
-		if op.Mode == "mixed" {
-			// A mixed reset drops the staged state; undo puts HEAD back, then the captured index tree.
-			// write-tree fails with unmerged paths: the replay then stays a plain mixed reset.
-			if raw, err := e.runOne(ctx, gitops.WriteTreeArgs()); err == nil {
-				if tree := strings.TrimSpace(string(raw)); tree != "" {
-					undo.Replay = gitops.UndoMixedResetArgs(statusResult.Branch.OID, tree)
-				}
-			}
-		}
-	}
-
-	// F14: op.Target passed to the write verbatim, never resolved.Sha — classifyReset's own
-	// contract is that target is echoed unchanged, and the client always passes a full sha anyway.
-	return prepared{argvList: [][]string{gitops.ResetArgs(op.Mode, op.Target)}, undo: undo, expectRefs: []string{"HEAD"}}, nil
 }
 
 // reclassifyStashPop is stashPop's/stashApply's own Reclassify. A conflicting pop/apply writes

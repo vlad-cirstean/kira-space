@@ -1,4 +1,4 @@
-import { canRunOp, classifyReset } from '@kira/git-core';
+import { canRunOp } from '@kira/git-core';
 import type {
   AutoFetchStatus,
   CheckoutPreflight,
@@ -16,8 +16,6 @@ import type {
   RemoteOpParams,
   RemoteOpResult,
   RemoteProgress,
-  ResetMode,
-  ResetPreflight,
   StashBranchPreflight,
   StashEntry,
   StashPopPreflight,
@@ -39,7 +37,6 @@ import {
   composeAutoStashAnnouncement,
   composeCheckoutAnnouncement,
   composeOpFailureAnnouncement,
-  composeResetAnnouncement,
   composeStashAnnouncement,
   composeStashPushAnnouncement,
   composeUndoAnnouncement,
@@ -140,19 +137,6 @@ export function remoteFromUpstreamRef(upstreamRef: string | undefined): string |
   return match?.[1];
 }
 
-/** The route a confirmed `ResetDialog.vue` takes: `mode` is the radio the dialog settled on
- *  (`runReset`'s own `mode` argument is only the *initial* pre-flight's mode — the mixed
- *  default — the dialog may change it client-side via `previewResetMode`, never a second round
- *  trip). `stashFirst` selects the "stash first" route (stash-then-stop, never the
- *  stash-and-carry); `token` is the typed short sha, present only when the chosen mode is
- *  destructive and `stashFirst` was not taken (requiring both would be theatre once the work is
- *  preserved). */
-export interface ResetRoute {
-  readonly mode: ResetMode;
-  readonly stashFirst: boolean;
-  readonly token: string | undefined;
-}
-
 /**
  * One exported method per user-facing action, each the same four steps — pre-flight, confirm
  * (only when the pre-flight found a hazard), run, refresh/announce/surface — so no component ever
@@ -190,11 +174,6 @@ export class OpsState {
   // dialog component watches, now `#xSlot.pending` rather than its own `shallowRef`.
   readonly #checkoutSlot = createPendingSlot<CheckoutPreflight, CheckoutRoute | null>();
   readonly pendingCheckout = this.#checkoutSlot.pending;
-  /** `docs/plans/P10.md` W10: `ResetDialog.vue`'s own pending state — unlike `pendingCheckout`,
-   *  opened for EVERY reset, not only a hazardous one (judgment call 18's single entry point IS
-   *  the mode picker, so there is no "clean, skip the dialog" fast path to mirror here). */
-  readonly #resetSlot = createPendingSlot<ResetPreflight, ResetRoute | null>();
-  readonly pendingReset = this.#resetSlot.pending;
   /** P9 W13: the shared apply/pop confirmation's own pending state — see `PendingStashPop`'s own
    *  doc comment on why one field, not two, covers both verbs (OQ7). */
   readonly #stashPopSlot = createPendingSlot<PendingStashPop, boolean>();
@@ -306,7 +285,6 @@ export class OpsState {
    *  by `setRepoId` (a repo switch) and `dispose` (the whole class going away). */
   #abandonPending(): void {
     this.#checkoutSlot.abandon(null);
-    this.#resetSlot.abandon(null);
     this.#stashPopSlot.abandon(false);
     this.#forcePushSlot.abandon(null);
     this.resolvePullDialog(false);
@@ -583,112 +561,6 @@ export class OpsState {
    *  the other dialogs' convention. */
   resolveCheckoutDialog(route: CheckoutRoute | null): void {
     this.#checkoutSlot.resolve(route);
-  }
-
-  // -------------------------------------------------------------------------------------
-  // reset (`docs/plans/P10.md` W10, §7.7)
-  // -------------------------------------------------------------------------------------
-
-  /** `mode` is only the *initial* pre-flight's mode (OQ1's mixed default, chosen by
-   *  `ResetDialog.vue`'s caller before this even runs) — the dialog itself may change it via
-   *  `previewResetMode` with no second round trip (OQ11), and whatever it settles on travels back
-   *  in `ResetRoute.mode`. The dialog opens for every reset, hazardous or not (judgment call 18):
-   *  choosing a mode IS the confirm step here, unlike `runCheckout`'s "skip the dialog
-   *  when nothing is wrong" shape. A `blocked` verdict should never actually reach a user (the row
-   *  menu's own `canRun("reset")` gate gets there first for an in-progress operation, and
-   *  `unknownTarget` cannot happen for a sha taken from a real graph row) — handled defensively,
-   *  with no dialog, rather than assumed unreachable. */
-  async runReset(target: string, mode: ResetMode): Promise<void> {
-    const repoId = this.#repo.repoId;
-    if (repoId === undefined || this.busy.value) return;
-    this.busy.value = true;
-    let stashedFirst = false;
-    try {
-      const preflight = await this.#bridge.request('preflight.reset', { repoId, target, mode });
-      if (preflight.verdict === 'blocked') {
-        this.announcement.value = preflight.blockers.includes('inProgressOperation')
-          ? joinSentences(opFailedTitle('reset'), t('git.op.reason.operationInProgress.error'))
-          : t('git.op.reset.unresolved.error', { target });
-        return;
-      }
-      const route = await this.#resetSlot.ask(preflight);
-      // G32 round-3 functional-correctness review, finding #7: same guard as runCheckout's own
-      // #checkoutSlot.ask above — the active repo can change while this dialog is open.
-      if (this.#repo.repoId !== repoId) return;
-      if (route === null) {
-        this.announcement.value = t('git.op.cancelled.reset.announce');
-        return;
-      }
-      if (route.stashFirst) {
-        const push = await this.#bridge.request('op.run', {
-          repoId,
-          op: {
-            kind: 'stashPush',
-            message: undefined,
-            includeUntracked: false,
-            keepIndex: false,
-            paths: [],
-          },
-        });
-        this.#applyResult(repoId, push);
-        if (!push.ok) {
-          this.#fail('stash', push.error, true);
-          return;
-        }
-        stashedFirst = true;
-      }
-      const result = await this.#bridge.request('op.run', {
-        repoId,
-        op: {
-          kind: 'reset',
-          mode: route.mode,
-          target,
-          // Dropped when the stash-first route ran: the tree is clean by then, nothing is
-          // destroyed, and the confirmation would be theatre (judgment call 19).
-          confirmToken: route.stashFirst ? undefined : route.token,
-        },
-      });
-      this.#applyResult(repoId, result);
-      if (result.ok) this.announcement.value = composeResetAnnouncement(route.mode, target);
-      else this.#fail('reset', result.error, true, stashedFirst);
-    } catch (error) {
-      this.#announceRejection('reset', error, stashedFirst);
-    } finally {
-      this.busy.value = false;
-    }
-  }
-
-  /** `ResetDialog.vue`'s own mode-radio recompute: `destroys`/`requiresTypedConfirmation`/
-   *  `routes`/`verdict` all depend only on `mode` and the ONE pre-flight's own `dirty` breakdown,
-   *  already in hand — no round trip. Re-derived via `core`'s own `classifyReset`, never a hand-
-   *  rolled duplicate, holding every other field fixed. `stagedNew: []` is not a loss of fidelity:
-   *  a staged-but-new file is already counted in `dirty.staged` by construction
-   *  (`repoService.ts`'s own `dirtySplitFrom`/`stagedNewPathsFrom` — the latter is a subset of the
-   *  former), so the union `classifyReset` forms is identical either way. */
-  previewResetMode(mode: ResetMode): void {
-    const current = this.pendingReset.value;
-    if (current === undefined) return;
-    this.pendingReset.value = classifyReset({
-      target: current.target,
-      targetSubject: current.targetSubject,
-      mode,
-      currentHead: current.currentHead,
-      branch: current.branch,
-      leaving: current.leaving,
-      gaining: current.gaining,
-      leavingCommits: current.leavingCommits,
-      leavingTruncated: current.leavingTruncated,
-      dirty: current.dirty,
-      stagedNew: [],
-      inProgress: current.inProgress,
-      targetResolves: !current.blockers.includes('unknownTarget'),
-    });
-  }
-
-  /** `ResetDialog.vue`'s Reset/Stash first/Cancel buttons call this — `null` for Cancel, matching
-   *  `resolveCheckoutDialog`'s own convention. */
-  resolveResetDialog(route: ResetRoute | null): void {
-    this.#resetSlot.resolve(route);
   }
 
   // -------------------------------------------------------------------------------------

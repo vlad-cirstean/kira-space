@@ -5177,55 +5177,6 @@
           "label": "Strategy"
         }
       },
-      "reset": {
-        "alreadyHere": {
-          "body": "HEAD is already here. This resets your working state only."
-        },
-        "discard": {
-          "body": "This will permanently discard these uncommitted changes."
-        },
-        "discardAndReset": {
-          "confirm": "Reset and discard changes"
-        },
-        "diverged": {
-          "body": "This moves to a different line of history. Commits that leave: {leaving}. Commits that arrive: {gaining}."
-        },
-        "hard": {
-          "description": "Branch pointer, index and working tree reset. Commits left behind remain in the reflog for about 90 days.",
-          "hint": "Uncommitted changes are destroyed and are not recoverable.",
-          "label": "Hard"
-        },
-        "leaving": {
-          "body": "{count} commit will leave {ref}. | {count} commits will leave {ref}."
-        },
-        "mixed": {
-          "description": "Branch pointer moves, index reset. Changes appear unstaged. Working tree files untouched. Nothing is lost.",
-          "label": "Mixed"
-        },
-        "more": {
-          "status": "And more…"
-        },
-        "noBranch": {
-          "hint": "You aren’t on a branch. HEAD moves and no branch changes."
-        },
-        "soft": {
-          "description": "Branch pointer moves. Index and working tree untouched; the difference appears as staged changes. Nothing is lost.",
-          "label": "Soft"
-        },
-        "stashAndReset": {
-          "confirm": "Stash and reset"
-        },
-        "stashFirst": {
-          "label": "Stash these changes first instead of discarding them"
-        },
-        "title": "Move {ref} to {sha}",
-        "token": {
-          "label": "Type {token} to confirm"
-        },
-        "untracked": {
-          "hint": "Untracked and ignored files aren’t affected."
-        }
-      },
       "stash": {
         "applyAnyway": {
           "confirm": "Apply anyway"
@@ -5553,9 +5504,6 @@
       "notSupported": {
         "hint": "Not supported yet."
       },
-      "resetToCommit": {
-        "label": "Reset to this commit…"
-      },
       "stashApplyHere": {
         "label": "Apply here (from {origin})"
       },
@@ -5625,9 +5573,6 @@
         },
         "pull": {
           "announce": "Cancelled the pull"
-        },
-        "reset": {
-          "announce": "Cancelled the reset"
         },
         "stashApply": {
           "announce": "Cancelled the stash apply"
@@ -5723,9 +5668,6 @@
         },
         "renameBranch": {
           "error": "Couldn’t rename the branch."
-        },
-        "reset": {
-          "error": "Couldn’t reset."
         },
         "restack": {
           "error": "Couldn’t restack."
@@ -5928,12 +5870,6 @@
       },
       "renameBranch": {
         "announce": "Renamed branch {from} to {to}"
-      },
-      "reset": {
-        "announce": "Reset ({mode}) to {target}",
-        "unresolved": {
-          "error": "Couldn’t reset. {target} doesn’t resolve to a commit."
-        }
       },
       "saveGlobalStash": {
         "announce": "Saved “{label}” to the global stash"
@@ -6501,15 +6437,6 @@
       },
       "tooltipDefault": {
         "tooltip": "{label}. One level only, and does not restore uncommitted work"
-      },
-      "tooltipHard": {
-        "tooltip": "{label}. Restores the commits, but not uncommitted work"
-      },
-      "tooltipMixed": {
-        "tooltip": "{label}. Restores the commits, but what was staged before the reset is not recoverable"
-      },
-      "tooltipSoft": {
-        "tooltip": "{label}. Restores the branch pointer, index and working tree, a full round trip"
       }
     },
     "worktree": {

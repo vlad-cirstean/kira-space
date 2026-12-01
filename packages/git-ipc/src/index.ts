@@ -66,8 +66,6 @@ export type {
   RepoSettingsSnapshot,
   RepoSummary,
   RequestKey,
-  ResetMode,
-  ResetPreflight,
   ResultOf,
   ReviewComment,
   ReviewCommentKind,

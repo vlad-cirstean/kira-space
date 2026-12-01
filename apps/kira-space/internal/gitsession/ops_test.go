@@ -7,10 +7,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitops"
@@ -25,8 +23,8 @@ import (
 // placeholder — "we never present an undo we cannot honour").
 func TestOpTable_EveryEntryStatesAnUndoPolicy(t *testing.T) {
 	t.Parallel()
-	if len(opTable) != 19 {
-		t.Fatalf("opTable has %d entries, want exactly 19 (D5, G28 adds globalStashSave/globalStashRemove)", len(opTable))
+	if len(opTable) != 18 {
+		t.Fatalf("opTable has %d entries, want exactly 18 (D5, G28 adds globalStashSave/globalStashRemove)", len(opTable))
 	}
 	for kind, spec := range opTable {
 		switch spec.Undo.Kind {
@@ -47,20 +45,20 @@ func TestOpTable_EveryEntryStatesAnUndoPolicy(t *testing.T) {
 	}
 }
 
-// TestOpTable_ServesExactlyTheNineteenNamedKinds locks D5's own list, updated by G28's two new
+// TestOpTable_ServesExactlyTheEighteenNamedKinds locks D5's own list, updated by G28's two new
 // entries (globalStashSave, globalStashRemove, D17) — a kind absent here answers
 // ErrUnservedOpKind, never a stub.
-func TestOpTable_ServesExactlyTheNineteenNamedKinds(t *testing.T) {
+func TestOpTable_ServesExactlyTheEighteenNamedKinds(t *testing.T) {
 	t.Parallel()
 	want := []string{
 		"checkout", "branchCreate", "branchDelete", "branchRename",
 		"tagCreate", "tagDelete", "opContinue", "opAbort", "opSkip",
 		"stashPush", "stashApply", "stashPop", "stashDrop", "stashBranch",
-		"reset", "worktreeAdd", "worktreeRemove",
+		"worktreeAdd", "worktreeRemove",
 		"globalStashSave", "globalStashRemove",
 	}
-	if len(want) != 19 {
-		t.Fatalf("test fixture itself lists %d kinds, want 19", len(want))
+	if len(want) != 18 {
+		t.Fatalf("test fixture itself lists %d kinds, want 18", len(want))
 	}
 	for _, k := range want {
 		if _, ok := opTable[k]; !ok {
@@ -75,9 +73,9 @@ func TestOpTable_ServesExactlyTheNineteenNamedKinds(t *testing.T) {
 	}
 }
 
-// TestOpTable_UndoableKindsAreExactlyFiveNamedKinds locks the five kinds this phase captures a
-// real undo record for (branchDelete, tagDelete, stashDrop, reset, globalStashRemove).
-func TestOpTable_UndoableKindsAreExactlyFiveNamedKinds(t *testing.T) {
+// TestOpTable_UndoableKindsAreExactlyFourNamedKinds locks the four kinds this phase captures a
+// real undo record for (branchDelete, tagDelete, stashDrop, globalStashRemove).
+func TestOpTable_UndoableKindsAreExactlyFourNamedKinds(t *testing.T) {
 	t.Parallel()
 	var undoable []string
 	for kind, spec := range opTable {
@@ -85,10 +83,10 @@ func TestOpTable_UndoableKindsAreExactlyFiveNamedKinds(t *testing.T) {
 			undoable = append(undoable, kind)
 		}
 	}
-	if len(undoable) != 5 {
-		t.Fatalf("undoable kinds = %v, want exactly 5 (branchDelete, tagDelete, stashDrop, reset, globalStashRemove)", undoable)
+	if len(undoable) != 4 {
+		t.Fatalf("undoable kinds = %v, want exactly 4 (branchDelete, tagDelete, stashDrop, globalStashRemove)", undoable)
 	}
-	for _, k := range []string{"branchDelete", "tagDelete", "stashDrop", "reset", "globalStashRemove"} {
+	for _, k := range []string{"branchDelete", "tagDelete", "stashDrop", "globalStashRemove"} {
 		if opTable[k].Undo.Kind != gitpreflight.Undoable {
 			t.Fatalf("%s must be undoable", k)
 		}
@@ -784,53 +782,6 @@ func TestRunOp_GlobalStashSave_PromoteExistingStackEntry_PreservesOriginBranch(t
 	}
 }
 
-// resetLabelPattern mirrors packages/git-ui/src/state/liveAnnouncements.ts's own
-// RESET_UNDO_LABEL_PATTERN verbatim — a wire contract in disguise: composeUndoTooltip
-// pattern-matches the undo slot's own label to pick a mode-specific tooltip, so the Go label must
-// be byte-identical to this shape.
-var resetLabelPattern = regexp.MustCompile(`^Reset \((soft|mixed|hard)\) to `)
-
-// TestPrepareReset_LabelMatchesTheWebviewPattern is the guard: composeUndoTooltip's
-// RESET_UNDO_LABEL_PATTERN is unguarded on both sides today — this test is the
-// Go-side half. Calls prepareReset directly (this file is `package gitsession`, not `_test`) for
-// each of the three modes, resetting to an ancestor of a clean HEAD so no mode ever needs a
-// confirmToken.
-func TestPrepareReset_LabelMatchesTheWebviewPattern(t *testing.T) {
-	t.Parallel()
-	skipWithoutGitQueries(t)
-	dir := t.TempDir()
-	runGitQ(t, dir, "init", "-q", "-b", "main")
-	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("one\n"), 0o644); err != nil {
-		t.Fatalf("write f.txt: %v", err)
-	}
-	runGitQ(t, dir, "add", "f.txt")
-	runGitQ(t, dir, "commit", "-q", "-m", "base")
-	base := strings.TrimSpace(runOutput(t, dir, "rev-parse", "HEAD"))
-	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("one\ntwo\n"), 0o644); err != nil {
-		t.Fatalf("write f.txt: %v", err)
-	}
-	runGitQ(t, dir, "commit", "-aqm", "second")
-
-	entry := newQueriesTestEntry(t, dir)
-	ctx := context.Background()
-
-	for _, mode := range []string{"soft", "mixed", "hard"} {
-		prep, err := prepareReset(ctx, entry, ConnID("test-conn"), "test-label", OpRequest{Kind: "reset", Mode: mode, Target: base})
-		if err != nil {
-			t.Fatalf("prepareReset(%s): %v", mode, err)
-		}
-		if prep.earlyError != nil {
-			t.Fatalf("prepareReset(%s): unexpected earlyError %+v", mode, prep.earlyError)
-		}
-		if prep.undo == nil {
-			t.Fatalf("prepareReset(%s): undo = nil, want a record (HEAD is not unborn)", mode)
-		}
-		if !resetLabelPattern.MatchString(prep.undo.Label) {
-			t.Fatalf("prepareReset(%s): label = %q, does not match %s", mode, prep.undo.Label, resetLabelPattern)
-		}
-	}
-}
-
 // gitOutputAllowingFailure runs a git command that is EXPECTED to exit non-zero (a real merge
 // conflict) — runGitQ itself t.Fatals on any non-zero exit, so this is the one spawn in this file
 // that goes through exec directly.
@@ -874,39 +825,6 @@ func initMidMergeRepo(t *testing.T) (dir string) {
 	runGitQ(t, dir, "checkout", "-q", "main")
 	gitOutputAllowingFailure(t, dir, "merge", "other")
 	return dir
-}
-
-// TestRunOp_ResetMidMerge_IsRefused is the proof: git itself does NOT refuse a --mixed/--hard
-// reset mid-merge — it silently succeeds and abandons MERGE_HEAD — so prepareReset's own
-// host-side gate is the ONLY thing standing between a user and that data loss. Asserting
-// MERGE_HEAD survives the refusal is the proof the gate works, not merely that an error came
-// back.
-func TestRunOp_ResetMidMerge_IsRefused(t *testing.T) {
-	t.Parallel()
-	skipWithoutGitQueries(t)
-	dir := initMidMergeRepo(t)
-	mergeHead := filepath.Join(dir, ".git", "MERGE_HEAD")
-	if _, err := os.Stat(mergeHead); err != nil {
-		t.Fatalf("test setup failed to produce a real conflict — MERGE_HEAD missing: %v", err)
-	}
-
-	entry := newQueriesTestEntry(t, dir)
-	ctx := context.Background()
-
-	result, err := entry.RunOp(ctx, ConnID("test-conn"), "test-label", OpRequest{Kind: "reset", Mode: "mixed", Target: "HEAD"})
-	if err != nil {
-		t.Fatalf("RunOp: %v", err)
-	}
-	if result.OK {
-		t.Fatalf("result.OK = true, want false — a reset mid-merge must be refused")
-	}
-	if result.Error == nil || result.Error.Kind != "OperationInProgress" {
-		t.Fatalf("result.Error = %+v, want Kind = OperationInProgress", result.Error)
-	}
-
-	if _, err := os.Stat(mergeHead); err != nil {
-		t.Fatalf("MERGE_HEAD did not survive the refusal — the safety gate failed: %v", err)
-	}
 }
 
 // failOnArgsRunner wraps a real Runner, injecting a spawn failure for the first argv whose own
@@ -1007,55 +925,5 @@ func TestRunOp_AutoStashCheckout_SwitchFailureMentionsTheStash(t *testing.T) {
 	}
 	if !strings.Contains(string(out), "stash@{0}") {
 		t.Fatalf("git stash list = %q, want a real stash entry", out)
-	}
-}
-
-// TestUndoRun_RechecksTipsInsideTheReplayWrite: a ref moved by another window after UndoRun's
-// preflight but before its write gate opens must refuse the undo, not be reset past.
-func TestUndoRun_RechecksTipsInsideTheReplayWrite(t *testing.T) {
-	t.Parallel()
-	skipWithoutGitQueries(t)
-	dir := t.TempDir()
-	runGitQ(t, dir, "init", "-q", "-b", "main")
-	writeFile := func(name string) {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(name+"\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		runGitQ(t, dir, "add", name)
-	}
-	writeFile("base.txt")
-	runGitQ(t, dir, "commit", "-q", "-m", "base")
-	writeFile("topic.txt")
-	runGitQ(t, dir, "commit", "-q", "-m", "topic")
-	topicSha := strings.TrimSpace(runOutput(t, dir, "rev-parse", "HEAD"))
-
-	entry := newQueriesTestEntry(t, dir)
-	ctx := context.Background()
-	picked, err := entry.RunOp(ctx, ConnID("c"), "test", OpRequest{Kind: "reset", Mode: "mixed", Target: "HEAD~1"})
-	if err != nil || !picked.OK || picked.Undo == nil {
-		t.Fatalf("reset = %+v, %v (topic %s)", picked, err, topicSha)
-	}
-
-	var undo OpResult
-	var undoErr error
-	done := make(chan struct{})
-	if err := entry.Repo.Write(ctx, func(context.Context) error {
-		go func() {
-			defer close(done)
-			undo, undoErr = entry.UndoRun(ctx, "test", picked.Undo.ID)
-		}()
-		time.Sleep(300 * time.Millisecond)
-		writeFile("other.txt")
-		runGitQ(t, dir, "commit", "-q", "-m", "other window")
-		return nil
-	}); err != nil {
-		t.Fatal(err)
-	}
-	<-done
-	if undoErr != nil || undo.OK {
-		t.Fatalf("UndoRun = %+v, %v; want a refusal", undo, undoErr)
-	}
-	if got := runOutput(t, dir, "log", "-1", "--format=%s"); strings.TrimSpace(got) != "other window" {
-		t.Fatalf("HEAD subject = %q; the undo reset past the other commit", strings.TrimSpace(got))
 	}
 }

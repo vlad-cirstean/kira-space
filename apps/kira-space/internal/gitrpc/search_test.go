@@ -14,17 +14,17 @@ import (
 
 // alwaysGitLocator is a gitclient.Locator fake that always reports the real "git" on PATH as
 // found — handleSearchRun (like handleGraphLoadMore/handleGraphStream) resolves its own gitPath
-// through Discovery.Status independently of conn.Open's own raw-gitPath bypass (resetSmokeConn's
+// through Discovery.Status independently of conn.Open's own raw-gitPath bypass (smokeConn's
 // own doc comment), so a search.run end-to-end test needs a Discovery that succeeds,
-// unlike reset_test.go's flow (preflight.reset/op.run/undo.peek), which never reaches Discovery.
+// unlike ops that never reach Discovery.
 type alwaysGitLocator struct{}
 
 func (alwaysGitLocator) Locate(_ string) (string, []string, bool) {
 	return "git", []string{"git"}, true
 }
 
-// searchSmokeConn is resetSmokeConn's own shape plus a working Discovery — search.run's handler
-// needs one to resolve the gitPath it hands to c.Walk, where reset/preflight/op.run never do.
+// searchSmokeConn is smokeConn's own shape plus a working Discovery — search.run's handler
+// needs one to resolve the gitPath it hands to c.Walk, where preflight/op.run never do.
 func searchSmokeConn(t *testing.T, dir string) (Handlers, string) {
 	t.Helper()
 	return smokeConn(t, gitsession.ConnID("search-rpc-test-conn"), dir, smokeConnOpts{

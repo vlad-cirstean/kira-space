@@ -213,9 +213,6 @@ export function classifyInProgress(input: {
 // the wire by packages/ipc — see that package's contract.ts).
 // ---------------------------------------------------------------------------------------
 
-/** §7.7's three reset modes, named exactly as git's own flags. */
-export type ResetMode = 'soft' | 'mixed' | 'hard';
-
 export type OpRequest =
   | {
       readonly kind: 'checkout';
@@ -250,12 +247,6 @@ export type OpRequest =
   | { readonly kind: 'tagDelete'; readonly name: string }
   | { readonly kind: 'tagPush'; readonly remote: string; readonly names: readonly string[] | 'all' }
   | { readonly kind: 'tagDeleteRemote'; readonly remote: string; readonly name: string }
-  | {
-      readonly kind: 'revert';
-      readonly shas: readonly string[];
-      readonly mainline: number | undefined;
-      readonly noCommit: boolean;
-    }
   | { readonly kind: 'opContinue' }
   | { readonly kind: 'opAbort' }
   | {
@@ -286,25 +277,6 @@ export type OpRequest =
       readonly sha: string;
       readonly index: number;
       readonly scope?: 'stack' | 'global';
-    }
-  | {
-      readonly kind: 'reset';
-      readonly mode: ResetMode;
-      /** A sha, always — resolved by the caller from the graph row. Never a ref name: the
-       *  pre-flight resolved and counted against this exact object, and re-resolving a name
-       *  host-side could move the target between advice and act. */
-      readonly target: string;
-      /** §7.7's typed confirmation, required (and re-checked host-side, hard part 2) exactly when
-       *  `mode === "hard"` and the pre-flight's `destroys` was non-empty. The short sha of
-       *  `target`, mirroring `ForcePushDialog`'s branch-name token (D19/D52). */
-      readonly confirmToken: string | undefined;
-    }
-  | {
-      readonly kind: 'cherryPick';
-      readonly sha: string;
-      /** Required for a merge commit — probe 8: `is a merge but no -m option was given`. */
-      readonly mainline: number | undefined;
-      readonly noCommit: boolean;
     }
   /** §7.13/probe 6: the sequencer's own named remedy for an empty pick or revert — distinct from
    *  `opContinue`, which git refuses outright when `CHERRY_PICK_HEAD`/`REVERT_HEAD` is present but
@@ -381,16 +353,9 @@ export type OpErrorKind =
    *  non-atomic failure in the phase: the tracked half was already applied and the stash was
    *  kept (probe 3). */
   | 'StashUntrackedCollision'
-  /** P10 probe 6: `cherry-pick`/`revert` refused because the change is already present — nothing
-   *  left to commit, and `--skip` (not `--continue`) is git's own remedy (`canSkip`). */
-  | 'EmptyCherryPick'
-  /** P10: the typed confirmation a destructive `reset --hard` requires was absent or did not
-   *  match, re-checked host-side. Deliberately NOT `ProtectedBranch` (D52's pattern is reused;
-   *  its kind is not — the taxonomy should not claim a branch protection that does not exist). */
+  /** The typed confirmation a destructive `worktreeRemove` requires was absent or did not match,
+   *  re-checked host-side. */
   | 'ConfirmationRequired'
-  /** P10 probe 2: cherry-picking/reverting a merge commit without `-m` — git's own
-   *  `is a merge but no -m option was given`. */
-  | 'MainlineRequired'
   /** G25 D15, probe M5: `fatal: cannot remove a locked working tree, lock reason: <reason>`.
    *  Kept distinct from `LockHeld` (another process holds index.lock — a different remedy). */
   | 'WorktreeLocked'
@@ -427,29 +392,21 @@ export interface OpResult {
 
 // ---------------------------------------------------------------------------------------
 // The gate: "operations that git would refuse anyway" while an operation is in
-// progress. Probed exhaustively — git refuses switch during merge/cherry-pick/rebase/revert,
-// and would refuse reset and another revert; it does NOT refuse branch/tag creation. So the
-// gate is scoped to exactly checkout and revert, plus stashPop/stashApply/stashBranch —
+// progress. git refuses switch during merge/cherry-pick/rebase/revert; it does NOT refuse
+// branch/tag creation. So the gate is scoped to checkout plus stashPop/stashApply/stashBranch —
 // `classifyStashPop` already emits an `inProgressOperation` blocker for these three, and
 // GATED_OP_KINDS is what additionally makes the toolbar disable them. `stashPush`
 // and `stashDrop` are deliberately NOT gated: stashing during a conflicted state is a
 // legitimate escape hatch, and dropping touches only the stash stack, never the worktree.
-// Adds `reset`: git does NOT refuse `reset --mixed`/`--hard` mid-merge/mid-pick — it
-// silently succeeds and abandons the sequencer state — so this gate is the ONLY thing standing
-// between a user and that data loss, unlike every op above it, which merely mirrors git's own
-// refusal. `cherryPick` is gated for the ordinary reason (git does refuse a second cherry-pick
-// mid-sequence). `opSkip` is deliberately NOT gated: it is only ever offered *from within* the
+// `opSkip` is deliberately NOT gated: it is only ever offered *from within* the
 // gated state itself (`canSkip`), never a way to bypass it.
 // ---------------------------------------------------------------------------------------
 
 const GATED_OP_KINDS: ReadonlySet<OpRequest['kind']> = new Set([
   'checkout',
-  'revert',
   'stashPop',
   'stashApply',
   'stashBranch',
-  'reset',
-  'cherryPick',
 ]);
 
 /** Pure predicate over `(inProgress, opKind)` — no component may reimplement this as a chain of

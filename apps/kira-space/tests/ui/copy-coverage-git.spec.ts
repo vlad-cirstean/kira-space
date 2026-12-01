@@ -96,24 +96,6 @@ const RESULTS = {
     verdict: 'blocked',
     routes: ['discard', 'stashAndCarry'],
   },
-  'preflight.reset': {
-    target: SHA_A,
-    targetSubject: 'A commit',
-    mode: 'mixed',
-    currentHead: SHA_B,
-    branch: 'main',
-    leaving: 1,
-    gaining: 0,
-    leavingCommits: [{ sha: SHA_B, subject: 'A later commit' }],
-    leavingTruncated: false,
-    dirty: { staged: [], unstaged: ['a.ts'], untracked: [] },
-    destroys: [],
-    inProgress: null,
-    requiresTypedConfirmation: false,
-    routes: ['stashFirst'],
-    verdict: 'clean',
-    blockers: [],
-  },
   'preflight.worktreeAdd': {
     path: '/tmp/port-repo-worktree',
     mode: 'detach',
@@ -224,13 +206,12 @@ test('commit detail and the row menus use catalog text', async ({ relaunch }) =>
   await expectCatalogText(tid(page, 'context-menu'), { allow: GIT_DATA });
 });
 
-// One dialog per commit menu entry: branch, tag, worktree, checkout, reset.
+// One dialog per commit menu entry: branch, tag, worktree, checkout.
 for (const item of [
   'createBranchHere',
   'createTagHere',
   'createWorktreeHere',
   'checkoutDetached',
-  'resetToThisCommit',
 ]) {
   test(`commit menu ${item} dialog uses catalog text`, async ({ relaunch }) => {
     const page = await openGraph(relaunch);

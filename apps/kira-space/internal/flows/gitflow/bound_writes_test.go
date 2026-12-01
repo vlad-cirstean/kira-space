@@ -77,8 +77,6 @@ func TestGitServiceBoundWrites(t *testing.T) {
 	// Preflights.
 	_, err = svc.PreflightCheckout(ctx, bridge.GitPreflightCheckoutArgs{WindowKey: "w1", Params: gitrpc.PreflightCheckoutParams{RepoID: id, Target: "sibling", Mode: "switch"}})
 	chk(err)
-	_, err = svc.PreflightReset(ctx, bridge.GitPreflightResetArgs{WindowKey: "w1", Params: gitrpc.PreflightResetParams{RepoID: id, Target: "sibling", Mode: "mixed"}})
-	chk(err)
 
 	// Stash.
 	local.Write("f.txt", "dirty\n")
