@@ -303,6 +303,87 @@
       "readOnly": false
     }
   },
+  "keepLogin": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "write",
+      "tone": "caution"
+    },
+    "origin": {
+      "client": "Claude Code 2.1.318",
+      "cwd": "",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "context": "",
+      "declared": "write",
+      "effect": "write",
+      "keeps": [
+        "login"
+      ],
+      "outside": false,
+      "raw": "",
+      "request": {
+        "auth": null,
+        "body": {
+          "contentType": "application/json",
+          "form": null,
+          "text": "{\"user\":\"kira\"}",
+          "truncated": false
+        },
+        "credentials": [],
+        "environment": null,
+        "followRedirects": true,
+        "headers": [],
+        "host": "127.0.0.1",
+        "inputs": [],
+        "method": "POST",
+        "query": [],
+        "reviewOffered": false,
+        "reviewResult": false,
+        "script": null,
+        "timeoutSeconds": 30,
+        "url": "<http>/login",
+        "variables": []
+      },
+      "server": "",
+      "stages": [
+        [
+          {
+            "argv": null,
+            "binary": "curl",
+            "details": [
+              {
+                "label": "Method",
+                "value": "POST"
+              },
+              {
+                "label": "Host",
+                "value": "<addr>"
+              }
+            ],
+            "effect": "write",
+            "summary": "POST <addr>"
+          }
+        ]
+      ],
+      "summary": "POST <addr>"
+    },
+    "reason": "permission",
+    "target": {
+      "color": "none",
+      "kind": "http",
+      "location": "No environment",
+      "name": "127.0.0.1",
+      "readOnly": false
+    }
+  },
   "kubeLevelAllowWrite": {
     "stdout": "scaled"
   },

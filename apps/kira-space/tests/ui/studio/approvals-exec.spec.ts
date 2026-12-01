@@ -59,6 +59,14 @@ test('contract: a curl with a response filter shows the Return line', async ({ r
   await expect(page.locator(t('exec-approval-box-select'))).toContainText('Return');
 });
 
+test('contract: a curl login shows the names it keeps', async ({ relaunch }) => {
+  const it = item('keepLogin');
+  const { window: page } = await relaunch({});
+  await pushApprovals(page, [liveItem(it)]);
+  await expect(page.locator(t('exec-approval-keeps'))).toContainText('login');
+  await expect(page.locator(t('approval-body'))).not.toContainText('t-123');
+});
+
 test('contract: a curl with an environment shows the placeholder, never its value', async ({
   relaunch,
 }) => {

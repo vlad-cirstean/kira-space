@@ -146,6 +146,7 @@ func (s *HTTPServer) handler() http.Handler {
 	mux.HandleFunc("/gzip", gzipHandler)
 	mux.HandleFunc("/raw", rawHandler)
 	mux.HandleFunc("/lines", linesHandler)
+	mux.HandleFunc("/login", loginHandler)
 	mux.HandleFunc("/slow", slow)
 	mux.HandleFunc("/status", statusHandler)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -296,6 +297,11 @@ func rawHandler(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", ct)
 	}
 	_, _ = w.Write(data)
+}
+
+// loginHandler answers a session token the way a login endpoint does.
+func loginHandler(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, map[string]string{"token": "t-123"})
 }
 
 // linesHandler answers with n text lines, "line 0000001" and on.

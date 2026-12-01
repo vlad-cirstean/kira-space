@@ -291,10 +291,69 @@ func TestExecTool(t *testing.T) {
 		}
 	})
 
+	t.Run("keepLogin", func(t *testing.T) {
+		const token = "t-123"
+		args := execCall("curl -X POST --url "+srv.URL+"/login --json '{\"user\":\"kira\"}'", "write", false)
+		args["keep"] = map[string]string{"login": ".token"}
+		ch := callToolAsync(sess, "exec", args)
+		p := k.pending(t)
+		if !strings.Contains(string(p.Item.Payload), `"keeps":["login"]`) || strings.Contains(string(p.Item.Payload), token) {
+			t.Fatalf("card payload = %s, want the kept name and no token", p.Item.Payload)
+		}
+		k.contractExec(t, "keepLogin", p.Item, flowharness.Replace(srv.URL, "<http>"), flowharness.Replace(srv.Addr, "<addr>"))
+		k.answerItems(t, true, p.Item.ID)
+		res := wait(t, ch)
+		if res.IsError || strings.Contains(text(res), token) || !strings.Contains(text(res), `"tempSet":[{"name":"login"`) {
+			t.Fatalf("login = error %v %q, want a kept summary and no token", res.IsError, text(res))
+		}
+		if m, ok := k.app.W.Kept.Meta(externalScope, "login"); !ok || !m.Secret {
+			t.Fatalf("kept login = %+v, %v, want a secret", m, ok)
+		}
+
+		use := execCall("curl -X POST --url "+srv.URL+"/echo -H 'Authorization: Bearer {{secret.login}}' --json '{\"a\":1}'", "write", false)
+		ch = callToolAsync(sess, "exec", use)
+		p = k.pending(t)
+		if strings.Contains(string(p.Item.Payload), token) {
+			t.Fatalf("use card carries the token: %s", p.Item.Payload)
+		}
+		k.answerItems(t, true, p.Item.ID)
+		if res := wait(t, ch); res.IsError || strings.Contains(text(res), token) {
+			t.Fatalf("use = error %v %q", res.IsError, text(res))
+		}
+		seen := ""
+		for _, r := range srv.Requests() {
+			if r.Method == "POST" && r.Path == "/echo" && r.Header.Get("Authorization") == "Bearer "+token {
+				seen = r.Header.Get("Authorization")
+			}
+		}
+		if seen == "" {
+			t.Fatal("the server never saw the kept token")
+		}
+		for _, op := range k.opsRecent(t) {
+			if op.Command != nil && strings.Contains(*op.Command, token) {
+				t.Fatalf("op row carries the token: %s", *op.Command)
+			}
+		}
+	})
+
+	t.Run("keepNull", func(t *testing.T) {
+		args := execCall("curl -X POST --url "+srv.URL+"/login --json '{\"user\":\"kira\"}'", "write", false)
+		args["keep"] = map[string]string{"gone": ".missing"}
+		ch := callToolAsync(sess, "exec", args)
+		k.answerItems(t, true, k.pending(t).Item.ID)
+		res := wait(t, ch)
+		if res.IsError || !strings.Contains(text(res), `"tempNotSet":[{"name":"gone"`) {
+			t.Fatalf("keep null = error %v %q, want a refusal naming gone", res.IsError, text(res))
+		}
+		if _, ok := k.app.W.Kept.Meta(externalScope, "gone"); ok {
+			t.Fatal("a null value was stored")
+		}
+	})
+
 	t.Run("selectOutside", func(t *testing.T) {
 		args := execCall("kubectl get pods --bogus --context kind-dev", "read", true)
 		args["select"] = "."
-		if res := callTool(t, sess, "exec", args); !res.IsError || !strings.Contains(text(res), "select applies to kubectl and curl only") {
+		if res := callTool(t, sess, "exec", args); !res.IsError || !strings.Contains(text(res), "select and keep apply to kubectl and curl only") {
 			t.Fatalf("outside select = error %v %q", res.IsError, text(res))
 		}
 		args["select"] = "input"

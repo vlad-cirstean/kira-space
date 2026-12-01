@@ -39,9 +39,9 @@ func CompileSelect(expr string) (*gojq.Code, error) {
 	return code, nil
 }
 
-// RunSelect runs code on input under a 2 s timeout. One output returns as is, several as an array, none as
-// null. Output over SelectOutputMax JSON bytes is an error.
-func RunSelect(ctx context.Context, code *gojq.Code, input any) (any, error) {
+// RunValues runs code on input under a 2 s timeout and returns every output. Output over SelectOutputMax JSON
+// bytes is an error.
+func RunValues(ctx context.Context, code *gojq.Code, input any) ([]any, error) {
 	ctx, cancel := context.WithTimeout(ctx, selectTimeout)
 	defer cancel()
 	var outs []any
@@ -50,7 +50,7 @@ func RunSelect(ctx context.Context, code *gojq.Code, input any) (any, error) {
 	for {
 		v, ok := iter.Next()
 		if !ok {
-			break
+			return outs, nil
 		}
 		if err, isErr := v.(error); isErr {
 			var halt *gojq.HaltError
@@ -71,13 +71,48 @@ func RunSelect(ctx context.Context, code *gojq.Code, input any) (any, error) {
 		}
 		outs = append(outs, v)
 	}
-	switch len(outs) {
-	case 0:
+}
+
+// RunSelect runs code on input. One output returns as is, several as an array, none as null.
+func RunSelect(ctx context.Context, code *gojq.Code, input any) (any, error) {
+	outs, err := RunValues(ctx, code, input)
+	switch {
+	case err != nil:
+		return nil, err
+	case len(outs) == 0:
 		return nil, nil
-	case 1:
+	case len(outs) == 1:
 		return outs[0], nil
 	}
 	return outs, nil
+}
+
+// RunKeep runs code on input and returns its one value as JSON. No value, several, null and an empty string
+// are errors: a kept value must be something.
+func RunKeep(ctx context.Context, code *gojq.Code, input any) (json.RawMessage, error) {
+	outs, err := RunValues(ctx, code, input)
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case len(outs) == 0:
+		return nil, errors.New("the filter gave no value")
+	case len(outs) > 1:
+		return nil, fmt.Errorf("keep needs one value; the filter gave %d", len(outs))
+	}
+	if s, isStr := outs[0].(string); outs[0] == nil || isStr && s == "" {
+		return nil, errors.New("the filter gave null or an empty string")
+	}
+	return json.Marshal(outs[0])
+}
+
+// SelectInput is what a filter reads for body: the parsed value when body is a JSON object or array ("json"),
+// otherwise body as one string ("text").
+func SelectInput(body string) (input any, mode string) {
+	if v, ok := parseJSONBody(body); ok {
+		return v, "json"
+	}
+	return body, "text"
 }
 
 // SelectResult is what the agent gets back from a filter.
@@ -100,11 +135,8 @@ const textHint = `response is text, not JSON; use split("\n") to work with lines
 // Select runs a compiled filter on body. A body that parses as JSON goes in parsed; any other text goes in as
 // one string. truncated says the caller already cut body to its last lines.
 func Select(ctx context.Context, code *gojq.Code, body string, truncated bool) (SelectResult, error) {
-	res := SelectResult{Select: SelectInfo{Mode: "text", InputBytes: len(body), Truncated: truncated}}
-	var input any = body
-	if v, ok := parseJSONBody(body); ok {
-		res.Select.Mode, input = "json", v
-	}
+	input, mode := SelectInput(body)
+	res := SelectResult{Select: SelectInfo{Mode: mode, InputBytes: len(body), Truncated: truncated}}
 	out, err := RunSelect(ctx, code, input)
 	if err != nil {
 		if res.Select.Mode == "text" && textShapeError(err) {

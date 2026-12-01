@@ -191,6 +191,12 @@ const curlSelect = (): ApprovalItem => {
   } as ApprovalItem;
 };
 
+// P769 iter2: a curl login that keeps its token as a secret.
+const curlKeep = (): ApprovalItem => {
+  const base = curlItem('story-keep', 'POST');
+  return { ...base, payload: { ...(base.payload as Rec), keeps: ['login'] } } as ApprovalItem;
+};
+
 const CARDS: { id: string; item: () => ApprovalItem; contains: string }[] = [
   { id: 'exec-review-kubectl-read-exec', item: kubectlRead, contains: 'List pods' },
   { id: 'exec-review-kubectl-read-kube_read', item: kubeRead, contains: STAGING },
@@ -204,6 +210,7 @@ const CARDS: { id: string; item: () => ApprovalItem; contains: string }[] = [
   },
   { id: 'exec-review-curl-write-api_request', item: apiWrite, contains: 'POST' },
   { id: 'exec-review-select', item: curlSelect, contains: 'Return' },
+  { id: 'exec-review-keep', item: curlKeep, contains: 'Keeps' },
 ];
 
 for (const card of CARDS) {

@@ -15,6 +15,8 @@ type ApprovalExec struct {
 	API      *agentapi.Planned
 	// Select is the jq filter the agent asked for, shown on the card.
 	Select string
+	// Keeps are the kept variable names the call stores; never their filters' values.
+	Keeps []string
 }
 
 // first is the one stage a run executes; empty for a plan with none.
@@ -56,6 +58,7 @@ type execPayload struct {
 	Stages   [][]execStagePayload `json:"stages"`
 	Request  *apiPayload          `json:"request"`
 	Select   string               `json:"select,omitempty"`
+	Keeps    []string             `json:"keeps,omitempty"`
 }
 
 func execItemParts(r ApprovalRequest) (approvals.Target, approvals.Operation, []byte) {
@@ -65,7 +68,7 @@ func execItemParts(r ApprovalRequest) (approvals.Target, approvals.Operation, []
 	}
 	p := execPayload{
 		Effect: string(e.Plan.Effect), Summary: e.Plan.Summary, Declared: e.Declared,
-		Outside: e.Plan.Outside, Raw: e.Plan.Raw, Server: e.Server, Select: e.Select, Stages: [][]execStagePayload{},
+		Outside: e.Plan.Outside, Raw: e.Plan.Raw, Server: e.Server, Select: e.Select, Keeps: e.Keeps, Stages: [][]execStagePayload{},
 	}
 	for _, stage := range e.Plan.Stages {
 		out := []execStagePayload{}

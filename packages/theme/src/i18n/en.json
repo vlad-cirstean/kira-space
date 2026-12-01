@@ -14088,6 +14088,9 @@
           "destructive": {
             "label": "Destructive"
           },
+          "keep": {
+            "label": "Keeps"
+          },
           "outside": {
             "hint": "Not a command Kira can read. The agent asked you to approve this exact command text.",
             "label": "Outside subset"
