@@ -9,7 +9,6 @@ import { buildStepBlocks, type StepBlock } from '@ade/board/stepBlocks';
 import { type StepMoves, stepMoves } from '@ade/board/stepMoves';
 import { type TaskSessions, taskSessionsOf } from '@ade/board/taskSessions';
 import { localIso } from '@ade/localDay';
-import { taskColor } from '@ade/palette';
 import {
   useBoard,
   useChangeRequests,
@@ -35,6 +34,7 @@ import type {
   TaskStatusDef,
   Workflow,
 } from '@ade/wire';
+import { type Hue, hueOfSlot } from '@theme/colour';
 import { t } from '@theme/i18n';
 import { createSharedComposable, useIntervalFn } from '@vueuse/core';
 import { useAgentInfo } from '@workbench/agent/agentInfo';
@@ -71,7 +71,7 @@ export interface PhoneRunLine {
 export interface PlanCard {
   task: Task;
   title: string;
-  color: string;
+  hue: Hue;
   progress: TaskProgress;
   status: TaskStatusDef;
   /** A stuck or failed run or setup, shown beside the status. */
@@ -203,7 +203,7 @@ export const useAgentsModel = createSharedComposable(() => {
       cards.set(task.id, {
         task,
         title: taskTitle(task, branches[0], ''),
-        color: taskColor(task.color),
+        hue: hueOfSlot(task.color),
         progress: taskProgress,
         status,
         blocked,

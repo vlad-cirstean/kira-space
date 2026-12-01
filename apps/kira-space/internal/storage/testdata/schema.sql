@@ -243,7 +243,7 @@ CREATE TABLE "ade_task_status_defaults" (
 CREATE TABLE "ade_task_statuses" (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
   name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 40),
-  color TEXT NOT NULL CHECK (color IN ('grey', 'brown', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'pink')),
+  color TEXT NOT NULL CHECK (color IN ('grey', 'red', 'orange', 'amber', 'green', 'cyan', 'blue', 'purple', 'pink')),
   position INTEGER NOT NULL CHECK (position >= 0)
 ) STRICT;
 

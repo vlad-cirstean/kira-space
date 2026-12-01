@@ -33,6 +33,7 @@ import type {
   ForwardReviewResult,
   HostLinkArgs,
   ImportWorkflowArgs,
+  Jira,
   LaunchStepArgs,
   MarkSessionSeenArgs,
   NewStepArgs,
@@ -77,6 +78,7 @@ import type {
   TakeOverArgs,
   Task,
   TaskArgs,
+  TaskJira,
   UpdateHandoverArgs,
   UpdateTaskArgs,
   UpdateTaskRepoArgs,
@@ -199,6 +201,14 @@ export function useRemoveTaskRepo() {
   });
 }
 
+/** A patched Jira slot until the board refetch brings the backend's face. */
+function withFace(j: Jira, prev: TaskJira | null): TaskJira {
+  return {
+    ...j,
+    face: prev?.face ?? { host: '', hostKind: '', primary: j.key, mono: true, secondary: '' },
+  };
+}
+
 /** Applies a task patch to a board snapshot: a `null` field is unchanged, `clearJira` drops Jira. */
 function withTaskPatch(board: Board, args: UpdateTaskArgs): Board {
   const p = args.patch;
@@ -207,7 +217,7 @@ function withTaskPatch(board: Board, args: UpdateTaskArgs): Board {
     return {
       ...t,
       title: p.title ?? t.title,
-      jira: p.clearJira ? null : (p.jira ?? t.jira),
+      jira: p.clearJira ? null : p.jira ? withFace(p.jira, t.jira) : t.jira,
       hostUrl: p.hostUrl ?? t.hostUrl,
       est: p.est ?? t.est,
       color: p.color ?? t.color,

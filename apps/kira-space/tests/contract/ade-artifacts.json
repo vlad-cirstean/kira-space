@@ -1,7 +1,15 @@
 {
   "AdeTaskService.AddLink": {
     "artifact": {
+      "category": "other",
       "createdAt": 0,
+      "face": {
+        "host": "wiki.example",
+        "hostKind": "web",
+        "mono": false,
+        "primary": "Runbook",
+        "secondary": "<masked>"
+      },
       "id": "<masked>",
       "kind": "link",
       "ref": "<masked>",
@@ -18,7 +26,15 @@
   "AdeTaskService.Artifacts": {
     "artifacts": [
       {
+        "category": "changeRequest",
         "createdAt": 0,
+        "face": {
+          "host": "forge.test",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Fix login",
+          "secondary": "<masked>"
+        },
         "id": "<masked>",
         "kind": "changeRequest",
         "ref": "<masked>",
@@ -30,7 +46,15 @@
         "url": "https://forge.test/acme/api/-/merge_requests/7"
       },
       {
+        "category": "issue",
         "createdAt": 0,
+        "face": {
+          "host": "forge.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "api#3",
+          "secondary": "<masked>"
+        },
         "id": "<masked>",
         "kind": "issue",
         "ref": "<masked>",
@@ -42,7 +66,15 @@
         "url": "https://forge.test/acme/api/-/issues/3"
       },
       {
+        "category": "branch",
         "createdAt": 0,
+        "face": {
+          "host": "forge.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "feat/api-work",
+          "secondary": "<masked>"
+        },
         "id": "<masked>",
         "kind": "branch",
         "ref": "<masked>",
@@ -54,7 +86,15 @@
         "url": "https://forge.test/acme/api/-/tree/feat/api-work"
       },
       {
+        "category": "deployment",
         "createdAt": 0,
+        "face": {
+          "host": "preview.example",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Preview env",
+          "secondary": "<masked>"
+        },
         "id": "<masked>",
         "kind": "deployment",
         "ref": "<masked>",
@@ -66,7 +106,15 @@
         "url": "https://preview.example/1"
       },
       {
+        "category": "deployment",
         "createdAt": 0,
+        "face": {
+          "host": "api",
+          "hostKind": "repo",
+          "mono": false,
+          "primary": "prod",
+          "secondary": "<masked>"
+        },
         "id": "<masked>",
         "kind": "deployment",
         "ref": "<masked>",
@@ -78,7 +126,15 @@
         "url": ""
       },
       {
+        "category": "docs",
         "createdAt": 0,
+        "face": {
+          "host": "",
+          "hostKind": "",
+          "mono": false,
+          "primary": "Design notes",
+          "secondary": "<masked>"
+        },
         "id": "<masked>",
         "kind": "doc",
         "ref": "<masked>",
@@ -95,7 +151,15 @@
   "AdeTaskService.Artifacts#archived": {
     "artifacts": [
       {
+        "category": "changeRequest",
         "createdAt": 0,
+        "face": {
+          "host": "forge.test",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Fix login",
+          "secondary": "<masked>"
+        },
         "id": "<masked>",
         "kind": "changeRequest",
         "ref": "<masked>",
@@ -107,7 +171,15 @@
         "url": "https://forge.test/acme/api/-/merge_requests/7"
       },
       {
+        "category": "issue",
         "createdAt": 0,
+        "face": {
+          "host": "forge.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "api#3",
+          "secondary": "<masked>"
+        },
         "id": "<masked>",
         "kind": "issue",
         "ref": "<masked>",
@@ -119,7 +191,15 @@
         "url": "https://forge.test/acme/api/-/issues/3"
       },
       {
+        "category": "branch",
         "createdAt": 0,
+        "face": {
+          "host": "forge.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "feat/api-work",
+          "secondary": "<masked>"
+        },
         "id": "<masked>",
         "kind": "branch",
         "ref": "<masked>",
@@ -131,7 +211,15 @@
         "url": "https://forge.test/acme/api/-/tree/feat/api-work"
       },
       {
+        "category": "deployment",
         "createdAt": 0,
+        "face": {
+          "host": "preview.example",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Preview env",
+          "secondary": "<masked>"
+        },
         "id": "<masked>",
         "kind": "deployment",
         "ref": "<masked>",
@@ -143,7 +231,15 @@
         "url": "https://preview.example/1"
       },
       {
+        "category": "other",
         "createdAt": 0,
+        "face": {
+          "host": "wiki.example",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Runbook",
+          "secondary": "<masked>"
+        },
         "id": "<masked>",
         "kind": "link",
         "ref": "<masked>",
@@ -165,7 +261,15 @@
   "AdeTaskService.Artifacts#gap": {
     "artifacts": [
       {
+        "category": "changeRequest",
         "createdAt": 0,
+        "face": {
+          "host": "forge.test",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "The PR",
+          "secondary": "<masked>"
+        },
         "id": "<masked>",
         "kind": "changeRequest",
         "ref": "<masked>",
@@ -177,7 +281,15 @@
         "url": "https://forge.test/acme/api/-/merge_requests/7"
       },
       {
+        "category": "issue",
         "createdAt": 0,
+        "face": {
+          "host": "forge.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "api#3",
+          "secondary": "<masked>"
+        },
         "id": "<masked>",
         "kind": "issue",
         "ref": "<masked>",
@@ -189,7 +301,15 @@
         "url": "https://forge.test/acme/api/-/issues/3"
       },
       {
+        "category": "branch",
         "createdAt": 0,
+        "face": {
+          "host": "forge.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "feat/api-work",
+          "secondary": "<masked>"
+        },
         "id": "<masked>",
         "kind": "branch",
         "ref": "<masked>",
@@ -201,7 +321,15 @@
         "url": "https://forge.test/acme/api/-/tree/feat/api-work"
       },
       {
+        "category": "deployment",
         "createdAt": 0,
+        "face": {
+          "host": "preview.example",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Preview env",
+          "secondary": "<masked>"
+        },
         "id": "<masked>",
         "kind": "deployment",
         "ref": "<masked>",
@@ -213,7 +341,15 @@
         "url": "https://preview.example/1"
       },
       {
+        "category": "deployment",
         "createdAt": 0,
+        "face": {
+          "host": "api",
+          "hostKind": "repo",
+          "mono": false,
+          "primary": "prod",
+          "secondary": "<masked>"
+        },
         "id": "<masked>",
         "kind": "deployment",
         "ref": "<masked>",
@@ -225,7 +361,15 @@
         "url": ""
       },
       {
+        "category": "other",
         "createdAt": 0,
+        "face": {
+          "host": "wiki.example",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Runbook",
+          "secondary": "<masked>"
+        },
         "id": "<masked>",
         "kind": "link",
         "ref": "<masked>",

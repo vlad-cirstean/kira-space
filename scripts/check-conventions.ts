@@ -918,14 +918,14 @@ const MONACO_REQUIRED_KEYS = [
   'minimap.selectionHighlight',
 ];
 const BLUE_UTILITY =
-  '(?:bg|border|ring|outline|decoration|text|fill|stroke)-(?:focus|primary|info|accent|status-(?:blue|sky|indigo)|conn-(?:blue|indigo|cyan))(?:/\\d+)?(?![\\w-])';
+  '(?:bg|border|ring|outline|decoration|text|fill|stroke)-(?:focus|primary|info|accent|status-(?:blue|sky)|hue-(?:blue|sky)|task-status-(?:blue|cyan))(?:/\\d+)?(?![\\w-])';
 const SELECTION_VARIANT =
   '(?:data-\\[(?:selected|highlighted|state=(?:on|active|checked|open))[^\\]]*\\]|data-(?:selected|highlighted)|aria-(?:selected|current|pressed|checked)|group-data-selected/[\\w-]+):';
 const BLUE_BEHIND_VARIANT = new RegExp(`${SELECTION_VARIANT}(?:[\\w-]+:)*${BLUE_UTILITY}`);
 const SELECTED_EXPR = /(?:\bselected|\bisSelected|\w+Selected)\b[^'"`\n]*(?:\?|&&)/;
 const BLUE_LITERAL = new RegExp(`['"\`][^'"\`]*(?<![\\w-])${BLUE_UTILITY}[^'"\`]*['"\`]`);
 // Swatch pickers paint the data colour when checked.
-const N18_CLASS_ALLOW = ['ade/v2/statusColors.ts', 'connColor.ts'];
+const N18_CLASS_ALLOW = ['packages/theme/src/colour.ts'];
 // On-state controls paint the --kira-toggle-* / --kira-progress-fill greys, never --primary, in any state.
 const ON_STATE_FILES = [
   'packages/theme/src/components/ui/checkbox/Checkbox.vue',
@@ -947,7 +947,7 @@ const N18_CLASS_DIRS = [
   'packages/theme/src',
 ];
 const BLUE_REF =
-  /var\(--kira-(?:accent|focus|info|status-blue|status-sky|status-indigo|conn-blue)\)/;
+  /var\(--kira-(?:accent|focus|info|status-blue|status-sky|hue-blue|hue-sky|task-status-blue|task-status-cyan)\)/;
 const SELECTION_SELECTOR = /selected|highlight|::selection|:checked|is-active/;
 
 function hexSpread(hex: string): number | undefined {

@@ -176,3 +176,125 @@ func TestLinkDedupeNormalisesURLs(t *testing.T) {
 		t.Fatalf("stored links = %v, want %v", urls, want)
 	}
 }
+
+// P763 link categories and faces. Contract ade-link-categories: tests/ui/ade-v2-link-categories.spec.ts
+// reads these and draws the same rows.
+
+const lcScenario = "ade-link-categories"
+
+var lcMask = flowharness.Mask("id", "createdAt", "updatedAt", "taskId", "sessionId", "handoverId")
+
+type lcRow struct {
+	category string
+	face     adewire.LinkFace
+}
+
+func TestLinkCategories(t *testing.T) {
+	app := flowharness.New(t, flowharness.WithGitHost(fakehost.New()), flowharness.WithoutGh())
+	saveWorkflow(t, app, "flow", flowYAML("flow", "  - id: work\n    name: Work\n    kind: manual\n    session: true\n"))
+	task := createTask(t, app, "Categories", "flow")
+	add := func(text string) {
+		t.Helper()
+		if _, err := app.W.AdeTask.AddLink(ctx, adewire.AddLinkArgs{TaskID: task.ID, Text: text}); err != nil {
+			t.Fatalf("AddLink(%q) = %v", text, err)
+		}
+	}
+	// Slots first, then stored user rows.
+	add("https://acme.atlassian.net/browse/KIRA-1291")
+	add("https://forge.test/acme/api/-/merge_requests/8")
+	for _, text := range []string{
+		"https://acme.atlassian.net/browse/KIRA-77",
+		"PAY-12",
+		"Plan https://www.notion.so/acme/plan",
+		"https://acme.atlassian.net/wiki/spaces/PAY/pages/88213/Retry+policy",
+		"https://docs.google.com/document/d/abc/edit",
+		"https://acme.slack.com/archives/C1/p2",
+		"https://teams.microsoft.com/l/message/x",
+		"https://discord.com/channels/1/2",
+		"Mock https://www.figma.com/file/abc",
+		"https://miro.com/app/board/uXj",
+		"https://status.acme.io:8443/health",
+		"https://status.acme.io/",
+	} {
+		add(text)
+	}
+
+	// An agent row keeps its kind (a Figma URL filed as doc stays Docs); another has no URL.
+	folder := dfFolder(t, app, task.ID)
+	yaml := dfRead(t, folder, "links.yaml")
+	dfWrite(t, folder, "links.yaml", strings.TrimRight(yaml, "\n")+"\n"+
+		"  - {kind: doc, title: \"Spec board\", url: \"https://www.figma.com/file/spec\"}\n"+
+		"  - {kind: doc, title: \"Checklist\", ref: \"ops/checklist.md\"}\n")
+	if reply := dfSync(t, app, task.ID, "links.yaml"); !strings.HasPrefix(reply, "accepted 1, pending user 0, invalid 0") {
+		t.Fatalf("links.yaml sync = %q", reply)
+	}
+	add("https://github.com/acme/api/tree/feat/x") // after the sync: links.yaml holds no branch rows
+	// A note holds a Slack link: found, filed under Chat.
+	if _, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: task.ID, Body: "Thread https://acme.slack.com/archives/C9/p1"}); err != nil {
+		t.Fatal(err)
+	}
+
+	res := artifactsOf(t, app, task.ID)
+	app.Contract(t, lcScenario, "AdeTaskService.Artifacts", res, lcMask)
+	app.Contract(t, lcScenario, "AdeTaskService.Board#task", taskOf(t, board(t, app), task.ID), flowharness.Mask(
+		"id", "createdAt", "workflowId", "entryStepId", "branchIds", "runs", "since", "statusStep", "statusBy", "handoverDrafts"))
+
+	web := func(host, primary string, mono bool, secondary string) adewire.LinkFace {
+		return adewire.LinkFace{Host: host, HostKind: "web", Primary: primary, Mono: mono, Secondary: secondary}
+	}
+	want := map[string]lcRow{
+		"https://forge.test/acme/api/-/merge_requests/8":                      {"changeRequest", web("forge.test", "api!8", true, "")},
+		"https://acme.atlassian.net/browse/KIRA-77":                           {"issue", web("acme.atlassian.net", "KIRA-77", true, "")},
+		"https://www.notion.so/acme/plan":                                     {"docs", web("notion.so", "Plan", false, "")},
+		"https://acme.atlassian.net/wiki/spaces/PAY/pages/88213/Retry+policy": {"docs", web("acme.atlassian.net", "wiki/spaces/PAY/pages/88213/Retry+policy", true, "")},
+		"https://docs.google.com/document/d/abc/edit":                         {"docs", web("docs.google.com", "document/d/abc/edit", true, "")},
+		"https://www.figma.com/file/spec":                                     {"docs", web("figma.com", "Spec board", false, "")},
+		"https://acme.slack.com/archives/C1/p2":                               {"chat", web("acme.slack.com", "archives/C1/p2", true, "")},
+		"https://teams.microsoft.com/l/message/x":                             {"chat", web("teams.microsoft.com", "l/message/x", true, "")},
+		"https://discord.com/channels/1/2":                                    {"chat", web("discord.com", "channels/1/2", true, "")},
+		"https://acme.slack.com/archives/C9/p1":                               {"chat", web("acme.slack.com", "archives/C9/p1", true, "")},
+		"https://www.figma.com/file/abc":                                      {"design", web("figma.com", "Mock", false, "")},
+		"https://miro.com/app/board/uXj":                                      {"design", web("miro.com", "app/board/uXj", true, "")},
+		"https://status.acme.io:8443/health":                                  {"other", web("status.acme.io:8443", "health", true, "")},
+		"https://status.acme.io":                                              {"other", web("status.acme.io", "/", true, "")},
+		"https://github.com/acme/api/tree/feat/x": {"branch", adewire.LinkFace{
+			Host: "github.com/acme/api", HostKind: "code", Primary: "feat/x", Mono: true}},
+	}
+	got := map[string]adewire.Artifact{}
+	for _, a := range res.Artifacts {
+		if a.URL != "" {
+			got[a.URL] = a
+		}
+	}
+	for url, w := range want {
+		a, ok := got[url]
+		if !ok {
+			t.Errorf("%s: no row", url)
+			continue
+		}
+		if a.Category != w.category || a.Face != w.face {
+			t.Errorf("%s: category %q face %+v, want %q %+v", url, a.Category, a.Face, w.category, w.face)
+		}
+	}
+	// Urlless rows: a Jira key (stored, no URL) and the agent's document with only a ref.
+	for _, tc := range []struct {
+		kind, title string
+		category    string
+		face        adewire.LinkFace
+	}{
+		{"issue", "PAY-12", "issue", adewire.LinkFace{HostKind: "jira", Primary: "PAY-12", Mono: true}},
+		{"doc", "Checklist", "docs", adewire.LinkFace{Primary: "Checklist", Secondary: "ops/checklist.md"}},
+	} {
+		a, ok := findArtifact(res, tc.kind, tc.title)
+		if !ok || a.Category != tc.category || a.Face != tc.face {
+			t.Errorf("%s %q: %+v (found %v), want category %q face %+v", tc.kind, tc.title, a, ok, tc.category, tc.face)
+		}
+	}
+	if jf := taskOf(t, board(t, app), task.ID).Jira.Face; jf != web("acme.atlassian.net", "KIRA-1291", true, "") {
+		t.Errorf("Jira.Face = %+v", jf)
+	}
+	// The found row is in the list too: Source notes, Chat.
+	if a := got["https://acme.slack.com/archives/C9/p1"]; a.Source != "notes" {
+		t.Errorf("found row = %+v, want source notes", a)
+	}
+}

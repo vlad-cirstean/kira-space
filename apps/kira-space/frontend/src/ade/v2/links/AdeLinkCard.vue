@@ -18,7 +18,7 @@ import AdeOriginSession from '../details/AdeOriginSession.vue';
 import { THEME_TONE } from '../tones';
 import type { Artifact, Task } from '../wire';
 import AdeLinkEdit from './AdeLinkEdit.vue';
-import { foundSourceLabel } from './foundTooltip';
+import { foundSourceLabel } from './foundSource';
 import { KINDS, type LinkItem } from './linkGroups';
 import { sourceLabel } from './sourceLabel';
 import type { TaskLinks } from './useTaskLinks';

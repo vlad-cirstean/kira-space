@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ApprovalItem } from '@shared/domain/approvals';
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import { hueOfName } from '@theme/colour';
 import { Badge } from '@theme/components/ui/badge';
 import { Button } from '@theme/components/ui/button';
 import {
@@ -9,10 +10,10 @@ import {
   CollapsibleTrigger,
 } from '@theme/components/ui/collapsible';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/tooltip';
-import { colorMarkClass } from '@theme/connColor';
 import { formatElapsed } from '@theme/format';
 import { t } from '@theme/i18n';
 import { TONE_TEXT } from '@theme/lib/statusTone';
+import ColourChip from '@workbench/components/ColourChip.vue';
 import { useApprovalsStore } from '@workbench/state/approvals';
 import { computed, onErrorCaptured, ref, watch } from 'vue';
 import { logWarn } from '../bridge/log';
@@ -179,10 +180,14 @@ const detailsOpen = ref(false);
           data-testid="approval-target-part"
           :data-part="part.label"
         >
-          <Badge v-if="part.chip" data-testid="approval-target-chip">
-            <span v-if="part.color" :class="colorMarkClass('dot', part.color)" aria-hidden="true" />
+          <ColourChip
+            v-if="part.chip && part.color"
+            :hue="hueOfName(part.color)"
+            data-testid="approval-target-chip"
+          >
             {{ part.text }}
-          </Badge>
+          </ColourChip>
+          <Badge v-else-if="part.chip" data-testid="approval-target-chip">{{ part.text }}</Badge>
           <template v-else>{{ part.text }}</template>
         </span>
       </span>

@@ -306,8 +306,6 @@ onUnmounted(() => {
   <div ref="rootEl" class="flex h-full min-h-0 flex-col" data-testid="http-request-view">
     <ViewHead
       testid="view-head"
-      dot-testid="conn-dot"
-      band-testid="toolbar-rail"
       :color="railColor"
       icon="globe"
       :title="title"

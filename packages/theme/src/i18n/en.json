@@ -1732,8 +1732,8 @@
           "launchUnsupported": {
             "body": "Not available in the browser build."
           },
-          "noWorktree": {
-            "body": "This branch has no worktree."
+          "noMainWorktree": {
+            "body": "The repository’s main worktree is missing."
           },
           "targetMissing": {
             "body": "This file no longer exists in the worktree."
@@ -3259,9 +3259,6 @@
       "blue": {
         "label": "Blue"
       },
-      "brown": {
-        "label": "Brown"
-      },
       "cyan": {
         "label": "Cyan"
       },
@@ -3270,9 +3267,6 @@
       },
       "grey": {
         "label": "Grey"
-      },
-      "indigo": {
-        "label": "Indigo"
       },
       "lime": {
         "label": "Lime"
@@ -3300,9 +3294,6 @@
       },
       "violet": {
         "label": "Violet"
-      },
-      "yellow": {
-        "label": "Yellow"
       }
     },
     "command": {
@@ -8408,18 +8399,12 @@
         "newTask": {
           "label": "New task"
         },
-        "nothingToRebase": {
-          "label": "Nothing to rebase"
-        },
         "notMerging": {
           "label": "Not merging"
         },
         "passDone": {
           "label": "Pass done",
           "tooltip": "This pass is finished; start the next one when you are ready"
-        },
-        "rebaseList": {
-          "label": "Rebase {names}"
         },
         "reviewChoice": {
           "createFirst": {
@@ -8818,17 +8803,6 @@
         "empty": {
           "body": "No links yet."
         },
-        "group": {
-          "changeRequest": {
-            "label": "Change requests"
-          },
-          "misc": {
-            "label": "Misc"
-          },
-          "related": {
-            "label": "Related"
-          }
-        },
         "link": {
           "aria": "Link title",
           "placeholder": "Title and link"
@@ -8915,8 +8889,11 @@
         "copyRelPath": {
           "label": "Copy relative path"
         },
-        "noWorktree": {
-          "empty": "This task has no worktree yet"
+        "main": {
+          "tooltip": "This branch has no worktree, so its repository’s main worktree shows here"
+        },
+        "noRepo": {
+          "empty": "This task has no repository yet"
         },
         "openInEditor": {
           "label": "Open in VS Code"
@@ -8952,6 +8929,9 @@
         "target": {
           "file": {
             "label": "Selected file"
+          },
+          "main": {
+            "label": "{repo} · main worktree"
           }
         },
         "tree": {
@@ -9117,7 +9097,27 @@
       },
       "links": {
         "category": {
-          "tooltip": "{category}: {count} link | {category}: {count} links"
+          "changeRequest": {
+            "label": "Pull requests"
+          },
+          "chat": {
+            "label": "Chat"
+          },
+          "deployment": {
+            "label": "Deployments"
+          },
+          "design": {
+            "label": "Design"
+          },
+          "docs": {
+            "label": "Docs"
+          },
+          "issue": {
+            "label": "Tickets"
+          },
+          "other": {
+            "label": "Other"
+          }
         },
         "empty": {
           "hint": "Paste a link or press +."
@@ -9135,20 +9135,19 @@
           "note": {
             "label": "Note of {date}"
           },
-          "pill": {
-            "aria": "Found in notes"
-          },
           "promote": {
             "tooltip": "Add to links"
           },
-          "title": "Found in",
-          "tooltip": "Found in: {sources}"
+          "title": "Found in"
         },
         "kind": {
           "aria": "Link kind"
         },
-        "pill": {
-          "hint": "Enter opens the link in the browser. Space shows its details."
+        "row": {
+          "hint": "Enter opens the link in the browser. Space shows its details.",
+          "related": {
+            "aria": "Related link"
+          }
         },
         "source": {
           "notes": {

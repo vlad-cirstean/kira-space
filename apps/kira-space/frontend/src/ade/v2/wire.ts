@@ -10,12 +10,23 @@ import type {
   ReviewCommentKind,
   ReviewFileStatus,
 } from '@kira/git-ipc';
+import type { FileListing } from '@shared/domain/repo';
 import type { RunOutcome } from '@shared/domain/runOutcome';
+import type { StatusColour } from '@theme/colour';
 
 // ---- shared
-interface Jira {
+/** A branch's file listing, plus the root it lists; main when that root is the repo's main worktree. */
+export interface TaskFileListing extends FileListing {
+  root: string;
+  main: boolean;
+}
+export interface Jira {
   key: string;
   url: string;
+}
+/** The task's Jira slot as the backend sends it: the key and url plus how the row reads. */
+export interface TaskJira extends Jira {
+  face: LinkFace;
 }
 interface DirtyEntry {
   code: string;
@@ -471,7 +482,7 @@ export interface Task {
   kind: 'task' | 'review' | 'parked' | 'orchestrator';
   title: string /* '' = default title */;
   owner: string;
-  jira: Jira | null;
+  jira: TaskJira | null;
   hostUrl: string;
   hostLink: HostLink | null /* hostUrl as a provider recognises it */;
   workflowId: string /* '' = none */;
@@ -544,6 +555,28 @@ export interface Artifact {
   createdAt: number;
   /** Where a found link (source `notes`) appears, newest first. */
   foundIn?: ArtifactFound[];
+  /** The Details section the link files under. */
+  category: LinkCategory;
+  /** How the row reads: host line, primary text; computed by the backend. */
+  face: LinkFace;
+}
+export type LinkCategory =
+  | 'changeRequest'
+  | 'issue'
+  | 'branch'
+  | 'deployment'
+  | 'docs'
+  | 'chat'
+  | 'design'
+  | 'other';
+/** How a link row reads. `hostKind` `repo` is a repo nickname, `jira` draws the tracker name. */
+export interface LinkFace {
+  host: string;
+  hostKind: 'web' | 'code' | 'repo' | 'jira' | '';
+  primary: string;
+  /** The primary text is an identifier (key, ref, branch, path): data font. */
+  mono: boolean;
+  secondary: string;
 }
 /** One note or handover that holds a found link. */
 export interface ArtifactFound {
@@ -711,24 +744,8 @@ export interface StepDoneArgs {
   /** Closes the stage sessions of the move first. */
   closeSessions?: boolean;
 }
-/** The 16 status colours (`--color-status-*`). */
-export type StatusColor =
-  | 'grey'
-  | 'brown'
-  | 'red'
-  | 'orange'
-  | 'amber'
-  | 'yellow'
-  | 'lime'
-  | 'green'
-  | 'teal'
-  | 'cyan'
-  | 'sky'
-  | 'blue'
-  | 'indigo'
-  | 'violet'
-  | 'purple'
-  | 'pink';
+/** The 9 task status colours (`--kira-task-status-*`, P766). */
+export type StatusColor = StatusColour;
 /** One status of the user's set: a label. Kira reads no meaning into its name, colour or order. */
 export interface TaskStatusDef {
   id: TaskStatus;

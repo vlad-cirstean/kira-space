@@ -15,6 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/kiraschema"
 	"github.com/kirathecat/kira-studio/internal/kiratime"
+	"github.com/kirathecat/kira-studio/internal/palette"
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
@@ -55,9 +56,6 @@ func (e *BranchHeldError) Error() string {
 }
 
 func (e *BranchHeldError) Unwrap() error { return ErrBranchOnTask }
-
-// maxColorSlots is the task colour slot count (0-19).
-const maxColorSlots = 20
 
 // MaxEstHours and MaxEstDays bound an estimate: a longer one makes the Plan span thousands of days.
 const (
@@ -386,13 +384,13 @@ func insertTask(tx *sql.Tx, d sqlb.Dialect, t model.AdeTask, branches []model.Ad
 }
 
 func pickColorSlot(visible map[int]bool, count map[int]int) int {
-	for slot := 0; slot < maxColorSlots; slot++ {
+	for slot := 0; slot < palette.TaskSlots; slot++ {
 		if !visible[slot] {
 			return slot
 		}
 	}
 	best, bestCount := 0, -1
-	for slot := 0; slot < maxColorSlots; slot++ {
+	for slot := 0; slot < palette.TaskSlots; slot++ {
 		if bestCount == -1 || count[slot] < bestCount {
 			best, bestCount = slot, count[slot]
 		}
@@ -592,7 +590,7 @@ func patchLeaves(cur *model.AdeTask, p model.AdeTaskPatch) error {
 		cur.HostURL = *p.HostURL
 	}
 	if p.Color != nil {
-		if *p.Color < 0 || *p.Color >= maxColorSlots {
+		if *p.Color < 0 || *p.Color >= palette.TaskSlots {
 			return fmt.Errorf("repos: color %d out of range", *p.Color)
 		}
 		cur.Color = *p.Color

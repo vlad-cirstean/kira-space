@@ -2,10 +2,10 @@
 import { moduleShortcut } from '@shared/domain/moduleShortcuts';
 import { pathTail } from '@shared/domain/tree';
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import { bandStyle, hueOfName, inkTextClass } from '@theme/colour';
 import SectionHeading from '@theme/components/SectionHeading.vue';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import { Button } from '@theme/components/ui/button';
-import { colorMarkClass, connIconClass } from '@theme/connColor';
 import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
 import { rowMeta, rowVariants } from '@theme/lib/rowVariants';
@@ -37,6 +37,10 @@ function connectionFor(entry: RecentTableEntry) {
   return connectionsStore.connectionRecord(entry.connectionId);
 }
 
+function hueFor(entry: RecentTableEntry) {
+  return hueOfName(connectionFor(entry)?.color);
+}
+
 // An entry whose connection is gone would open a tab that can never be saved.
 const recentEntries = computed(() => recentTablesStore.entries.filter((e) => connectionFor(e)));
 
@@ -51,7 +55,7 @@ function iconFor(entry: RecentTableEntry): string {
 }
 
 function iconColorClass(entry: RecentTableEntry): string {
-  return connIconClass(connectionFor(entry)?.color);
+  return inkTextClass(connectionFor(entry)?.color);
 }
 
 function openRecent(entry: RecentTableEntry): void {
@@ -126,10 +130,11 @@ function openRecent(entry: RecentTableEntry): void {
           v-for="entry in recentEntries"
           :key="`${entry.kind}:${entry.connectionId}:${entry.path}`"
           type="button"
-          :class="cn(rowVariants(), 'w-full text-left')"
+          :class="cn(rowVariants({ banded: hueFor(entry) !== null }), 'w-full text-left')"
+          :style="bandStyle(hueFor(entry))"
+          :data-hue="hueFor(entry) ?? ''"
           @click="openRecent(entry)"
         >
-          <span :class="colorMarkClass('bar', connectionFor(entry)?.color)" />
           <span
             class="size-4 flex items-center justify-center shrink-0"
             :class="iconColorClass(entry)"

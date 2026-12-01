@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import { hueOfName } from '@theme/colour';
 import BranchChip from '@theme/components/BranchChip.vue';
 import { Badge } from '@theme/components/ui/badge';
 import { Button } from '@theme/components/ui/button';
 import { FieldError } from '@theme/components/ui/field';
 import { t } from '@theme/i18n';
+import ColourChip from '@workbench/components/ColourChip.vue';
 import { computed } from 'vue';
 import { useRepoLinksStore } from '../../repo/state/repoLinks';
-import { repoText } from '../../state/coderepos';
 import { artifactStatusTone } from './artifacts/status';
-import AdeLinkPill from './links/AdeLinkPill.vue';
+import AdeLinkRow from './links/AdeLinkRow.vue';
 import type { LinkItem } from './links/linkGroups';
 import type { HostLinkTarget } from './wire';
 
@@ -24,9 +25,9 @@ const props = defineProps<{
 const emit = defineEmits<{ add: [] }>();
 
 const repoLinks = useRepoLinksStore();
-const repoTone = computed(() => repoText(repoLinks.repoColorOf(props.target?.codeRepoId ?? '')));
+const repoHue = computed(() => hueOfName(repoLinks.repoColorOf(props.target?.codeRepoId ?? '')));
 
-// The pasted target as the pill the strip will show once added.
+// The pasted target as the row the strip will show once added.
 const item = computed<LinkItem | null>(() => {
   const tg = props.target;
   if (!tg) return null;
@@ -40,12 +41,20 @@ const item = computed<LinkItem | null>(() => {
     source: 'host',
     editText: cr ? cr.url : tg.branch,
     url: cr ? cr.url : '',
-    ref: '',
     kind: cr ? 'changeRequest' : 'branch',
     origin: 'host',
     sessionId: '',
     status: status || undefined,
     tone: status ? artifactStatusTone(status) : undefined,
+    face: {
+      host: props.repo,
+      hostKind: 'repo',
+      primary: cr ? cr.title : tg.branch,
+      mono: !cr,
+      secondary: cr ? `#${cr.number}` : '',
+    },
+    category: cr ? 'changeRequest' : 'branch',
+    tier: 'main',
   };
 });
 </script>
@@ -57,30 +66,28 @@ const item = computed<LinkItem | null>(() => {
     }}</span>
     <FieldError v-else-if="error" data-testid="ade-link-error">{{ error }}</FieldError>
     <template v-else-if="target && item">
-      <div class="flex min-w-0 flex-wrap items-center gap-1.5" data-testid="ade-link-target">
+      <div class="flex min-w-0 items-center gap-1.5" data-testid="ade-link-target">
         <CodiconIcon
           :name="target.changeRequest ? 'git-pull-request' : 'git-branch'"
           :size="12"
           class="shrink-0 text-muted-foreground"
         />
-        <span
-          class="shrink-0 text-kira-sm font-medium"
-          :class="repoTone.class"
-          :style="repoTone.style"
-          >{{
-            repo
-          }}</span
-        >
-        <AdeLinkPill :item="item" as="span" show-kind data-testid="ade-link-target-pill" />
-        <BranchChip v-if="target.changeRequest" :name="target.branch" class="max-w-60" />
+        <ColourChip :hue="repoHue" class="shrink-0 font-medium">{{ repo }}</ColourChip>
+        <AdeLinkRow
+          :item="item"
+          as="span"
+          class="max-w-80 flex-1"
+          data-testid="ade-link-target-pill"
+        />
+        <BranchChip v-if="target.changeRequest" :name="target.branch" class="max-w-60 shrink-0" />
         <Badge v-if="target.fork" data-testid="ade-link-fork">{{
           t('space.ade.add.link.fork.label', { owner: target.headOwner })
         }}</Badge>
-        <span v-if="target.author" class="text-kira-sm text-muted-foreground">{{
+        <span v-if="target.author" class="truncate text-kira-sm text-muted-foreground">{{
           t('space.ade.add.link.author.label', { author: target.author })
         }}</span>
         <Button
-          class="ml-auto"
+          class="ml-auto shrink-0"
           variant="dialog"
           size="kira"
           :pending="busy"

@@ -3,10 +3,10 @@ import { openDetails, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { line, openCard, pill } from './support/links';
+import { openCard, row, section } from './support/links';
 import type { ControlSnapshot } from './support/types';
 
-// Details links: the strip's add popover files typed or pasted text, a pill's card edits in place and re-files
+// Details links: the strip's add popover files typed or pasted text, a row's card edits in place and re-files
 // a stored link's kind. Contract ade-details-links; backend half: flows/adeflow TestDetailsLinks.
 
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -17,6 +17,8 @@ interface ArtifactFx {
   title: string;
   url: string;
   source: string;
+  category: string;
+  face: { host: string; hostKind: string; primary: string; mono: boolean; secondary: string };
 }
 interface LinkArgs {
   taskId: string;
@@ -37,6 +39,8 @@ const DETECTED: ArtifactFx = {
   title: 'api!7',
   url: 'https://forge.test/acme/api/-/merge_requests/7',
   source: 'git',
+  category: 'changeRequest',
+  face: { host: 'forge.test', hostKind: 'web', primary: 'api!7', mono: true, secondary: '' },
 };
 
 const listed = (): ArtifactFx[] =>
@@ -88,11 +92,11 @@ const pasteEvent = (
     [testid, text, has],
   );
 
-test('contract: stored pills carry their kind', async ({ relaunch }) => {
+test('contract: stored rows carry their kind', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, base());
   await openDetails(page);
   const kinds = await page
-    .locator(`${t('ade-links-pill')}[data-origin="stored"]`)
+    .locator(`${t('ade-links-row')}[data-origin="stored"]`)
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-kind')));
   expect(kinds.sort()).toEqual(
     listed()
@@ -100,7 +104,7 @@ test('contract: stored pills carry their kind', async ({ relaunch }) => {
       .map((a) => a.kind)
       .sort(),
   );
-  await expect(pill(page, 'feat/x')).toHaveAttribute('data-kind', 'branch');
+  await expect(row(page, 'feat/x')).toHaveAttribute('data-kind', 'branch');
   const card = await openCard(page, 'feat/x');
   await expect(card.locator(`${t('ade-links-card-kind-branch')}`)).toHaveAttribute(
     'data-state',
@@ -131,57 +135,51 @@ test('the card copies the link and shows it copied', async ({ relaunch }) => {
   await expect(copy.locator('.codicon-check')).toBeVisible();
 });
 
-const GROUP_NAME: Record<string, string> = {
-  issue: 'Issues',
-  changeRequest: 'Change requests',
-  misc: 'Misc',
-};
-const categoryOf = (kind: string) => (kind === 'issue' || kind === 'changeRequest' ? kind : 'misc');
+const SECTION_ORDER = [
+  'changeRequest',
+  'issue',
+  'branch',
+  'deployment',
+  'docs',
+  'chat',
+  'design',
+  'other',
+];
+const sectionIds = (page: import('@playwright/test').Page) =>
+  page
+    .locator(t('ade-links-section'))
+    .evaluateAll((els) => els.map((e) => e.getAttribute('data-category')));
 
-test('links group under Issues, Change requests and Misc; the block stays compact', async ({
-  relaunch,
-}) => {
+test('links file under their category sections in draw order', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, base());
   await openDetails(page);
+  // The Jira slot keeps Tickets; the contract adds pull requests, a branch, docs and other links.
+  await expect(sectionIds(page)).resolves.toEqual(
+    SECTION_ORDER.filter((id) => id === 'issue' || listed().some((a) => a.category === id)),
+  );
   await expect(
-    page
-      .locator(t('ade-links-line'))
-      .evaluateAll((els) => els.map((e) => e.getAttribute('data-category'))),
-  ).resolves.toEqual(['issue', 'changeRequest', 'misc']);
-  for (const id of ['issue', 'changeRequest', 'misc']) {
-    await expect(line(page, id).locator(t('ade-links-category'))).toHaveAttribute(
-      'aria-label',
-      new RegExp(`^${GROUP_NAME[id]}`),
-    );
-  }
-  // Jira slot plus listed artifacts, minus detected branches.
-  await expect(
-    line(page, 'issue').locator(t('ade-links-pill'), { hasText: 'PAY-130' }),
+    section(page, 'issue').locator(t('ade-links-row'), { hasText: 'PAY-130' }),
   ).toHaveCount(1);
-  for (const a of listed().filter((x) => x.id || x.kind !== 'branch')) {
-    const found = line(page, categoryOf(a.kind)).locator(t('ade-links-pill'), {
-      hasText: a.title || a.url,
+  for (const a of listed()) {
+    const found = section(page, a.category).locator(t('ade-links-row'), {
+      hasText: a.face.primary,
     });
     expect(await found.count(), a.title).toBeGreaterThan(0);
   }
-  const box = await page.locator(t('ade-links')).boundingBox();
-  expect(box?.height ?? Infinity).toBeLessThanOrEqual(104);
   const jira = await openCard(page, 'PAY-130');
   await expect(jira.locator(t('ade-links-card-url'))).toHaveCount(1);
 });
 
-test('a line without links is hidden', async ({ relaunch }) => {
-  const onlyMisc = listed().filter((a) => a.id && categoryOf(a.kind) === 'misc');
+test('a section without links is not drawn', async ({ relaunch }) => {
+  const docsAndOther = listed().filter(
+    (a) => a.id && (a.category === 'docs' || a.category === 'other'),
+  );
   const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskArtifacts, response: { artifacts: onlyMisc, gaps: [] } },
+    { channel: IPC.adeTaskArtifacts, response: { artifacts: docsAndOther, gaps: [] } },
   ]);
   await openDetails(page);
-  // The task's own Jira slot keeps Issues; no stored change request, so no Change requests line.
-  await expect(
-    page
-      .locator(t('ade-links-line'))
-      .evaluateAll((els) => els.map((e) => e.getAttribute('data-category'))),
-  ).resolves.toEqual(['issue', 'misc']);
+  // The task's own Jira slot keeps Tickets; no other category has a link.
+  await expect(sectionIds(page)).resolves.toEqual(['issue', 'docs', 'other']);
   await expect(page.locator(t('ade-links-empty'))).toHaveCount(0);
 });
 
@@ -198,11 +196,11 @@ test('pasting into the add popover files at once', async ({ relaunch }) => {
   });
 });
 
-test('pasting on a focused pill files at once', async ({ relaunch }) => {
+test('pasting on a focused row files at once', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, base());
   await openDetails(page);
-  await pill(page, 'feat/x').focus();
-  await pasteEvent(page, 'ade-links-pill', 'https://wiki.example/strip', 'feat/x');
+  await row(page, 'feat/x').focus();
+  await pasteEvent(page, 'ade-links-row', 'https://wiki.example/strip', 'feat/x');
   await expect.poll(() => calls(control, IPC.adeTaskAddLink)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskAddLink)[0]?.args).toEqual({
     taskId: 'T_alerts',
@@ -286,7 +284,7 @@ test('contract: editing a stored link sends its text as typed; Escape cancels; F
     id: runbook.id,
   });
 
-  await pill(page, 'Runbook').focus();
+  await row(page, 'Runbook').focus();
   await page.keyboard.press('F2');
   await expect(input).toBeVisible();
   await input.fill('discarded');
@@ -309,7 +307,7 @@ test('the card re-files a stored link; detected links have no kind picker or edi
   const { window: page, control } = await openPlan(relaunch, base());
   await openDetails(page);
   const link = stored('wiki.example/x');
-  const card = await openCard(page, 'wiki.example/x');
+  const card = await openCard(page, 'https://wiki.example/x');
   await card.locator(t('ade-links-card-kind-doc')).click();
   await expect.poll(() => calls(control, IPC.adeTaskEditLink)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskEditLink)[0]?.args).toEqual({
@@ -322,7 +320,7 @@ test('the card re-files a stored link; detected links have no kind picker or edi
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
 
-  await expect(pill(page, 'api!7')).toHaveAttribute('data-origin', 'detected');
+  await expect(row(page, 'api!7')).toHaveAttribute('data-origin', 'detected');
   const detected = await openCard(page, 'api!7');
   await expect(detected.locator(t('ade-links-card-kind'))).toHaveCount(0);
   await expect(detected.locator(t('ade-links-card-edit'))).toHaveCount(0);

@@ -19,6 +19,65 @@ export function adeFixture<T = unknown>(name: string): T {
   return JSON.parse(readFileSync(resolve(FIXTURE_DIR, `${name}.json`), 'utf8')) as T;
 }
 
+/** `rgb(r, g, b)` of a `#rrggbb` hex, as `getComputedStyle` prints it. */
+export function rgbOf(hex: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+// Band hex per slot, read from the hue block in tokens.css (slot order = block order, guarded by
+// tests/unit/colour-palette.spec.ts).
+const TOKENS = readFileSync(
+  resolve(__dirname, '../../../../../packages/theme/src/tokens.css'),
+  'utf8',
+);
+const bandsOf = (suffix: string): string[] =>
+  [
+    ...TOKENS.matchAll(new RegExp(`--kira-hue-(?!grey)[a-z]+-${suffix}:\\s*(#[0-9a-f]{6});`, 'g')),
+  ].map((m) => m[1] as string);
+const TASK_BAND = bandsOf('band');
+const TASK_BAND_HOVER = bandsOf('band-hover');
+
+/** Computed ink of an identity hue (`--kira-hue-<name>`), as `getComputedStyle` prints it. */
+export function hueInk(name: string): string {
+  const m = TOKENS.match(new RegExp(`--kira-hue-${name}:\\s*(#[0-9a-f]{6});`));
+  if (!m?.[1]) throw new Error(`hue ${name} missing`);
+  return rgbOf(m[1]);
+}
+
+/** Computed rest and hover band of an identity hue (`--kira-hue-<name>-band[-hover]`). */
+export function hueBand(name: string): { rest: string; hover: string } {
+  const pick = (suffix: string): string => {
+    const m = TOKENS.match(new RegExp(`--kira-hue-${name}-${suffix}:\\s*(#[0-9a-f]{6});`));
+    if (!m?.[1]) throw new Error(`hue band ${name}-${suffix} missing`);
+    return rgbOf(m[1]);
+  };
+  return { rest: pick('band'), hover: pick('band-hover') };
+}
+
+/** Computed ink of a task status colour (`--kira-task-status-<name>`). */
+export function statusInk(name: string): string {
+  const m = TOKENS.match(new RegExp(`--kira-task-status-${name}:\\s*(#[0-9a-f]{6});`));
+  if (!m?.[1]) throw new Error(`status colour ${name} missing`);
+  return rgbOf(m[1]);
+}
+
+/** Computed header band of a fixture task: rest and hover/selected. */
+export function bandOfTask(taskId: string): { rest: string; hover: string } {
+  const slot = adeFixture<{ tasks: { id: string; color: number }[] }>('board').tasks.find(
+    (x) => x.id === taskId,
+  )?.color;
+  if (slot === undefined) throw new Error(`fixture task ${taskId} missing`);
+  return { rest: rgbOf(TASK_BAND[slot] as string), hover: rgbOf(TASK_BAND_HOVER[slot] as string) };
+}
+
+/** Computed width of the 1.5px selection ring: the engine snaps it to a whole device pixel (1px at 1x). */
+export const RING_WIDTH = /^1(\.5)?px$/;
+export const RING_OFFSET = /^-1(\.5)?px$/;
+
+/** Every rest band, as computed colours. */
+export const BAND_RGB = TASK_BAND.map(rgbOf);
+
 /** A task with no pending panel edits: the forward bar stays hidden. */
 const NO_PANEL_FORWARD = {
   stepId: '',

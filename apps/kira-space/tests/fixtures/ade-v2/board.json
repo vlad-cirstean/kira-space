@@ -7,7 +7,14 @@
       "owner": "",
       "jira": {
         "key": "WEB-311",
-        "url": "https://acme.atlassian.net/browse/WEB-311"
+        "url": "https://acme.atlassian.net/browse/WEB-311",
+        "face": {
+          "host": "acme.atlassian.net",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "WEB-311",
+          "secondary": ""
+        }
       },
       "hostUrl": "",
       "hostLink": null,
@@ -142,7 +149,14 @@
       "owner": "",
       "jira": {
         "key": "PAY-102",
-        "url": "https://acme.atlassian.net/browse/PAY-102"
+        "url": "https://acme.atlassian.net/browse/PAY-102",
+        "face": {
+          "host": "acme.atlassian.net",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "PAY-102",
+          "secondary": ""
+        }
       },
       "hostUrl": "",
       "hostLink": null,
@@ -256,7 +270,14 @@
       "owner": "",
       "jira": {
         "key": "AUTH-212",
-        "url": "https://acme.atlassian.net/browse/AUTH-212"
+        "url": "https://acme.atlassian.net/browse/AUTH-212",
+        "face": {
+          "host": "acme.atlassian.net",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "AUTH-212",
+          "secondary": ""
+        }
       },
       "hostUrl": "",
       "hostLink": null,
@@ -559,7 +580,14 @@
       "owner": "",
       "jira": {
         "key": "API-51",
-        "url": "https://acme.atlassian.net/browse/API-51"
+        "url": "https://acme.atlassian.net/browse/API-51",
+        "face": {
+          "host": "acme.atlassian.net",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "API-51",
+          "secondary": ""
+        }
       },
       "hostUrl": "",
       "hostLink": null,
@@ -778,7 +806,14 @@
       "owner": "",
       "jira": {
         "key": "SRCH-41",
-        "url": "https://acme.atlassian.net/browse/SRCH-41"
+        "url": "https://acme.atlassian.net/browse/SRCH-41",
+        "face": {
+          "host": "acme.atlassian.net",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "SRCH-41",
+          "secondary": ""
+        }
       },
       "hostUrl": "",
       "hostLink": null,
@@ -1072,7 +1107,14 @@
       "owner": "",
       "jira": {
         "key": "MOB-17",
-        "url": "https://acme.atlassian.net/browse/MOB-17"
+        "url": "https://acme.atlassian.net/browse/MOB-17",
+        "face": {
+          "host": "acme.atlassian.net",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "MOB-17",
+          "secondary": ""
+        }
       },
       "hostUrl": "",
       "hostLink": null,
@@ -1207,7 +1249,14 @@
       "owner": "",
       "jira": {
         "key": "PAY-130",
-        "url": "https://acme.atlassian.net/browse/PAY-130"
+        "url": "https://acme.atlassian.net/browse/PAY-130",
+        "face": {
+          "host": "acme.atlassian.net",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "PAY-130",
+          "secondary": ""
+        }
       },
       "hostUrl": "",
       "hostLink": null,
@@ -1236,7 +1285,14 @@
       "owner": "",
       "jira": {
         "key": "PAY-121",
-        "url": "https://acme.atlassian.net/browse/PAY-121"
+        "url": "https://acme.atlassian.net/browse/PAY-121",
+        "face": {
+          "host": "acme.atlassian.net",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "PAY-121",
+          "secondary": ""
+        }
       },
       "hostUrl": "",
       "hostLink": null,
@@ -1273,7 +1329,7 @@
       "workflowOutdated": false,
       "est": "",
       "notes": "",
-      "color": 10,
+      "color": 0,
       "branchIds": ["b_sara"],
       "runs": [],
       "createdAt": 1788944400000,
@@ -1299,7 +1355,7 @@
       "workflowOutdated": false,
       "est": "",
       "notes": "",
-      "color": 11,
+      "color": 1,
       "branchIds": ["b_li"],
       "runs": [],
       "createdAt": 1788858000000,
@@ -1325,7 +1381,7 @@
       "workflowOutdated": false,
       "est": "1d",
       "notes": "",
-      "color": 12,
+      "color": 2,
       "branchIds": ["b_spike"],
       "runs": [],
       "createdAt": 1788771600000,

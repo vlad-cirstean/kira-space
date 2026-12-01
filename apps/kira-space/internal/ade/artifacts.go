@@ -124,7 +124,11 @@ func (b *TaskBoard) taskArtifacts(ctx context.Context, taskID string, quick bool
 		all = append(all, r.arts...)
 		gaps = append(gaps, r.gaps...)
 	}
-	return adewire.ArtifactsResult{Artifacts: mergeArtifacts(all), Gaps: gaps}, nil
+	merged := mergeArtifacts(all)
+	for i := range merged {
+		merged[i] = b.withFace(ctx, merged[i])
+	}
+	return adewire.ArtifactsResult{Artifacts: merged, Gaps: gaps}, nil
 }
 
 // mergeArtifacts dedups and sorts (see artifactLess). The same non-empty URL, or the same (kind, repo, ref) when the URL

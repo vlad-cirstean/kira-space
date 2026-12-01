@@ -1,6 +1,7 @@
 import { dragTab } from '@workbench/testing/ui/drag';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
+import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { connectionCreateArgs, createConnection } from './support/connect';
@@ -149,18 +150,25 @@ test('tabs — independent state, context menu, colours', async ({ relaunch }) =
   await expect(page.locator('[data-testid="tab-strip-empty"]')).toBeVisible();
   await expect(page.locator('[data-testid="main-view"]')).toContainText('Kira Space');
 
-  // --- colours: the tab and toolbar rail both carry the connection colour token -----------
+  // --- colours: the tab and the view head both carry the connection's band -----------
   await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
   const tab = page.locator('[data-testid="tab"]');
   await expect(tab).toHaveAttribute('data-color', 'blue');
-  await expect(tab.locator('span').first()).toHaveClass(/\bbg-conn-blue\b/);
-  await expect(page.locator('[data-testid="toolbar-rail"]')).toHaveClass(/\bbg-conn-blue\b/);
+  await expect(tab).toHaveAttribute('data-hue', 'blue');
+  await expect(page.locator('[data-testid="view-head"]')).toHaveCSS(
+    'background-color',
+    hueBand('blue').rest,
+  );
 
   // The colour lives in the connection's file: an edit there reaches the open tab.
   await emitWailsEvent(page, IPC.connectionsChanged, [{ ...CONNECTION_SUMMARY, color: 'magenta' }]);
   await expect(tab).toHaveAttribute('data-color', 'magenta');
-  await expect(tab.locator('span').first()).toHaveClass(/\bbg-conn-magenta\b/);
-  await expect(page.locator('[data-testid="toolbar-rail"]')).toHaveClass(/\bbg-conn-magenta\b/);
+  await expect(tab).toHaveAttribute('data-hue', 'magenta');
+  await expect(tab).toHaveCSS('background-color', hueBand('magenta').hover);
+  await expect(page.locator('[data-testid="view-head"]')).toHaveCSS(
+    'background-color',
+    hueBand('magenta').rest,
+  );
 });
 
 // WorkbenchShell's own class name used to collide with TabStrip's identically named root under

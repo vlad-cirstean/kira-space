@@ -1,7 +1,6 @@
 import type { PaletteColor } from '@shared/domain/color';
 import { canonicalPath } from '@shared/domain/path';
 import type { RepoSummary } from '@shared/domain/repo';
-import { connColorVar } from '@theme/connColor';
 import { t } from '@theme/i18n';
 import { moveId } from '@workbench/behaviour/sortableReorder';
 import { useConfirmDialogStore } from '@workbench/state/confirmDialog';
@@ -11,27 +10,6 @@ import { reactive, toRefs } from 'vue';
 import { control } from '../bridge/control';
 import { reposKey } from '../repo/state/reposQueries';
 import { useWorkspaceStore } from './workspace';
-
-/** Tint for a repo chip: set `style` and `class` together. `'none'` falls back to neutral chrome. */
-export function repoTint(
-  color: PaletteColor,
-  withBorder = false,
-): { style: Record<string, string>; class: string } {
-  const v = connColorVar(color);
-  if (!v) return { style: {}, class: 'bg-field text-muted-foreground' };
-  return {
-    style: { '--repo': v },
-    class: `bg-(--repo)/12 text-(--repo)${withBorder ? ' border-(--repo)' : ''}`,
-  };
-}
-
-/** Text-only repo colour: set `style` and `class` together. */
-export function repoText(color: PaletteColor): { style: Record<string, string>; class: string } {
-  const v = connColorVar(color);
-  return v
-    ? { style: { '--repo': v }, class: 'text-(--repo)' }
-    : { style: {}, class: 'text-muted-foreground' };
-}
 
 // The repo list store, ConnectionsRepo's own shape for a repository entry — hydrate, import,
 // rename, reorder, remove. No connect/disconnect lifecycle (a repository is a path, not a live

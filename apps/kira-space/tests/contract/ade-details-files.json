@@ -19,7 +19,15 @@
   "AdeTaskService.Artifacts#link": {
     "artifacts": [
       {
+        "category": "docs",
         "createdAt": 0,
+        "face": {
+          "host": "",
+          "hostKind": "",
+          "mono": false,
+          "primary": "Design notes",
+          "secondary": "docs/design.md"
+        },
         "id": "<masked>",
         "kind": "doc",
         "ref": "docs/design.md",

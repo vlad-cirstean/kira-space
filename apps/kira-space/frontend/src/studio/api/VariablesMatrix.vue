@@ -2,6 +2,7 @@
 import type { ApiVariableEdit } from '@shared/domain/apiConfig';
 import type { ApiVariable } from '@shared/domain/variables';
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import { hueOfName } from '@theme/colour';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Badge } from '@theme/components/ui/badge';
@@ -16,11 +17,11 @@ import {
   TableHeader,
   TableRow,
 } from '@theme/components/ui/table';
-import { colorMarkClass } from '@theme/connColor';
 import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
 import { useFocus } from '@vueuse/core';
 import { copyOrReportError, readClipboardText } from '@workbench/behaviour/clipboard';
+import ColourChip from '@workbench/components/ColourChip.vue';
 import MenuIconButton from '@workbench/components/MenuIconButton.vue';
 import { shortcutFor } from '@workbench/shortcuts/keys';
 import { useConfirmDialogStore } from '@workbench/state/confirmDialog';
@@ -344,13 +345,10 @@ function onCellKeydown(e: KeyboardEvent): void {
                       :data-testid="`matrix-activate-${col.id}`"
                     />
                   </TextTooltip>
-                  <span :class="colorMarkClass('dot', col.color)" />
-                  <span
-                    class="min-w-0 truncate text-kira-md text-fg"
-                    data-testid="matrix-col-name"
-                    >{{
+                  <ColourChip :hue="hueOfName(col.color)" class="min-w-0"
+                    ><span class="truncate" data-testid="matrix-col-name">{{
                       col.name
-                    }}</span
+                    }}</span></ColourChip
                   >
                   <Badge v-if="col.isActive" class="ml-1">{{
                     t('studio.api.environments.active.tooltip')

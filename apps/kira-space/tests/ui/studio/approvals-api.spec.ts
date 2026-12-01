@@ -174,12 +174,12 @@ test('contract: the request line colours method, host, port, query and variables
   const method = (it: ApprovalItem) =>
     card(page, it).locator('[data-testid="api-approval-url"] [data-token="method"]');
   await pushApprovals(page, [get]);
-  await expect(method(get)).toHaveClass(/text-conn-blue/);
+  await expect(method(get)).toHaveClass(/text-method-get/);
   await expect(method(get)).toHaveAttribute('data-method', /get/i);
   await pushApprovals(page, [post]);
-  await expect(method(post)).toHaveClass(/text-conn-green/);
+  await expect(method(post)).toHaveClass(/text-method-post/);
   await pushApprovals(page, [del]);
-  await expect(method(del)).toHaveClass(/text-conn-red/);
+  await expect(method(del)).toHaveClass(/text-method-delete/);
 
   const long = longQueryItem();
   await pushApprovals(page, [long]);

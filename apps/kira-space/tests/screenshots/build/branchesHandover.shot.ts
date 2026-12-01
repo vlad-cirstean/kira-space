@@ -98,6 +98,6 @@ test('build artifacts: done dialog', async ({ relaunch, consoleErrors }) => {
   await win.locator(t('ade-step-option-done')).click();
   const dialog = win.locator(t('ade-stage-dialog'));
   await expect(dialog.locator(t('ade-stage-links'))).toBeVisible();
-  await expect(dialog.locator(t('ade-links-pill')).first()).toBeVisible();
+  await expect(dialog.locator(t('ade-links-row')).first()).toBeVisible();
   await shoot(win, 'build-artifacts-done', consoleErrors);
 });

@@ -2,7 +2,15 @@
   "AdeTaskService.Artifacts#cold": {
     "artifacts": [
       {
+        "category": "branch",
         "createdAt": 0,
+        "face": {
+          "host": "forge.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "feat/api-work",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "branch",
         "ref": "<masked>",
@@ -14,7 +22,15 @@
         "url": "https://forge.test/acme/api/-/tree/feat/api-work"
       },
       {
+        "category": "other",
         "createdAt": 0,
+        "face": {
+          "host": "wiki.example",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Runbook",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "link",
         "ref": "<masked>",
@@ -26,7 +42,15 @@
         "url": "https://wiki.example/runbook"
       },
       {
+        "category": "other",
         "createdAt": 0,
+        "face": {
+          "host": "notes.example",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "design",
+          "secondary": ""
+        },
         "foundIn": [],
         "id": "<masked>",
         "kind": "link",
@@ -44,7 +68,15 @@
   "AdeTaskService.Artifacts#warm": {
     "artifacts": [
       {
+        "category": "changeRequest",
         "createdAt": 0,
+        "face": {
+          "host": "forge.test",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Fix login",
+          "secondary": "#7"
+        },
         "id": "<masked>",
         "kind": "changeRequest",
         "ref": "<masked>",
@@ -56,7 +88,15 @@
         "url": "https://forge.test/acme/api/-/merge_requests/7"
       },
       {
+        "category": "branch",
         "createdAt": 0,
+        "face": {
+          "host": "forge.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "feat/api-work",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "branch",
         "ref": "<masked>",
@@ -68,7 +108,15 @@
         "url": "https://forge.test/acme/api/-/tree/feat/api-work"
       },
       {
+        "category": "other",
         "createdAt": 0,
+        "face": {
+          "host": "wiki.example",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Runbook",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "link",
         "ref": "<masked>",
@@ -80,7 +128,15 @@
         "url": "https://wiki.example/runbook"
       },
       {
+        "category": "other",
         "createdAt": 0,
+        "face": {
+          "host": "notes.example",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "design",
+          "secondary": ""
+        },
         "foundIn": [],
         "id": "<masked>",
         "kind": "link",

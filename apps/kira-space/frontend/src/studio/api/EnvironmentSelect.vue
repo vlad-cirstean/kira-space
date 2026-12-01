@@ -6,7 +6,6 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@theme/components/ui/dropdown-menu';
-import { colorMarkClass } from '@theme/connColor';
 import { t } from '@theme/i18n';
 import MenuItems from '@workbench/components/MenuItems.vue';
 import type { MenuItem } from '@workbench/state/contextMenu';
@@ -84,9 +83,6 @@ const menuItems = computed<MenuItem[]>(() => [
           data-testid="api-environment-select"
           :data-value="activeEnvironmentId"
         >
-          <template #leading>
-            <span :class="colorMarkClass('dot', activeEnvironment?.color)" data-testid="conn-dot" />
-          </template>
           {{ activeEnvironment?.name ?? t('studio.api.environments.none.option') }}
         </PickerTrigger>
       </DropdownMenuTrigger>

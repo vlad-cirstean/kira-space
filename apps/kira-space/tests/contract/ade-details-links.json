@@ -1,7 +1,15 @@
 {
   "AdeTaskService.AddLink": {
     "artifact": {
+      "category": "docs",
       "createdAt": 0,
+      "face": {
+        "host": "docs.google.com",
+        "hostKind": "web",
+        "mono": false,
+        "primary": "Design notes",
+        "secondary": ""
+      },
       "id": "<masked>",
       "kind": "doc",
       "ref": "",
@@ -18,7 +26,15 @@
   "AdeTaskService.Artifacts": {
     "artifacts": [
       {
+        "category": "changeRequest",
         "createdAt": 0,
+        "face": {
+          "host": "forge.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "api!9",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "changeRequest",
         "ref": "api!9",
@@ -30,7 +46,15 @@
         "url": "https://forge.test/acme/api/-/merge_requests/9"
       },
       {
+        "category": "issue",
         "createdAt": 0,
+        "face": {
+          "host": "jira.example.com",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "PAY-12",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "issue",
         "ref": "PAY-12",
@@ -42,7 +66,15 @@
         "url": "https://jira.example.com/browse/PAY-12"
       },
       {
+        "category": "branch",
         "createdAt": 0,
+        "face": {
+          "host": "github.com/acme/api",
+          "hostKind": "code",
+          "mono": true,
+          "primary": "feat/x",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "branch",
         "ref": "feat/x",
@@ -54,7 +86,15 @@
         "url": "https://github.com/acme/api/tree/feat/x"
       },
       {
+        "category": "docs",
         "createdAt": 0,
+        "face": {
+          "host": "docs.google.com",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Design spec",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "doc",
         "ref": "",
@@ -66,7 +106,15 @@
         "url": "https://docs.google.com/document/d/abc/edit"
       },
       {
+        "category": "docs",
         "createdAt": 0,
+        "face": {
+          "host": "wiki.example",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Runbook",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "doc",
         "ref": "",
@@ -78,7 +126,15 @@
         "url": "https://wiki.example/runbook-v2"
       },
       {
+        "category": "other",
         "createdAt": 0,
+        "face": {
+          "host": "wiki.example",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "x",
+          "secondary": ""
+        },
         "id": "<masked>",
         "kind": "link",
         "ref": "",
@@ -94,7 +150,15 @@
   },
   "AdeTaskService.EditLink": {
     "artifact": {
+      "category": "other",
       "createdAt": 0,
+      "face": {
+        "host": "wiki.example",
+        "hostKind": "web",
+        "mono": false,
+        "primary": "Runbook",
+        "secondary": ""
+      },
       "id": "<masked>",
       "kind": "link",
       "ref": "",

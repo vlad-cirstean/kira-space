@@ -82,12 +82,12 @@ func (b *TaskBoard) AddLink(ctx context.Context, args adewire.AddLinkArgs) (adew
 	if err != nil {
 		return adewire.LinkResult{}, err
 	}
-	return b.fileLinkLocked(tc, c)
+	return b.fileLinkLocked(ctx, tc, c)
 }
 
 // fileLinkLocked files a classified link: an empty task slot first, else a stored row. The caller holds
 // the task lock.
-func (b *TaskBoard) fileLinkLocked(tc *taskCtx, c linkClass) (adewire.LinkResult, error) {
+func (b *TaskBoard) fileLinkLocked(ctx context.Context, tc *taskCtx, c linkClass) (adewire.LinkResult, error) {
 	t := tc.task
 	switch c.Origin {
 	case linkOriginJira:
@@ -128,7 +128,7 @@ func (b *TaskBoard) fileLinkLocked(tc *taskCtx, c linkClass) (adewire.LinkResult
 	if err != nil {
 		return adewire.LinkResult{}, err
 	}
-	a := wireStoredArtifact(rows[0])
+	a := b.withFace(ctx, wireStoredArtifact(rows[0]))
 	b.recordArtifact(t.ID, rows[0].ID, "", artifactText(rows[0]))
 	return adewire.LinkResult{Filed: linkFiledStored, Kind: a.Kind, Artifact: &a}, nil
 }
@@ -200,7 +200,7 @@ func (b *TaskBoard) EditLink(ctx context.Context, args adewire.EditLinkArgs) (ad
 	}
 	switch args.Slot {
 	case linkSlotStored:
-		return b.editStoredLocked(tc, args, p, c)
+		return b.editStoredLocked(ctx, tc, args, p, c)
 	case linkSlotJira:
 		if c.Origin == linkOriginJira {
 			return b.setSlotLocked(tc.task.ID, linkFiledJira, c)
@@ -210,7 +210,7 @@ func (b *TaskBoard) EditLink(ctx context.Context, args adewire.EditLinkArgs) (ad
 			return b.setSlotLocked(tc.task.ID, linkFiledHost, c)
 		}
 	}
-	res, err := b.fileLinkLocked(tc, c)
+	res, err := b.fileLinkLocked(ctx, tc, c)
 	if err != nil {
 		return adewire.LinkResult{}, err
 	}
@@ -241,7 +241,7 @@ func (b *TaskBoard) parseAndClassifyEdit(ctx context.Context, args adewire.EditL
 	return b.parseAndClassify(ctx, args.TaskID, args.Text)
 }
 
-func (b *TaskBoard) editStoredLocked(tc *taskCtx, args adewire.EditLinkArgs, p parsedLink, c linkClass) (adewire.LinkResult, error) {
+func (b *TaskBoard) editStoredLocked(ctx context.Context, tc *taskCtx, args adewire.EditLinkArgs, p parsedLink, c linkClass) (adewire.LinkResult, error) {
 	row, err := b.deps.Tasks.GetArtifact(args.ID)
 	if err != nil {
 		return adewire.LinkResult{}, err
@@ -264,7 +264,7 @@ func (b *TaskBoard) editStoredLocked(tc *taskCtx, args adewire.EditLinkArgs, p p
 		if err := b.refuseTakenLink(tc, row.ID, c, p.URL); err != nil {
 			return adewire.LinkResult{}, err
 		}
-		autoTitle := row.Title == b.pastedArtifactTitle(row.URL) || row.Title == row.Ref
+		autoTitle := !b.titledArtifact(row.Title, row.URL, row.Ref)
 		kind, url, ref = c.Kind, c.URL, c.Ref
 		switch {
 		case c.Title != "":
@@ -283,7 +283,7 @@ func (b *TaskBoard) editStoredLocked(tc *taskCtx, args adewire.EditLinkArgs, p p
 	}
 	b.mirrorTask(args.TaskID, userEdit(true))
 	b.notifyBoardWith(taskChanged(args.TaskID))
-	a := wireStoredArtifact(updated)
+	a := b.withFace(ctx, wireStoredArtifact(updated))
 	b.recordArtifact(args.TaskID, row.ID, artifactText(*row), artifactText(updated))
 	return adewire.LinkResult{Filed: linkFiledStored, Kind: a.Kind, Artifact: &a}, nil
 }

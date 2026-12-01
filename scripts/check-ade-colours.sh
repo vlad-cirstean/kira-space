@@ -1,8 +1,6 @@
 #!/bin/sh
-# P138: `ade` colours are `--kira-*` tokens; the only literals allowed are data values that encode
-# queue state, not theme (P129 Part 1 §2.1): the 20-slot work
-# palette. Tones are theme tokens. Any other colour literal under `ade/`, comments included, fails. So does an allowlist entry with no hit left, keeping the list exactly the kept
-# set. A kept value reused as chrome (selection, link, error text) is not visible here; review it.
+# P138: `ade` colours are `--kira-*` tokens. Any colour literal under `ade/`, comments included, fails.
+# So does an allowlist entry with no hit left, keeping the list exactly the kept set (empty since P766).
 # Docs: git show bd0c224688d9:docs/v2.0/plans/P138-ade-theme-tokens.md §4.
 set -e
 
@@ -13,30 +11,8 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 export LC_ALL=C
 
-# Lines starting with `;` are group comments.
-grep -v '^;' >"$TMP/allow.raw" <<'EOF'
-; work palette (`PALETTE`, palette.ts)
-#d38261
-#d2a155
-#b4b04d
-#90ba66
-#64b477
-#57b1a0
-#56a6c2
-#5a8fd5
-#727ed7
-#9676d1
-#bc72cb
-#d36fa4
-#d56c7e
-#b18765
-#95a269
-#669d8e
-#8092b0
-#a182b7
-#cc9191
-#a4aab2
-EOF
+# Both palettes live in tokens.css since P766 (hue and task status blocks), so the allowlist is empty.
+: >"$TMP/allow.raw"
 sort -u "$TMP/allow.raw" >"$TMP/allow"
 
 grep -rnoiE --include='*.vue' --include='*.ts' --include='*.css' -- \

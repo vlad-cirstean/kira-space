@@ -2,16 +2,17 @@
 import type { EditorLanguageId } from '@shared/domain/editor';
 import type { AppMode } from '@shared/domain/mode';
 import { splitSqlStatements } from '@shared/domain/sqlSplit';
+import { hueOfName } from '@theme/colour';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import { Badge } from '@theme/components/ui/badge';
 import { Toggle } from '@theme/components/ui/toggle';
-import { colorMarkClass } from '@theme/connColor';
 import { type MessageKey, t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
 import { type AutomationOp, isAutomationOp } from '@workbench/automations/runs/runOps';
 import { triggerLabel, useAutomationOps } from '@workbench/automations/runs/useAutomationOps';
 import { displayValue, formatDuration, formatElapsed } from '@workbench/behaviour/format';
 import { logError } from '@workbench/bridge/log';
+import ColourChip from '@workbench/components/ColourChip.vue';
 import OpLogPanel from '@workbench/components/OpLogPanel.vue';
 import {
   type OpLogColumn,
@@ -369,12 +370,16 @@ function menuFor(record: Row): MenuItem[] {
         v-else-if="column.id === 'subject' && isDb(record)"
         class="flex min-w-0 items-center gap-1"
       >
-        <span
+        <ColourChip
           v-if="connectionFor(record)"
-          :class="colorMarkClass('dot', connectionFor(record)?.color)"
-        />
-        <span class="min-w-0 truncate" data-testid="op-connection-cell">{{
-          displayValue(connectionFor(record)?.name ?? record.subject)
+          :hue="hueOfName(connectionFor(record)?.color)"
+          class="min-w-0"
+          ><span class="truncate" data-testid="op-connection-cell">{{
+            displayValue(connectionFor(record)?.name ?? record.subject)
+          }}</span></ColourChip
+        >
+        <span v-else class="min-w-0 truncate" data-testid="op-connection-cell">{{
+          displayValue(record.subject)
         }}</span>
       </span>
       <span v-else-if="column.id === 'origin'" class="flex min-w-0 items-center gap-1">

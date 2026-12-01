@@ -3,6 +3,7 @@
 // context menu and every anchored action dropdown. The caller owns the surrounding
 // DropdownMenu/DropdownMenuContent.
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import { colorMarkClass } from '@theme/colour';
 import {
   DropdownMenuCheckboxItem,
   DropdownMenuItem,
@@ -18,7 +19,6 @@ import {
 } from '@theme/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/tooltip';
 import VarText from '@theme/components/VarText.vue';
-import { colorMarkClass } from '@theme/connColor';
 import { formatShortcut } from '@theme/shortcutText';
 import type { TextPart } from '@theme/varText';
 import { useId } from 'vue';

@@ -11,33 +11,37 @@ export const paletteColorSchema = /*#__PURE__*/ z.enum([
   'orange',
   'amber',
   'olive',
+  'lime',
   'green',
   'teal',
   'cyan',
+  'sky',
   'blue',
   'indigo',
   'violet',
   'magenta',
   'grey',
-]); // matches --kira-conn-* in tokens.css. 'none' is a real, stored value (the design system's own
+]); // names resolve through packages/theme/src/colour.ts (olive, cyan, indigo display as lime, sky,
+// blue). 'none' is a real, stored value (the design system's own
 // default — "no colour is the default, the rail slot stays reserved either way") rather than the
 // field being nullable, so no DB/schema change is needed to add it.
 export type PaletteColor = z.infer<typeof paletteColorSchema>;
 
 /** The *offered* subset, not the storable one — paletteColorSchema above stays whole
  *  on purpose (a row saved with a retired colour must keep parsing, listing and painting its
- *  own rail, or "trim the palette" silently deletes rows on next launch). Six hues chosen for a
- *  42° minimum adjacent OKLCH hue gap at the app's one fixed lightness/chroma
- *  (`oklch(0.72 0.09 h)`) — roughly double the full eleven-hue ring's own worst gap (25.6°,
- *  blue↔indigo), which is what makes a 2px rail or a 5px status dot legible at all. Retired from
- *  the picker: `orange`, `olive`, `teal`, `indigo`, `violet`. */
+ *  own rail, or "trim the palette" silently deletes rows on next launch). Picker order: chromatic
+ *  hues by hue angle, grey last; the hues and their paint live in packages/theme/src/colour.ts. */
 export const PALETTE_COLOR_CHOICES = [
   'none',
   'red',
+  'orange',
   'amber',
+  'lime',
   'green',
-  'cyan',
+  'teal',
+  'sky',
   'blue',
+  'violet',
   'magenta',
   'grey',
 ] as const satisfies readonly PaletteColor[];

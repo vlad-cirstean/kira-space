@@ -92,6 +92,13 @@
       "hostUrl": "https://forge.test/acme/api/-/merge_requests/9",
       "id": "<masked>",
       "jira": {
+        "face": {
+          "host": "jira.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "KIRA-12",
+          "secondary": ""
+        },
         "key": "KIRA-12",
         "url": "https://jira.test/browse/KIRA-12"
       },
@@ -282,6 +289,13 @@
       "hostUrl": "https://forge.test/acme/api/-/merge_requests/9",
       "id": "<masked>",
       "jira": {
+        "face": {
+          "host": "jira.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "KIRA-12",
+          "secondary": ""
+        },
         "key": "KIRA-12",
         "url": "https://jira.test/browse/KIRA-12"
       },

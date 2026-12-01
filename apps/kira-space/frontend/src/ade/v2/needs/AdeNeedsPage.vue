@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import type { Hue } from '@theme/colour';
 import EmptyState from '@theme/components/EmptyState.vue';
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
@@ -19,9 +20,9 @@ const { model } = usePlanModel();
 const needs = computed(() => model.value?.needs ?? null);
 const ui = useAdeBoardUiStore();
 
-function taskOf(taskId: string): { title: string; color: string } {
+function taskOf(taskId: string): { title: string; hue: Hue } {
   const card = model.value?.cardFor(taskId);
-  return { title: card?.title ?? taskId, color: card?.color ?? 'var(--kira-fg-subtle)' };
+  return { title: card?.title ?? taskId, hue: card?.hue ?? 'grey' };
 }
 
 const bodyEl = useTemplateRef<HTMLElement>('bodyEl');
@@ -45,7 +46,7 @@ useKeptScroll('ade:needs', bodyEl);
           :key="n.id"
           :item="n"
           :task-title="taskOf(n.taskId).title"
-          :task-color="taskOf(n.taskId).color"
+          :task-hue="taskOf(n.taskId).hue"
         />
         <EmptyState
           v-if="needs.empty"

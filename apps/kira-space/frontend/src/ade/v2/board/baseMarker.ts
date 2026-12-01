@@ -1,6 +1,6 @@
+import { type Hue, hueOfSlot } from '@theme/colour';
 import { t } from '@theme/i18n';
 import type { TextPart } from '@theme/varText';
-import { taskColor } from '../palette';
 import type { Branch } from '../wire';
 import { type BranchGraph, isDraft, shortBranchName } from './branchGraph';
 import { branchParts } from './catalogParts';
@@ -14,7 +14,7 @@ export interface BaseMarker {
   /** The base changed and no verified rebase has moved the branch onto it yet. */
   pending: boolean;
   /** Work colour of the parent task's branch, `null` for trunk. */
-  color: string | null;
+  hue: Hue | null;
 }
 
 const base = (value: string): TextPart => ({ name: 'base', value, kind: 'branch' });
@@ -48,7 +48,7 @@ export function baseMarker(b: Branch, graph: BranchGraph, mainName: string): Bas
       tone,
       tip: withVariant(tip, tone, pending),
       pending,
-      color: parentTask ? taskColor(parentTask.color) : null,
+      hue: parentTask ? hueOfSlot(parentTask.color) : null,
     };
   }
   if (b.base === '' || b.base === mainName) {
@@ -62,7 +62,7 @@ export function baseMarker(b: Branch, graph: BranchGraph, mainName: string): Bas
             pending,
           ),
           pending,
-          color: null,
+          hue: null,
         }
       : null;
   }
@@ -76,7 +76,7 @@ export function baseMarker(b: Branch, graph: BranchGraph, mainName: string): Bas
     tone,
     tip: withVariant(tip, tone, pending),
     pending,
-    color: null,
+    hue: null,
   };
 }
 

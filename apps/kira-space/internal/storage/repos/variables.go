@@ -8,6 +8,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/kiraschema"
 	"github.com/kirathecat/kira-studio/internal/kiratime"
+	"github.com/kirathecat/kira-studio/internal/palette"
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 
@@ -31,7 +32,7 @@ func NewVariables(db *sql.DB, cipher Cipher) *VariablesRepo {
 
 // ---- environments ----
 func coerceEnvironmentColor(id, color string) string {
-	if model.ValidPaletteColor(color) {
+	if palette.Valid(color) {
 		return color
 	}
 	slog.Warn("repos/variables: environment has unrecognised colour, coercing to none", "scope", "storage/variables", "id", id, "color", color)

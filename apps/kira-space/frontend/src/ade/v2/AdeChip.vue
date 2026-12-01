@@ -1,12 +1,12 @@
 <script setup lang="ts">
+import { STATUS_CHIP_CLASS } from '@theme/colour';
 import { Badge } from '@theme/components/ui/badge';
 import type { Tone } from './board/actions';
-import { STATUS_CHIP_CLASS } from './statusColors';
 import { TONE_TAG_CLASS } from './tones';
 import type { StatusColor } from './wire';
 
-// Chip: a tinted pill, tone for derived state or `color` for a task status (it wins over `tone`).
-// `wide` pads it to a fixed width so rows of chips align.
+// Chip: `tone` for derived state, `color` for a task status (wins over `tone`; fixed 84px tint).
+// `wide` pads a tone chip to a fixed width so rows of chips align.
 defineProps<{ label: string; tone?: Tone; color?: StatusColor; wide?: boolean }>();
 </script>
 

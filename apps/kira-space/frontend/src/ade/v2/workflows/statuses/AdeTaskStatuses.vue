@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import { STATUS_COLORS, STATUS_DOT_CLASS, STATUS_SWATCH_CLASS } from '@theme/colour';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Button } from '@theme/components/ui/button';
 import {
@@ -29,7 +30,6 @@ import SortableList from '@workbench/components/SortableList.vue';
 import { computed, ref } from 'vue';
 import { useSaveStatuses } from '../../queries';
 import { useBoard, useWorkflows } from '../../readQueries';
-import { STATUS_COLORS, STATUS_DOT_CLASS, STATUS_SWATCH_CLASS } from '../../statusColors';
 import type { StatusColor, StatusDefaults, TaskStatusDef } from '../../wire';
 import AdeStatusName from './AdeStatusName.vue';
 

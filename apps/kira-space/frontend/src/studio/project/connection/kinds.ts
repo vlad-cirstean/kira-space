@@ -15,16 +15,16 @@ export const KIND_LABEL: Record<ConnectionKind, string> = {
 
 // Each engine owns a hue distinct from the engines it most often sits beside in the list.
 export const KIND_ACCENT_CLASS: Record<ConnectionKind, string> = {
-  postgres: 'text-conn-cyan',
-  mariadb: 'text-conn-blue',
-  mysql: 'text-conn-teal',
-  sqlite: 'text-conn-violet',
-  clickhouse: 'text-conn-orange',
-  mongodb: 'text-conn-green',
-  redis: 'text-conn-red',
-  kafka: 'text-conn-amber',
-  sqs: 'text-conn-magenta',
-  s3: 'text-conn-olive',
+  postgres: 'text-cat-cyan',
+  mariadb: 'text-cat-blue',
+  mysql: 'text-cat-teal',
+  sqlite: 'text-cat-violet',
+  clickhouse: 'text-cat-orange',
+  mongodb: 'text-cat-green',
+  redis: 'text-cat-red',
+  kafka: 'text-cat-amber',
+  sqs: 'text-cat-magenta',
+  s3: 'text-cat-olive',
 };
 
 export const SUPPORTED_KINDS: ReadonlySet<ConnectionKind> = new Set([

@@ -98,17 +98,6 @@ var connectionKinds = map[string]bool{
 	"mongodb": true, "redis": true, "kafka": true, "sqs": true, "s3": true,
 }
 
-// paletteColors mirrors domain/color.ts's paletteColorSchema — the whole storable set, not
-// PALETTE_COLOR_CHOICES/CONNECTION_COLOR_CHOICES (the picker's offered subset). A row saved with
-// a retired colour must keep parsing, listing and painting its own rail, so trimming this set to
-// match the picker would silently corrupt existing rows. ValidConnectionColor below stays as a
-// one-line alias so repos/connections.go and the connection bridge are untouched.
-var paletteColors = map[string]bool{
-	"none": true, "red": true, "orange": true, "amber": true, "olive": true, "green": true,
-	"teal": true, "cyan": true, "blue": true, "indigo": true, "violet": true, "magenta": true,
-	"grey": true,
-}
-
 // ConnectionKinds lists every connection kind, sorted.
 func ConnectionKinds() []string { return sortedKeys(connectionKinds) }
 
@@ -123,13 +112,6 @@ func sortedKeys[K ~string](m map[K]bool) []string {
 
 // ValidConnectionKind mirrors connection.ts's connectionKindSchema.
 func ValidConnectionKind(v string) bool { return connectionKinds[v] }
-
-// ValidPaletteColor mirrors domain/color.ts's paletteColorSchema (the full 13-colour set).
-func ValidPaletteColor(v string) bool { return paletteColors[v] }
-
-// ValidConnectionColor is ValidPaletteColor under its original name — kept so
-// repos/connections.go and the connection bridge need no changes.
-func ValidConnectionColor(v string) bool { return ValidPaletteColor(v) }
 
 // ValidConnectionMode mirrors connection.ts's connectionModeSchema.
 func ValidConnectionMode(v string) bool { return v == "fields" || v == "uri" }

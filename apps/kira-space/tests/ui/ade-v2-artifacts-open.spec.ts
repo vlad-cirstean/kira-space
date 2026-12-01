@@ -3,7 +3,7 @@ import { openDetails, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { line, pill } from './support/links';
+import { row, section } from './support/links';
 import { emitWailsEvent } from './support/mockRuntime';
 
 // Opening Details never waits on the host: Artifacts answers without the PR, a scoped push brings it,
@@ -39,9 +39,9 @@ test('contract: Details shows the stored and notes links before the host answere
     { channel: IPC.adeTaskArtifacts, response: cold() },
   ]);
   await openDetails(page);
-  await expect(pill(page, 'Runbook')).toBeVisible();
-  await expect(pill(page, 'notes.example/design')).toBeVisible();
-  await expect(line(page, 'changeRequest')).toHaveCount(0);
+  await expect(row(page, 'Runbook')).toBeVisible();
+  await expect(row(page, 'https://notes.example/design')).toBeVisible();
+  await expect(section(page, 'changeRequest')).toHaveCount(0);
   await expect(page.locator(t('ade-links-skeleton'))).toHaveCount(0);
   await expect(page.locator(t('ade-links-gap'))).toHaveCount(0);
   expect(calls(control, IPC.adeTaskArtifacts)).toHaveLength(1);
@@ -53,7 +53,7 @@ test('contract: Details shows the stored and notes links before the host answere
     IPC.adeTaskBoardChanged,
     contract(SCENARIO, 'event:kira:adetask:board#hostRefresh'),
   );
-  await expect(pill(page, 'Fix login')).toHaveAttribute('data-kind', 'changeRequest');
+  await expect(row(page, 'Fix login')).toHaveAttribute('data-kind', 'changeRequest');
   expect(calls(control, IPC.adeTaskArtifacts)).toHaveLength(2);
   await expect
     .poll(() => calls(control, IPC.adeTaskChangeRequests).length)
@@ -66,7 +66,7 @@ test('returning to Details keeps the links and restats the disk once', async ({ 
     { channel: IPC.adeTaskDetailsDiskChanges, response: [] },
   ]);
   await openDetails(page);
-  await expect(pill(page, 'Fix login')).toBeVisible();
+  await expect(row(page, 'Fix login')).toBeVisible();
   await expect.poll(() => calls(control, IPC.adeTaskDetailsDiskChanges)).toHaveLength(1);
   const artifacts = calls(control, IPC.adeTaskArtifacts).length;
 
@@ -79,7 +79,7 @@ test('returning to Details keeps the links and restats the disk once', async ({ 
   await page.locator(t('ade-panel-tab-details')).click();
   await expect(page.locator(t('ade-details-tab'))).toBeVisible();
   await expect(page.locator(t('ade-links-skeleton'))).toHaveCount(0);
-  await expect(pill(page, 'Fix login')).toBeVisible();
+  await expect(row(page, 'Fix login')).toBeVisible();
   await expect.poll(() => calls(control, IPC.adeTaskDetailsDiskChanges)).toHaveLength(2);
   expect(calls(control, IPC.adeTaskArtifacts)).toHaveLength(artifacts);
 });

@@ -283,6 +283,14 @@ describe('live-stream message buffer (P21 round 2 performance finding 6)', () =>
 
 // P168 Part 10 F21: the variable load ran outside call()'s try, so a rejection wedged the tab in
 // 'running', Stop cancelled an op Go never saw, and a tab closed mid-load still called.
+// An earlier spec file in the shared bun process can leave the tree query mid-fetch against the
+// real never-settling control (seeded data hides it from the other tests here). Cancel it, then
+// mark everything stale, so the pre-flight below refetches through this file's stubs.
+async function resetSharedQueries(): Promise<void> {
+  await queryClient.cancelQueries();
+  await queryClient.invalidateQueries({ refetchType: 'none' });
+}
+
 describe('call() pre-flight (P168 Part 10 F21)', () => {
   test('a closed tab or a Stop during pre-flight issues no call', async () => {
     const gate = deferred<Awaited<ReturnType<typeof control.variablesListEnvironments>>>();
@@ -290,8 +298,7 @@ describe('call() pre-flight (P168 Part 10 F21)', () => {
     (
       control as unknown as { variablesListEnvironments: typeof control.variablesListEnvironments }
     ).variablesListEnvironments = () => gate.promise;
-    const { queryClient } = await import('@workbench/state/queryClient');
-    void queryClient.invalidateQueries({ refetchType: 'none' });
+    await resetSharedQueries();
     let called = 0;
     // biome-ignore lint/suspicious/noExplicitAny: a minimal fake, not the real grpcCall
     (control as any).grpcCall = async () => {
@@ -326,8 +333,7 @@ describe('call() pre-flight (P168 Part 10 F21)', () => {
   });
 
   test('a failed pre-flight load surfaces as an error and a retry can call', async () => {
-    const { queryClient } = await import('@workbench/state/queryClient');
-    void queryClient.invalidateQueries({ refetchType: 'none' });
+    await resetSharedQueries();
     const id = setUpStreamingTab();
     let failing = true;
     (

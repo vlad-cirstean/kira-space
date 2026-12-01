@@ -1,10 +1,11 @@
 import { expect, test } from '../ui/fixtures';
-import { openDetails, openPlan } from '../ui/support/adeV2';
+import { openDetails, openPlan, openTask } from '../ui/support/adeV2';
 import { contract } from '../ui/support/contract';
 import { IPC } from '../ui/support/ipcChannels';
 import { openCard } from '../ui/support/links';
 
-// Link strip baselines: the Details strip with eight links and the open change request card.
+// Link strip baselines: the Details sections with eight links, the open change request card, related rows
+// and a realistic task wide (Details tab) and narrow (stage dialog). Baselines are recorded in PR CI.
 
 interface ArtifactFx {
   id: string;
@@ -38,15 +39,13 @@ test('the open change request card', async ({ relaunch }) => {
   await expect(card).toHaveScreenshot('ade-links-card.png');
 });
 
-test('the related links line', async ({ relaunch }) => {
+test('the related links', async ({ relaunch }) => {
   const found = contract<{ artifacts: ArtifactFx[] }>(
     'ade-found-links',
     'AdeTaskService.Artifacts#promoted',
   ).artifacts.map((a, i) => ({
     ...a,
     id: a.source === 'user' || a.source === 'agent' ? `a_${i}` : '',
-    // The handover entry only: a note entry prints a time that follows the machine's time zone.
-    foundIn: a.foundIn?.filter((f) => f.state === 'handed'),
   }));
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskArtifacts, response: { artifacts: found, gaps: [] } },
@@ -54,17 +53,36 @@ test('the related links line', async ({ relaunch }) => {
   await openDetails(page);
   const strip = page.locator('[data-testid="ade-links"]');
   await expect(strip).toBeVisible();
-  await strip.locator('[data-testid="ade-links-pill-found"]').last().hover();
-  const tip = page.locator('[data-slot="tooltip-content"]');
-  await expect(tip).toBeVisible();
-  const [a, b] = [await strip.boundingBox(), await tip.boundingBox()];
-  if (!a || !b) throw new Error('no box');
-  // Whole pixels: a fractional clip rounds differently from run to run.
-  const x = Math.floor(Math.min(a.x, b.x));
-  const y = Math.floor(Math.min(a.y, b.y));
-  const right = x + 560; // the pills and the tooltip, not the full-width strip
-  const bottom = Math.ceil(Math.max(a.y + a.height, b.y + b.height));
-  await expect(page).toHaveScreenshot('ade-links-related.png', {
-    clip: { x, y, width: right - x, height: bottom - y },
-  });
+  await expect(strip).toHaveScreenshot('ade-links-related.png');
+});
+
+// A realistic task: the categories contract (pull requests, tickets, branch, docs, chat, design, other).
+const sample = () =>
+  contract<{ artifacts: ArtifactFx[] }>(
+    'ade-link-categories',
+    'AdeTaskService.Artifacts',
+  ).artifacts.map((a, i) => ({
+    ...a,
+    id: a.source === 'user' || a.source === 'agent' ? `a_${i}` : '',
+  }));
+
+test('the link sections of a realistic task, wide', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskArtifacts, response: { artifacts: sample(), gaps: [] } },
+  ]);
+  await openDetails(page);
+  const strip = page.locator('[data-testid="ade-links"]');
+  await expect(strip.locator('[data-testid="ade-links-section"]').first()).toBeVisible();
+  await expect(strip).toHaveScreenshot('ade-links-sections-wide.png');
+});
+
+test('the link sections of a realistic task, narrow stage dialog', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskArtifacts, response: { artifacts: sample(), gaps: [] } },
+  ]);
+  await openTask(page, 'T_auth');
+  await page.locator('[data-testid="ade-step-back"]').click();
+  const links = page.locator('[data-testid="ade-stage-dialog"] [data-testid="ade-stage-links"]');
+  await expect(links.locator('[data-testid="ade-links-section"]').first()).toBeVisible();
+  await expect(links).toHaveScreenshot('ade-links-sections-narrow.png');
 });

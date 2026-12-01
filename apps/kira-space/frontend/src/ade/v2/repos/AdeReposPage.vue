@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import { bandStyle, hueOfName } from '@theme/colour';
 import InlineState from '@theme/components/InlineState.vue';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
 import StatusDot from '@theme/components/StatusDot.vue';
@@ -14,7 +15,6 @@ import { FieldDescription } from '@theme/components/ui/field';
 import { Label } from '@theme/components/ui/label';
 import { Switch } from '@theme/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/tooltip';
-import { colorMarkClass } from '@theme/connColor';
 import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
 import { paneFrame } from '@theme/lib/frames';
@@ -181,11 +181,12 @@ function baseName(path: string): string {
   );
 }
 
-function repoRowClass(r: { id: string; hidden: boolean }): string {
+function repoRowClass(r: { id: string; hidden: boolean; color: string }): string {
   return rowVariants({
     layout: 'nav',
     selected: showRepos.value && selected.value?.id === r.id,
     muted: r.hidden,
+    banded: hueOfName(r.color) !== null,
   });
 }
 </script>
@@ -239,17 +240,14 @@ function repoRowClass(r: { id: string; hidden: boolean }): string {
                 v-bind="nav.rowProps(r.id)"
                 class="relative flex w-full shrink-0 items-center gap-1.5 border-none text-left"
                 :class="repoRowClass(r)"
+                :style="bandStyle(hueOfName(r.color))"
+                :data-hue="hueOfName(r.color) ?? ''"
                 :aria-selected="showRepos && selected?.id === r.id"
                 data-testid="ade-repos-repo"
                 :data-repo-id="r.id"
                 :data-hidden="r.hidden"
                 @click="reposUi.pickRepo(r.id)"
               >
-                <span
-                  :class="colorMarkClass('rail', r.color)"
-                  data-testid="ade-repos-repo-rail"
-                  aria-hidden="true"
-                />
                 <span class="min-w-0 flex-1 truncate">{{ nickOf(r.id) || r.name }}</span>
                 <StatusDot
                   v-if="hasProblem(r.id)"

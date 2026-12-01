@@ -15,7 +15,7 @@ const (
 // Environment is one api_environments row. IsActive is the app-global selection — the repo
 // guarantees at most one row carries it. Description is app-local free text, no Postman round-trip
 // question at all (unlike a variable's). Color is a user-assigned value from the same palette
-// Studio's connections use (ValidPaletteColor), never derived; 'none' is the default.
+// Studio's connections use (palette.Valid), never derived; 'none' is the default.
 type Environment struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`

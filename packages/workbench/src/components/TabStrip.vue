@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import { bandStyle, hueOfName } from '@theme/colour';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { tabChipVariants } from '@theme/components/ui/tabs';
 import { tooltipContentVariants } from '@theme/components/ui/tooltip';
-import { colorMarkClass } from '@theme/connColor';
 import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
 import { rowActions } from '@theme/lib/rowVariants';
@@ -73,6 +73,11 @@ function onClick(e: MouseEvent, tab: TabLike, pinned = false): void {
 }
 
 const isSelected = (tab: TabLike): boolean => !!scope && selection.isMulti(scope, tab.id);
+// One rail-colour lookup per tab per change, not three per render.
+const hueById = computed(
+  () => new Map(scrollingTabs.value.map(({ tab }) => [tab.id, hueOfName(host.railColorFor(tab))])),
+);
+const hueFor = (tab: TabLike) => hueById.value.get(tab.id) ?? null;
 
 // The selected tabs in strip order when `tab` is in a set of two or more, else just `tab`.
 function groupFor(tab: TabLike): TabLike[] {
@@ -437,7 +442,11 @@ const tearCount = computed(() => {
         :key="tab.id"
         class="group"
         :class="[
-          tabChipVariants({ active: tab.active, selected: isSelected(tab) }),
+          tabChipVariants({
+            active: tab.active,
+            selected: isSelected(tab),
+            banded: hueFor(tab) !== null,
+          }),
           isDimmed(tab) && SORTABLE_GHOST_CLASS,
         ]"
         data-testid="tab"
@@ -448,8 +457,9 @@ const tearCount = computed(() => {
         :data-preview="isPreview(tab)"
         data-pinned="false"
         :data-color="host.railColorFor(tab)"
+        :data-hue="hueFor(tab) ?? ''"
+        :style="bandStyle(hueFor(tab))"
       >
-        <span :class="colorMarkClass('bar', host.railColorFor(tab))" />
         <button
           type="button"
           :aria-current="tab.active || undefined"

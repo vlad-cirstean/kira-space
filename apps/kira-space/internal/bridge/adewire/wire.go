@@ -40,6 +40,13 @@ type Jira struct {
 	URL string `json:"url"`
 }
 
+// TaskJira is the task's Jira slot as the board sends it: the input plus how the row reads.
+type TaskJira struct {
+	Key  string   `json:"key"`
+	URL  string   `json:"url"`
+	Face LinkFace `json:"face"`
+}
+
 type DirtyEntry struct {
 	Code string `json:"code"`
 	Path string `json:"path"`
@@ -492,12 +499,12 @@ type ReviewEvent struct {
 }
 
 type Task struct {
-	ID      string `json:"id"`
-	Kind    string `json:"kind"` // 'task' | 'review' | 'parked' | 'orchestrator'
-	Title   string `json:"title"`
-	Owner   string `json:"owner"`
-	Jira    *Jira  `json:"jira"`
-	HostURL string `json:"hostUrl"`
+	ID      string    `json:"id"`
+	Kind    string    `json:"kind"` // 'task' | 'review' | 'parked' | 'orchestrator'
+	Title   string    `json:"title"`
+	Owner   string    `json:"owner"`
+	Jira    *TaskJira `json:"jira"`
+	HostURL string    `json:"hostUrl"`
 	// HostLink names HostURL when a registered provider recognises it.
 	HostLink   *githost.Link `json:"hostLink"`
 	WorkflowID string        `json:"workflowId"`
@@ -1621,6 +1628,20 @@ type Artifact struct {
 	CreatedAt int64  `json:"createdAt"`
 	// FoundIn lists where a found link (Source 'notes') appears, newest first; empty for every other source.
 	FoundIn []ArtifactFound `json:"foundIn,omitempty"`
+	// Category is the Details section: changeRequest | issue | branch | deployment | docs | chat | design | other.
+	Category string `json:"category"`
+	// Face is how the row reads (host line, primary text).
+	Face LinkFace `json:"face"`
+}
+
+// LinkFace is how a link row reads: a primary line and a host line, computed beside the classifier so
+// the frontend parses no URL.
+type LinkFace struct {
+	Host      string `json:"host"`      // line 2 left; '' none
+	HostKind  string `json:"hostKind"`  // web | code | repo | jira | ''
+	Primary   string `json:"primary"`   // line 1
+	Mono      bool   `json:"mono"`      // Primary is an identifier (key, ref, branch, path): data font
+	Secondary string `json:"secondary"` // line 2 right (ref, short sha); '' none
 }
 
 // ArtifactFound is one note or handover that holds a found link. State is note | draft | handed;

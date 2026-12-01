@@ -16,15 +16,15 @@
   --text-graph-md: var(--kira-graph-t-md);
   --spacing-graph-row-compact: var(--kira-graph-row-h-compact);
   --spacing-graph-h-xs: var(--kira-graph-h-xs);
-  /* Lanes: the connection palette's categorical hues. */
-  --color-graph-lane-0: var(--kira-conn-blue);
-  --color-graph-lane-1: var(--kira-conn-orange);
-  --color-graph-lane-2: var(--kira-conn-green);
-  --color-graph-lane-3: var(--kira-conn-violet);
-  --color-graph-lane-4: var(--kira-conn-teal);
-  --color-graph-lane-5: var(--kira-conn-red);
-  --color-graph-lane-6: var(--kira-conn-amber);
-  --color-graph-lane-7: var(--kira-conn-cyan);
+  /* Lanes: --kira-lane-* (tokens.css). */
+  --color-graph-lane-0: var(--kira-lane-0);
+  --color-graph-lane-1: var(--kira-lane-1);
+  --color-graph-lane-2: var(--kira-lane-2);
+  --color-graph-lane-3: var(--kira-lane-3);
+  --color-graph-lane-4: var(--kira-lane-4);
+  --color-graph-lane-5: var(--kira-lane-5);
+  --color-graph-lane-6: var(--kira-lane-6);
+  --color-graph-lane-7: var(--kira-lane-7);
 }
 
 /* SlickGrid builds these nodes and rewrites their inline styles; no template carries utilities.

@@ -3,7 +3,7 @@ import { openDetails, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { linkSnapshots, openCard, pill } from './support/links';
+import { linkSnapshots, openCard, row } from './support/links';
 
 // Details links open in the system browser: a button per link card and per timeline artifact, through
 // LinkService.OpenExternal. Contract ade-details-open; backend half: flows/adeflow TestDetailsOpenExternal.
@@ -66,7 +66,7 @@ test('the change request title opens the browser', async ({ relaunch }) => {
 test('a link without a URL has no open button', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, snapshots());
   await openDetails(page);
-  await expect(pill(page, 'PAY-20')).toHaveCount(1);
+  await expect(row(page, 'PAY-20')).toHaveCount(1);
   const card = await openCard(page, 'PAY-20');
   await expect(card.locator(t(S))).toHaveCount(0);
 });

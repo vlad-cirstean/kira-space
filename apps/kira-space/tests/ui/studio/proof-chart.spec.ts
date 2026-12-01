@@ -134,7 +134,7 @@ test('contract: legend, clicked point and zoom persist and restore', async ({
     .poll(() => viewStateCalls(control.log()).at(-1)?.state.chart.hidden)
     .toEqual(bar?.hidden);
 
-  const shapes = await seriesShapes(chart(page), '--kira-conn-blue');
+  const shapes = await seriesShapes(chart(page), '--kira-cat-blue');
   expect(shapes.length).toBe(3);
   await page.mouse.click(shapes[1]?.x ?? 0, shapes[1]?.y ?? 0);
   await expect(chart(page)).toHaveAttribute('data-selected', '0:1');
@@ -252,7 +252,7 @@ test('contract: a pending edit compares the old and new chart', async ({ relaunc
     ['old', oldSide, '5xx: 6'],
     ['new', newSide, '5xx: 9'],
   ] as const) {
-    const bars = await seriesShapes(side, '--kira-conn-blue');
+    const bars = await seriesShapes(side, '--kira-cat-blue');
     await page.mouse.move(bars[1]?.x ?? 0, bars[1]?.y ?? 0);
     await expect(
       page.locator(`[data-testid="proof-compare-${name}"] .kira-proof-chart-tooltip`),

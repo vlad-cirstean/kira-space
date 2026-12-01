@@ -11,6 +11,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/configfs"
+	"github.com/kirathecat/kira-studio/internal/palette"
 )
 
 // Limits shared by the schema and the validator.
@@ -178,7 +179,7 @@ func (f File) EffectiveMode() string { return orDefault(f.Mode, ModeFields) }
 // Fields is the file as the connection row's config columns. URI stays nil: a URI is never exposed.
 func (f File) Fields() model.ConnectionFields {
 	out := model.ConnectionFields{
-		Name: f.Name, Kind: f.Kind, Color: orDefault(f.Color, ColorNone), Mode: f.EffectiveMode(), ReadOnly: f.ReadOnly,
+		Name: f.Name, Kind: f.Kind, Color: palette.Normalize(orDefault(f.Color, ColorNone)), Mode: f.EffectiveMode(), ReadOnly: f.ReadOnly,
 		Host: nilIfEmpty(f.Host), Database: nilIfEmpty(f.Database), Username: nilIfEmpty(f.Username),
 		Options: map[string]any{}, AutoExplain: f.AutoExplain, ThrottlePerSec: f.ThrottlePerSec,
 		ExplainThresholdRows: f.ExplainThresholdRows,

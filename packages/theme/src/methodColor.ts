@@ -1,19 +1,16 @@
 import type { MethodToken } from '@shared/domain/http';
 
-// The method-chip colour, folded into these existing conn-* colour utilities --
-// --kira-method-* each already alias the matching --kira-conn-* (tokens.css:197-204), so no new
-// @theme entry is needed, just the existing rung-2 utility. Written out in full so Tailwind's
-// static scanner finds each literal class name; a template literal like `text-conn-${x}` would
-// never resolve, since nothing in source spells the whole string.
+// Method-chip colour: --kira-method-* via text-method-* utilities. Written out in full so
+// Tailwind's static scanner finds each literal class name.
 const METHOD_TEXT_CLASS: Record<MethodToken, string> = {
-  get: 'text-conn-blue',
-  post: 'text-conn-green',
-  put: 'text-conn-amber',
-  patch: 'text-conn-violet',
-  delete: 'text-conn-red',
-  head: 'text-conn-teal',
-  options: 'text-conn-cyan',
-  other: 'text-conn-grey',
+  get: 'text-method-get',
+  post: 'text-method-post',
+  put: 'text-method-put',
+  patch: 'text-method-patch',
+  delete: 'text-method-delete',
+  head: 'text-method-head',
+  options: 'text-method-options',
+  other: 'text-method-other',
 };
 
 export function methodTextClass(token: MethodToken): string {

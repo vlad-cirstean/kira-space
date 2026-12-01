@@ -1,5 +1,6 @@
 import type { AgentActivity } from '@shared/domain/agent';
 import { replaceEqualDeep } from '@tanstack/vue-query';
+import { type Hue, hueOfSlot } from '@theme/colour';
 import { t } from '@theme/i18n';
 import { createSharedComposable, useIntervalFn } from '@vueuse/core';
 import { TIMING } from '@workbench/behaviour/timing';
@@ -42,14 +43,11 @@ import { buildStepBlocks, type StepBlock } from '../board/stepBlocks';
 import { type TaskSessions, taskSessionsOf } from '../board/taskSessions';
 import {
   buildTimeline,
-  type Ripple,
-  rippleOf,
   type TimelineEntry,
   type TimelineView,
   WINDOW_DAYS,
 } from '../board/timeline';
 import { localIso, localIsoOfMs } from '../localDay';
-import { taskColor } from '../palette';
 import { useBoard, useChangeRequests, useSessions, useWorkflows } from '../queries';
 import { useBoardHistory } from '../readQueries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
@@ -107,7 +105,8 @@ export interface ParentModel {
 export interface CardModel {
   task: Task;
   entry: TimelineEntry;
-  color: string;
+  /** Task colour; the head band and marks derive from it. */
+  hue: Hue;
   title: string;
   /** Title with no custom name set: the Name field placeholder. */
   defaultTitle: string;
@@ -277,7 +276,7 @@ function buildCard(c: Ctx, id: string): CardModel | null {
   return {
     task,
     entry,
-    color: taskColor(task.color),
+    hue: hueOfSlot(task.color),
     title,
     defaultTitle: taskTitle({ ...task, title: '' }, first, first ? c.prTitle(first.id) : ''),
     progress,
@@ -399,17 +398,6 @@ function buildPlanModel() {
     });
   });
 
-  /** Selection ripple, apart from the model: selecting a task never rebuilds the cards. */
-  const ripple = computed<Ripple | null>(() => {
-    const v = timeline.value;
-    const id = ui.selectedTaskId;
-    return v && id ? rippleOf(v, { kind: 'task', id }) : null;
-  });
-  const rippleIds = computed(() => ({
-    tasks: new Set(ripple.value?.taskIds),
-    branches: new Set(ripple.value?.branchIds),
-  }));
-
   const workflowMap = computed(() => {
     const out = new Map<string, Workflow>();
     for (const e of workflows.data.value?.workflows ?? []) {
@@ -520,7 +508,6 @@ function buildPlanModel() {
     needs,
     history,
     view: timeline,
-    rippleIds,
     sessions,
     today,
     now,

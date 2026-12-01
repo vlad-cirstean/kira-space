@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import type { Hue } from '@theme/colour';
 import InlineState from '@theme/components/InlineState.vue';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
 import SectionHeading from '@theme/components/SectionHeading.vue';
 import { type MessageKey, t } from '@theme/i18n';
 import { compareNatural } from '@workbench/behaviour/match';
 import { useKeptState } from '@workbench/behaviour/viewState';
-import ColorLine from '@workbench/components/ColorLine.vue';
+import ColourBand from '@workbench/components/ColourBand.vue';
 import { computed } from 'vue';
 import AdeActivityIcon from '../AdeActivityIcon.vue';
 import { ACTIVITY_RANK, type ActivityKind } from '../activity';
@@ -46,17 +47,17 @@ const filterItems = computed(() => [
 interface Group {
   taskId: string;
   title: string;
-  color: string;
+  hue: Hue;
   archived: boolean;
   rows: SessionView[];
 }
 
-function describe(taskId: string): Pick<Group, 'title' | 'color' | 'archived'> {
+function describe(taskId: string): Pick<Group, 'title' | 'hue' | 'archived'> {
   const m = model.value;
   const card = m?.cardFor(taskId);
-  if (card) return { title: card.title, color: card.color, archived: false };
+  if (card) return { title: card.title, hue: card.hue, archived: false };
   const entry = history.value.find((h) => h.taskId === taskId);
-  return { title: entry?.title || taskId, color: 'var(--kira-fg-subtle)', archived: true };
+  return { title: entry?.title || taskId, hue: 'grey', archived: true };
 }
 
 const groups = computed((): Group[] => {
@@ -126,11 +127,9 @@ const summary = computed(() => {
       class="flex flex-col gap-0.5"
       data-testid="ade-all-group"
     >
-      <SectionHeading :label="g.title">
-        <template #leading>
-          <ColorLine data-testid="ade-task-line" variant="mark" :color="g.color" />
-        </template>
-      </SectionHeading>
+      <ColourBand :hue="g.hue" data-testid="ade-all-group-head">
+        <SectionHeading :label="g.title" />
+      </ColourBand>
       <AdeAllSessionRow v-for="r in g.rows" :key="r.session.id" :view="r" :archived="g.archived" />
     </section>
     <InlineState v-if="groups.length === 0" kind="empty" data-testid="ade-all-empty">{{

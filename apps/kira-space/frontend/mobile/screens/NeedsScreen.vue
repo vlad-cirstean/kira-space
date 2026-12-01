@@ -2,7 +2,6 @@
 import { needsKindLabel } from '@ade/board/needsYou';
 import { THEME_TONE } from '@ade/tones';
 import EmptyState from '@theme/components/EmptyState.vue';
-import StatusDot from '@theme/components/StatusDot.vue';
 import { Alert } from '@theme/components/ui/alert';
 import { Badge } from '@theme/components/ui/badge';
 import { Button } from '@theme/components/ui/button';
@@ -12,6 +11,7 @@ import { TONE_BADGE } from '@theme/lib/statusTone';
 import { useApprovals } from '@workbench/approvals/approvalsQueries';
 import { useAsyncAction } from '@workbench/behaviour/asyncAction';
 import { formatRelative } from '@workbench/behaviour/format';
+import ColourChip from '@workbench/components/ColourChip.vue';
 import ConfirmDialogView from '@workbench/components/ConfirmDialogView.vue';
 import QueryState from '@workbench/components/QueryState.vue';
 import { storeToRefs } from 'pinia';
@@ -102,10 +102,14 @@ async function confirmTakeOver(): Promise<void> {
                 <span class="text-kira-sm text-subtle">{{
                   item.ageMs === null ? '' : formatRelative(0, item.ageMs)
                 }}</span>
-                <span class="ml-auto flex min-w-0 items-center gap-1.5 text-kira-sm text-subtle">
-                  <StatusDot :color="model.cards.get(item.taskId)?.color" />
-                  <span class="truncate">{{ model.cards.get(item.taskId)?.title }}</span>
-                </span>
+                <ColourChip
+                  :hue="model.cards.get(item.taskId)?.hue ?? null"
+                  class="ml-auto min-w-0"
+                  data-testid="needs-task"
+                  ><span class="truncate">{{
+                    model.cards.get(item.taskId)?.title
+                  }}</span></ColourChip
+                >
               </span>
               <span class="text-kira-md">{{ item.what }}</span>
               <span v-if="item.detail" class="text-kira-sm text-muted-foreground">{{

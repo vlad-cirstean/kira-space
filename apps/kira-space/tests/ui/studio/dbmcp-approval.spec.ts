@@ -1,6 +1,7 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, studioTest as test } from '../fixtures';
+import { hueBand } from '../support/adeV2';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import {
@@ -103,30 +104,23 @@ test('contract: the footer buttons are the stock variants, chords shown, no rest
   expect(reviewBox?.x).toBeLessThan(denyBox?.x ?? 0);
 });
 
-test('contract: the colour line sits under the dialog title, as wide as the content', async ({
-  relaunch,
-}) => {
+test('contract: the target colour fills the dialog header edge to edge', async ({ relaunch }) => {
   const item = dbItem({ cls: 'read', sql: READ_SQL, enforcement: 'session', color: 'red' });
   const { window: page } = await relaunch({});
   await page.setViewportSize({ width: 1280, height: 900 });
   await pushApprovals(page, [item]);
-  const line = page.locator('[data-testid="approvals-dialog"] [data-testid="approvals-conn-line"]');
-  await expect(line).toHaveAttribute('style', /var\(--kira-conn-red\)/);
-  expect(await line.evaluate((el) => el.closest('[data-slot="dialog-header"]') !== null)).toBe(
-    true,
-  );
-  const edges = async () => {
-    const l = await line.boundingBox();
-    const target = await page.locator('[data-testid="approval-target"]').boundingBox();
-    const box = await page.locator('[data-testid="approval-body"]').boundingBox();
-    return { l, target, box };
+  const dialog = page.locator('[data-testid="approvals-dialog"]');
+  const header = dialog.locator('[data-testid="approvals-header"]');
+  await expect(header).toHaveCSS('background-color', hueBand('red').rest);
+  await expect(header).toHaveAttribute('data-hue', 'red');
+  await expect(dialog.locator('[data-testid="approvals-conn-line"]')).toHaveCount(0);
+  // The band reaches both dialog edges (inside the 1px border), also while the body scrolls.
+  const spans = async () => {
+    const h = await header.boundingBox();
+    const d = await dialog.boundingBox();
+    return Math.abs((h?.x ?? 0) - (d?.x ?? 99)) + Math.abs((h?.width ?? 0) - (d?.width ?? 0));
   };
-  let { l, target, box } = await edges();
-  expect(Math.abs((l?.x ?? 0) - (target?.x ?? 99))).toBeLessThanOrEqual(1);
-  expect(
-    Math.abs((l?.x ?? 0) + (l?.width ?? 0) - ((box?.x ?? 0) + (box?.width ?? 0))),
-  ).toBeLessThanOrEqual(1);
-  // A body that scrolls keeps the line over the content, not over the scrollbar.
+  expect(await spans()).toBeLessThanOrEqual(3);
   await pushApprovals(page, [
     dbItem({ cls: 'read', sql: LONG_SQL, enforcement: 'session', color: 'red' }),
   ]);
@@ -134,14 +128,10 @@ test('contract: the colour line sits under the dialog title, as wide as the cont
     'data-more-below',
     'true',
   );
-  ({ l, target, box } = await edges());
-  expect(Math.abs((l?.x ?? 0) - (target?.x ?? 99))).toBeLessThanOrEqual(1);
-  expect(
-    Math.abs((l?.x ?? 0) + (l?.width ?? 0) - ((box?.x ?? 0) + (box?.width ?? 0))),
-  ).toBeLessThanOrEqual(1);
-  // Colour "none" draws no line.
+  expect(await spans()).toBeLessThanOrEqual(3);
+  // Colour "none" leaves the header plain.
   await pushApprovals(page, [dbItem({ cls: 'read', sql: READ_SQL, color: 'none' })]);
-  await expect(line).toHaveCount(0);
+  await expect(header).toHaveAttribute('data-hue', '');
 });
 
 const tooltipText = async (

@@ -94,7 +94,7 @@ async function onAddRepo(id: string): Promise<void> {
     >
       <AdeBranchRow
         :row="row"
-        :color="card.color"
+        :hue="card.hue"
         layout="panel"
         testid="ade-task-branch"
         @force-push="

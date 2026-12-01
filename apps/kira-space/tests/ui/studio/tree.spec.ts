@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
+import { hueBand, hueInk } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { connectionCreateArgs, createConnection } from './support/connect';
 import { acceptConfirm } from './support/dialogs';
@@ -162,6 +163,18 @@ function menuItemIds(page: Page): Promise<string[]> {
           : (el.getAttribute('data-testid') ?? '').replace('menu-item-', ''),
       ),
     );
+}
+
+// A row under a 'blue' connection: the band ground (rest or hover) and a left ink stripe.
+async function expectConnectionTint(row: Locator): Promise<void> {
+  await expect(row).toHaveAttribute('data-hue', 'blue');
+  const paint = await row.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect([hueBand('blue').rest, hueBand('blue').hover]).toContain(paint);
+  const stripe = await row.evaluate((el) => {
+    const s = getComputedStyle(el, '::before');
+    return { color: s.backgroundColor, width: s.width };
+  });
+  expect(stripe).toEqual({ color: hueInk('blue'), width: '3px' });
 }
 
 test('project tree — expansion, caching, disconnect/reconnect, search, filters, menus', async ({
@@ -453,10 +466,15 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   // which comfortably fit the viewport, so there is nothing left to scroll past and the band
   // clears entirely (same as the initial "nothing pinned at scrollTop 0" case above).
   await expect(stickyRows.last()).toHaveAttribute('data-path', APP_PATH);
-  await expect(stickyRows.last().locator('[data-testid="tree-rail"]')).toBeVisible();
+  await expect(stickyRows.last()).toHaveAttribute('data-hue', /.+/);
+  await expect(stickyRows.last().locator('[data-testid="tree-rail"]')).toHaveCount(0);
+  await expectConnectionTint(stickyRows.last());
   await stickyRows.last().locator('[data-testid="tree-twisty"]').click();
   await expect(stickyRows).toHaveCount(0);
   await expandRow(page, APP_PATH); // restore for the assertions that follow
+  // Depth does not change the colour: a table row carries the same band ground and ink stripe as
+  // the connection head.
+  await expectConnectionTint(await findRow(page, WIDE_TABLE_PATH));
 
   // The band does not duplicate anything the rest of the suite counts (F5): the connection-kind
   // row count is unaffected, and no sticky row carries the tree's own roving tab stop.

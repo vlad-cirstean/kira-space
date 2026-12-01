@@ -1,9 +1,9 @@
 <script setup lang="ts">
+import { bandStyle } from '@theme/colour';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { t } from '@theme/i18n';
 import { rowIndent, rowMeta, rowVariants } from '@theme/lib/rowVariants';
 import { cn } from '@theme/lib/utils';
-import ColorLine from '@workbench/components/ColorLine.vue';
 import RelativeTime from '@workbench/components/RelativeTime.vue';
 import { computed } from 'vue';
 import AdeEstimateChip from '../plan/AdeEstimateChip.vue';
@@ -40,9 +40,13 @@ const facts = computed(() =>
   <!-- biome-ignore lint/a11y/useSemanticElements: the row holds buttons a button cannot. -->
   <div
     :class="
-      cn(rowVariants({ layout: 'tree', selected }), 'group/head box-border cursor-grab gap-2 py-1')
+      cn(
+        rowVariants({ layout: 'tree', selected, banded: true }),
+        'group/head box-border cursor-grab gap-2 py-1',
+      )
     "
-    :style="rowIndent(0)"
+    :style="{ ...rowIndent(0), ...bandStyle(card.hue) }"
+    :data-hue="card.hue"
     role="button"
     tabindex="0"
     :data-selected="selected || undefined"
@@ -57,7 +61,6 @@ const facts = computed(() =>
     <span class="inline-flex min-w-4.5 shrink-0 justify-center" data-testid="ade-row-lead">
       <AdeTaskSessions v-if="card.sessions" :task-id="card.task.id" :sessions="card.sessions" />
     </span>
-    <ColorLine data-testid="ade-task-line" variant="mark" :color="card.color" />
     <span class="flex min-w-0 flex-1 items-center gap-1.5" data-testid="ade-shelf-title">
       <AdeTaskTitle :card="card" />
       <AdeTaskKey :card="card" />

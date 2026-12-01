@@ -274,7 +274,11 @@ describe('session and start mirror the server defaults', () => {
           ? {
               ...x,
               notes: 'Reuse line items.',
-              jira: { key: 'PAY-102', url: 'https://j/PAY-102' },
+              jira: {
+                key: 'PAY-102',
+                url: 'https://j/PAY-102',
+                face: { host: 'j', hostKind: 'web', primary: 'PAY-102', mono: true, secondary: '' },
+              },
             }
           : x,
       ),

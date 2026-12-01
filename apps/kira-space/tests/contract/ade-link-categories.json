@@ -1,0 +1,397 @@
+{
+  "AdeTaskService.Artifacts": {
+    "artifacts": [
+      {
+        "category": "changeRequest",
+        "createdAt": 0,
+        "face": {
+          "host": "forge.test",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "api!8",
+          "secondary": ""
+        },
+        "id": "<masked>",
+        "kind": "changeRequest",
+        "ref": "api!8",
+        "repo": "",
+        "sessionId": "<masked>",
+        "source": "task",
+        "status": "",
+        "title": "api!8",
+        "url": "https://forge.test/acme/api/-/merge_requests/8"
+      },
+      {
+        "category": "issue",
+        "createdAt": 0,
+        "face": {
+          "host": "acme.atlassian.net",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "KIRA-77",
+          "secondary": ""
+        },
+        "id": "<masked>",
+        "kind": "issue",
+        "ref": "KIRA-77",
+        "repo": "",
+        "sessionId": "<masked>",
+        "source": "user",
+        "status": "",
+        "title": "KIRA-77",
+        "url": "https://acme.atlassian.net/browse/KIRA-77"
+      },
+      {
+        "category": "issue",
+        "createdAt": 0,
+        "face": {
+          "host": "",
+          "hostKind": "jira",
+          "mono": true,
+          "primary": "PAY-12",
+          "secondary": ""
+        },
+        "id": "<masked>",
+        "kind": "issue",
+        "ref": "PAY-12",
+        "repo": "",
+        "sessionId": "<masked>",
+        "source": "user",
+        "status": "",
+        "title": "PAY-12",
+        "url": ""
+      },
+      {
+        "category": "branch",
+        "createdAt": 0,
+        "face": {
+          "host": "github.com/acme/api",
+          "hostKind": "code",
+          "mono": true,
+          "primary": "feat/x",
+          "secondary": ""
+        },
+        "id": "<masked>",
+        "kind": "branch",
+        "ref": "feat/x",
+        "repo": "",
+        "sessionId": "<masked>",
+        "source": "user",
+        "status": "",
+        "title": "feat/x",
+        "url": "https://github.com/acme/api/tree/feat/x"
+      },
+      {
+        "category": "docs",
+        "createdAt": 0,
+        "face": {
+          "host": "notion.so",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Plan",
+          "secondary": ""
+        },
+        "id": "<masked>",
+        "kind": "doc",
+        "ref": "",
+        "repo": "",
+        "sessionId": "<masked>",
+        "source": "user",
+        "status": "",
+        "title": "Plan",
+        "url": "https://www.notion.so/acme/plan"
+      },
+      {
+        "category": "docs",
+        "createdAt": 0,
+        "face": {
+          "host": "acme.atlassian.net",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "wiki/spaces/PAY/pages/88213/Retry+policy",
+          "secondary": ""
+        },
+        "id": "<masked>",
+        "kind": "doc",
+        "ref": "",
+        "repo": "",
+        "sessionId": "<masked>",
+        "source": "user",
+        "status": "",
+        "title": "acme.atlassian.net/wiki/spaces/PAY/pages/88213/Retry+policy",
+        "url": "https://acme.atlassian.net/wiki/spaces/PAY/pages/88213/Retry+policy"
+      },
+      {
+        "category": "docs",
+        "createdAt": 0,
+        "face": {
+          "host": "docs.google.com",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "document/d/abc/edit",
+          "secondary": ""
+        },
+        "id": "<masked>",
+        "kind": "doc",
+        "ref": "",
+        "repo": "",
+        "sessionId": "<masked>",
+        "source": "user",
+        "status": "",
+        "title": "docs.google.com/document/d/abc/edit",
+        "url": "https://docs.google.com/document/d/abc/edit"
+      },
+      {
+        "category": "docs",
+        "createdAt": 0,
+        "face": {
+          "host": "",
+          "hostKind": "",
+          "mono": false,
+          "primary": "Checklist",
+          "secondary": "ops/checklist.md"
+        },
+        "id": "<masked>",
+        "kind": "doc",
+        "ref": "ops/checklist.md",
+        "repo": "",
+        "sessionId": "<masked>",
+        "source": "agent",
+        "status": "",
+        "title": "Checklist",
+        "url": ""
+      },
+      {
+        "category": "docs",
+        "createdAt": 0,
+        "face": {
+          "host": "figma.com",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Spec board",
+          "secondary": ""
+        },
+        "id": "<masked>",
+        "kind": "doc",
+        "ref": "",
+        "repo": "",
+        "sessionId": "<masked>",
+        "source": "agent",
+        "status": "",
+        "title": "Spec board",
+        "url": "https://www.figma.com/file/spec"
+      },
+      {
+        "category": "chat",
+        "createdAt": 0,
+        "face": {
+          "host": "acme.slack.com",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "archives/C1/p2",
+          "secondary": ""
+        },
+        "id": "<masked>",
+        "kind": "link",
+        "ref": "",
+        "repo": "",
+        "sessionId": "<masked>",
+        "source": "user",
+        "status": "",
+        "title": "acme.slack.com/archives/C1/p2",
+        "url": "https://acme.slack.com/archives/C1/p2"
+      },
+      {
+        "category": "chat",
+        "createdAt": 0,
+        "face": {
+          "host": "teams.microsoft.com",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "l/message/x",
+          "secondary": ""
+        },
+        "id": "<masked>",
+        "kind": "link",
+        "ref": "",
+        "repo": "",
+        "sessionId": "<masked>",
+        "source": "user",
+        "status": "",
+        "title": "teams.microsoft.com/l/message/x",
+        "url": "https://teams.microsoft.com/l/message/x"
+      },
+      {
+        "category": "chat",
+        "createdAt": 0,
+        "face": {
+          "host": "discord.com",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "channels/1/2",
+          "secondary": ""
+        },
+        "id": "<masked>",
+        "kind": "link",
+        "ref": "",
+        "repo": "",
+        "sessionId": "<masked>",
+        "source": "user",
+        "status": "",
+        "title": "discord.com/channels/1/2",
+        "url": "https://discord.com/channels/1/2"
+      },
+      {
+        "category": "design",
+        "createdAt": 0,
+        "face": {
+          "host": "figma.com",
+          "hostKind": "web",
+          "mono": false,
+          "primary": "Mock",
+          "secondary": ""
+        },
+        "id": "<masked>",
+        "kind": "link",
+        "ref": "",
+        "repo": "",
+        "sessionId": "<masked>",
+        "source": "user",
+        "status": "",
+        "title": "Mock",
+        "url": "https://www.figma.com/file/abc"
+      },
+      {
+        "category": "design",
+        "createdAt": 0,
+        "face": {
+          "host": "miro.com",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "app/board/uXj",
+          "secondary": ""
+        },
+        "id": "<masked>",
+        "kind": "link",
+        "ref": "",
+        "repo": "",
+        "sessionId": "<masked>",
+        "source": "user",
+        "status": "",
+        "title": "miro.com/app/board/uXj",
+        "url": "https://miro.com/app/board/uXj"
+      },
+      {
+        "category": "other",
+        "createdAt": 0,
+        "face": {
+          "host": "status.acme.io:8443",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "health",
+          "secondary": ""
+        },
+        "id": "<masked>",
+        "kind": "link",
+        "ref": "",
+        "repo": "",
+        "sessionId": "<masked>",
+        "source": "user",
+        "status": "",
+        "title": "status.acme.io:8443/health",
+        "url": "https://status.acme.io:8443/health"
+      },
+      {
+        "category": "other",
+        "createdAt": 0,
+        "face": {
+          "host": "status.acme.io",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "/",
+          "secondary": ""
+        },
+        "id": "<masked>",
+        "kind": "link",
+        "ref": "",
+        "repo": "",
+        "sessionId": "<masked>",
+        "source": "user",
+        "status": "",
+        "title": "status.acme.io",
+        "url": "https://status.acme.io"
+      },
+      {
+        "category": "chat",
+        "createdAt": 0,
+        "face": {
+          "host": "acme.slack.com",
+          "hostKind": "web",
+          "mono": true,
+          "primary": "archives/C9/p1",
+          "secondary": ""
+        },
+        "foundIn": [
+          {
+            "createdAt": 0,
+            "fromStep": "Work",
+            "fromTask": "",
+            "handoverId": "<masked>",
+            "state": "note",
+            "toStep": ""
+          }
+        ],
+        "id": "<masked>",
+        "kind": "link",
+        "ref": "",
+        "repo": "",
+        "sessionId": "<masked>",
+        "source": "notes",
+        "status": "",
+        "title": "acme.slack.com/archives/C9/p1",
+        "url": "https://acme.slack.com/archives/C9/p1"
+      }
+    ],
+    "gaps": []
+  },
+  "AdeTaskService.Board#task": {
+    "branchIds": [],
+    "branchRequestId": "",
+    "color": 0,
+    "createdAt": 0,
+    "entryStepId": "<masked>",
+    "est": "",
+    "handoverDrafts": [],
+    "handoverIn": null,
+    "hostLink": {
+      "kind": "changeRequest",
+      "provider": "forge",
+      "ref": "api!8"
+    },
+    "hostUrl": "https://forge.test/acme/api/-/merge_requests/8",
+    "id": "<masked>",
+    "jira": {
+      "face": {
+        "host": "acme.atlassian.net",
+        "hostKind": "web",
+        "mono": true,
+        "primary": "KIRA-1291",
+        "secondary": ""
+      },
+      "key": "KIRA-1291",
+      "url": "https://acme.atlassian.net/browse/KIRA-1291"
+    },
+    "kind": "task",
+    "notes": "Thread https://acme.slack.com/archives/C9/p1",
+    "owner": "",
+    "runs": [],
+    "since": {},
+    "statusBy": "<masked>",
+    "statusId": "todo",
+    "statusStep": "<masked>",
+    "title": "Categories",
+    "workflow": null,
+    "workflowId": "<masked>",
+    "workflowOutdated": false
+  }
+}

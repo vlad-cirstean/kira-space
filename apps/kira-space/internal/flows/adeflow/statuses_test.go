@@ -191,6 +191,9 @@ func TestTaskStatuses(t *testing.T) {
 	badColor := cur()
 	badColor.Statuses[0].Color = "mauve"
 	refuse("unknown colour", badColor)
+	retired := cur()
+	retired.Statuses[0].Color = "brown"
+	refuse("retired colour", retired)
 
 	// Delete: tasks move to the chosen status, archived ones too; a default naming it moves with it.
 	toTodo := cur()
@@ -217,7 +220,7 @@ func TestTaskStatuses(t *testing.T) {
 
 	// A new status named like a removed one gets a fresh id.
 	again := cur()
-	again.Statuses = append(again.Statuses, adewire.TaskStatusDef{Name: "Doing", Color: "teal"})
+	again.Statuses = append(again.Statuses, adewire.TaskStatusDef{Name: "Doing", Color: "purple"})
 	res := mustSave(again)
 	if last := res.Statuses[len(res.Statuses)-1]; last.ID == "" || last.ID == "in-progress" {
 		t.Fatalf("new status id = %q", last.ID)

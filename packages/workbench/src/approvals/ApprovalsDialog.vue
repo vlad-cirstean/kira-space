@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ApprovalItem } from '@shared/domain/approvals';
+import { BAND, bandStyle, hueOfName } from '@theme/colour';
 import SecondaryTabs, { type SecondaryTabItem } from '@theme/components/SecondaryTabs.vue';
 import { Badge } from '@theme/components/ui/badge';
 import { Button } from '@theme/components/ui/button';
@@ -12,10 +13,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@theme/components/ui/dialog';
-import { connColorVar } from '@theme/connColor';
 import { t } from '@theme/i18n';
+import { cn } from '@theme/lib/utils';
 import { useResizeObserver, useScroll } from '@vueuse/core';
-import ColorLine from '@workbench/components/ColorLine.vue';
 import { shortcutKeydown } from '@workbench/shortcuts/useShortcut';
 import { useApprovalsStore } from '@workbench/state/approvals';
 import { computed, ref, useTemplateRef, watch } from 'vue';
@@ -35,14 +35,7 @@ const bodyRef = useTemplateRef<{ $el: HTMLElement }>('body');
 const contentRef = useTemplateRef<HTMLElement>('content');
 const bodyEl = computed(() => bodyRef.value?.$el ?? null);
 const { arrivedState, measure } = useScroll(bodyEl);
-// The colour line spans the content: left inset = content padding, right inset adds the body's
-// scrollbar gutter while it scrolls, so the line ends where the boxes end.
-const gutter = ref(0);
-useResizeObserver(contentRef, () => {
-  measure();
-  const el = bodyEl.value;
-  gutter.value = el ? el.offsetWidth - el.clientWidth : 0;
-});
+useResizeObserver(contentRef, measure);
 const moreBelow = computed(() => !arrivedState.bottom);
 
 const store = useApprovalsStore();
@@ -69,7 +62,7 @@ watch(
   { immediate: true },
 );
 const current = computed(() => focused.value ?? (group.value.items[0] as ApprovalItem));
-const lineColor = computed(() => connColorVar(current.value.target.color));
+const headHue = computed(() => hueOfName(current.value.target.color));
 const position = computed(() => group.value.items.findIndex((i) => i.id === current.value.id) + 1);
 const tabs = computed<SecondaryTabItem[]>(() =>
   groups.value.map((g) => {
@@ -131,20 +124,18 @@ function onChord(event: KeyboardEvent): void {
       data-testid="approvals-dialog"
       @keydown.capture="onChord"
     >
-      <DialogHeader class="relative flex-row items-center gap-2">
+      <DialogHeader
+        :class="cn('flex-row items-center gap-2', headHue && BAND)"
+        :style="bandStyle(headHue)"
+        :data-hue="headHue ?? ''"
+        data-testid="approvals-header"
+      >
         <DialogTitle>{{ t('workbench.approvals.dialog.title') }}</DialogTitle>
         <DialogDescription class="flex items-center gap-1.5">
           <Badge v-if="group.items.length > 1" variant="count" data-testid="approvals-position">
             {{ t('common.ofTotal.label', { value: position, total: group.items.length }) }}
           </Badge>
         </DialogDescription>
-        <ColorLine
-          v-if="lineColor"
-          variant="under"
-          :color="lineColor"
-          :inset="{ left: '0.75rem', right: `calc(0.75rem + ${gutter}px)` }"
-          data-testid="approvals-conn-line"
-        />
       </DialogHeader>
 
       <SecondaryTabs

@@ -13,17 +13,12 @@ import {
 } from '../queries';
 import { useChangeRequests } from '../readQueries';
 import type { Artifact, ArtifactGap, Task } from '../wire';
-import { type LinkCategory, type LinkItem, linkGroups } from './linkGroups';
+import { type LinkItem, type LinkSection, linkGroups } from './linkGroups';
 
-export interface LinkGroup {
-  id: LinkCategory;
-  items: LinkItem[];
-}
-
-/** The task's links as category groups (non-empty only) plus every change to them. */
+/** The task's links as category sections (non-empty only) plus every change to them. */
 export function useTaskLinks(
   task: MaybeRefOrGetter<Task>,
-  opts: { branches?: MaybeRefOrGetter<boolean>; enabled?: MaybeRefOrGetter<boolean> } = {},
+  opts: { enabled?: MaybeRefOrGetter<boolean> } = {},
 ) {
   const query = useTaskArtifacts(() => toValue(task).id, opts.enabled);
   const crs = useChangeRequests();
@@ -40,11 +35,8 @@ export function useTaskLinks(
       .filter(Boolean),
   );
 
-  const groups = computed<LinkGroup[]>(() =>
-    linkGroups(toValue(task), query.data.value?.artifacts ?? [], {
-      branches: toValue(opts.branches) ?? false,
-      ownUrls: ownUrls.value,
-    }).filter((g) => g.items.length > 0),
+  const sections = computed<LinkSection[]>(() =>
+    linkGroups(toValue(task), query.data.value?.artifacts ?? [], { ownUrls: ownUrls.value }),
   );
   const gaps = computed<ArtifactGap[]>(() => query.data.value?.gaps ?? []);
   const surface = useTaskAction();
@@ -115,7 +107,7 @@ export function useTaskLinks(
 
   return {
     query,
-    groups,
+    sections,
     gaps,
     error: surface.error,
     add,

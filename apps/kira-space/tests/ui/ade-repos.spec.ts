@@ -1,7 +1,7 @@
 import { type RepoSummary, repoSummarySchema } from '@shared/domain/repo';
 import { replaceCodeEditorText } from '@workbench/testing/ui/codeEditor';
 import { expect, test } from './fixtures';
-import { adeFixture, adeV2Control, openAdeRepos, type openPlan } from './support/adeV2';
+import { adeFixture, adeV2Control, hueBand, openAdeRepos, type openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -263,9 +263,49 @@ test('picking a swatch sends SetRepoColor and the nav dot follows', async ({ rel
     id: 'repo-web-app',
     color: 'red',
   });
-  await expect(
-    page.locator(`${t('ade-repos-repo')}[data-repo-id="repo-web-app"] ${t('ade-repos-repo-rail')}`),
-  ).toHaveClass(/bg-conn-red/);
+  await expect(page.locator(`${t('ade-repos-repo')}[data-repo-id="repo-web-app"]`)).toHaveAttribute(
+    'data-hue',
+    'red',
+  );
+  await expect(page.locator(t('ade-repos-repo-head'))).toHaveCSS(
+    'background-color',
+    hueBand('red').rest,
+  );
+});
+
+// UI half of repoflow TestPaletteHueNames: `lime` is a stored name and paints its own ink.
+test('picking lime sends SetRepoColor and the repo head paints the lime band', async ({
+  relaunch,
+}) => {
+  const { window: page, control } = await openPage(relaunch, [
+    {
+      channel: IPC.codeWorkspaceSetRepoColor,
+      response: {
+        id: 'repo-web-app',
+        name: 'acme-customer-dashboard-web-frontend',
+        root: '/tmp/acme-customer-dashboard-web-frontend',
+        repoId: '/tmp/acme-customer-dashboard-web-frontend',
+        sortOrder: 1,
+        color: 'lime',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        hidden: false,
+      },
+    },
+  ]);
+  await page.locator(`${t('repo-color')} ${t('color-lime')}`).click();
+  await expect.poll(() => calls(control, IPC.codeWorkspaceSetRepoColor)).toHaveLength(1);
+  expect(calls(control, IPC.codeWorkspaceSetRepoColor)[0]?.args).toEqual({
+    id: 'repo-web-app',
+    color: 'lime',
+  });
+  await expect(page.locator(`${t('ade-repos-repo')}[data-repo-id="repo-web-app"]`)).toHaveAttribute(
+    'data-hue',
+    'lime',
+  );
+  await expect(page.locator(t('ade-repos-repo-head'))).toHaveCSS(
+    'background-color',
+    hueBand('lime').rest,
+  );
 });
 
 // Contract repos. Backend half: repoflow TestImportViaFolderPicker. The imported record is what the
