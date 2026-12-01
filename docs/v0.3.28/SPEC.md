@@ -3,12 +3,23 @@
 Chapter v0.3.28, branch `chapter/v0.3.28`, tag `v0.3.28`. First phase `P769` (highest phase: `P768`,
 in `docs/history/07-v0.3.15.md`, chapter v0.3.27).
 
-Owner request: chapter stops after P769. Owner reviews the result and decides whether the later
-direction (below) is worth building. No chapter close row until then.
+Code review at chapter end: 2 rounds.
+
+Batch (owner request): up to 3 phases run as concurrent streams, see `plans/batch.md`. Batch A: P770,
+P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow as streams free up.
 
 | # | Phase | Status |
 |---|-------|--------|
 | P769 | Generic `exec` MCP tool: parsed shell, per-binary renderers, audited approvals, allow/deny rules and a response `select` filter; kubectl and restricted curl first, with side-by-side screenshots against `kube_read` and `api_request` | Done |
+| P770 | Task list: border in the task colour, selected card keeps a same-width white border; drop the left ink stripe on tinted rows | Not started |
+| P771 | CLI registry in Settings (binary, install steps, detection, renderer table) and one rule model shared by every `exec` tool | Not started |
+| P772 | Git module slimming: remove stacks, undo, cherry-pick, revert, reset, global stash, sequencer buttons, stash-apply prediction | Not started |
+| P773 | Remove the kubernetes module (cluster browser included) and the `api_request` tool, behind a parity gate against `exec` | Not started |
+| P774 | `exec` renderers for docker and gh | Not started |
+| P775 | Git through `exec` with audit, reconcile external branch changes, remove the ADE branch tool | Not started |
+| P776 | `exec` commands in the ops panel with a working Stop | Not started |
+| P777 | Remove the lease tool and its queues | Not started |
+| P778 | Chapter close | Not started |
 
 ## P769
 
