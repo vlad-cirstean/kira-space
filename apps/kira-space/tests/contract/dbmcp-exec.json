@@ -44,7 +44,7 @@
           }
         ],
         "host": "127.0.0.1",
-        "inputs": null,
+        "inputs": [],
         "kept": [
           {
             "bytes": 17,

@@ -86,6 +86,9 @@ func execItemParts(r ApprovalRequest) (approvals.Target, approvals.Operation, []
 	case res.Curl != nil && e.API != nil:
 		target, _ = apiTargetOp(e.API)
 		req := apiPayloadOf(e.API)
+		if req.Inputs == nil {
+			req.Inputs = []apiInputPayload{}
+		}
 		p.Request = &req
 	case res.Context != "":
 		target = approvals.Target{Name: res.Context, Kind: "kubernetes", Location: e.Server}
