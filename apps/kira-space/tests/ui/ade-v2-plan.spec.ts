@@ -7,9 +7,8 @@ import {
   BAND_RGB,
   bandOf,
   FIXED_NOW,
+  inkOfTask,
   openPlan,
-  RING_OFFSET,
-  RING_WIDTH,
 } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -405,7 +404,7 @@ test('the day-off confirm says what moves, offers Cancel and Escape leaves the p
   expect(control.log().filter((e) => e.channel === IPC.adeTaskSetPlan)).toHaveLength(0);
 });
 
-test('a card is a 6px rounded box with a 1px neutral edge on the plan ground, 8px from its same-day neighbour', async ({
+test('a card is a 6px rounded box with a 1px edge in its task ink on the plan ground, 8px from its same-day neighbour', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch);
@@ -418,25 +417,23 @@ test('a card is a 6px rounded box with a 1px neutral edge on the plan ground, 8p
       left: s.borderLeftWidth,
       topColor: s.borderTopColor,
       leftColor: s.borderLeftColor,
+      rightColor: s.borderRightColor,
+      bottomColor: s.borderBottomColor,
+      right: s.borderRightWidth,
+      bottom: s.borderBottomWidth,
       bg: s.backgroundColor,
     };
   });
-  expect({ radius: style.radius, top: style.top, left: style.left }).toEqual({
-    radius: '6px',
-    top: '1px',
-    left: '1px',
-  });
-  const borderColor = await page.evaluate(() => {
-    const span = document.createElement('span');
-    span.style.color = 'var(--kira-border)';
-    document.body.appendChild(span);
-    const color = getComputedStyle(span).color;
-    span.remove();
-    return color;
-  });
+  expect({
+    radius: style.radius,
+    top: style.top,
+    left: style.left,
+    right: style.right,
+    bottom: style.bottom,
+  }).toEqual({ radius: '6px', top: '1px', left: '1px', right: '1px', bottom: '1px' });
+  expect([style.rightColor, style.bottomColor]).toEqual([style.topColor, style.topColor]);
   expect(style.topColor).toBe(style.leftColor);
-  expect(style.topColor).not.toBe('rgba(0, 0, 0, 0)');
-  expect(style.topColor).toBe(borderColor);
+  expect(style.topColor).toBe(inkOfTask('T_search'));
   const [chrome, plan] = await Promise.all([
     page.evaluate(() => {
       const span = document.createElement('span');
@@ -474,28 +471,28 @@ test('the task open in the panel is marked on its card, spans and branch rows', 
     loc.evaluate((el) => {
       const c = getComputedStyle(el);
       return {
-        width: c.outlineWidth,
-        style: c.outlineStyle,
-        color: c.outlineColor,
-        offset: c.outlineOffset,
-        border: c.borderLeftColor,
+        widths: [c.borderTopWidth, c.borderRightWidth, c.borderBottomWidth, c.borderLeftWidth],
+        color: c.borderTopColor,
+        outline: c.outlineStyle,
       };
     });
+  const unselected = await frame(card(page, 'T_push'));
 
   await card(page, 'T_search').locator('[data-testid="ade-card-head"]').click();
   await expect(card(page, 'T_search')).toHaveAttribute('aria-current', 'true');
   await expect(marked).toHaveCount(1);
   const searchFrame = await frame(card(page, 'T_search'));
-  expect(searchFrame.width).toMatch(RING_WIDTH);
-  expect(searchFrame.style).toBe('solid');
-  expect(searchFrame.offset).toMatch(RING_OFFSET);
+  expect(searchFrame.widths).toEqual(unselected.widths);
+  expect(searchFrame.widths).toEqual(['1px', '1px', '1px', '1px']);
+  expect(searchFrame.outline).toBe('none');
   expect(searchFrame.color).toBe(fgColor);
 
   await card(page, 'T_push').locator('[data-testid="ade-card-head"]').click();
   await expect(card(page, 'T_push')).toHaveAttribute('aria-current', 'true');
   const searchAfter = await frame(card(page, 'T_search'));
-  expect(searchAfter.style).toBe('none');
-  expect(searchAfter.border).toBe(searchFrame.border);
+  expect(searchAfter.outline).toBe('none');
+  expect(searchAfter.widths).toEqual(['1px', '1px', '1px', '1px']);
+  expect(searchAfter.color).toBe(inkOfTask('T_search'));
   await expect(card(page, 'T_search')).not.toHaveAttribute('aria-current', 'true');
 
   const row = card(page, 'T_push').locator('[data-testid="ade-branch-row"]').first();
@@ -511,16 +508,13 @@ test('the task open in the panel is marked on its card, spans and branch rows', 
   const spanFrame = await span.evaluate((el) => {
     const c = getComputedStyle(el);
     return {
-      width: c.outlineWidth,
-      style: c.outlineStyle,
-      color: c.outlineColor,
-      offset: c.outlineOffset,
+      widths: [c.borderTopWidth, c.borderRightWidth, c.borderBottomWidth, c.borderLeftWidth],
+      outline: c.outlineStyle,
     };
   });
-  expect(spanFrame.width).toMatch(RING_WIDTH);
-  expect(spanFrame.style).toBe('solid');
-  expect(spanFrame.offset).toMatch(RING_OFFSET);
-  await expect(span).toHaveCSS('outline-color', fgColor);
+  expect(spanFrame.widths).toEqual(['1px', '1px', '1px', '1px']);
+  expect(spanFrame.outline).toBe('none');
+  await expect(span).toHaveCSS('border-top-color', fgColor);
 });
 
 test('pressing a card shows no ring, border or outline; keyboard focus still rings', async ({
@@ -541,7 +535,11 @@ test('pressing a card shows no ring, border or outline; keyboard focus still rin
   const cardFrame = () =>
     cardEl.evaluate((el) => {
       const c = getComputedStyle(el);
-      return { width: c.outlineWidth, style: c.outlineStyle, color: c.outlineColor };
+      return {
+        width: c.borderTopWidth,
+        color: c.borderTopColor,
+        outline: c.outlineStyle,
+      };
     });
   const state = () =>
     task.evaluate((el) => {
@@ -579,8 +577,8 @@ test('pressing a card shows no ring, border or outline; keyboard focus still rin
   }
   const after = await cardFrame();
   expect(after).toEqual(before);
-  expect(after.width).toMatch(RING_WIDTH);
-  expect(after.style).toBe('solid');
+  expect(after.width).toBe('1px');
+  expect(after.outline).toBe('none');
 
   await page.keyboard.press('Tab');
   await head.focus();
@@ -592,7 +590,7 @@ test('pressing a card shows no ring, border or outline; keyboard focus still rin
   expect(ring).toEqual({ visible: true, style: 'solid', color: focusColor });
 });
 
-test('plan cards use colour only for the head band, status, problems and the repo chip', async ({
+test('plan cards use colour only for the edge, head band, status, problems and the repo chip', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch);

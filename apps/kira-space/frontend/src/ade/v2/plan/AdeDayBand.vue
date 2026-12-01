@@ -220,7 +220,7 @@ const ruleClass = computed(() => {
         :key="s.taskId"
         variant="toolbar"
         class="h-row w-auto justify-start gap-1.5 px-2 font-normal data-[selected]:bg-select"
-        :class="[TASK_EDGE, ui.selectedTaskId === s.taskId && TASK_EDGE_SELECTED]"
+        :class="ui.selectedTaskId === s.taskId ? TASK_EDGE_SELECTED : TASK_EDGE"
         :style="bandStyle(s.hue)"
         :data-task-id="s.taskId"
         :data-selected="ui.selectedTaskId === s.taskId || undefined"

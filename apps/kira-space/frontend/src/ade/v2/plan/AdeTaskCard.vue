@@ -123,12 +123,7 @@ const segClass = (state: string): string => {
   return p.value.bad ? 'bg-tone-red-solid' : 'bg-fg';
 };
 const boxClass = computed(() => {
-  return [
-    'bg-chrome cursor-grab',
-    TASK_EDGE,
-    GROUND_CARD,
-    selected.value ? TASK_EDGE_SELECTED : '',
-  ];
+  return ['bg-chrome cursor-grab', selected.value ? TASK_EDGE_SELECTED : TASK_EDGE, GROUND_CARD];
 });
 </script>
 

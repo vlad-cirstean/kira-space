@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { defaultLayout } from '@shared/domain/layout';
 import { expect, test } from './fixtures';
-import { adeBoard, bandOfTask, openPlan, RING_WIDTH } from './support/adeV2';
+import { adeBoard, bandOfTask, inkOfTask, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -154,7 +154,7 @@ test('a Later shelf row leads with the slot, shows status text and sends the pat
 
 const heads = (page: Page) => page.locator(`${t('ade-card')} ${t('ade-card-head')}`);
 
-test('a task card has a neutral 1px edge and a head band in its colour, branch rows stay on the plan ground', async ({
+test('a task card has a 1px edge in its colour (no left rail) and a head band in its colour, branch rows stay on the plan ground', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [
@@ -167,17 +167,9 @@ test('a task card has a neutral 1px edge and a head band in its colour, branch r
     },
   ]);
   await page.locator(t('ade-load-all')).click();
-  const [planBg, borderColor] = await Promise.all([
-    page.locator(t('ade-plan')).evaluate((el) => getComputedStyle(el).backgroundColor),
-    page.evaluate(() => {
-      const span = document.createElement('span');
-      span.style.color = 'var(--kira-border)';
-      document.body.appendChild(span);
-      const color = getComputedStyle(span).color;
-      span.remove();
-      return color;
-    }),
-  ]);
+  const planBg = await page
+    .locator(t('ade-plan'))
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
   const read = () =>
     page.locator(t('ade-card')).evaluateAll((els) =>
       els.map((e) => {
@@ -186,12 +178,15 @@ test('a task card has a neutral 1px edge and a head band in its colour, branch r
         const row = e.querySelector('[data-testid="ade-branch-row"]');
         return {
           id: e.getAttribute('data-task-id'),
+          current: e.getAttribute('aria-current') === 'true',
           left: cs.borderLeftWidth,
+          right: cs.borderRightWidth,
+          bottom: cs.borderBottomWidth,
           top: cs.borderTopWidth,
           topStyle: cs.borderTopStyle,
           topColor: cs.borderTopColor,
           band: (e as HTMLElement).style.getPropertyValue('--band'),
-          outline: cs.outlineStyle === 'none' ? 'none' : cs.outlineWidth,
+          outline: cs.outlineStyle,
           leftColor: cs.borderLeftColor,
           bg: cs.backgroundColor,
           headBg: head ? getComputedStyle(head).backgroundColor : '',
@@ -205,10 +200,9 @@ test('a task card has a neutral 1px edge and a head band in its colour, branch r
   const cards = await read();
   expect(cards.length).toBeGreaterThan(0);
   for (const c of cards) {
-    expect(c.left).toBe('1px');
-    expect(c.top).toBe('1px');
-    expect(c.topColor).toBe(borderColor);
-    expect(c.leftColor).toBe(borderColor);
+    expect([c.top, c.right, c.bottom, c.left]).toEqual(['1px', '1px', '1px', '1px']);
+    expect(c.topColor).toBe(c.current ? 'rgb(212, 212, 216)' : inkOfTask(c.id as string));
+    expect(c.leftColor).toBe(c.topColor);
     expect(c.band).not.toBe('');
     expect(c.bg).toBe(planBg);
     expect(c.rowBg).toBe(planBg);
@@ -236,10 +230,17 @@ test('a task card has a neutral 1px edge and a head band in its colour, branch r
   await page.locator(head('T_bill')).click();
   await expect(page.locator(card('T_bill'))).toHaveAttribute('aria-current', 'true');
   const after = (await read()).find((c) => c.id === 'T_bill');
-  expect(after?.topColor).toBe(before?.topColor);
-  expect(after?.leftColor).toBe(before?.leftColor);
+  expect(before?.topColor).toBe(inkOfTask('T_bill'));
+  expect(after?.topColor).toBe('rgb(212, 212, 216)'); // --kira-fg
+  expect(after?.leftColor).toBe(after?.topColor);
+  expect([after?.top, after?.right, after?.bottom, after?.left]).toEqual([
+    '1px',
+    '1px',
+    '1px',
+    '1px',
+  ]);
   expect(before?.outline).toBe('none');
-  expect(after?.outline).toMatch(RING_WIDTH);
+  expect(after?.outline).toBe('none');
 });
 
 test('card head buttons stay inside the card with the panel open', async ({ relaunch }) => {

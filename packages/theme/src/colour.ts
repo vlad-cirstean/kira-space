@@ -57,7 +57,6 @@ export {
   BAND,
   BAND_ACTIVE,
   BAND_INTERACTIVE,
-  SELECTION_RING,
   SELECTION_ROW,
   SWATCH_RING,
 } from './bandClasses';

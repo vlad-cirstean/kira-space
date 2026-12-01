@@ -1,4 +1,4 @@
-import { SELECTION_RING, SELECTION_ROW } from '@theme/bandClasses';
+import { SELECTION_ROW } from '@theme/bandClasses';
 
 // Plan task list column tracks: every card head, branch row, span and history row shares them, so
 // columns line up whatever the content. Widths go on wrapper cells, never on shared components.
@@ -15,10 +15,10 @@ export const BRANCH_GRID =
 export const SLOT = 'flex w-control shrink-0 items-center justify-center';
 /** Row ground for a hover overlay: the card sets it, a hovered or selected row overrides it. */
 export const GROUND_CARD = '[--row-ground:var(--color-chrome)]';
-/** Card or span row edge: the 1px neutral border. Task colour lives in the head band only. */
-export const TASK_EDGE = 'border border-border';
-/** Selected card or span row: the shared selection ring. */
-export const TASK_EDGE_SELECTED = SELECTION_RING;
+/** Card or span row edge: 1px in the task ink (`--band-ink`, set by `bandStyle`). */
+export const TASK_EDGE = 'border border-(--band-ink)';
+/** Selected card or span row: the same 1px edge in fg, no reflow. */
+export const TASK_EDGE_SELECTED = 'border border-fg';
 /** Card head ground: the task band, lifted on hover. The card sets `--band` / `--band-hover`. */
 export const GROUND_HEAD =
   'bg-(--row-ground) [--row-ground:var(--band)] hover:[--row-ground:var(--band-hover)]';

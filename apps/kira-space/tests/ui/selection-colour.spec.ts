@@ -14,7 +14,7 @@ import { openHttpMode } from './studio/support/apiMode';
 import { gutterCell } from './studio/support/grid';
 import { openSettings } from './studio/support/settings';
 import { connectionRow, expandRow, findRow, openRowMenu } from './studio/support/tree';
-import { bandOfTask, FIXED_NOW, openPlan, RING_WIDTH } from './support/adeV2';
+import { bandOfTask, FIXED_NOW, openPlan } from './support/adeV2';
 import { seedApprovals } from './support/approvals';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -38,7 +38,7 @@ const FG = 'rgb(212, 212, 216)';
 const head = (id: string) =>
   `[data-testid="ade-card"][data-task-id="${id}"] [data-testid="ade-card-head"]`;
 
-test('a selected plan card holds its hover band inside a neutral 1.5px ring, hover is lighter than idle', async ({
+test('a selected plan card holds its hover band inside a same-width fg edge, hover is lighter than idle', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch);
@@ -51,8 +51,9 @@ test('a selected plan card holds its hover band inside a neutral 1.5px ring, hov
   const selected = page.locator(head('T_search'));
   await expect(selected).toHaveCSS('background-color', bandOfTask('T_search').hover);
   const box = page.locator('[data-testid="ade-card"][data-task-id="T_search"]');
-  await expect(box).toHaveCSS('outline-width', RING_WIDTH);
-  await expect(box).toHaveCSS('outline-color', FG);
+  await expect(box).toHaveCSS('border-top-width', '1px');
+  await expect(box).toHaveCSS('border-top-color', FG);
+  await expect(box).toHaveCSS('outline-style', 'none');
   const other = page.locator(head('T_auth'));
   await expect(other).toHaveCSS('background-color', bandOfTask('T_auth').rest);
   await other.hover();
