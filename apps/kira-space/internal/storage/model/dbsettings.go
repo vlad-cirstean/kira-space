@@ -46,6 +46,9 @@ type DbMcpSettings struct {
 	KubeReviewResponses bool `json:"kubeReviewResponses"`
 	// ExecTool lists the exec tool to agents; off by default.
 	ExecTool bool `json:"execTool"`
+	// ExecUnknown is what exec does with a command outside the kubectl and curl subset: ask raises the card,
+	// deny refuses it before any prompt.
+	ExecUnknown string `json:"execUnknown"`
 }
 
 // ApiSettings mirrors packages/shared/domain/settings.ts's apiSettingsSchema — the
@@ -100,6 +103,8 @@ type DbMcpPatch struct {
 	APIReviewResponses   *bool `json:"apiReviewResponses,omitempty"`
 	KubeReviewResponses  *bool `json:"kubeReviewResponses,omitempty"`
 	ExecTool             *bool `json:"execTool,omitempty"`
+	// ExecUnknown is ask or deny.
+	ExecUnknown *string `json:"execUnknown,omitempty"`
 }
 
 // ValidHTTPVersion mirrors settings.ts's HTTP_VERSIONS — Go's HTTP/1 *is* 1.1, so "1" is never a
@@ -176,6 +181,9 @@ func validateDbMcpSection(d *DbMcpPatch) error {
 	}
 	if d != nil && d.APIDefault != nil && !apiaccess.ValidDefault(*d.APIDefault) {
 		return fmt.Errorf("model: dbMcp.apiDefault: invalid value %q", *d.APIDefault)
+	}
+	if d != nil && d.ExecUnknown != nil && !apiaccess.ValidDefault(*d.ExecUnknown) {
+		return fmt.Errorf("model: dbMcp.execUnknown: invalid value %q", *d.ExecUnknown)
 	}
 	if d != nil && d.KeptRetentionMinutes != nil && !ValidKeptRetentionMinutes(*d.KeptRetentionMinutes) {
 		return fmt.Errorf("model: dbMcp.keptRetentionMinutes: out of range value %d", *d.KeptRetentionMinutes)

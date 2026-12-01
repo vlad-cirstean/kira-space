@@ -16993,8 +16993,17 @@
           "label": "Enable the Studio MCP server"
         },
         "exec": {
-          "description": "Lists the exec tool. Agents send a kubectl or curl command; Kira parses it, shows what it will do and asks before anything but a read runs. Off by default.",
+          "description": "Lists the exec tool. Agents send a kubectl or curl command; Kira parses it, shows what it will do and asks as the API access rules and the per-cluster exec levels say. Off by default.",
           "label": "Let agents run kubectl and curl commands"
+        },
+        "execUnknown": {
+          "ask": {
+            "body": "A command outside kubectl and curl, sent with outsideSubset, shows its raw text and waits for your approval."
+          },
+          "deny": {
+            "body": "A command outside kubectl and curl is refused without asking."
+          },
+          "label": "Other commands"
         },
         "exposed": {
           "description": "Deny by default. Only connections with MCP turned on are visible to an MCP client through this server.",

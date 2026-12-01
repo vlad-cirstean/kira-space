@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apiaccess"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
@@ -312,6 +313,16 @@ func (s *DbMcpService) execTool() bool {
 	return settings.DbMcp.ExecTool
 }
 
+// execUnknown is dbmcp.ExecConfig.Unknown's real backend; a read failure denies.
+func (s *DbMcpService) execUnknown() string {
+	settings, err := s.Deps.Repos.Settings.GetAll()
+	if err != nil {
+		slog.Warn("db mcp: read exec unknown setting, denying", "scope", "dbmcp", "err", err)
+		return apiaccess.DefaultDeny
+	}
+	return settings.DbMcp.ExecUnknown
+}
+
 // execConfig wires exec to the kube module's PATH and kubeconfig and to the op log; nil without the
 // pieces it needs.
 func (s *DbMcpService) execConfig() *dbmcp.ExecConfig {
@@ -320,7 +331,7 @@ func (s *DbMcpService) execConfig() *dbmcp.ExecConfig {
 	}
 	host := s.Deps.Router.Host()
 	return &dbmcp.ExecConfig{
-		Enabled: s.execTool, KubeEnv: s.ExecKubeEnv,
+		Enabled: s.execTool, Unknown: s.execUnknown, KubeEnv: s.ExecKubeEnv,
 		Kubectl: KubeRecorder{Host: host}, Other: KubeRecorder{Host: host, Kind: "exec"},
 	}
 }

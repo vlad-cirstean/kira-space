@@ -11,6 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/kubernetes"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
@@ -35,11 +36,16 @@ func (k *kubeFixture) kubectlArgs(t *testing.T, n int) string {
 	return string(b)
 }
 
+func execAllow() kubernetes.McpSettings {
+	return kubernetes.McpSettings{Enabled: true, Approval: "allow", Review: "inherit", Exec: execDefaults}
+}
+
 func TestExecTool(t *testing.T) {
 	k := newKubeFixture(t)
 	k.app.Scenario(fakeagent.Scenario{Kubectl: []fakeagent.KubectlRule{
 		{Match: "get pods", Stdout: "NAME READY\nweb-1 1/1\n"},
 		{Match: "delete pod", Stdout: "pod \"web-1\" deleted\n"},
+		{Match: "scale", Stdout: "deployment.apps/web scaled\n"},
 	}})
 	k.setMcp(t, "kind-dev", on("allow"))
 	srv := flowharness.HTTP(t)
@@ -194,6 +200,58 @@ func TestExecTool(t *testing.T) {
 			t.Fatalf("denied outside command ran: %s", text(res))
 		}
 	})
+	levels := func(l kubernetes.ExecLevels) kubernetes.McpSettings {
+		m := execAllow()
+		m.Exec = l
+		return m
+	}
+
+	t.Run("kubeLevelDeny", func(t *testing.T) {
+		k.setMcp(t, "kind-dev", levels(kubernetes.ExecLevels{Read: "allow", Write: "prompt", Destructive: "deny"}))
+		t.Cleanup(func() { k.setMcp(t, "kind-dev", execAllow()) })
+		ran := len(k.opsRecent(t))
+		res := callTool(t, sess, "exec", execCall("kubectl delete pod web-1 -n default --context kind-dev", "destructive", false))
+		if !res.IsError || !strings.Contains(text(res), "denies destructive commands through exec") {
+			t.Fatalf("deny level = error %v %q", res.IsError, text(res))
+		}
+		if k.queueLen(t) != 0 || len(k.opsRecent(t)) != ran {
+			t.Fatal("a denied command raised an approval or ran")
+		}
+		k.contractExec(t, "kubeLevelDeny", map[string]string{"error": text(res)})
+	})
+
+	t.Run("kubeLevelAllowWrite", func(t *testing.T) {
+		k.setMcp(t, "kind-dev", levels(kubernetes.ExecLevels{Read: "allow", Write: "allow", Destructive: "prompt"}))
+		t.Cleanup(func() { k.setMcp(t, "kind-dev", execAllow()) })
+		res := callTool(t, sess, "exec", execCall("kubectl scale deployment web --replicas=2 -n default --context kind-dev", "write", false))
+		if res.IsError || !strings.Contains(text(res), "scaled") {
+			t.Fatalf("allowed write = error %v %q", res.IsError, text(res))
+		}
+		if k.queueLen(t) != 0 {
+			t.Fatal("an allow level still raised an approval")
+		}
+		k.contractExec(t, "kubeLevelAllowWrite", map[string]string{"stdout": "scaled"})
+	})
+
+	t.Run("unknownDeny", func(t *testing.T) {
+		deny := "deny"
+		set := func(v string) {
+			if _, err := k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecUnknown: &v}}}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		set(deny)
+		t.Cleanup(func() { set("ask") })
+		res := callTool(t, sess, "exec", execCall("kubectl get pods --bogus --context kind-dev", "read", true))
+		if !res.IsError || !strings.Contains(text(res), "outside the kubectl and curl subset are denied in Settings") {
+			t.Fatalf("unknown deny = error %v %q", res.IsError, text(res))
+		}
+		if k.queueLen(t) != 0 {
+			t.Fatal("a denied outside command raised an approval")
+		}
+		k.contractExec(t, "unknownDeny", map[string]string{"error": text(res)})
+	})
+
 	kinds := map[string]int{}
 	for _, r := range k.opsRecent(t) {
 		kinds[r.Kind]++

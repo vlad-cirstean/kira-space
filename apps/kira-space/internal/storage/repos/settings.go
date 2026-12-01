@@ -74,6 +74,7 @@ func (r *SettingsRepo) GetAll() (model.Settings, error) {
 	appsettings.LeafValid(stored, "dbMcp.keptRetentionMinutes", &result.DbMcp.KeptRetentionMinutes, model.ValidKeptRetentionMinutes)
 	readAPIRules(stored, &result.DbMcp)
 	readAPIDefault(stored, &result.DbMcp)
+	readExecUnknown(stored, &result.DbMcp)
 	return result, nil
 }
 
@@ -115,6 +116,22 @@ func readAPIDefault(stored map[string]json.RawMessage, dm *model.DbMcpSettings) 
 		return
 	}
 	dm.APIDefault = v
+}
+
+// readExecUnknown fails closed like readAPIDefault: an unreadable stored value reads as deny, an absent one as ask.
+func readExecUnknown(stored map[string]json.RawMessage, dm *model.DbMcpSettings) {
+	dm.ExecUnknown = apiaccess.DefaultAsk
+	raw, ok := stored["dbMcp.execUnknown"]
+	if !ok {
+		return
+	}
+	var v string
+	if err := json.Unmarshal(raw, &v); err != nil || !apiaccess.ValidDefault(v) {
+		slog.Warn("settings: dbMcp.execUnknown unreadable, denying commands outside the exec subset", "scope", "settings", "err", err)
+		dm.ExecUnknown = apiaccess.DefaultDeny
+		return
+	}
+	dm.ExecUnknown = v
 }
 
 // readAppearance reads the shared appearance.* leaves plus this app's own two (inlineBlame/
@@ -362,6 +379,9 @@ func upsertDbMcpSection(tx *sql.Tx, dm *model.DbMcpPatch) error {
 		return err
 	}
 	if err := appsettings.UpsertOptional(tx, "dbMcp.apiDefault", dm.APIDefault); err != nil {
+		return err
+	}
+	if err := appsettings.UpsertOptional(tx, "dbMcp.execUnknown", dm.ExecUnknown); err != nil {
 		return err
 	}
 	if err := appsettings.UpsertOptional(tx, "dbMcp.keptRetentionMinutes", dm.KeptRetentionMinutes); err != nil {

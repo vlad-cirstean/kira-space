@@ -242,7 +242,7 @@ func DefaultSettings() Settings {
 			MaxRedirects:     10,
 			DisableCookieJar: true,
 		},
-		DbMcp: DbMcpSettings{ServerEnabled: false, PreviewResponses: false, FocusOnApproval: true, APIRequests: false, APIApproval: "always", APIRules: []apiaccess.Rule{}, APIDefault: apiaccess.DefaultAsk, KeptRetentionMinutes: 60, APIScripts: true, APIReviewResponses: false},
+		DbMcp: DbMcpSettings{ServerEnabled: false, PreviewResponses: false, FocusOnApproval: true, APIRequests: false, APIApproval: "always", APIRules: []apiaccess.Rule{}, APIDefault: apiaccess.DefaultAsk, ExecUnknown: apiaccess.DefaultAsk, KeptRetentionMinutes: 60, APIScripts: true, APIReviewResponses: false},
 	}
 }
 

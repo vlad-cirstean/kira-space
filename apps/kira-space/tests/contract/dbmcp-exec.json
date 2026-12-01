@@ -188,6 +188,12 @@
       "readOnly": false
     }
   },
+  "kubeLevelAllowWrite": {
+    "stdout": "scaled"
+  },
+  "kubeLevelDeny": {
+    "error": "cluster kind-dev denies destructive commands through exec. Nothing ran."
+  },
   "outside": {
     "agentNote": "flow test",
     "createdAt": 0,
@@ -228,5 +234,8 @@
   "read": {
     "exitCode": 0,
     "stdout": "NAME READY\nweb-1 1/1\n"
+  },
+  "unknownDeny": {
+    "error": "commands outside the kubectl and curl subset are denied in Settings. Nothing ran."
   }
 }

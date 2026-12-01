@@ -21,6 +21,8 @@ import (
 type ExecConfig struct {
 	// Enabled is the user's switch (dbMcp.execTool), read fresh per call.
 	Enabled func() bool
+	// Unknown is dbMcp.execUnknown, read fresh per call: "deny" refuses a command outside the subset before any prompt.
+	Unknown func() string
 	// KubeEnv is the PATH and kubeconfig kubectl runs with: the kube module's own.
 	KubeEnv func() kubernetes.Env
 	// Kubectl records a kubectl run as an op row of kind kubernetes; Other records any other binary (kind exec).
@@ -180,13 +182,17 @@ func (r execRun) kubectl() (*mcp.CallToolResult, any, error) {
 	if !found {
 		return errResult(fmt.Sprintf("no cluster with kube context %q exposed to MCP; exposed: %s. %s", res.Context, strings.Join(exposed, ", "), execNothingRan))
 	}
+	level := execLevel(c.Mcp.Exec, r.plan.Effect)
+	if level == "deny" {
+		return errResult(execDenyText(c.Context, r.plan.Effect))
+	}
 	env := s.cfg.Exec.KubeEnv()
 	bin, lerr := execcmd.LookPath("kubectl", env.Path)
 	if lerr != nil {
 		return errResult("E_KUBECTL_MISSING: kubectl was not found on the PATH Kira uses for Kubernetes. " + execNothingRan)
 	}
-	// Reads on an allowing cluster run unasked; everything else asks.
-	if r.plan.Prompt || r.plan.Effect != execcmd.Read || c.Mcp.Approval != "allow" {
+	// The cluster's level for this effect decides; a kubectl exec subcommand always asks.
+	if r.plan.Prompt || level != "allow" {
 		req := r.request(ApprovalRequest{
 			ConnectionID: c.ID, ConnectionName: c.Context, Kind: "kubernetes", Statement: argvText(res.Argv),
 			Exec: &ApprovalExec{Plan: r.plan, Declared: r.declared, Server: c.Server},
@@ -194,19 +200,41 @@ func (r execRun) kubectl() (*mcp.CallToolResult, any, error) {
 		if res := r.ask(req); res != nil {
 			return res, nil, nil
 		}
-		// The wait can be long: a switch or cluster turned off meanwhile wins.
+		// The wait can be long: a switch, cluster or level changed meanwhile wins.
 		if !s.execEnabled() {
 			return errResult(execOff + ". " + execNothingRan)
 		}
-		if _, still, _, err := s.execCluster(r.ctx, res.Context); err != nil || !still {
+		now, still, _, err := s.execCluster(r.ctx, res.Context)
+		if err != nil || !still {
 			return errResult(fmt.Sprintf("the cluster %q was turned off while the request waited. %s", res.Context, execNothingRan))
+		}
+		if execLevel(now.Mcp.Exec, r.plan.Effect) == "deny" {
+			return errResult(execDenyText(now.Context, r.plan.Effect))
 		}
 	}
 	return r.spawn(s.cfg.Exec.Kubectl, bin, execcmd.MinimalEnv(env.Path, env.Kubeconfig))
 }
 
+// execLevel is a cluster's level for one effect.
+func execLevel(l kubernetes.ExecLevels, e execcmd.Effect) string {
+	switch e {
+	case execcmd.Read:
+		return l.Read
+	case execcmd.Write:
+		return l.Write
+	}
+	return l.Destructive
+}
+
+func execDenyText(cluster string, e execcmd.Effect) string {
+	return fmt.Sprintf("cluster %s denies %s commands through exec. %s", cluster, e, execNothingRan)
+}
+
 func (r execRun) outside() (*mcp.CallToolResult, any, error) {
 	s := r.s
+	if u := s.cfg.Exec.Unknown; u != nil && u() == "deny" {
+		return errResult("commands outside the kubectl and curl subset are denied in Settings. " + execNothingRan)
+	}
 	pathVar := os.Getenv("PATH")
 	bin, err := execcmd.LookPath(r.cmd.Argv[0], pathVar)
 	if err != nil {

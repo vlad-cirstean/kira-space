@@ -158,6 +158,8 @@ const dbMcpSettingsSchema = /*#__PURE__*/ z.object({
   kubeReviewResponses: z.boolean().default(false),
   // List the exec tool (parsed kubectl and curl commands) to agents.
   execTool: z.boolean().default(false),
+  // A command outside the kubectl and curl subset: ask raises the card, deny refuses it.
+  execUnknown: z.enum(['ask', 'deny']).default('ask'),
 });
 
 // advanced carries just gitLogLevel here — this app's own diagnostic log verbosity, its entire
@@ -352,6 +354,7 @@ const settingsSchema = /*#__PURE__*/ z.object({
     apiReviewResponses: false,
     kubeReviewResponses: false,
     execTool: false,
+    execUnknown: 'ask',
   }),
 });
 export type Settings = z.infer<typeof settingsSchema>;
@@ -455,5 +458,6 @@ export const defaultSettings: Settings = {
     apiReviewResponses: false,
     kubeReviewResponses: false,
     execTool: false,
+    execUnknown: 'ask',
   },
 };
