@@ -34,25 +34,25 @@ var kubectlRenderer = Renderer{
 		{Long: "all-namespaces", Short: "A"},
 		{Long: "container", Short: "c", Meta: "NAME", Pattern: reName},
 		{Long: "tail", Meta: "N", Pattern: reTail},
-		{Long: "since", Meta: "DUR", Pattern: reSince},
-		{Long: "previous"},
-		{Long: "replicas", Meta: "N", Pattern: reNum},
-		{Long: "dry-run", Meta: "MODE", Enum: []string{"client", "server"}},
-		{Long: "filename", Short: "f", Meta: "FILE"},
-		{Long: "kustomize", Short: "k", Meta: "DIR"},
+		{Long: "since", Meta: "DUR", Pattern: reSince, Hide: true},
+		{Long: "previous", Hide: true},
+		{Long: "replicas", Meta: "N", Pattern: reNum, Hide: true},
+		{Long: "dry-run", Meta: "MODE", Enum: []string{"client", "server"}, Hide: true},
+		{Long: "filename", Short: "f", Meta: "FILE", Hide: true},
+		{Long: "kustomize", Short: "k", Meta: "DIR", Hide: true},
 	},
 	Verbs: []Verb{
 		{Names: []string{"get", "describe"}, Effect: Read, Args: "KIND [NAME...]", Flags: []string{"selector", "output", "all-namespaces"}, Min: 1, Max: -1},
 		{Names: []string{"logs"}, Effect: Read, Args: "POD", Flags: []string{"container", "tail", "since", "previous"}, Min: 1, Max: 1},
 		{Names: []string{"top"}, Effect: Read, Args: "pod|node [NAME]", Flags: []string{"selector", "all-namespaces"}, Min: 1, Max: 2},
 		{Names: []string{"rollout"}, Subs: []string{"status", "history"}, Effect: Read, Args: "KIND/NAME", Min: 1, Max: 2},
-		{Names: []string{"apply"}, Effect: Write, Flags: []string{"filename", "kustomize", "dry-run"}, Min: 0, Max: 0},
-		{Names: []string{"scale"}, Effect: Write, Args: "KIND/NAME", Flags: []string{"replicas", "dry-run"}, Min: 1, Max: 2},
+		{Names: []string{"apply"}, Effect: Write, Args: "-f FILE|-k DIR", Flags: []string{"filename", "kustomize", "dry-run"}, Min: 0, Max: 0},
+		{Names: []string{"scale"}, Effect: Write, Args: "KIND/NAME --replicas N", Flags: []string{"replicas", "dry-run"}, Min: 1, Max: 2},
 		{Names: []string{"rollout"}, Subs: []string{"restart", "undo", "pause", "resume"}, Effect: Write, Args: "KIND/NAME", Min: 1, Max: 2},
-		{Names: []string{"delete"}, Effect: Destructive, Args: "KIND NAME...", Flags: []string{"filename", "dry-run"}, Min: 0, Max: -1},
-		{Names: []string{"exec"}, Effect: Write, Args: "POD", Flags: []string{"container"}, Min: 1, Max: 1},
+		{Names: []string{"delete"}, Effect: Destructive, Args: "KIND NAME...|-f FILE", Flags: []string{"filename", "dry-run"}, Min: 0, Max: -1},
+		{Names: []string{"exec"}, Effect: Write, Args: "POD -- CMD...", Flags: []string{"container"}, Min: 1, Max: 1},
 	},
-	Note: "--context is required; no -i/-t; always prompts for exec",
+	Note: "Files in the worktree. exec has no -i/-t and always asks",
 }
 
 func init() { kubectlRenderer.Render = renderKubectl }
@@ -236,7 +236,7 @@ func fileArg(r Renderer, path string, rc RenderCtx) (string, error) {
 		return "", r.deny("-f/-k must name a file or directory in the worktree, not stdin or a URL")
 	}
 	if rc.Worktree == "" {
-		return path, nil
+		return "", r.deny("-f/-k paths need a session worktree")
 	}
 	abs, err := InsideWorktree(rc.Worktree, path)
 	if err != nil {

@@ -229,6 +229,7 @@ func (w *Wired) wireEmbedded(deps appcore.Deps, installer harness.MCPInstaller, 
 	dbMcpSvc.Runs = bridge.NewScriptRunControl(w.runs)
 	dbMcpSvc.Scripts = bridge.NewScriptControl(w.runs)
 	dbMcpSvc.API = agentAPI
+	dbMcpSvc.ExecKubeEnv = kubernetes.ServiceOf(kubeSvc.BoundService).Env
 	dbMcpSvc.Kept = w.Kept
 	dbMcpSvc.JS = jsengine.New()
 	dbMcpSvc.ScriptOps = deps.Router.Host()

@@ -28,6 +28,11 @@ type LimitVars struct {
 	Max     int `json:"max"`
 }
 
+// ExecVars fills the exec command argument with the grammar generated from the renderer tables.
+type ExecVars struct {
+	Grammar string `json:"grammar" prompt:"required"`
+}
+
 // SandboxNoteVars fills the sandbox note appended to a sandboxed run's prompt. Tools is true when
 // the run has the Kira git tools in place of the shell git commands the sandbox blocks.
 type SandboxNoteVars struct {
@@ -902,6 +907,19 @@ var (
 	_ = arg(DbmcpToolAPIRequest.id, "script.prepare", studioApp, NextCall, `Runs before approval. Globals request (your fields, references unresolved) and input. Returns fields that replace yours; a value it sets is what {{plain.name}} or {{secret.name}} here sends.`, NoVars{})
 	_ = arg(DbmcpToolAPIRequest.id, "script.input", studioApp, NextCall, `Any JSON for prepare.`, NoVars{})
 	_ = arg(DbmcpToolAPIRequest.id, "script.transform", studioApp, NextCall, `Runs on the response. Globals response {status, headers [{name, value}], contentType, body (masked text), json, truncated, finalUrl} and request. You get output (its return value). Integers above 2^53 are BigInt; kira.parseJSON keeps exact numbers.`, NoVars{})
+)
+
+// DbmcpToolExec describes the exec tool; its command argument carries the generated grammar.
+var DbmcpToolExec = define(Entry{
+	ID: "dbmcp.tool.exec", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "exec",
+	Default: "Run one kubectl or curl command. Kira parses it and shows the user what it does; a read may run without asking.",
+}, NoVars{})
+
+var (
+	_ = arg(DbmcpToolExec.id, "command", studioApp, NextCall, `One command; no pipes, variables or substitution. {{.Grammar}}`, ExecVars{Grammar: "tool [-x]"})
+	_ = arg(DbmcpToolExec.id, "intent", studioApp, NextCall, `One sentence for the user: why.`, NoVars{})
+	_ = arg(DbmcpToolExec.id, "effect", studioApp, NextCall, `What it does: read, write or destructive. Lower than Kira finds is refused.`, NoVars{})
+	_ = arg(DbmcpToolExec.id, "outsideSubset", studioApp, NextCall, `A command the grammar lacks. Always asks the user and shows it raw.`, NoVars{})
 )
 
 // DbmcpToolKubeRead describes the kube_read tool.

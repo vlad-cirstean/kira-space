@@ -9,6 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/kubernetes"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mcpauth"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/harness"
@@ -37,6 +38,9 @@ type DbMcpService struct {
 	Approvals *dbmcp.ApprovalBroker
 	// Kube backs the kube_* tools (P440).
 	Kube dbmcp.KubeReader
+	// ExecKubeEnv is the PATH and kubeconfig exec runs kubectl with (the kube module's own); nil leaves
+	// exec unregistered.
+	ExecKubeEnv func() kubernetes.Env
 	// Runs backs the script-run half of the operations tools.
 	Runs dbmcp.ScriptRunControl
 	// Scripts backs the script tools.
@@ -149,6 +153,7 @@ func (s *DbMcpService) serverConfig(port int) dbmcp.Config {
 		ExplainThreshold:    s.explainThreshold,
 		PreviewResponses:    s.previewResponses,
 		KubeReviewResponses: s.kubeReviewResponses,
+		Exec:                s.execConfig(),
 		Logger:              slog.Default(),
 		Prompts:             s.Deps.Prompts,
 		Limits:              s.Limits,
@@ -294,6 +299,30 @@ func (s *DbMcpService) kubeReviewResponses() bool {
 		return true
 	}
 	return settings.DbMcp.KubeReviewResponses
+}
+
+// execTool is dbmcp.ExecConfig.Enabled's real backend, read fresh on every call. A read failure fails
+// closed: the tool is not listed.
+func (s *DbMcpService) execTool() bool {
+	settings, err := s.Deps.Repos.Settings.GetAll()
+	if err != nil {
+		slog.Warn("db mcp: read exec setting, turning exec off", "scope", "dbmcp", "err", err)
+		return false
+	}
+	return settings.DbMcp.ExecTool
+}
+
+// execConfig wires exec to the kube module's PATH and kubeconfig and to the op log; nil without the
+// pieces it needs.
+func (s *DbMcpService) execConfig() *dbmcp.ExecConfig {
+	if s.ExecKubeEnv == nil || s.Deps.Router == nil {
+		return nil
+	}
+	host := s.Deps.Router.Host()
+	return &dbmcp.ExecConfig{
+		Enabled: s.execTool, KubeEnv: s.ExecKubeEnv,
+		Kubectl: KubeRecorder{Host: host}, Other: KubeRecorder{Host: host, Kind: "exec"},
+	}
 }
 
 // startIfEnabled is main.go's own boot-time call: a failure (a bind conflict) is logged, never

@@ -57,7 +57,7 @@ func GrammarLine(binary string) string {
 				p += " " + v.Args
 			}
 			for _, fl := range v.Flags {
-				if f, ok := r.flag(fl); ok {
+				if f, ok := r.flag(fl); ok && !f.Hide {
 					p += " [" + f.display() + "]"
 				}
 			}

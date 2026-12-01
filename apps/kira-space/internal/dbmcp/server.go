@@ -182,6 +182,9 @@ type Config struct {
 	// JS and ScriptOps run and record the scripts agents attach; either nil turns scripts off.
 	JS        ScriptEngine
 	ScriptOps OpRunner
+	// Exec backs the exec tool; nil leaves it unregistered. The tool is also listed only while Exec.Enabled
+	// says so and Kube or API is set.
+	Exec *ExecConfig
 	// Limits are the limits the server enforces on run_query, beside its built-ins. Nil means none.
 	Limits []Limit
 	// Prompts resolves the editable instruction and tool texts; nil means the registry defaults.
@@ -269,6 +272,10 @@ func New(cfg Config) (*Server, error) {
 	}
 	if cfg.Kube != nil && cfg.KubeReviewResponses == nil {
 		return nil, fmt.Errorf("dbmcp: Config.KubeReviewResponses is required with Config.Kube")
+	}
+
+	if e := cfg.Exec; e != nil && (e.Enabled == nil || e.KubeEnv == nil || e.Kubectl == nil || e.Other == nil) {
+		return nil, fmt.Errorf("dbmcp: Config.Exec needs Enabled, KubeEnv, Kubectl and Other")
 	}
 
 	// plain/minted served the old in-memory-plaintext gate (F8) — cfg.Token() (bridge's
@@ -369,10 +376,10 @@ func (s *Server) server() *mcp.Server {
 }
 
 // toolSetKey is the settings the tool list depends on besides the prompts: a change rebuilds it.
-type toolSetKey struct{ api, scripts bool }
+type toolSetKey struct{ api, scripts, exec bool }
 
 func (s *Server) toolSetKey() toolSetKey {
-	return toolSetKey{api: s.apiEnabled(), scripts: s.scriptsOn()}
+	return toolSetKey{api: s.apiEnabled(), scripts: s.scriptsOn(), exec: s.execEnabled()}
 }
 
 // scriptsInstructions is the instructions paragraph on scripts; empty while scripts are off.
@@ -420,6 +427,9 @@ func (s *Server) buildMCPServer() *mcp.Server {
 	}
 	if s.apiEnabled() {
 		s.addAPITools(srv, src)
+	}
+	if s.execEnabled() {
+		s.addExecTools(srv, src)
 	}
 
 	if s.cfg.Audit != nil {

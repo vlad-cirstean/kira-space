@@ -22,7 +22,7 @@ var curlRenderer = Renderer{
 		{Long: "show-error", Short: "S", Hide: true},
 		{Long: "fail", Short: "f", Hide: true},
 	},
-	Note: "http(s) URL; JSON body only; auth as {{secret.NAME}} in a header; runs through the API tool, no process",
+	Note: "URL http(s), body JSON, secrets as {{secret.NAME}}",
 }
 
 func init() { curlRenderer.Render = renderCurl }

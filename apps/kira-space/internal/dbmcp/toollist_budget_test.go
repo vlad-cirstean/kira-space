@@ -22,17 +22,14 @@ type (
 const (
 	// toolListTokenBudget caps what a client loads on connect: instructions plus every tool, as the
 	// repo estimates tokens (ceil(runes/3)). Aim is efficient texts, not the number: lower it with the
-	// texts; raise it only by what a new arg needs, after trimming duplicated text and with terse arg text (P742: 4000 to 4020).
-	toolListTokenBudget = 4020
+	// texts; raise it only by what a new arg needs, after trimming duplicated text and with terse arg text (P742: 4000 to 4020; P769: exec, measured at 427 tokens, 4020 to 4447).
+	toolListTokenBudget = 4447
 	toolDescriptionMax  = 300
 )
 
-// TestToolListWithinBudget guards the full tool set (every feature on) against growth.
-func TestToolListWithinBudget(t *testing.T) {
-	s := &Server{cfg: Config{
-		Kube: budgetKube{}, Ops: budgetOps{}, Scripts: budgetScripts{}, API: budgetAPI{}, Kept: budgetKept{}, JS: budgetJS{}, ScriptOps: budgetOp{},
-		APISettings: func() APISettings { return APISettings{Enabled: true, Scripts: true} },
-	}}
+// listTools connects an in-memory client to s's tool set.
+func listTools(t *testing.T, s *Server) (*mcp.ClientSession, *mcp.ListToolsResult) {
+	t.Helper()
 	srv := s.buildMCPServer()
 	ct, st := mcp.NewInMemoryTransports()
 	ctx := context.Background()
@@ -47,6 +44,17 @@ func TestToolListWithinBudget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return cs, list
+}
+
+// TestToolListWithinBudget guards the full tool set (every feature on) against growth.
+func TestToolListWithinBudget(t *testing.T) {
+	s := &Server{cfg: Config{
+		Kube: budgetKube{}, Ops: budgetOps{}, Scripts: budgetScripts{}, API: budgetAPI{}, Kept: budgetKept{}, JS: budgetJS{}, ScriptOps: budgetOp{},
+		APISettings: func() APISettings { return APISettings{Enabled: true, Scripts: true} },
+		Exec:        &ExecConfig{Enabled: func() bool { return true }},
+	}}
+	cs, list := listTools(t, s)
 	est := func(n int) int { return int(math.Ceil(float64(n) / 3)) }
 	total := est(len([]rune(cs.InitializeResult().Instructions)))
 	for _, tool := range list.Tools {
