@@ -18,10 +18,10 @@ const held = (key: string) => contract<unknown>(SC, `DbMcpService.PendingRespons
 const cases = [
   { key: 'exec', prefix: 'exec-review', card: 'exec-approval-box-request', raw: null },
   { key: 'db', prefix: 'db-review', card: 'db-mcp-approval-body', raw: 'Before' },
-  { key: 'kubectl', prefix: 'exec-review', card: 'exec-approval-command', raw: null },
+  { key: 'kubectl', prefix: 'exec-review', card: 'exec-approval-fields', raw: null },
 ] as const;
 const flat = (s: string): string => s.replace(/\s+/g, '');
-const requestContent = (key: string) => (key === 'kubectl' ? 'exec-review-command' : null);
+const requestContent = (key: string) => (key === 'kubectl' ? 'exec-review-fields' : null);
 
 async function cardText(page: Page, key: string, testid: string): Promise<string> {
   const it = item(`${key}-card`);
@@ -81,7 +81,8 @@ for (const c of cases) {
         (await content.locator(`[data-testid="${requestContent(c.key)}"]`).innerText()).trim(),
       ).toBe(want);
     } else {
-      expect(flat(await content.innerText())).toBe(flat(want));
+      // The held response carries no view, so the review has no raw-command disclosure the card ends with.
+      expect(flat(await content.innerText())).toBe(flat(want).replace(/rawcommand$/i, ''));
     }
   });
 }

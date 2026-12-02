@@ -13,7 +13,7 @@ import { execBase, openExecPane, settingsWith } from './support/execPane';
 
 const item = (key: string) => contract<ApprovalItem>('dbmcp-exec', key);
 const t = (id: string) => `[data-testid="${id}"]`;
-const flagRow = (page: Page) => page.locator(t('exec-approval-command-flag'));
+const field = (page: Page, id: string) => page.locator(t(`exec-approval-field-${id}`));
 
 // The raw one-line command sits behind a closed disclosure: absent until opened.
 async function openRaw(page: Page) {
@@ -35,22 +35,22 @@ test('contract: a destructive kubectl command shows its facts and Run answers by
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('approval-operation'))).toContainText('Destructive');
   await expect(page.locator(t('exec-approval-box-command'))).toBeVisible();
-  // Head line, then one line per flag, grouped by role; every line but the last continues.
-  await expect(page.locator(t('exec-approval-command-head'))).toHaveText(
-    /^kubectl delete pod web-1 \\$/,
+  // One labelled field per concern, action first; the context is in the header, not a field.
+  await expect(page.locator(`${t('exec-approval-fields')} dt`)).toHaveText([
+    'Action',
+    'Kind',
+    'Name',
+    'Namespace',
+  ]);
+  await expect(field(page, 'action')).toHaveText('delete');
+  await expect(field(page, 'action').locator('[data-token="verb"]')).toHaveClass(
+    /text-syntax-keyword/,
   );
-  await expect(flagRow(page)).toHaveCount(2);
-  await expect(flagRow(page).first()).toHaveAttribute('data-role', 'target');
-  await expect(flagRow(page).first()).toHaveText(/^-n default \\$/);
-  await expect(flagRow(page).last()).toHaveText(/^--context kind-dev$/);
-  const cmd = page.locator(t('exec-approval-command'));
-  await expect(cmd.locator('[data-token="verb"]').first()).toHaveClass(/text-syntax-keyword/);
-  await expect(flagRow(page).first().locator('[data-token="flag"]')).toHaveClass(
-    /text-syntax-property/,
-  );
-  await expect(flagRow(page).first().locator('[data-token="value"]')).toHaveClass(
-    /text-syntax-string/,
-  );
+  await expect(field(page, 'kind')).toHaveText('pod');
+  await expect(field(page, 'name')).toHaveText('web-1');
+  await expect(field(page, 'namespace')).toHaveText('default');
+  await expect(page.locator(t('exec-approval-field-context'))).toHaveCount(0);
+  await expect(page.locator(t('exec-approval-fields'))).not.toContainText('--context');
   const raw = await openRaw(page);
   await expect(raw).toContainText('kubectl delete pod web-1 -n default --context kind-dev');
   await expect(page.locator(t('exec-approval-outside'))).toHaveCount(0);
@@ -68,12 +68,9 @@ test('contract: an apply with a redirect is one typed view: command, out line an
   const { window: page } = await relaunch({});
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('exec-approval-box-command'))).toHaveCount(1);
-  await expect(page.locator(t('exec-approval-command-head'))).toHaveText(/^kubectl apply \\$/);
-  const out = page.locator(`${t('exec-approval-command-flag')}[data-role="output"]`).last();
-  await expect(out).toContainText('> out.txt');
-  await expect(out.locator(t('exec-approval-command-note'))).toContainText(
-    'Writes stdout to this worktree file.',
-  );
+  await expect(field(page, 'action')).toHaveText('apply');
+  await expect(field(page, 'file')).toHaveText('k.yaml');
+  await expect(field(page, 'writesTo')).toContainText('out.txt');
   await expect(page.locator(t('exec-approval-fact'))).toContainText(
     'Creates or updates: Deployment, Service.',
   );
@@ -83,22 +80,18 @@ test('contract: an apply with a redirect is one typed view: command, out line an
   await expect(page.locator(t('exec-approval-command-row'))).toHaveCount(0);
 });
 
-test('contract: a kubectl scale shows its flags by role and no note on a plain count', async ({
+test('contract: a kubectl scale shows its replicas as a field and no note on a plain count', async ({
   relaunch,
 }) => {
   const it = item('scale');
   const { window: page } = await relaunch({});
   await pushApprovals(page, [liveItem(it)]);
-  await expect(page.locator(t('exec-approval-command-head'))).toContainText(
-    'kubectl scale deployment/orders-api',
-  );
-  await expect(flagRow(page)).toHaveCount(3);
-  // Target flags come first whatever their place in the command; --replicas is behaviour.
-  await expect(flagRow(page).nth(0)).toHaveAttribute('data-role', 'target');
-  await expect(flagRow(page).nth(1)).toHaveAttribute('data-role', 'target');
-  await expect(flagRow(page).nth(2)).toHaveAttribute('data-role', 'behaviour');
-  await expect(flagRow(page).nth(2)).toHaveText(/^--replicas 3$/);
-  await expect(page.locator(t('exec-approval-command-note'))).toHaveCount(0);
+  await expect(field(page, 'action')).toHaveText('scale');
+  await expect(field(page, 'resource')).toHaveText('deployment/orders-api');
+  await expect(field(page, 'namespace')).toHaveText('default');
+  await expect(field(page, 'replicas')).toHaveText('3');
+  await expect(field(page, 'replicas').locator('[data-token="number"]')).toHaveCount(1);
+  await expect(page.locator(t('exec-approval-field-note'))).toHaveCount(0);
 });
 
 test('contract: a curl write shows the masked request and no token', async ({ relaunch }) => {
@@ -108,7 +101,7 @@ test('contract: a curl write shows the masked request and no token', async ({ re
   await expect(page.locator(t('exec-approval-box-request'))).toContainText('POST');
   await expect(page.locator(t('exec-approval-box-request'))).toContainText('{{secret.tok}}');
   // curl keeps its request box; the raw command sits behind the disclosure, the secret as a name.
-  await expect(page.locator(t('exec-approval-command'))).toHaveCount(0);
+  await expect(page.locator(t('exec-approval-box-command'))).toHaveCount(0);
   const raw = await openRaw(page);
   await expect(raw).toContainText('{{secret.tok}}');
   await expect(raw.locator('[data-token="var"]')).toHaveText('{{secret.tok}}');
@@ -190,7 +183,7 @@ test('contract: curl bodies and methods show as the masked request', async ({ re
   await expect(box).toContainText('POST');
   await expect(box).toContainText('"tags"');
   await expect(box).toContainText('{{token}}');
-  await expect(page.locator(t('exec-approval-command'))).toHaveCount(0);
+  await expect(page.locator(t('exec-approval-box-command'))).toHaveCount(0);
   await expect(page.locator(t('exec-approval-raw-toggle'))).toBeVisible();
 });
 

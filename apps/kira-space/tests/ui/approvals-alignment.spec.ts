@@ -234,40 +234,34 @@ function studioItems(): ApprovalItem[] {
           view: {
             raw: 'kubectl get pods -n payments -l app=checkout',
             tokens: [
-              { text: 'kubectl', kind: 'bin', part: 'head' },
-              { text: 'get', kind: 'verb', part: 'head' },
-              { text: 'pods', kind: 'arg', part: 'head' },
+              { text: 'kubectl', kind: 'bin' },
+              { text: 'get', kind: 'verb' },
+              { text: 'pods', kind: 'arg' },
+              { text: '-n', kind: 'flag' },
+              { text: 'payments', kind: 'value' },
+              { text: '-l', kind: 'flag' },
+              { text: 'app=checkout', kind: 'value' },
+            ],
+            fields: [
               {
-                text: '-n',
-                kind: 'flag',
-                part: 'flag',
-                group: 1,
-                role: 'target',
-                flag: 'namespace',
+                field: 'action',
+                label: 'Action',
+                values: [{ parts: [{ text: 'get', kind: 'verb' }] }],
               },
               {
-                text: 'payments',
-                kind: 'value',
-                part: 'flag',
-                group: 1,
-                role: 'target',
-                flag: 'namespace',
+                field: 'kind',
+                label: 'Kind',
+                values: [{ parts: [{ text: 'pods', kind: 'arg' }] }],
               },
               {
-                text: '-l',
-                kind: 'flag',
-                part: 'flag',
-                group: 2,
-                role: 'target',
-                flag: 'selector',
+                field: 'namespace',
+                label: 'Namespace',
+                values: [{ parts: [{ text: 'payments', kind: 'value' }] }],
               },
               {
-                text: 'app=checkout',
-                kind: 'value',
-                part: 'flag',
-                group: 2,
-                role: 'target',
-                flag: 'selector',
+                field: 'selector',
+                label: 'Selector',
+                values: [{ parts: [{ text: 'app=checkout', kind: 'value' }] }],
               },
             ],
           },
@@ -584,7 +578,7 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
 
     await show(page, byId('exec.run:6'));
     const kube = item('exec.run:6');
-    near(await left(kube.locator(t('exec-approval-command'))), indent, 'kubectl argv x');
+    near(await left(kube.locator(t('exec-approval-fields'))), indent, 'kubectl argv x');
     await show(page, byId('script.run:7'));
     near(
       await left(item('script.run:7').locator(t('db-mcp-approval-script-command'))),

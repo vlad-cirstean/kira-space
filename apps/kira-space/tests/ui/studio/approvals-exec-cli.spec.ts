@@ -23,21 +23,21 @@ test('contract: a docker run card shows the image, command, mounts, endpoint and
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('approval-operation'))).toContainText('Write');
   // The mount splits into path, separator, path, separator, mode; --rm and -v each carry a note.
-  const mount = page.locator(`${t('exec-approval-command-flag')}[data-flag="volume"]`);
-  await expect(mount).toContainText('-v ./data:/data:ro');
+  const field = (id: string) => page.locator(t(`exec-approval-field-${id}`));
+  await expect(field('action')).toHaveText('run');
+  await expect(field('image')).toHaveText('alpine');
+  const mount = field('mounts');
+  await expect(mount).toContainText('./data:/data:ro');
   await expect(mount.locator('[data-token="path"]')).toHaveCount(2);
   await expect(mount.locator('[data-token="path"]').first()).toHaveClass(/text-syntax-function/);
-  await expect(mount.locator(t('exec-approval-command-note'))).toContainText('read-only');
-  await expect(
-    page
-      .locator(`${t('exec-approval-command-flag')}[data-flag="rm"]`)
-      .locator(t('exec-approval-command-note')),
-  ).toContainText('deleted on exit');
-  // The image and the inner command close the command.
-  await expect(page.locator(t('exec-approval-command-tail'))).toHaveText('alpine ls /data');
-  await expect(
-    page.locator(t('exec-approval-command-tail')).locator('[data-token="cmd"]'),
-  ).toHaveCount(2);
+  await expect(mount.locator(t('exec-approval-field-note'))).toContainText('read-only');
+  await expect(field('autoRemove')).toContainText('On');
+  await expect(field('autoRemove').locator(t('exec-approval-field-note'))).toContainText(
+    'deleted on exit',
+  );
+  await expect(field('command')).toHaveText('ls /data');
+  await expect(field('command').locator('[data-token="cmd"]')).toHaveCount(2);
+  await expect(page.locator(t('exec-approval-fields'))).not.toContainText('--rm');
   const toggle = page.locator(t('exec-approval-raw-toggle'));
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await toggle.click();
@@ -55,15 +55,14 @@ test('contract: a gh merge card is destructive and names the repository and host
   const { window: page } = await relaunch({});
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('approval-operation'))).toContainText('Destructive');
-  await expect(page.locator(t('exec-approval-command-head'))).toHaveText(/^gh pr merge 12 \\$/);
+  await expect(page.locator(t('exec-approval-field-action'))).toHaveText('pr merge');
+  await expect(page.locator(t('exec-approval-field-pullRequest'))).toHaveText('12');
+  await expect(page.locator(t('exec-approval-field-mergeMethod'))).toContainText('squash');
   await expect(
-    page.locator(`${t('exec-approval-command-flag')}[data-flag="repo"]`),
-  ).toHaveAttribute('data-role', 'target');
-  await expect(
-    page
-      .locator(`${t('exec-approval-command-flag')}[data-flag="squash"]`)
-      .locator(t('exec-approval-command-note')),
+    page.locator(t('exec-approval-field-mergeMethod')).locator(t('exec-approval-field-note')),
   ).toContainText('one commit');
+  // The repository sits in the header, not a field.
+  await expect(page.locator(t('exec-approval-field-repo'))).toHaveCount(0);
   await page.locator(t('exec-approval-raw-toggle')).click();
   await expect(page.locator(t('exec-approval-raw'))).toContainText(
     'gh pr merge 12 --squash -R acme/api',
