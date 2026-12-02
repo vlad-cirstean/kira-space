@@ -93,6 +93,9 @@ func Run(ctx context.Context, c Cmd, bin, dir string, env []string) (Output, err
 		return Output{}, err
 	}
 	if outFile != nil {
+		if res.Truncated {
+			return res, fmt.Errorf("output is over %d MiB: %s is not written, since it would hold only the last part. Narrow the command (such as --tail) or drop the redirect", TailBytes>>20, outFile.Path)
+		}
 		if err := writeRedirect(*outFile, res.Stdout); err != nil {
 			return res, err
 		}

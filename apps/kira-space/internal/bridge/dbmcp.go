@@ -352,7 +352,11 @@ func (s *DbMcpService) execReview() map[string]execcmd.ReviewClasses {
 	if err != nil {
 		slog.Warn("db mcp: read exec review setting, holding results for review", "scope", "dbmcp", "err", err)
 		all := execcmd.ReviewClasses{Read: true, Write: true, Destructive: true}
-		return map[string]execcmd.ReviewClasses{"curl": all, "kubectl": all}
+		out := map[string]execcmd.ReviewClasses{}
+		for _, e := range execcmd.Entries() {
+			out[e.Binary] = all
+		}
+		return out
 	}
 	return settings.DbMcp.ExecReview
 }

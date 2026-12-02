@@ -1,6 +1,8 @@
 package dbmcpflow
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -23,6 +25,7 @@ func TestExecKube(t *testing.T) {
 		{Match: "api-resources", Stdout: "NAME SHORTNAMES APIVERSION NAMESPACED KIND\npods po v1 true Pod\n"},
 		{Match: "get secret db", Stdout: secretJSON},
 		{Match: "get pods", Stdout: "NAME READY\nweb-1 1/1\n"},
+		{Match: "logs big", Stdout: strings.Repeat("log line\n", 400000)},
 	}})
 	on := true
 	if _, err := k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecTool: &on}}}); err != nil {
@@ -117,6 +120,19 @@ func TestExecKube(t *testing.T) {
 			t.Fatalf("redirect of a secret ran: error %v %q", res.IsError, text(res))
 		}
 		k.app.Contract(t, "dbmcp-exec-kube", "secretRedacted", map[string]string{"result": out})
+	})
+
+	t.Run("longRedirectRefused", func(t *testing.T) {
+		setRules(t, []execrules.Rule{{Action: execcmd.Allow, Tool: "kubectl", Verbs: anyOf, Targets: anyOf, Effects: anyOf}})
+		inTask, release := k.studioSession(t, "exec-kube-long")
+		defer release()
+		res := callTool(t, inTask, "exec", execCall("kubectl logs big -n default --context kind-dev > big.log", "write", false))
+		if !res.IsError || !strings.Contains(text(res), "is not written") {
+			t.Fatalf("redirect of 3 MiB = error %v %q, want a refusal", res.IsError, text(res))
+		}
+		if _, err := os.Stat(filepath.Join(k.app.Work, "big.log")); err == nil {
+			t.Fatal("big.log holds the tail of a cut stream")
+		}
 	})
 
 	t.Run("apiResources", func(t *testing.T) {
