@@ -38,8 +38,6 @@ type Header struct {
 
 // Request is the wire shape control.ts's httpSend sends. Headers/body/method go out unmodified —
 // the one design requirement: no client library sits between this struct and the wire.
-// Body was Body string/HasBody bool (the only two modes); it is now one tagged union
-// (body.go) covering every mode Postman's own format exposes.
 type Request struct {
 	Method  string   `json:"method"`
 	URL     string   `json:"url"`
@@ -57,7 +55,7 @@ type RedirectHop struct {
 
 // Response is the wire shape Send returns. Body's meaning depends on BodyEncoding: "utf8" is the
 // bytes as a string, "base64" is the raw bytes — Go's encoding/json would otherwise replace
-// invalid UTF-8 with U+FFFD and silently corrupt a binary response (D4).
+// invalid UTF-8 with U+FFFD and silently corrupt a binary response.
 type Response struct {
 	Status        int           `json:"status"`
 	StatusText    string        `json:"statusText"`
@@ -70,15 +68,15 @@ type Response struct {
 	ElapsedMs     int           `json:"elapsedMs"`
 	FinalURL      string        `json:"finalUrl"`
 	Redirects     []RedirectHop `json:"redirects"`
-	// Wire is P9 D2/D7's rendered exchange — a pointer with omitempty so a stored snapshot's JSON
-	// (repos/response_history.go strips it to nil before marshalling, D7/F12) carries no "wire" key
-	// at all, not just a null one. Never fatal to compute: a dump error simply leaves this nil.
+	// Wire is P9 / rendered exchange — a pointer with omitempty so a stored snapshot's JSON
+	// (repos/response_history.go strips it to nil before marshalling,) carries no "wire" key at
+	// all, not just a null one. Never fatal to compute: a dump error simply leaves this nil.
 	Wire *WireExchange `json:"wire,omitempty"`
 }
 
 // redirectHeaderNamesCtxKey carries the user-supplied header names through context, sibling to
 // hopLogCtxKey, so checkRedirect (which only ever sees *http.Request/[]*http.Request per its
-// stdlib-mandated signature) can strip them on a cross-host hop (P21 round 3 finding 5).
+// stdlib-mandated signature) can strip them on a cross-host hop.
 type redirectHeaderNamesCtxKey struct{}
 
 // sameRedirectHost mirrors net/http's own shouldCopyHeaderOnRedirect host check
@@ -150,10 +148,8 @@ func isSchemeDowngrade(from, dest *url.URL) bool {
 }
 
 // HasScheme reports whether s already begins with "<scheme>://" — deliberately stricter than
-// url.Parse's own Scheme field, which never populates for a bare "api.example.com/path" (no
-// "//") in the first place, so resolveURL has to know to prepend one before parsing at all. An
-// RFC 3986 scheme (leading letter, then letters/digits/+/-/., up to "://") — postman's own url.go
-// kept a second, near-identical copy of this.
+// url.Parse's own Scheme field, which never populates for a bare "api.example.com/path" (no "//")
+// in the first place, so resolveURL has to know to prepend one before parsing at all.
 func HasScheme(s string) bool {
 	i := strings.Index(s, "://")
 	if i <= 0 {
@@ -170,9 +166,9 @@ func HasScheme(s string) bool {
 	return true
 }
 
-// resolveURL applies D4's scheme default (a URL with no scheme resolves to https://, fails safe
-// rather than quietly going out in the clear) and refuses everything E_BAD_REQUEST should refuse
-// before a single byte goes out.
+// resolveURL applies scheme default (a URL with no scheme resolves to https://, fails safe rather
+// than quietly going out in the clear) and refuses everything E_BAD_REQUEST should refuse before a
+// single byte goes out.
 func resolveURL(raw string) (*url.URL, error) {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
@@ -195,9 +191,8 @@ func resolveURL(raw string) (*url.URL, error) {
 }
 
 // classifySendErr distinguishes a timeout from a cancellation (one is a failure, the other is the
-// user) by reading sendCtx.Err() rather than the wrapped error itself —
-// net/http wraps a context error inside a *url.Error, and this way there is exactly one place
-// that has to know that.
+// user) by reading sendCtx.Err() rather than the wrapped error itself — net/http wraps a context
+// error inside a *url.Error, and this way there is exactly one place that has to know that.
 func classifySendErr(sendCtx context.Context, err error) *Error {
 	var e *Error
 	switch {
@@ -212,7 +207,7 @@ func classifySendErr(sendCtx context.Context, err error) *Error {
 }
 
 // headerValue reports the last value of a case-insensitively matching request header — mirrors
-// the loop Send's own Host/User-Agent detection already does, reused by D7's Content-Type guard.
+// the loop Send's own Host/User-Agent detection already does, reused by Content-Type guard.
 func headerValue(headers []Header, name string) (string, bool) {
 	value, found := "", false
 	for _, h := range headers {
@@ -275,9 +270,8 @@ func Send(ctx context.Context, req Request, opts Options) (Response, error) {
 	hl := newHopLog(u.String())
 	sendCtx = context.WithValue(sendCtx, hopLogCtxKey{}, hl)
 
-	// P21 round 3 finding 5: the user-supplied header names, threaded through context the same
-	// way hl is, so checkRedirect can strip them on a cross-host hop. Host is excluded — it is
-	// never carried in http.Header (F20a assigns it to httpReq.Host directly instead).
+	// Host is excluded — it is never carried in http.Header (F20a assigns it to httpReq.Host
+	// directly instead).
 	userHeaderNames := make([]string, 0, len(req.Headers))
 	for _, h := range req.Headers {
 		if strings.EqualFold(h.Name, "Host") {
@@ -395,8 +389,8 @@ func prepareRequest(sendCtx context.Context, req Request, u *url.URL) (httpReq *
 	return httpReq, formBoundary, defaultContentType, nil
 }
 
-// applyHeaders is F20a/P3 D7's own header-assignment pass: Host/User-Agent special-cased, every
-// other header copied through, then Content-Type defaulted only when the user set none.
+// applyHeaders is F20a/P3 own header-assignment pass: Host/User-Agent special-cased, every other
+// header copied through, then Content-Type defaulted only when the user set none.
 func applyHeaders(httpReq *http.Request, req Request, formBoundary, defaultContentType string) {
 	// F20a: net/http silently ignores Header.Set("Host", …) — it writes req.Host/req.URL.Host
 	// instead, so a user-typed Host: header must be assigned there explicitly or it does nothing.
@@ -412,15 +406,15 @@ func applyHeaders(httpReq *http.Request, req Request, formBoundary, defaultConte
 		httpReq.Header.Add(h.Name, h.Value)
 	}
 	if !hasUserAgent {
-		// Go's default "Go-http-client/1.1" misrepresents the app; overridable by the user (D4).
+		// Go's default "Go-http-client/1.1" misrepresents the app; overridable by the user.
 		httpReq.Header.Set("User-Agent", "Kira Space/"+buildinfo.Version)
 	}
 
-	// P3 D7: Content-Type is a default applied only when the user set none — matching Postman's
-	// own "if you manually select a Content-Type header, that value takes precedence" (F3). The one
-	// exception: a user-typed bare "multipart/form-data" (no boundary) can never be right, since the
-	// boundary is minted here and unknowable to the user, so the boundary this send actually used
-	// is appended to their value instead of left to silently mismatch the body.
+	// P3 Content-Type is a default applied only when the user set none — matching Postman's own
+	// "if you manually select a Content-Type header, that value takes precedence". The one
+	// exception: a user-typed bare "multipart/form-data" (no boundary) can never be right, since
+	// the boundary is minted here and unknowable to the user, so the boundary this send actually
+	// used is appended to their value instead of left to silently mismatch the body.
 	userContentType, hasUserContentType := headerValue(req.Headers, "Content-Type")
 	switch {
 	case !hasUserContentType:
@@ -436,7 +430,7 @@ func applyHeaders(httpReq *http.Request, req Request, formBoundary, defaultConte
 	}
 }
 
-// readResponseBody reads the response body, capped at maxResponseBytes (D4's own cap; <= 0 means
+// readResponseBody reads the response body, capped at maxResponseBytes (own cap; <= 0 means
 // unbounded) and reporting whether it truncated.
 func readResponseBody(resp *http.Response, maxResponseBytes int64) (data []byte, truncated bool, err error) {
 	var reader io.Reader = resp.Body

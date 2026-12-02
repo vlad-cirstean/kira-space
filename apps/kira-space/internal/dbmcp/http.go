@@ -14,14 +14,13 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// closeHTTPGraceTimeout bounds closeHTTP's own graceful Shutdown wait:
-// http.Server.Shutdown given context.Background() blocks until every in-flight handler returns,
-// with no deadline of its own — a run_query handler parked in ApprovalBroker.Request would never
-// return on its own, so an unbounded Shutdown here would hang the whole app-quit path on it.
-// bridge/dbmcp.go's stopLocked unblocks that handler first (AbandonAll before Close), so
-// this deadline is normally never reached — it exists as the hard backstop for whatever ordering
-// mistake or slow handler reaches it anyway, matching mcpinstall/exec.go's own
-// grace-then-force shape.
+// closeHTTPGraceTimeout bounds closeHTTP's own graceful Shutdown wait: http.Server.Shutdown given
+// context.Background() blocks until every in-flight handler returns, with no deadline of its own
+// — a run_query handler parked in ApprovalBroker.Request would never return on its own, so an
+// unbounded Shutdown here would hang the whole app-quit path on it. bridge/dbmcp.go's stopLocked
+// unblocks that handler first (AbandonAll before Close), so this deadline is normally never reached
+// — it exists as the hard backstop for whatever ordering mistake or slow handler reaches it
+// anyway, matching mcpinstall/exec.go's own grace-then-force shape.
 const closeHTTPGraceTimeout = 5 * time.Second
 
 // mcpPath is every `claude mcp add --transport http` example's own convention — ends in "/mcp".
@@ -40,8 +39,7 @@ var requestContextKey requestContextKeyType
 // withRequestContext stores the HTTP request's own context where tool handlers can read it back.
 // go-sdk v1.8.0 detaches the handler context from the request unless PropagateRequestCancellation
 // applies, and a client's cancel arrives on a separate stateless POST, so a disconnect or
-// client-side timeout otherwise never reaches the handler. Context values survive
-// the detach.
+// client-side timeout otherwise never reaches the handler.
 func withRequestContext(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		reqCtx := r.Context()
@@ -75,9 +73,8 @@ func originFrom(ctx context.Context) ApprovalOrigin {
 
 const maxClientBytes = 64
 
-// clientFromUserAgent turns "claude-code/2.1.318 (cli)" into "Claude Code 2.1.318": the first product
-// token only, printable ASCII, at most 64 bytes. The header is client-controlled text and not proof of
-// identity.
+// clientFromUserAgent turns "claude-code/2.1.318 (cli)" into "Claude Code 2.1.318": the first
+// product token only, printable ASCII, at most 64 bytes.
 func clientFromUserAgent(ua string) string {
 	product, _, _ := strings.Cut(strings.TrimSpace(ua), " ")
 	name, version, _ := strings.Cut(product, "/")
@@ -121,18 +118,12 @@ func bindRequestCancellation(ctx context.Context) (context.Context, context.Canc
 }
 
 // bindHTTP binds DefaultPort — never 0.0.0.0, always loopback only — mounts the auth-wrapped
-// Streamable HTTP handler, and records the bound listener. Does not start serving; call Serve for
-// that.
-//
-// DefaultPort conflict is refused outright, never silently falls back to an OS-assigned
-// ephemeral port. Every existing registration (Command's own text, or whatever the user already
-// ran) names DefaultPort — with no re-registration signal of its own, a fallback would leave that
-// registration pointing at a port another local uid could hold instead, silently receiving
-// Claude Code's own live bearer token on its next connection attempt (the loopback listener is
-// reachable by every local uid). Refusing surfaces through the exact same path an ordinary bind
-// failure already does — statusFn's own Error field, startIfEnabled's boot-time warn log,
-// SetEnabled's st.Error — so this needs no new status surface, only a real error where a silent
-// fallback used to be.
+// Streamable HTTP handler, and records the bound listener. DefaultPort conflict is refused
+// outright, never silently falls back to an OS-assigned ephemeral port. Every existing registration
+// (Command's own text, or whatever the user already ran) names DefaultPort — with no
+// re-registration signal of its own, a fallback would leave that registration pointing at a port
+// another local uid could hold instead, silently receiving Claude Code's own live bearer token on
+// its next connection attempt (the loopback listener is reachable by every local uid).
 func (s *Server) bindHTTP() error {
 	port := DefaultPort
 	switch p := s.cfg.Port; {
@@ -176,9 +167,6 @@ func (s *Server) bindHTTP() error {
 		Handler: mux,
 		// ReadHeaderTimeout bounds a slowloris-shaped client; IdleTimeout reclaims a connection
 		// that never issues a second request.
-		// WriteTimeout/ReadTimeout stay unset: the Streamable HTTP transport holds long-lived
-		// server-to-client streams, and a slow client body on a long POST is not a threat on
-		// loopback the way a slow header is.
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}

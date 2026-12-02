@@ -19,9 +19,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// Connected is the one thing tree needs from the connections service. A one-method interface
-// (P54 D14's discipline) keeps tree's tests able to set a connection's state directly instead of
-// driving a real connect, while a real *connections.Service satisfies it too.
+// Connected is the one thing tree needs from the connections service.
 type Connected interface {
 	StateOf(connectionID string) model.ConnectionState
 }
@@ -36,9 +34,9 @@ type Backend interface {
 	Children(ctx context.Context, connectionID string, path model.NodePath) (adapters.TreeChildren, error)
 	Describe(ctx context.Context, connectionID string, path model.NodePath, tabID *string) (model.ObjectMeta, error)
 	Definition(ctx context.Context, connectionID string, path model.NodePath, tabID *string) (model.ObjectDefinition, error)
-	// SchemaColumns is P22c D1/D2's schema-wide sibling of Describe.
+	// SchemaColumns is P22c / schema-wide sibling of Describe.
 	SchemaColumns(ctx context.Context, connectionID string, path model.NodePath) ([]model.RelationColumns, error)
-	// KeyTypes is P63 §4.3's per-key type batch — each path's engine-level value type, in order.
+	// KeyTypes is per-key type batch — each path's engine-level value type, in order.
 	KeyTypes(ctx context.Context, connectionID string, paths []model.NodePath) ([]string, error)
 }
 
@@ -58,7 +56,7 @@ type DefinitionResult struct {
 	Source     string                 `json:"source"`
 }
 
-// SchemaColumnsResult is P22c D2's cache-aside result for the "columns" kind.
+// SchemaColumnsResult is P22c cache-aside result for the "columns" kind.
 type SchemaColumnsResult struct {
 	Relations []model.RelationColumns `json:"relations"`
 	Source    string                  `json:"source"`
@@ -75,9 +73,9 @@ func New(conns *repos.ConnectionsRepo, meta *repos.MetadataCacheRepo, backend Ba
 	return &Service{conns: conns, meta: meta, backend: backend, states: states}
 }
 
-// wrapErr satisfies P55 §2 D5: every error crossing out of this package is an *ipcerr.Error. An
-// engine *adapters.Error keeps its code (E_ENGINE_DOWN, E_CANCELLED, E_TIMEOUT, E_QUERY) rather
-// than collapsing to E_INTERNAL: the renderer reads codes only from ipcerr's JSON form.
+// wrapErr satisfies every error crossing out of this package is an *ipcerr.Error. An engine
+// *adapters.Error keeps its code (E_ENGINE_DOWN, E_CANCELLED, E_TIMEOUT, E_QUERY) rather than
+// collapsing to E_INTERNAL: the renderer reads codes only from ipcerr's JSON form.
 func wrapErr(err error) error {
 	var ae *adapters.Error
 	if errors.As(err, &ae) {
@@ -86,9 +84,9 @@ func wrapErr(err error) error {
 	return ipcerr.Wrap(err)
 }
 
-// requireConnected ports tree-service.ts:73-79. name is the connection row's Name, or the id
-// itself if the row is gone — tree-service.ts:77's own fallback, and the message P55 §2 D11
-// changed ipcerr.Disconnected to match verbatim.
+// requireConnected ports tree-service.ts:73-79. name is the connection row's Name, or the id itself
+// if the row is gone — tree-service.ts:77's own fallback, and the message changed
+// ipcerr.Disconnected to match verbatim.
 func (s *Service) requireConnected(connectionID string) error {
 	if s.states.StateOf(connectionID).Status == "connected" {
 		return nil
@@ -101,10 +99,7 @@ func (s *Service) requireConnected(connectionID string) error {
 }
 
 // freshnessFloor is the timestamp a cached payload must be at or after to count as fresh: the
-// moment this connection was most recently established. The second result is false
-// while the connection is not connected, which means no floor applies at all — every cached
-// payload is servable regardless of age: this is what makes the tree instant on launch and
-// what lets a SQL console over a cached container offer completion with no live connection.
+// moment this connection was most recently established.
 func (s *Service) freshnessFloor(connectionID string) (string, bool) {
 	st := s.states.StateOf(connectionID)
 	if st.Status != "connected" {
@@ -113,15 +108,15 @@ func (s *Service) freshnessFloor(connectionID string) (string, bool) {
 	return kiratime.FormatISO(time.UnixMilli(st.Since)), true
 }
 
-// getCached is the whole cache-aside read path's choke point, and P24's staleness rule lives here
-// (D4): a payload written before the current connection's Since is stale and BYPASSED, never
-// dropped — D5 needs it left on disk for a disconnected read, and a failed re-fetch must not lose
-// what is already cached (that half is still the caller's job, same as before this phase).
-// fetchedAt compares against the floor as a plain string — both are kiratime.FormatISO's fixed-width,
-// UTC, three-fractional-digit format, which sorts lexicographically the same as chronologically
-// (F12). A payload with no recorded fetchedAt (a pre-P24 row) compares as "", less than every real
-// timestamp, so it reads as stale under any floor and is otherwise unaffected — exactly D2's
-// upgrade behaviour.
+// getCached is the whole cache-aside read path's choke point, and P24's staleness rule lives here:
+// a payload written before the current connection's Since is stale and BYPASSED, never dropped —
+// needs it left on disk for a disconnected read, and a failed re-fetch must not lose what is
+// already cached (that half is still the caller's job, same as before this phase). fetchedAt
+// compares against the floor as a plain string — both are kiratime.FormatISO's fixed-width, UTC,
+// three-fractional-digit format, which sorts lexicographically the same as chronologically. A
+// payload with no recorded fetchedAt (a pre-P24 row) compares as "", less than every real
+// timestamp, so it reads as stale under any floor and is otherwise unaffected — exactly upgrade
+// behaviour.
 func (s *Service) getCached(connectionID, path, kind string) (json.RawMessage, bool) {
 	raw, fetchedAt, err := s.meta.Get(connectionID, path, kind)
 	if err != nil || raw == nil {
@@ -154,7 +149,7 @@ func tryCache[T any](s *Service, connectionID, path, kind string, unmarshal func
 }
 
 // resolvePath is Children/Describe/Definition/SchemaColumns's own shared connected-check + path-
-// decode half (P107 I2-10), run only once the cache has already been tried and missed.
+// decode half ( I2-10), run only once the cache has already been tried and missed.
 func (s *Service) resolvePath(connectionID, path string) (model.NodePath, error) {
 	if err := s.requireConnected(connectionID); err != nil {
 		return model.NodePath{}, err
@@ -188,11 +183,9 @@ func (s *Service) putIfSinceUnchanged(connectionID, path, kind string, since int
 	_ = s.meta.Put(connectionID, path, kind, encoded)
 }
 
-// cacheAside is Describe/Definition/SchemaColumns's own shared cache-miss path: resolve
-// path, capture Since, run load, marshal-and-store the result if the connection's Since hasn't
-// moved on meanwhile, and return it. Children keeps its own logic — a truncated listing is dropped
-// rather than cached, and Children returns a different result shape than Describe/Definition/
-// SchemaColumns's own (v, source) pairing.
+// cacheAside is Describe/Definition/SchemaColumns's own shared cache-miss path: resolve path,
+// capture Since, run load, marshal-and-store the result if the connection's Since hasn't moved on
+// meanwhile, and return it.
 func cacheAside[T any](s *Service, connectionID, path, kind string, load func(nodePath model.NodePath) (T, error)) (T, error) {
 	var zero T
 	nodePath, err := s.resolvePath(connectionID, path)
@@ -210,8 +203,8 @@ func cacheAside[T any](s *Service, connectionID, path, kind string, load func(no
 	return v, nil
 }
 
-// Children ports tree-service.ts:82-108, including P43 iter2 D22 (a truncated listing is never
-// cached) and P43 iter3 D38 (a truncated refresh drops any older complete row for the same path).
+// Children ports tree-service.ts:82-108, including iter2 (a truncated listing is never cached) and
+// iter3 (a truncated refresh drops any older complete row for the same path).
 func (s *Service) Children(ctx context.Context, connectionID, path string, refresh bool) (ChildrenResult, error) {
 	if !refresh {
 		if nodes, ok := tryCache(s, connectionID, path, "children", func(raw json.RawMessage) ([]model.TreeNode, bool) {
@@ -335,9 +328,7 @@ func (s *Service) KeyTypes(ctx context.Context, connectionID string, paths []str
 	return types, nil
 }
 
-// Invalidate drops L1 for one node (path non-nil) or the whole connection (path nil). No push of
-// its own — the caller already knows what it asked to invalidate (the D11 reconnect push is
-// connections.OnMetadataInvalidated, a separate concern owned by internal/connections).
+// Invalidate drops L1 for one node (path non-nil) or the whole connection (path nil).
 func (s *Service) Invalidate(connectionID string, path *string) error {
 	if path == nil {
 		return ipcerr.Wrap(s.meta.DropConnection(connectionID))

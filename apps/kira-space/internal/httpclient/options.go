@@ -55,13 +55,11 @@ type resolved struct {
 
 // normalize resolves every field to a concrete value, clamping to the same bounds
 // packages/shared/domain/settings.ts's REQUEST_TIMEOUT_MS_RANGE/MAX_RESPONSE_MB_RANGE/
-// MAX_REDIRECTS_RANGE state — a value out of range reaches here only via a hand-edited or
-// stored tab row, never the dialog's own bounded inputs, so clamping (not rejecting) is
-// what keeps a send working rather than failing on stale local state.
-//
-// Every default below must equal model.DefaultSettings().Api field for field — internal/storage/
-// model/settings.go states the same coupling back at this file, since neither package may import
-// the other.
+// MAX_REDIRECTS_RANGE state — a value out of range reaches here only via a hand-edited or stored
+// tab row, never the dialog's own bounded inputs, so clamping (not rejecting) is what keeps a send
+// working rather than failing on stale local state. Every default below must equal
+// model.DefaultSettings().Api field for field — internal/storage/ model/settings.go states the
+// same coupling back at this file, since neither package may import the other.
 func (o Options) normalize() resolved {
 	r := resolved{
 		http1:            false,
@@ -111,8 +109,7 @@ func (o Options) normalize() resolved {
 // transportKey is the only two fields of a send's resolved configuration that change how a
 // *http.Transport itself is built — everything else (redirects, jar, timeout) varies per
 // *http.Client instead, so connection reuse (sharedClient's whole reason to exist) survives
-// per-send Options.
-// maxResponseHeaderBytes bounds one response's header block.
+// per-send Options. maxResponseHeaderBytes bounds one response's header block.
 const maxResponseHeaderBytes = 1 << 20
 
 type transportKey struct {
@@ -181,21 +178,19 @@ func checkRedirectFor(r resolved) func(*http.Request, []*http.Request) error {
 			hl.closeHop(req.Response, req.URL.String())
 		}
 
-		// net/http's redirect machinery re-copies every header from the
-		// *original* request onto each new hop (makeHeadersCopier closes over ireq, not the
-		// previous hop's request), stripping only Authorization/WWW-Authenticate/Cookie/Cookie2
-		// when the host changed from the original. A saved request's own custom headers —
-		// X-Api-Key, PRIVATE-TOKEN, X-Amz-Security-Token and the like are at least as common in
-		// this app's requests as Authorization — would otherwise silently follow a redirect to a
-		// different host, replaying a secret to whatever answered the redirect. Drop every header
-		// the user typed the moment a hop crosses hosts.
-		//
-		// Comparing only against the immediately-previous hop misses A -> B -> B — the second
-		// hop is same-host relative to B, but the headers being carried were re-copied from the
-		// *original* A request, so what matters is whether the current hop differs from the
-		// original, not from the previous one. Since net/http always re-copies from the original,
-		// comparing every hop against via[0] here is both correct and sufficient — no separate
-		// "stay stripped once crossed" state needed.
+		// net/http's redirect machinery re-copies every header from the *original* request onto
+		// each new hop (makeHeadersCopier closes over ireq, not the previous hop's request),
+		// stripping only Authorization/WWW-Authenticate/Cookie/Cookie2 when the host changed from
+		// the original. A saved request's own custom headers — X-Api-Key, PRIVATE-TOKEN,
+		// X-Amz-Security-Token and the like are at least as common in this app's requests as
+		// Authorization — would otherwise silently follow a redirect to a different host,
+		// replaying a secret to whatever answered the redirect. Comparing only against the
+		// immediately-previous hop misses A -> B -> B — the second hop is same-host relative to
+		// B, but the headers being carried were re-copied from the *original* A request, so what
+		// matters is whether the current hop differs from the original, not from the previous one.
+		// Since net/http always re-copies from the original, comparing every hop against via[0]
+		// here is both correct and sufficient — no separate "stay stripped once crossed" state
+		// needed.
 		if len(via) > 0 {
 			stripOnOriginChange(req, via[0].URL)
 		}

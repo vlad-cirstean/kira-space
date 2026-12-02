@@ -1,5 +1,5 @@
-// Package proof is the validation-proof store's service (P420): an MCP agent pushes ordered steps
-// of generic data into a session; the user reviews closed sessions in a window.
+// Package proof is the validation-proof store's service: an MCP agent pushes ordered steps of
+// generic data into a session; the user reviews closed sessions in a window.
 package proof
 
 import (

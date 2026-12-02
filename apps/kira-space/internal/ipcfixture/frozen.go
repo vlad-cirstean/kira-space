@@ -1,6 +1,6 @@
-// frozen.go is P58f §4.3(d)'s per-adapter named non-determinism list, re-derived from the
-// TypeScript specs at port time: every frozen field is named here, in one place, so a new
-// non-determinism produces a diff rather than a silent freeze (D13's own §5.6 second guard).
+// frozen.go is (d)'s per-adapter named non-determinism list, re-derived from the TypeScript specs
+// at port time: every frozen field is named here, in one place, so a new non-determinism produces a
+// diff rather than a silent freeze (own second guard).
 package ipcfixture
 
 import (
@@ -186,9 +186,7 @@ type FrozenConnectionSummary struct {
 // above to apply to; LocalStack hands out a fresh host-mapped port every run.
 const FrozenEndpoint = "http://fixture-host:0"
 
-// FreezeConnectionSummary applies the frozen fields above to a real model.ConnectionSummary. Frozen
-// at record time (not just at comparison time) so a write-mode regeneration captures a fixture that
-// stays stable across future runs, the same way host/port/createdAt/updatedAt already do.
+// FreezeConnectionSummary applies the frozen fields above to a real model.ConnectionSummary.
 func FreezeConnectionSummary(s model.ConnectionSummary) FrozenConnectionSummary {
 	host := FrozenHost
 	port := FrozenPort
@@ -212,43 +210,30 @@ func FreezeConnectionSummary(s model.ConnectionSummary) FrozenConnectionSummary 
 	}
 }
 
-// FreezeConnectionState zeroes Since (§4.3(d): "since -> 0") the same way FreezeConnectionSummary
-// zeroes a container's host/port — the connect timestamp is wall-clock, not a fixture-worthy value.
+// FreezeConnectionState zeroes Since ((d): "since -> 0") the same way FreezeConnectionSummary
+// zeroes a container's host/port — the connect timestamp is wall-clock, not a fixture-worthy
+// value.
 func FreezeConnectionState(s model.ConnectionState) model.ConnectionState {
 	s.Since = 0
 	return s
 }
 
 // continuationTokenPlaceholder is what MaskContinuationTokens substitutes for a keyset page's
-// nextToken/prevToken.
-//
-// This is a port-time finding, not carried over from any TypeScript spec: a keyset continuation
-// token is adapters.EncodePageToken's base64(json({v, k, f})), where f is
-// adapters.RequestFingerprint — sha1 of a Go struct (mysqlfamily/read.go's own {Path
-// QualifiedName, Projection, Filter, Sort, PageSize}) marshaled by encoding/json. The deleted
-// TypeScript engine's sql-text.ts computed the same conceptual fingerprint from its own JS object
-// shape, and nothing requires the two encodings to serialize to identical bytes — sqltext.go's own
-// doc comment on RequestFingerprint already says so: "Deterministic within a process is all that
-// is required — a token is only ever decoded by the process that minted it." A frontend spec never
-// re-derives this value either; it only ever passes a captured token back verbatim. So the token's
-// *shape* (present, non-empty, base64) is what a fixture can usefully assert; its exact bytes are
-// not portable across the two engines and are masked out here rather than compared.
+// nextToken/prevToken. The deleted TypeScript engine's sql-text.ts computed the same conceptual
+// fingerprint from its own JS object shape, and nothing requires the two encodings to serialize to
+// identical bytes — sqltext.go's own doc comment on RequestFingerprint already says so:
+// "Deterministic within a process is all that is required — a token is only ever decoded by the
+// process that minted it." A frontend spec never re-derives this value either; it only ever passes
+// a captured token back verbatim.
 const continuationTokenPlaceholder = "<token>"
 
-// serverVersionPlaceholder is what MaskContinuationTokens substitutes for a "serverVersion"
-// value. The frozen list names this for every adapter: "any serverVersion matched by
-// pattern rather than compared — image tags move." mariadb's and mysql's own fixed :11.4/:8.4
-// image tags happened to resolve to the exact patch already cached in this sandbox when captured,
-// so their serverVersion strings matched byte for byte incidentally; masking
-// it here rather than relying on that coincidence is the documented-correct behaviour for every
-// adapter, not just the one (clickhouse, :26.3) where the coincidence broke first.
+// serverVersionPlaceholder is what MaskContinuationTokens substitutes for a "serverVersion" value.
 const serverVersionPlaceholder = "<serverVersion>"
 
 // endpointPlaceholder is what MaskContinuationTokens substitutes for an sqs connection's
 // options.endpoint value — LocalStack's own ephemeral host-mapped port, the same run-to-run
-// volatile data every other adapter's host/port carries, embedded in Options (uri-mode
-// connections have no top-level Host/Port for FreezeConnectionSummary to freeze) rather than a
-// top-level field.
+// volatile data every other adapter's host/port carries, embedded in Options (uri-mode connections
+// have no top-level Host/Port for FreezeConnectionSummary to freeze) rather than a top-level field.
 const endpointPlaceholder = "<endpoint>"
 
 // coordinatorPlaceholder is what MaskContinuationTokens substitutes for a kafka consumer group's
@@ -265,18 +250,15 @@ const protocolTypePlaceholder = "<protocolType>"
 // canonicalizeJSONTextEntries re-parses every string element of arr that is itself JSON text,
 // recursively masks the parsed value through MaskContinuationTokens, and re-serializes it —
 // applied to a stream page's own "attrs"/"headers" entries and an ObjectDefinition's own
-// "statements" entries.
-//
-// This exists because Go's encoding/json always marshals a map alphabetically by key, while the
-// TypeScript engines this port replaces preserved whatever order the SDK response (sqs's
-// GetQueueAttributes, kafka's own per-record partition/offset object) or JS object literal
+// "statements" entries. This exists because Go's encoding/json always marshals a map alphabetically
+// by key, while the TypeScript engines this port replaces preserved whatever order the SDK response
+// (sqs's GetQueueAttributes, kafka's own per-record partition/offset object) or JS object literal
 // happened to use — sqs/definition.go's own comment already names this exact divergence. Both
 // encodings are semantically identical JSON that the frontend only ever JSON.parses, never
-// string-compares, so re-serializing both sides through the same canonical (sorted) encoder
-// before comparing is correct, not a loosened check — a genuinely different value (not just a
-// different key order) still produces a diff after both sides go through the identical
-// transform. A non-JSON string (mariadb/mysql/clickhouse's own SQL statement text) fails to
-// parse and is left untouched.
+// string-compares, so re-serializing both sides through the same canonical (sorted) encoder before
+// comparing is correct, not a loosened check — a genuinely different value (not just a different
+// key order) still produces a diff after both sides go through the identical transform. A non-JSON
+// string (mariadb/mysql/clickhouse's own SQL statement text) fails to parse and is left untouched.
 func canonicalizeJSONTextEntries(arr []any) {
 	for i, item := range arr {
 		s, ok := item.(string)
@@ -342,13 +324,9 @@ func applyStructuralMasks(t map[string]any) {
 
 // dropGroupTypeFields drops kadm.DescribedGroup's own Type/PartitionAssignor fields — from a
 // statements doc's top-level keys and from a "Group" section's own structured rows alike — since
-// kafka/definition.go's Go port drops these two rows entirely (its own comment: "the
-// group section drops from seven rows to five") rather than reproducing the deleted TypeScript
-// engine's definition.ts one for one. That is a permanent adapter capability difference from a
-// much earlier phase — it is reconciled here, at comparison
-// time, rather than papered over, so every committed fixture's own extra rows/JSON keys are
-// dropped from both sides identically before diffing (a real name/value divergence in what
-// remains still produces a diff).
+// kafka/definition.go's Go port drops these two rows entirely (its own comment: "the group section
+// drops from seven rows to five") rather than reproducing the deleted TypeScript engine's
+// definition.ts one for one.
 func dropGroupTypeFields(t map[string]any) {
 	if _, hasCoordinator := t["coordinator"]; hasCoordinator {
 		if _, hasState := t["state"]; hasState {
@@ -409,9 +387,9 @@ func maskGroupRowByName(t map[string]any) {
 	}
 }
 
-// maskRule is one field-name-keyed rule from MaskContinuationTokens' own per-key switch, moved
-// into keyMaskRules below — given the map and the key/value pair currently being visited, mutate
-// t exactly as that switch's matching case used to.
+// maskRule is one field-name-keyed rule from MaskContinuationTokens' own per-key switch, moved into
+// keyMaskRules below — given the map and the key/value pair currently being visited, mutate t
+// exactly as that switch's matching case used to.
 type maskRule func(t map[string]any, k string, val any)
 
 // maskWithPlaceholder builds the common shape: replace a non-nil value with a fixed placeholder,
@@ -426,14 +404,11 @@ func maskWithPlaceholder(placeholder string) maskRule {
 
 // keyMaskRules is MaskContinuationTokens' own field-name switch, one entry per key it treats
 // specially — same key set, same per-key action, in a table instead of a switch so the recursive
-// walk that drives it stays short. A key with no entry here gets the same fallback the original
-// switch's own default case ran: recurse into val.
-//
-// Built in init(), not as a var initializer directly, because several rules below call
-// MaskContinuationTokens itself — a direct initializer expression referencing it creates a
-// package-init dependency cycle (MaskContinuationTokens also reads keyMaskRules), even though
-// nothing here needs keyMaskRules populated until MaskContinuationTokens first runs,
-// always after init() has finished.
+// walk that drives it stays short. Built in init(), not as a var initializer directly, because
+// several rules below call MaskContinuationTokens itself — a direct initializer expression
+// referencing it creates a package-init dependency cycle (MaskContinuationTokens also reads
+// keyMaskRules), even though nothing here needs keyMaskRules populated until MaskContinuationTokens
+// first runs, always after init() has finished.
 var keyMaskRules map[string]maskRule
 
 func init() {
@@ -445,15 +420,14 @@ func init() {
 		// The statements-doc counterpart of the "protocolType" row applyStructuralMasks handles above.
 		"protocolType": maskWithPlaceholder(protocolTypePlaceholder),
 		"refresh": func(t map[string]any, k string, val any) {
-			// The deleted TypeScript engine's ENGINE_OP.definition/describe
-			// wire shape never modeled a refresh flag at all (it was purely harness.ts's own local
-			// cache-bypass, never sent over the wire) — the committed clickhouse fixture's
-			// treeDefinition args reflect that, carrying no "refresh" key. The real
-			// bridge.TreeDescribeArgs this port drives does model it, correctly, since
-			// tree.Service.Definition genuinely takes a refresh argument today (a redesign,
-			// unrelated to this port). Every committed scenario only ever passes refresh=false, so
-			// dropping a false-valued key from both sides before comparing can never hide a
-			// true-valued divergence.
+			// The deleted TypeScript engine's ENGINE_OP.definition/describe wire shape never
+			// modeled a refresh flag at all (it was purely harness.ts's own local cache-bypass,
+			// never sent over the wire) — the committed clickhouse fixture's treeDefinition args
+			// reflect that, carrying no "refresh" key. The real bridge.TreeDescribeArgs this port
+			// drives does model it, correctly, since tree.Service.Definition genuinely takes a
+			// refresh argument today (a redesign, unrelated to this port). Every committed scenario
+			// only ever passes refresh=false, so dropping a false-valued key from both sides before
+			// comparing can never hide a true-valued divergence.
 			if val == false {
 				delete(t, k)
 				return

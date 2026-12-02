@@ -1,13 +1,12 @@
-// Package mcpauth mints, persists and verifies the DB MCP server's static bearer token.
-// 32 crypto/rand bytes, base64url on the wire,
-// sha256(salt‖token) at rest, one token per server instance, persisted as one small JSON file
-// rather than a database table: the caller supplies the file's own identifying name (the DB
-// server's fixed name), so this package stays storage-shape-agnostic and importable from both
-// internal/dbmcp (verify) and internal/bridge (mint) with no shared database dependency.
+// Package mcpauth mints, persists and verifies the DB MCP server's static bearer token. 32
+// crypto/rand bytes, base64url on the wire, sha256(salt‖token) at rest, one token per server
+// instance, persisted as one small JSON file rather than a database table: the caller supplies the
+// file's own identifying name (the DB server's fixed name), so this package stays
+// storage-shape-agnostic and importable from both internal/dbmcp (verify) and internal/bridge
+// (mint) with no shared database dependency.
 //
 // Every token now carries a 7-day expiry (TTL), rotated by remint — never mid-flight, only at a
-// moment a human can read the fresh plaintext (server start, or an explicit Regenerate). See
-// MintTTL/LoadOrMintTTL/Check.
+// moment a human can read the fresh plaintext (server start, or an explicit Regenerate).
 package mcpauth
 
 import (
@@ -24,23 +23,21 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/auth"
 )
 
-// TTL is every token's fixed lifetime, applied uniformly to both servers (M1 §2.1).
+// TTL is every token's fixed lifetime, applied uniformly to both servers.
 const TTL = 7 * 24 * time.Hour
 
 // Record is the at-rest shape: hash+salt only, the plaintext is never written to disk as THIS
 // record — HelperTokenPathNamed/SaveHelperToken below are a separate, deliberately scoped
 // exception, a different file for a different purpose, never this one.
-// ExpiresAt's zero value means "no expiry recorded yet", so a stamp-on-load (LoadOrMintTTL) can
-// apply the property retroactively with no migration and no file-format version.
 type Record struct {
 	Hash      []byte    `json:"hash"`
 	Salt      []byte    `json:"salt"`
 	ExpiresAt time.Time `json:"expiresAt,omitempty"`
 }
 
-// MintTTL returns a fresh token in both forms D8 needs: plain (rendered into the registration
-// command exactly once) and the Record (what gets persisted), with ExpiresAt set to now+ttl. A
-// short read or any crypto/rand error is a hard failure — never a weaker token.
+// MintTTL returns a fresh token in both forms needs: plain (rendered into the registration command
+// exactly once) and the Record (what gets persisted), with ExpiresAt set to now+ttl. A short read
+// or any crypto/rand error is a hard failure — never a weaker token.
 func MintTTL(ttl time.Duration) (plain string, rec Record, err error) {
 	plain, hash, salt, err := tokenauth.Mint()
 	if err != nil {
@@ -67,7 +64,7 @@ func Expired(rec Record, now time.Time) bool {
 }
 
 // Outcome distinguishes the three cases a bearer check can land in — a lapsed token must not be
-// reported as a wrong one, since the remedies differ (M1 §2.5).
+// reported as a wrong one, since the remedies differ.
 type Outcome int
 
 const (
@@ -99,8 +96,7 @@ func TokenVerifier(label string, load func() Record) auth.TokenVerifier {
 			return &auth.TokenInfo{}, nil
 		case OutcomeExpired:
 			// F8: post-F2, the registered command never carries the token — the live plaintext
-			// lives only in the helper token mirror file, which Regenerate rewrites in place. No
-			// re-registration is needed on expiry, unlike before F2.
+			// lives only in the helper token mirror file, which Regenerate rewrites in place.
 			return nil, fmt.Errorf("%w: the %s MCP token expired at %s. Press Regenerate in Kira Space's Studio MCP settings to mint a fresh one — no need to re-register this server.",
 				auth.ErrInvalidToken, label, rec.ExpiresAt.Format(time.RFC3339))
 		default:
@@ -150,16 +146,15 @@ func Load(path string) (Record, bool, error) {
 	return rec, true, nil
 }
 
-// Save writes rec to path, mode 0600 — hash+salt only, never the plaintext. Creates path's
-// parent directory first (mode 0700) — a machine where the app home does not exist yet otherwise
-// fails outright on the very first mint.
-//
-// Writes via a temp file + rename rather than truncating path in place: a crash or a
-// full disk mid-write used to leave a truncated token file that Load then fails to parse, taking
-// the whole server down at next start with no path forward but deleting a file the user has no
-// reason to know about. Rename is atomic on both target platforms (POSIX same-filesystem rename;
-// this repo's own home layout keeps the temp file alongside the real one, so it is), so a
-// reader only ever sees the old complete file or the new complete file, never a partial one.
+// Save writes rec to path, mode 0600 — hash+salt only, never the plaintext. Creates path's parent
+// directory first (mode 0700) — a machine where the app home does not exist yet otherwise fails
+// outright on the very first mint. Writes via a temp file + rename rather than truncating path in
+// place: a crash or a full disk mid-write used to leave a truncated token file that Load then fails
+// to parse, taking the whole server down at next start with no path forward but deleting a file the
+// user has no reason to know about. Rename is atomic on both target platforms (POSIX
+// same-filesystem rename; this repo's own home layout keeps the temp file alongside the real one,
+// so it is), so a reader only ever sees the old complete file or the new complete file, never a
+// partial one.
 func Save(path string, rec Record) error {
 	data, err := json.Marshal(rec)
 	if err != nil {
@@ -179,8 +174,7 @@ func SaveHelperToken(path, plain string) error {
 
 // LoadHelperToken reads path's plaintext back: the embedded server's own "can I show
 // Command/Install" gate needs to confirm the on-disk helper mirror still verifies against the
-// currently-held Record, not just that this process minted a token at some point this run. A
-// missing file returns ok=false with no error, same posture as Load.
+// currently-held Record, not just that this process minted a token at some point this run.
 func LoadHelperToken(path string) (plain string, ok bool, err error) {
 	data, err := fileservice.Host().ReadFile(path)
 	if err != nil {
@@ -209,16 +203,10 @@ func writeFile(path string, data []byte, perm os.FileMode) error {
 // LoadOrMintTTL loads path's existing Record, or mints and persists a fresh one with the given ttl
 // if none exists yet or the stored one has lapsed — the headless instance's own startup path and
 // the embedded instance's app-boot-with-the-leaf-already-true path: neither is an explicit "toggle
-// turned on" event, so neither forces a fresh token over one that might already be authenticating
-// a previously-registered command, except when that token can no longer work at all (remint
-// only at a moment a human can read the new plaintext — server start is one of the two). minted
-// reports whether a fresh mint happened (plain is "" when it did not — a hash cannot be reversed).
-//
-// A loaded record whose ExpiresAt is zero (a file minted before rotation existed) is
-// stamped instead of reminted: ExpiresAt is set to now+ttl and re-saved with the same Hash/Salt,
-// reported as a load (minted=false, plain=""), so every existing registration gets exactly one
-// ordinary TTL window before rotation starts applying to it. Stamping happens once — the
-// next load sees a non-zero ExpiresAt and leaves it alone, so the clock is not reset by restarts.
+// turned on" event, so neither forces a fresh token over one that might already be authenticating a
+// previously-registered command, except when that token can no longer work at all (remint only at a
+// moment a human can read the new plaintext — server start is one of the two). minted reports
+// whether a fresh mint happened (plain is "" when it did not — a hash cannot be reversed).
 func LoadOrMintTTL(path string, ttl time.Duration) (plain string, rec Record, minted bool, err error) {
 	rec, ok, err := Load(path)
 	if err != nil {

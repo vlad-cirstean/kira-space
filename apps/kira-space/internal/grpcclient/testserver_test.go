@@ -20,9 +20,9 @@ import (
 	"google.golang.org/protobuf/types/dynamicpb"
 )
 
-// echoProtoSource is the probe's own service (P11 F1/F2/F5): one message with a well-known-type
-// import (F1's own case) and two methods — Unary and a genuine server-streaming method — compiled
-// with no protoc binary and served with no generated code of any kind (F1, F5).
+// echoProtoSource is the probe's own service: one message with a well-known-type import (F1's own
+// case) and two methods — Unary and a genuine server-streaming method — compiled with no protoc
+// binary and served with no generated code of any kind.
 const echoProtoSource = `syntax = "proto3";
 package kira.probe.v1;
 
@@ -94,8 +94,6 @@ type echoImpl struct {
 // `dec func(any) error` and grpc.StreamHandler's ServerStream both work uniformly over a
 // *dynamicpb.Message, since it implements proto.Message and the default "proto" codec just calls
 // proto.Marshal/Unmarshal) — no generated code anywhere, mirroring the probe's own registration.
-// `ss: nil` on RegisterService skips its type-check against HandlerType entirely, which
-// is what makes a fully dynamic registration possible with no interface to satisfy.
 func registerEcho(s *grpc.Server, svc protoreflect.ServiceDescriptor, impl *echoImpl) {
 	unary := svc.Methods().ByName("Unary")
 	stream := svc.Methods().ByName("ServerStream")
@@ -196,28 +194,25 @@ func startEchoServer(t *testing.T, protoSource string, impl *echoImpl, withRefle
 	return echoServer{addr: addr}
 }
 
-// waitEchoServerReady blocks until the server behind addr completes a real request,
-// instead of returning the instant net.Listen succeeds. net.Listen binds the socket immediately,
-// so a client's TCP connect can succeed into the kernel backlog well before the s.Serve goroutine
-// above — let alone its per-connection HTTP/2 dispatch — has run: under heavy load the
-// gap is wide enough that a real request lands on a connection nobody is properly serving yet and
-// sees a raw io.EOF instead of a response (the flake this fixes: descriptors_test.go's own
-// NoReflection case, "error = EOF" instead of a proper E_BAD_REQUEST).
-//
-// This issues the exact RPC descriptors_test.go's flake raced on
-// (grpc_reflection_v1.ServerReflectionInfo — a real Send+Recv, a stronger signal than only
-// checking connectivity.Ready, which proves the HTTP/2 handshake completed but not that the
+// waitEchoServerReady blocks until the server behind addr completes a real request, instead of
+// returning the instant net.Listen succeeds. net.Listen binds the socket immediately, so a client's
+// TCP connect can succeed into the kernel backlog well before the s.Serve goroutine above — let
+// alone its per-connection HTTP/2 dispatch — has run: under heavy load the gap is wide enough
+// that a real request lands on a connection nobody is properly serving yet and sees a raw io.EOF
+// instead of a response (the flake this fixes: descriptors_test.go's own NoReflection case, "error
+// = EOF" instead of a proper E_BAD_REQUEST). This issues the exact RPC descriptors_test.go's flake
+// raced on (grpc_reflection_v1.ServerReflectionInfo — a real Send+Recv, a stronger signal than
+// only checking connectivity.Ready, which proves the HTTP/2 handshake completed but not that the
 // server's own per-connection dispatch has reached the point of answering) and retries until it
 // gets back any properly-coded gRPC status — a real ListServices reply when reflection is
 // registered, or the well-formed codes.Unimplemented a plain server correctly answers with when it
 // is not — rather than a transport-level failure (io.EOF/codes.Unknown, codes.Unavailable).
-//
-// Verified this closes the race it targets: 50 consecutive `go test -count=50` runs of this
-// package alone, clean. It does not fully suppress the flake under this sandbox's own worse-than-
-// typical contention (confirmed reproducible with zero Docker involvement, under a synthetic
-// all-cores CPU stress) — that residual is a different, broader hazard (any fresh connection's
-// first RPC, not only one made right after a listener opens) whose full fix is a client-side retry
-// inside internal/grpcclient's own production dial path.
+// Verified this closes the race it targets: 50 consecutive `go test -count=50` runs of this package
+// alone, clean. It does not fully suppress the flake under this sandbox's own worse-than- typical
+// contention (confirmed reproducible with zero Docker involvement, under a synthetic all-cores CPU
+// stress) — that residual is a different, broader hazard (any fresh connection's first RPC, not
+// only one made right after a listener opens) whose full fix is a client-side retry inside
+// internal/grpcclient's own production dial path.
 func waitEchoServerReady(t *testing.T, addr string) {
 	t.Helper()
 	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))

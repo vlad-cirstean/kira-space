@@ -10,8 +10,7 @@ import (
 
 // InlineToJSON converts the YAML node of an inline step value to the raw JSON ValidateStep takes.
 // It walks the node instead of decoding into any, so integers keep every digit, floats keep their
-// written text and mapping keys keep their file order. Aliases, anchors, merge keys and non-string
-// keys are refused; errors carry the node's line.
+// written text and mapping keys keep their file order.
 func InlineToJSON(n *yaml.Node) (json.RawMessage, error) {
 	var buf bytes.Buffer
 	if err := writeJSON(&buf, n); err != nil {

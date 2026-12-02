@@ -20,8 +20,8 @@ func echoSource(t *testing.T) (Source, string) {
 	return Source{Mode: SourceProto, ProtoPath: protoPath}, protoPath
 }
 
-// TestUnary_RequestResponseAndMetadata is §6.2 call_test.go case 1: request JSON in, response
-// JSON out, header and trailer metadata both captured (F5, F6).
+// TestUnary_RequestResponseAndMetadata is call_test.go case 1: request JSON in, response JSON out,
+// header and trailer metadata both captured.
 func TestUnary_RequestResponseAndMetadata(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{}, false)
 	src, _ := echoSource(t)
@@ -47,9 +47,8 @@ func TestUnary_RequestResponseAndMetadata(t *testing.T) {
 	}
 }
 
-// TestUnary_NonOKStatusIsAResultNotAnError is §6.2 case 2 — D16's central claim, asserted
-// directly: a non-OK gRPC status is a RESULT, not an error. code, codeName and statusMessage
-// populated and err == nil.
+// TestUnary_NonOKStatusIsAResultNotAnError is case 2 — central claim, asserted directly: a non-OK
+// gRPC status is a RESULT, not an error. code, codeName and statusMessage populated and err == nil.
 func TestUnary_NonOKStatusIsAResultNotAnError(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{
 		unaryStatus: status.New(codes.PermissionDenied, "no access to this resource"),
@@ -74,7 +73,7 @@ func TestUnary_NonOKStatusIsAResultNotAnError(t *testing.T) {
 	}
 }
 
-// TestServerStream_MessagesInOrderWithOffsets is §6.2 case 3: N messages arrive in order with
+// TestServerStream_MessagesInOrderWithOffsets is case 3: N messages arrive in order with
 // monotonically non-decreasing arrival offsets, and the terminal result's count matches.
 func TestServerStream_MessagesInOrderWithOffsets(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{
@@ -112,18 +111,15 @@ func TestServerStream_MessagesInOrderWithOffsets(t *testing.T) {
 			t.Errorf("message %d: OffsetMs = %d went backwards from %d", i, m.OffsetMs, got[i-1].OffsetMs)
 		}
 	}
-	// Finding 8: CallResult.Messages used to stay nil for a server-streaming call (only Unary set
-	// it), even though the doc comment claimed otherwise and recordGrpcHistory (bridge/grpc.go)
-	// builds a history entry's persisted `messages` from exactly this field.
 	if !reflect.DeepEqual(result.Messages, got) {
 		t.Fatalf("result.Messages = %+v, want it to match what onMessage received: %+v", result.Messages, got)
 	}
 }
 
-// TestServerStream_MessagesElidedAboveCap is finding 8's own cap: CallResult.Messages is bounded
-// at maxStoredMessages regardless of how many messages the stream actually produced — MessageCount
-// stays the true total either way, which is what repos/grpc_history.go's own elision check
-// compares against, not len(Messages).
+// TestServerStream_MessagesElidedAboveCap is finding 8's own cap: CallResult.Messages is bounded at
+// maxStoredMessages regardless of how many messages the stream actually produced — MessageCount
+// stays the true total either way, which is what repos/grpc_history.go's own elision check compares
+// against, not len(Messages).
 func TestServerStream_MessagesElidedAboveCap(t *testing.T) {
 	const total = maxStoredMessages + 37
 	server := startEchoServer(t, echoProtoSource, &echoImpl{streamMessages: total}, false)
@@ -149,8 +145,8 @@ func TestServerStream_MessagesElidedAboveCap(t *testing.T) {
 	}
 }
 
-// TestServerStream_CancelledMidStream is §6.2 case 4: cancellation mid-stream — the messages
-// already delivered are kept and the result is E_CANCELLED with the true partial count (F8).
+// TestServerStream_CancelledMidStream is case 4: cancellation mid-stream — the messages already
+// delivered are kept and the result is E_CANCELLED with the true partial count.
 func TestServerStream_CancelledMidStream(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{
 		streamMessages: 1000, streamSleep: 20 * time.Millisecond,
@@ -192,21 +188,13 @@ func TestServerStream_CancelledMidStream(t *testing.T) {
 	if gerr.Partial.MessageCount != delivered {
 		t.Errorf("Partial.MessageCount = %d, want %d (the messages actually delivered to onMessage)", gerr.Partial.MessageCount, delivered)
 	}
-	// Finding 8: the partial path never populated Messages either — a cancellation that received
-	// messages is still a completed call (D11) and recordGrpcHistory persists from this same field.
 	if len(gerr.Partial.Messages) != delivered {
 		t.Errorf("Partial.Messages = %d entries, want %d (the messages actually delivered to onMessage)", len(gerr.Partial.Messages), delivered)
 	}
 }
 
-// TestUnary_RequestJSONStrictness is §6.2 case 5: protojson rejects an unknown request field with
-// its line:col message; DiscardUnknown on the response accepts a field the local schema lacks
-// (F4). The DiscardUnknown half is exercised indirectly here (the response codec always sets it,
-// call.go's marshalResponseJSON) — this test's own assertion is the request half, the one that can
-// actually be driven from outside the package: an authored request is not itself a proto message
-// yet, so "the local schema lacks a field the response carries" is a server-side condition proven
-// by construction (marshalResponseJSON's own DiscardUnknown-equivalent EmitUnpopulated option) and
-// by TestUnary_RequestResponseAndMetadata's own round trip not erroring.
+// TestUnary_RequestJSONStrictness is case 5: protojson rejects an unknown request field with its
+// line:col message; DiscardUnknown on the response accepts a field the local schema lacks.
 func TestUnary_RequestJSONStrictness(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{}, false)
 	src, _ := echoSource(t)

@@ -71,9 +71,8 @@ type editRun struct {
 type secretPut struct{ name, value string }
 
 // EditVariables applies the edits to the variable lists of the files they name, as YAML node edits
-// (comments and key order stay). Edits are grouped by file and applied in order. Secret values are
-// sealed first, every file is validated before the first is written, and one change event fires at
-// the end. A file with a problem is refused with BrokenError and nothing is written.
+// (comments and key order stay). Edits are grouped by file and applied in order. A file with a
+// problem is refused with BrokenError and nothing is written.
 func (s *Store) EditVariables(edits []VariableEdit) error {
 	if len(edits) == 0 {
 		return nil

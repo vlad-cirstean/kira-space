@@ -7,7 +7,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// expensiveQueryLimit is the built-in PreLimit LimitExpensiveQuery (P530): the plan's estimated rows read
+// expensiveQueryLimit is the built-in PreLimit LimitExpensiveQuery: the plan's estimated rows read
 // against the connection's threshold. The server runs the one EXPLAIN; this only compares.
 type expensiveQueryLimit struct{}
 

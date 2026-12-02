@@ -62,7 +62,7 @@ func TestLinkerLink_CyclicDependency_ReturnsError(t *testing.T) {
 }
 
 // blockingReflectionServer accepts a ServerReflectionInfo stream and never sends a response, the
-// same shape as an unresponsive or overloaded reflection endpoint (P108 F4).
+// same shape as an unresponsive or overloaded reflection endpoint.
 type blockingReflectionServer struct {
 	grpc_reflection_v1.UnimplementedServerReflectionServer
 	unblock chan struct{}
@@ -125,9 +125,9 @@ func TestResolveReflection_UnresponsiveServer_TimesOutBounded(t *testing.T) {
 	}
 }
 
-// TestResolveSource_CancelOnlyAffectsOwnCaller is P168 Part 7 F10: one caller pressing Stop during
-// a shared reflection resolution returns Cancelled for that caller only; the other waiter still
-// gets the resolution's own outcome.
+// TestResolveSource_CancelOnlyAffectsOwnCaller is F10: one caller pressing Stop during a shared
+// reflection resolution returns Cancelled for that caller only; the other waiter still gets the
+// resolution's own outcome.
 func TestResolveSource_CancelOnlyAffectsOwnCaller(t *testing.T) {
 	old := defaultReflectionTimeout
 	defaultReflectionTimeout = 2 * time.Second

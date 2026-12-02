@@ -19,7 +19,7 @@ import (
 const WindowKeyPrefix = "proof-"
 
 // WindowWidth and WindowHeight: proof window default, a step above the 1024x640 window floor, room
-// for fitted images, screenshots still small (P749).
+// for fitted images, screenshots still small.
 const (
 	WindowWidth  = 1152
 	WindowHeight = 720

@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// statementTimeoutLimit is the built-in ExecLimit LimitStatementTimeout (P529).
+// statementTimeoutLimit is the built-in ExecLimit LimitStatementTimeout.
 type statementTimeoutLimit struct{}
 
 func (statementTimeoutLimit) Name() string { return LimitStatementTimeout }

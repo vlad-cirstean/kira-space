@@ -13,8 +13,7 @@ import (
 
 // maxProjectFileBytes bounds the read of each project XML file — copied from postman.Parse's own
 // reasoning (parse.go's maxCollectionBytes): a user-chosen file read whole into memory should have
-// a ceiling well above anything real, so a pathological file fails loudly instead of by OOM. A
-// DataGrip project file is a few KB in the real world; 8 MiB is generous.
+// a ceiling well above anything real, so a pathological file fails loudly instead of by OOM.
 const maxProjectFileBytes = 8 << 20
 
 // DataSource is one <data-source> correlated across dataSources.xml (F1, always present) and
@@ -37,9 +36,7 @@ type DataSource struct {
 }
 
 // Project is one Scan's worth of parsed input — every data source the shared file names, in
-// document order, correlated with whatever the local file (if any) says about it. CreatedIn is
-// the local file's own <component created-in="…">, used to rank candidate IDE config directories;
-// "" when the local file is absent.
+// document order, correlated with whatever the local file (if any) says about it.
 type Project struct {
 	Dir         string
 	DataSources []DataSource
@@ -48,11 +45,8 @@ type Project struct {
 
 // xmlSharedDoc / xmlLocalDoc each match both real root shapes: <project><component
 // name="DataSourceManagerImpl">… and <application><component name="dataSourceStorage">… wrap an
-// identical <component> directly under the document root, so a struct keyed on the root's
-// children (not the root's own element name) parses either one without a second code path. The
-// shared and local files get their own struct trees — encoding/xml refuses two fields on one
-// struct both tagged `xml:"data-source"` ("conflicts with field") — rather than one shared
-// xmlComponent trying to decode both shapes of <data-source> from the same elements.
+// identical <component> directly under the document root, so a struct keyed on the root's children
+// (not the root's own element name) parses either one without a second code path.
 type xmlSharedDoc struct {
 	Components []xmlSharedComponent `xml:"component"`
 }
@@ -96,8 +90,8 @@ type xmlLocalSource struct {
 }
 
 // ParseProject reads and correlates a DataGrip (or other JetBrains IDE) project's two data-source
-// files. dir may be the project folder (containing .idea/dataSources.xml) or the .idea folder
-// itself (D13: both are accepted, since users routinely navigate one level too deep).
+// files. dir may be the project folder (containing.idea/dataSources.xml) or the.idea folder itself
+// (both are accepted, since users routinely navigate one level too deep).
 func ParseProject(dir string) (*Project, error) {
 	ideaDir, err := resolveIdeaDir(dir)
 	if err != nil {
@@ -200,7 +194,7 @@ func dataSourcesFrom(shared xmlSharedDoc, localByUUID map[string]xmlLocalSource)
 	return out
 }
 
-// resolveIdeaDir implements D13's "accepts either a project folder or its .idea folder directly".
+// resolveIdeaDir implements "accepts either a project folder or its.idea folder directly".
 func resolveIdeaDir(dir string) (string, error) {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
@@ -227,8 +221,7 @@ func resolveIdeaDir(dir string) (string, error) {
 }
 
 // readBoundedXML returns (nil, nil) when path does not exist (F2: dataSources.local.xml is
-// routinely .gitignore'd and legitimately absent) — any other read failure is a real error. The
-// bytes are returned unparsed so the two callers can unmarshal into their own root shape.
+// routinely .gitignore'd and legitimately absent) — any other read failure is a real error.
 func readBoundedXML(path string) ([]byte, error) {
 	f, _, err := fileservice.Host().Open(path)
 	if err != nil {
@@ -251,7 +244,7 @@ func readBoundedXML(path string) ([]byte, error) {
 }
 
 // productPrefixFromCreatedIn extracts the build-code prefix DataGrip/IntelliJ writes into
-// created-in (F2), e.g. "DB" from "DB-243.22562.220" — used by D5 to rank config directories.
+// created-in, e.g. "DB" from "DB-243.22562.220" — used by to rank config directories.
 func productPrefixFromCreatedIn(createdIn string) string {
 	code, _, _ := strings.Cut(createdIn, "-")
 	return code

@@ -49,8 +49,7 @@ func intp(i int) *int       { return &i }
 
 // TestFixture_MariaDB is the apparatus plus one pilot adapter, in read mode, proven byte-for-byte
 // against the fixture tests/ipc/mariadb/mariadb.fixture.ts already committed by the TypeScript
-// generator this package replaces. Nothing is written and nothing is deleted — the strongest
-// possible proof of the port. The scenario mirrors tests/ipc/mariadb/mariadb.backend.spec.ts
+// generator this package replaces. The scenario mirrors tests/ipc/mariadb/mariadb.backend.spec.ts
 // exactly, one call site at a time; where a call is deliberately not part of the committed fixture
 // (the cache-hit probe calls, the in-flight cancel target), it is made directly against the app
 // stack rather than through the Recorder.
@@ -143,7 +142,7 @@ func TestFixture_MariaDB(t *testing.T) {
 	}
 
 	// --- the frontend half's stop-button scenario replays this exact read against big_rows, with
-	// an artificial delay standing in for the real SLEEP()-based slow filter (D7) ----------------
+	// an artificial delay standing in for the real SLEEP()-based slow filter ----------------
 	bigRowsReq := adapterhost.ReadRequestWire{
 		OpID: "fe-read-big-rows", ConnectionID: cfg.ID, Path: bigRowsNode.Path,
 		PageSize: 100, Cursor: model.PageCursor{Mode: "offset", Offset: 0},

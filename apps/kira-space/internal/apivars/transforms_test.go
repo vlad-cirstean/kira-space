@@ -1,6 +1,6 @@
-// P108 F14: forgivingBase64Decode's padding/length arithmetic is exactly the boundary logic
-// CLAUDE.md's testing bar calls out — table-driven against the WHATWG forgiving-base64 truth table
-// (the same table atob() enforces), not just the shared substitution.json corpus's two cases.
+// F14: forgivingBase64Decode's padding/length arithmetic is exactly the boundary logic CLAUDE.md's
+// testing bar calls out — table-driven against the WHATWG forgiving-base64 truth table (the same
+// table atob() enforces), not just the shared substitution.json corpus's two cases.
 package apivars_test
 
 import (

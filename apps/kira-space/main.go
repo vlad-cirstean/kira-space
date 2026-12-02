@@ -87,8 +87,8 @@ func main() {
 		},
 	})
 
-	// P103 Part 3: repo-root internal/terminal's own two process-constant vars, set once before
-	// any Registry.Open.
+	// : repo-root internal/terminal's own two process-constant vars, set once before any
+	// Registry.Open.
 	terminal.TermProgram = "Kira Space"
 	terminal.TermProgramVersion = buildinfo.Version
 
@@ -182,11 +182,9 @@ func main() {
 	attachFileOpener(app)
 	quitter.Attach(app)
 
-	// The sheet a folder-picker dialog attaches to is the window that asked — Current()
-	// resolves the real key window on darwin; the registry fallback only matters where Current()
-	// can't resolve one (this sandbox's Linux build, mid-startup before any window is focused).
-	// Kira Studio's own main.go carries the identical fallback (wireWindowsAndMenu's
-	// windowToActOn).
+	// The sheet a folder-picker dialog attaches to is the window that asked — Current() resolves
+	// the real key window on darwin; the registry fallback only matters where Current() can't
+	// resolve one (this sandbox's Linux build, mid-startup before any window is focused).
 	windowToActOn := func() application.Window {
 		if w := app.Window.Current(); w != nil {
 			return w
@@ -216,8 +214,8 @@ func main() {
 	winDeps.OnWindowClosing = append(winDeps.OnWindowClosing, wired.OpenedFiles.Forget, wired.ConfigSyncSvc.Review.Forget, wired.GitWindows.Close,
 		func(key string) { bridge.CaptureForget(wired.Capture, key) })
 	openNew := func() { shell.OpenNewWindow(winDeps) }
-	// OpenNewWindow is the title bar's "New window" button (P116 G6) — the same action the ⇧⌘N
-	// menu command below ties to.
+	// OpenNewWindow is the title bar's "New window" button — the same action the ⇧⌘N menu
+	// command below ties to.
 	wired.BindProofShell(func(rec shell.WindowRecord) { openProofWindow(app, winDeps, rec) })
 	wired.BindShell(appwire.ShellHooks{
 		OpenWindow: func(rec shell.WindowRecord) {
@@ -244,7 +242,7 @@ func main() {
 	shell.AttachReopen(app, func() { shell.ReopenWindows(winDeps) })
 	shell.AttachActivationTrace(app)
 	wired.SetReopen(func() { shell.ReopenWindows(winDeps) })
-	// P116 G5: a machine resume's own trigger — Rearm() while held, a no-op while idle.
+	// G5: a machine resume's own trigger — Rearm() while held, a no-op while idle.
 	shell.AttachSystemWake(app, func() { bridge.KeepAwakeSystemDidWake(wired.KeepAwake) })
 
 	isDev := app.Env.Info().Debug
@@ -281,15 +279,14 @@ func main() {
 }
 
 // platformErrorOnce bounds ErrorHandler to at most one alert per process — Kira Studio's own
-// main.go carries the same bound, for the same reason (G29 D7).
+// main.go carries the same bound, for the same reason.
 var platformErrorOnce sync.Once
 
 // acquireSingleInstance is the app-wide single-instance guard, called before storage.Open: a second
 // launch on the same KIRA_SPACE_HOME (open -n, the binary run directly, or a dev build) would open
 // the same kira.db and restore the same window rows, last-writer-wins on every table the first
-// instance owns. Not acquired means a real other instance owns this home: exit quietly (a supported
-// state, not a failure) rather than show a window over a database another process owns. Fatals
-// through reporter on a real error; exits the process directly when another instance holds the lock.
+// instance owns. Fatals through reporter on a real error; exits the process directly when another
+// instance holds the lock.
 func acquireSingleInstance(reporter *startupfail.Reporter) *os.File {
 	instanceLock, acquired, err := config.AcquireLock(filepath.Join(config.KiraSpaceHome(), "app.lock"))
 	if err != nil {

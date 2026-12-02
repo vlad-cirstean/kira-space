@@ -15,9 +15,8 @@ import (
 // ErrSecretStoreOff marks a secret value that cannot be sealed because the secret store is unavailable.
 var ErrSecretStoreOff = errors.New("apifiles: the secret store is not available")
 
-// importVariables converts imported variables to file variables. A secret becomes a reference named
-// after the owner stem and the variable, and its value goes to put when put is set: a collection
-// import passes nil, so its secrets arrive unset. A repeated name keeps the first, as sends always did.
+// importVariables converts imported variables to file variables. A repeated name keeps the first,
+// as sends always did.
 func importVariables(stem string, vars []postman.Variable, put func(name, value string)) []Variable {
 	var out []Variable
 	seen := map[string]bool{}

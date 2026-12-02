@@ -158,11 +158,9 @@ func TestNestingAndOrderSurviveARoundTrip(t *testing.T) {
 	}
 }
 
-// ---- 2. Every oneOf from F2 in one file ----
-//
-// This is the file that would fail against the library D1 declined, which is why it exists: four
-// of these shapes are an unmarshal *error* there, i.e. a whole-file import failure on shapes the
-// published schema explicitly allows.
+// ---- 2. This is the file that would fail against the library declined, which is why it exists:
+// four of these shapes are an unmarshal *error* there, i.e. a whole-file import failure on shapes
+// the published schema explicitly allows.
 
 func TestEveryOneOfParsesAndSurvives(t *testing.T) {
 	tree := parseFile(t, "oneofs.json")
@@ -175,7 +173,7 @@ func TestEveryOneOfParsesAndSurvives(t *testing.T) {
 		if got.Method != "GET" || got.URL != "https://api.example.com/string-request" {
 			t.Fatalf("got %+v", got)
 		}
-		// Untouched, so it is re-emitted verbatim — the whole-member form of D6's rule.
+		// Untouched, so it is re-emitted verbatim — the whole-member form of rule.
 		if outItems["string request"]["request"] != "https://api.example.com/string-request" {
 			t.Fatalf("string request was rewritten: %#v", outItems["string request"]["request"])
 		}
@@ -213,9 +211,9 @@ func TestEveryOneOfParsesAndSurvives(t *testing.T) {
 		if req.URL != "https://api.example.com:8443/users/:id/orders?limit=10#section" {
 			t.Fatalf("got %q", req.URL)
 		}
-		// P22b D7/F10: a query param's own description arrives from Postman's own url.query — the
-		// one place it can, since this app has no params row of its own. "limit"'s survives;
-		// "cursor" is disabled (dropped from the URL entirely, D9) and never a description key.
+		// P22b a query param's own description arrives from Postman's own url.query — the one
+		// place it can, since this app has no params row of its own. "limit"'s survives; "cursor"
+		// is disabled (dropped from the URL entirely,) and never a description key.
 		wantDescriptions := map[string]string{"limit": "how many"}
 		if !reflect.DeepEqual(req.ParamDescriptions, wantDescriptions) {
 			t.Fatalf("ParamDescriptions = %#v, want %#v", req.ParamDescriptions, wantDescriptions)
@@ -239,18 +237,15 @@ func TestEveryOneOfParsesAndSurvives(t *testing.T) {
 		}
 		// Collection-level `variable` is promoted, not inert — it round-trips through
 		// VariablesRepo's own TEXT columns, so a numeric/boolean `value` (the untyped-value
-		// finding) re-exports as the equivalent JSON string rather than byte-identically. This is
-		// the same lossy-scalar handling `decodeScalarString` already applies to header/url values
-		// elsewhere in this package, not a new corner cut for variables specifically.
+		// finding) re-exports as the equivalent JSON string rather than byte-identically.
 		gotVars, ok := out["variable"].([]any)
 		if !ok || len(gotVars) != 3 {
 			t.Fatalf("out[\"variable\"] = %#v, want 3 promoted rows", out["variable"])
 		}
-		// "port"'s description arrived as an object (`{content: ...}, Postman's own
-		// richer shape, mirroring info.description above) and re-exports as a plain string —
+		// "port"'s description arrived as an object (`{content: ...}, Postman's own richer shape,
+		// mirroring info.description above) and re-exports as a plain string —
 		// decodeDescription's own leniency, and buildVariables' own "never round-trip an opaque
-		// object through a column the user can edit" rule. "baseUrl"'s arrived as a plain string
-		// and survives unchanged. "secure" has no description at all and gets no member.
+		// object through a column the user can edit" rule.
 		want := []map[string]any{
 			{"key": "port", "value": "8080", "type": "number", "description": "Port number"},
 			{"key": "secure", "value": "true", "type": "boolean"},
@@ -307,9 +302,7 @@ func TestImportTranslatesEveryBodyMode(t *testing.T) {
 		{"raw xml", "code", func(r model.SavedRequest) bool { return r.CodeLanguage == "xml" }, "raw·xml becomes code"},
 		{"raw unknown language", "raw", func(r model.SavedRequest) bool { return r.Body == "SELECT 1" }, "an unrecognised language degrades to plain text"},
 		{"file with src", "file", func(r model.SavedRequest) bool {
-			// P21 round 1 finding 3: src is attacker-controlled input from an imported collection,
-			// not a path this app resolved — Path stays empty (the send path already refuses an
-			// empty Path) until the user re-picks the file themselves. Name is kept for display.
+			// Name is kept for display.
 			return r.BinaryFile != nil && r.BinaryFile.Path == "" && r.BinaryFile.Name == "payload.bin"
 		}, "a file src is never carried into a live, sendable path"},
 		{"file with content only", "file", func(r model.SavedRequest) bool { return r.BinaryFile == nil }, "inline content writes no temp file"},
@@ -330,7 +323,7 @@ func TestImportTranslatesEveryBodyMode(t *testing.T) {
 	t.Run("urlencoded keeps its disabled row", func(t *testing.T) {
 		got := req("urlencoded").URLEncoded
 		want := []model.SavedField{
-			// P22b D6: the testdata's own grant_type row carries a Postman `description` —
+			// P22b the testdata's own grant_type row carries a Postman `description` —
 			// importURLEncoded now decodes it rather than silently dropping it.
 			{Name: "grant_type", Value: "password", Enabled: true, Description: "the oauth grant"},
 			{Name: "scope", Value: "read", Enabled: false},
@@ -341,12 +334,10 @@ func TestImportTranslatesEveryBodyMode(t *testing.T) {
 	})
 
 	t.Run("a formdata src array expands to one row per entry", func(t *testing.T) {
-		// P21 round 1 finding 3: an imported src is never carried into a live, sendable Path —
-		// only FileName (for display) survives the import. Path stays empty until the user
-		// re-picks the file themselves.
+		// Path stays empty until the user re-picks the file themselves.
 		got := req("formdata").FormData
 		want := []model.SavedFormField{
-			// P22b D6: the testdata's own caption row carries a Postman `description`.
+			// P22b the testdata's own caption row carries a Postman `description`.
 			{Name: "caption", Kind: "text", Value: "a text row", Enabled: true, Description: "the caption"},
 			{Name: "notype", Kind: "text", Value: "type is absent, so text", Enabled: true},
 			{Name: "single", Kind: "file", FileName: "report.csv", ContentType: "text/csv", Enabled: true},
@@ -444,8 +435,8 @@ func TestAnEditedBodyExportsCanonicallyAndShedsItsOrigin(t *testing.T) {
 	})
 }
 
-// TestAnEditedParamDescriptionExportsAndShedsItsOrigin is P22b D7's own edge case: a param
-// description can change with the URL string itself untouched, which is exactly the case
+// TestAnEditedParamDescriptionExportsAndShedsItsOrigin is P22b own edge case: a param description
+// can change with the URL string itself untouched, which is exactly the case
 // requestEqual/ShedOrigin's plain string comparisons would miss without their own
 // paramDescriptionsEqual check.
 func TestAnEditedParamDescriptionExportsAndShedsItsOrigin(t *testing.T) {
@@ -471,18 +462,17 @@ func TestAnEditedParamDescriptionExportsAndShedsItsOrigin(t *testing.T) {
 	}
 }
 
-// TestObjectFormAliasesRoundTripUntouchedAndSurviveShedOrigin: buildRequest's and
-// ShedOrigin's object-form branches used to compare origin's raw, un-rewritten alias spelling
-// ({{$guid}}) against the stored request's already-rewritten spelling ({{fake.string.uuid}}),
-// so an object-form request using a Postman dynamic-variable alias in its url/header/body always
-// compared "changed" even when nobody edited it — export wrote a fresh member with the fake.*
-// spelling instead of origin's own bytes, and ShedOrigin dropped those members from origin on
-// first save.
+// TestObjectFormAliasesRoundTripUntouchedAndSurviveShedOrigin: buildRequest's and ShedOrigin's
+// object-form branches used to compare origin's raw, un-rewritten alias spelling ({{$guid}})
+// against the stored request's already-rewritten spelling ({{fake.string.uuid}}), so an object-form
+// request using a Postman dynamic-variable alias in its url/header/body always compared "changed"
+// even when nobody edited it — export wrote a fresh member with the fake.* spelling instead of
+// origin's own bytes, and ShedOrigin dropped those members from origin on first save.
 func TestObjectFormAliasesRoundTripUntouchedAndSurviveShedOrigin(t *testing.T) {
 	tree := parseFile(t, "aliases-object-form.json")
 	idx := itemIndex(t, tree, "untouched")
 
-	// The stored request itself carries the rewritten fake.* spelling (P28 D15(c)) — Send resolves
+	// The stored request itself carries the rewritten fake.* spelling (P28 (c)) — Send resolves
 	// against this app's own vocabulary, never Postman's.
 	if !strings.Contains(tree.Items[idx].Request.URL, "fake.string.uuid") {
 		t.Fatalf("Request.URL = %q, want the rewritten fake.string.uuid spelling", tree.Items[idx].Request.URL)
@@ -519,12 +509,9 @@ func TestObjectFormAliasesRoundTripUntouchedAndSurviveShedOrigin(t *testing.T) {
 }
 
 // TestExportStripsLocalFilePathsToTheirBaseName: buildBody (the "the body actually changed" branch)
-// used to write a formdata file row's or a
-// file-mode body's real absolute local Path straight into `src` — the exact opposite of import's
-// own rule, applied a few lines above in this same file, that src is never trustworthy and Path
-// stays empty on the way in. An export is a share artefact; the absolute path discloses the OS
-// username, directory layout and often a client or project name to whoever receives the file, and
-// is useless to them besides (their own re-import strips it back down to the basename anyway).
+// used to write a formdata file row's or a file-mode body's real absolute local Path straight into
+// `src` — the exact opposite of import's own rule, applied a few lines above in this same file,
+// that src is never trustworthy and Path stays empty on the way in.
 func TestExportStripsLocalFilePathsToTheirBaseName(t *testing.T) {
 	tree := parseFile(t, "bodies.json")
 
@@ -611,7 +598,7 @@ func TestTheVerbatimRuleIsPerMember(t *testing.T) {
 	})
 }
 
-// ---- 6. Preserved but inert survives (D9) ----
+// ---- 6. Preserved but inert survives ----
 
 func TestPreservedButInertSurvivesAFullCycle(t *testing.T) {
 	tree := parseFile(t, "inert.json")
@@ -628,8 +615,8 @@ func TestPreservedButInertSurvivesAFullCycle(t *testing.T) {
 	if out["auth"] != nil {
 		t.Errorf("collection-level auth survived (F8): got %#v, want stripped", out["auth"])
 	}
-	// P5 D15: the collection level's own `variable` is promoted, not inert — it re-exports from
-	// the rows (in order, names and values preserved) rather than surviving in origin untouched.
+	// P5 the collection level's own `variable` is promoted, not inert — it re-exports from the
+	// rows (in order, names and values preserved) rather than surviving in origin untouched.
 	if !reflect.DeepEqual(out["variable"], in["variable"]) {
 		t.Errorf("promoted collection-level variable changed:\n got %#v\nwant %#v", out["variable"], in["variable"])
 	}
@@ -689,9 +676,9 @@ func TestPreservedButInertSurvivesAFullCycle(t *testing.T) {
 	if got := tree.Report.Warnings[postman.WarnAuthInert]; got != 2 {
 		t.Errorf("auth_inert = %d, want 2", got)
 	}
-	// P5 D15/F6: the collection level's 2 variables are promoted (counted below), not inert —
-	// only the "Orders" folder's own variables stay inert: folderVar plus the F8 fixture's
-	// folderSecret (blanked above, but still counted as an inert folder variable).
+	// P5 the collection level's 2 variables are promoted (counted below), not inert — only the
+	// "Orders" folder's own variables stay inert: folderVar plus the F8 fixture's folderSecret
+	// (blanked above, but still counted as an inert folder variable).
 	if got := tree.Report.Warnings[postman.WarnVariablesInert]; got != 2 {
 		t.Errorf("variables_inert = %d, want 2", got)
 	}
@@ -700,7 +687,7 @@ func TestPreservedButInertSurvivesAFullCycle(t *testing.T) {
 	}
 }
 
-// ---- 7. The version gate (D10) ----
+// ---- 7. The version gate ----
 
 func TestTheVersionGate(t *testing.T) {
 	f, err := os.Open(filepath.Join("testdata", "v2_0.json"))
@@ -715,14 +702,14 @@ func TestTheVersionGate(t *testing.T) {
 	}
 
 	// Hand-written and SDK-generated collections routinely omit the advisory URL; refusing a file
-	// for that is the validator mistake D1 declined.
+	// for that is the validator mistake declined.
 	tree := parseFile(t, "no_schema.json")
 	if len(tree.Items) != 1 {
 		t.Fatalf("a schema-less collection did not parse: %+v", tree.Items)
 	}
 }
 
-// ---- 8. The malformed cases (D3) ----
+// ---- 8. The malformed cases ----
 
 func TestMalformedItemsImportWithDefaults(t *testing.T) {
 	tree := parseFile(t, "malformed.json")
@@ -770,12 +757,10 @@ func TestMalformedItemsImportWithDefaults(t *testing.T) {
 	}
 }
 
-// ---- An export re-imports to the same tree ----
-//
-// The bar — "import that file into Postman" — needs real Postman. This is the
-// half that can be checked here: whatever Write emits, Parse reads back as the same tree, so an
-// export can never be a file this app itself would refuse or read differently. It runs over every
-// fixture in the corpus rather than one, since each isolates a different shape.
+// ---- An export re-imports to the same tree ---- This is the half that can be checked here:
+// whatever Write emits, Parse reads back as the same tree, so an export can never be a file this
+// app itself would refuse or read differently. It runs over every fixture in the corpus rather than
+// one, since each isolates a different shape.
 
 func TestAnExportReImportsToTheSameTree(t *testing.T) {
 	for _, name := range []string{"nesting.json", "oneofs.json", "bodies.json", "inert.json", "malformed.json"} {
@@ -810,7 +795,7 @@ func TestAnExportReImportsToTheSameTree(t *testing.T) {
 				}
 			}
 
-			// And the exported file is v2.1 by construction, whatever the input said (D10).
+			// And the exported file is v2.1 by construction, whatever the input said.
 			var doc map[string]any
 			if err := json.Unmarshal(written.Bytes(), &doc); err != nil {
 				t.Fatal(err)

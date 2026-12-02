@@ -15,9 +15,7 @@ import (
 const DefaultPageBudgetBytes = 64 * 1024 * 1024
 
 // ReadRequest is the cache-key half of data-ops.ts's ReadRequestWire: the fields normalizedRequest
-// hashes, plus ConnectionID/Path for DropTarget/DropConnection's meta filtering. Path is already
-// wire-encoded (model.EncodePath), the same as ReadRequestWire.path — encoding it is the caller's
-// job, not the cache's.
+// hashes, plus ConnectionID/Path for DropTarget/DropConnection's meta filtering.
 type ReadRequest struct {
 	ConnectionID string
 	Path         string
@@ -47,7 +45,7 @@ func canonicalSort(sort_ *model.SortSpec) *string {
 
 // normalizedRequest is pages.ts's normalizedRequest: sorting the projection and canonicalising the
 // sort/filter is what turns "the user re-picked the same three columns in a different order" into a
-// cache hit (D12). The cursor is included — each page/cursor pair is its own entry.
+// cache hit.
 type normalizedRequest struct {
 	ConnectionID string           `json:"connectionId"`
 	Path         string           `json:"path"`
@@ -105,7 +103,7 @@ func isSpace(b byte) bool {
 }
 
 // pageStore is the Go analogue of pages.ts's module-level state, held as a Cache field instead of a
-// package-level singleton (§4.7's Go-specific note).
+// package-level singleton ( Go-specific note).
 type pageStore struct {
 	hits, misses int
 	lru          *ByteLru[page.Page]

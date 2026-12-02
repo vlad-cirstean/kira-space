@@ -15,11 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// builderMethods is the seven-member vocabulary this app's request builder can show
-// (HTTP_METHODS, packages/shared/domain/http.ts). Postman's own list is fifteen plus any custom
-// string; a method outside this set is stored verbatim and merely *counted* here — the
-// coercion to GET happens at exactly one renderer boundary, and export restores the original from
-// origin.
+// builderMethods is the seven-member vocabulary this app's request builder can show (HTTP_METHODS,
+// packages/shared/domain/http.ts).
 var builderMethods = map[string]bool{
 	"GET": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true,
 	"HEAD": true, "OPTIONS": true,
@@ -32,9 +29,8 @@ var builderMethods = map[string]bool{
 // this app.
 const maxCollectionBytes = 64 << 20
 
-// Parse reads one collection. The only three refusals are "the file is implausibly large",
-// "not a JSON object with an info block", and D10's version gate — everything else degrades and
-// is reported.
+// Parse reads one collection. The only three refusals are "the file is implausibly large", "not a
+// JSON object with an info block", and version gate — everything else degrades and is reported.
 func Parse(r io.Reader) (*Tree, error) {
 	doc, err := readDocument(r)
 	if err != nil {
@@ -74,8 +70,8 @@ func parseCollection(doc map[string]json.RawMessage) (*Tree, error) {
 		name = "Imported collection"
 	}
 
-	// D5's origin capture for the collection itself: everything minus `item` (those become rows)
-	// and minus `info.name` (that becomes a column).
+	// origin capture for the collection itself: everything minus `item` (those become rows) and
+	// minus `info.name` (that becomes a column).
 	origin := cloneOrigin(doc)
 	delete(origin, "item")
 	infoOrigin := cloneOrigin(info)
@@ -88,8 +84,8 @@ func parseCollection(doc map[string]json.RawMessage) (*Tree, error) {
 	delete(origin, "auth")
 
 	tree := &Tree{Name: name, Origin: origin, Report: Report{Warnings: map[string]int{}}}
-	// D15: the collection level is promoted, not inert — scripts and auth still count as inert
-	// here, but `variable` does not go through countInertMembers at this one level.
+	// the collection level is promoted, not inert — scripts and auth still count as inert here,
+	// but `variable` does not go through countInertMembers at this one level.
 	countScriptsAndAuth(doc, &tree.Report)
 	var counts variableCounts
 	tree.Variables, counts = decodeVariables(doc["variable"])
@@ -138,10 +134,8 @@ func VariableValue(raw json.RawMessage) string {
 }
 
 // decodeVariableEntry is the one rule set for a collection `variable[]` entry and an environment
-// `values[]` entry. `type == "secret"` marks the entry secret; the original `type` string is kept so
-// an unrecognised one survives export. disabled is `enabled: false` or `disabled: true`; the caller
-// skips it. A key that is not a non-empty scalar becomes `unnamed_<n>` (numbered per array, skipping
-// names the array already uses); a disabled entry never consumes a number.
+// `values[]` entry. A key that is not a non-empty scalar becomes `unnamed_<n>` (numbered per array,
+// skipping names the array already uses); a disabled entry never consumes a number.
 func decodeVariableEntry(obj map[string]json.RawMessage, unnamed *unnamedKeys) (v Variable, disabled bool) {
 	if enabled, has := decodeBool(obj["enabled"]); has && !enabled {
 		disabled = true
@@ -213,8 +207,7 @@ type variableCounts struct {
 }
 
 // decodeVariables decodes a collection-level `variable[]` array. Disabled entries are skipped and
-// counted; every other object entry imports. Non-object entries carry no field to default and are
-// skipped.
+// counted; every other object entry imports.
 func decodeVariables(raw json.RawMessage) (vars []Variable, counts variableCounts) {
 	vars = []Variable{}
 	entries := decodeArray(raw)
@@ -257,8 +250,7 @@ func checkSchemaVersion(info map[string]json.RawMessage) error {
 	return nil
 }
 
-// maxFolderDepth bounds folder nesting. Real collections nest a few folders; a deeper file is
-// refused before it costs anything, and the cap also bounds the recursion below.
+// maxFolderDepth bounds folder nesting.
 const maxFolderDepth = 64
 
 // itemNode is one decoded item[] entry. members holds every member except `item`; the nested
@@ -368,9 +360,8 @@ func skipNested(dec *json.Decoder) error {
 	return nil
 }
 
-// walkItems is D3: depth-first, in document order, with sort_order the index within this parent's
-// own item[] array. The discriminator is structural, not a field (F1) — a folder has an `item`
-// member, a request has a `request` member.
+// walkItems is depth-first, in document order, with sort_order the index within this parent's own
+// item[] array.
 func walkItems(nodes []itemNode, parent int, t *Tree) {
 	order := 0
 	for _, node := range nodes {
@@ -387,10 +378,9 @@ func walkItems(nodes []itemNode, parent int, t *Tree) {
 
 		origin := cloneOrigin(obj)
 		// F8: folder/item `auth` and a secret-typed folder/item `variable[]` entry's own value are
-		// both inert (never applied, D9) but were kept verbatim in origin — plaintext credentials
-		// sitting unencrypted in kira.sqlite's origin_json, re-emitted on every export regardless of
-		// D16's own blank-on-export rule for a real, promoted (collection-level) secret variable.
-		// Stripped at import instead, same as the collection level above.
+		// both inert (never applied,) but were kept verbatim in origin — plaintext credentials
+		// sitting unencrypted in kira.sqlite's origin_json, re-emitted on every export regardless
+		// of own blank-on-export rule for a real, promoted (collection-level) secret variable.
 		stripSensitiveOrigin(origin)
 		if raw, ok := origin["request"]; ok {
 			origin["request"] = stripRequestAuthOrigin(raw)
@@ -442,8 +432,8 @@ func countScriptsAndAuth(obj map[string]json.RawMessage, rep *Report) {
 	}
 }
 
-// countInertMembers is D9's report half for the folder and item levels — variables stay inert at
-// these levels (D15 promotes only the collection level, walkItems' own two call sites below).
+// countInertMembers is report half for the folder and item levels — variables stay inert at these
+// levels (promotes only the collection level, walkItems' own two call sites below).
 func countInertMembers(obj map[string]json.RawMessage, rep *Report) {
 	countScriptsAndAuth(obj, rep)
 	if vars := decodeArray(obj["variable"]); len(vars) > 0 {
@@ -451,12 +441,9 @@ func countInertMembers(obj map[string]json.RawMessage, rep *Report) {
 	}
 }
 
-// stripSensitiveOrigin is the strip applied to a folder or item's own origin clone (never
-// the collection's — Parse does that one inline, ahead of the `item`/`info.name` split it is
-// already doing). Removes `auth` entirely (its shape differs by type — bearer/apikey/basic/…—
-// deleting the whole member is simpler and safer than a per-type partial blank) and blanks the
-// `value` of any `variable[]` entry Postman marks `type: "secret"`, keeping its key/type so the
-// entry itself still round-trips. A no-op when neither member is present.
+// stripSensitiveOrigin is the strip applied to a folder or item's own origin clone (never the
+// collection's — Parse does that one inline, ahead of the `item`/`info.name` split it is already
+// doing).
 func stripSensitiveOrigin(origin map[string]json.RawMessage) {
 	delete(origin, "auth")
 	if raw, ok := origin["variable"]; ok {
@@ -468,8 +455,7 @@ func stripSensitiveOrigin(origin map[string]json.RawMessage) {
 
 // stripRequestAuthOrigin is stripSensitiveOrigin's twin for a request item's own nested
 // `request.auth` — a request object, unlike a folder or item, is never itself the map
-// stripSensitiveOrigin walks (it is one raw member of it), so it gets its own pass. The string
-// request form (a bare URL) carries no auth and is returned unchanged.
+// stripSensitiveOrigin walks (it is one raw member of it), so it gets its own pass.
 func stripRequestAuthOrigin(raw json.RawMessage) json.RawMessage {
 	obj := decodeObject(raw)
 	if obj == nil {
@@ -542,8 +528,7 @@ func blankSecretVariableValues(raw json.RawMessage) (blanked json.RawMessage, ch
 	return mustRaw(out), true
 }
 
-// defaultRequestName is D3's one place import *adds* a member the file lacked. A nameless item is
-// legal (F1) and a nameless row in the tree is worse than a derived one.
+// defaultRequestName is one place import *adds* a member the file lacked.
 func defaultRequestName(url string) string {
 	trimmed := strings.TrimSpace(url)
 	if trimmed == "" {
@@ -583,15 +568,12 @@ func importRequest(raw json.RawMessage, rep *Report) model.SavedRequest {
 		}
 	}
 	out.URL = ImportURL(obj["url"])
-	// P22b D7: a query param's own description, the one place it can arrive from Postman
-	// (url.query, not this app's own storage — F10 has no params array).
+	// P22b a query param's own description, the one place it can arrive from Postman (url.query,
+	// not this app's own storage — F10 has no params array).
 	out.ParamDescriptions = ImportParamDescriptions(obj["url"])
 	out.Headers = importHeaders(obj["header"])
 	importBody(obj["body"], rep).applyTo(&out)
 	// Last, over the fully assembled request — one pass rather than one per importer.
-	// ShedOrigin calls this same function to compare an origin against the saved request, so both
-	// sides of that comparison see the identical rewrite and an untouched import still exports
-	// byte-for-byte from its Origin.
 	rewriteRequestAliases(&out)
 	return out
 }
@@ -616,10 +598,9 @@ func importHeaders(raw json.RawMessage) []model.SavedHeader {
 		}
 		return out
 	}
-	// `value` is required by the schema and routinely absent in real files —
-	// importKeyValueRows' decodeScalarString already imports a valueless row as an empty value,
-	// not a dropped row. Its decodeDescription() call is the same one Variable import
-	// uses — a header's own `description` is oneOf [string, Description-object], never
-	// round-tripped verbatim.
+	// `value` is required by the schema and routinely absent in real files — importKeyValueRows'
+	// decodeScalarString already imports a valueless row as an empty value, not a dropped row. Its
+	// decodeDescription() call is the same one Variable import uses — a header's own
+	// `description` is oneOf [string, Description-object], never round-tripped verbatim.
 	return append(out, importKeyValueRows(raw)...)
 }

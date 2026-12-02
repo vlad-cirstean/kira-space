@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// ReferenceKind classifies one {{name}} reference D17's grammar found.
+// ReferenceKind classifies one {{name}} reference grammar found.
 type ReferenceKind string
 
 const (
@@ -33,16 +33,14 @@ func IsDynamicReference(name string) bool {
 type Reference struct {
 	Name string
 	Kind ReferenceKind
-	// Pipeline is the transform names, left to right — nil for today's references (P17 D4), which
-	// is what keeps the shared corpus (testdata/substitution.json) comparing field-by-field with no
-	// edit for every case that predates the pipe grammar.
+	// Pipeline is the transform names, left to right — nil for today's references, which is what
+	// keeps the shared corpus (testdata/substitution.json) comparing field-by-field with no edit
+	// for every case that predates the pipe grammar.
 	Pipeline []string
 }
 
 // ParsedReference is ParseReference's answer: the bare reference name and its optional transform
 // pipeline, split out of the already-extracted, already-trimmed text between `{{` and `}}`.
-// The TS twin is packages/api-core/src/http/substitute.ts's own parseReference — same rules,
-// pinned by the same corpus.
 type ParsedReference struct {
 	// Name is the bare reference name — what classifyReference, Names, and every downstream
 	// consumer (the reveal loop, the masking replacer) key on. Unchanged from today for a
@@ -51,7 +49,7 @@ type ParsedReference struct {
 	// Pipeline is the transform names, left to right. Empty for today's references.
 	Pipeline []string
 	// Normalized is the span text `{{name | a | b}}`, one space either side of each `|`,
-	// regardless of how it was typed — D9's masking placeholder, and nothing else.
+	// regardless of how it was typed — masking placeholder, and nothing else.
 	Normalized string
 }
 
@@ -98,34 +96,23 @@ type SubstitutionResult struct {
 	Refs []Reference
 }
 
-// Resolve is the Go twin of packages/api-core/src/http/substitute.ts's own `resolve` — the identical
-// two-token grammar (D17), pinned to the same behaviour by testdata/substitution.json (D18).
-//
-// The grammar, in full: scan for `{{`; from there scan for the next `}}`; no `}}` ⇒ the rest of
-// the string is literal and the scan ends. The name is the text between, trimmed; an empty name
-// is not a reference. Nesting is not a thing — `{{a{{b}}}}` takes `a{{b` as the name, finds
-// nothing, and passes through literally. One pass only, within this one call: a resolved *plain*
-// value that itself contains `{{other}}` is never re-expanded by this call (the shared corpus's
-// own "a resolved value carrying {{x}} is not re-expanded" case).
-//
-// F6: that "one pass" guarantee is per call, not end to end. ResolveRequest (stage 2, below) runs
-// a second Resolve-shaped pass over this function's own combined output, so a plain value that
-// itself contains a verbatim `{{secretName}}` span — typed or pasted — is resolved there, on
-// purpose: this is what lets a header like `auth = Bearer {{apiKey}}` work at all. This call
-// still reports that nested name as a KindDeferred Reference (only when the outer reference had
-// no pipeline, since a pipeline would consume the raw text before stage 2 ever sees it), so a
-// caller deciding what to reveal from refs alone does not disagree with what stage 2 actually
-// resolves.
+// Resolve is the Go twin of packages/api-core/src/http/substitute.ts's own `resolve` — the
+// identical two-token grammar, pinned to the same behaviour by testdata/substitution.json. One pass
+// only, within this one call: a resolved *plain* value that itself contains `{{other}}` is never
+// re-expanded by this call (the shared corpus's own "a resolved value carrying {{x}} is not
+// re-expanded" case). This call still reports that nested name as a KindDeferred Reference (only
+// when the outer reference had no pipeline, since a pipeline would consume the raw text before
+// stage 2 ever sees it), so a caller deciding what to reveal from refs alone does not disagree with
+// what stage 2 actually resolves.
 func Resolve(text string, values map[string]string, secretNames []string) SubstitutionResult {
 	return resolveWithSanitizer(text, values, secretNames, nil, nil)
 }
 
 // urlUnsafeReplacer is the Go twin of packages/api-core/src/http/substitute.ts's own
-// sanitizeUrlSpan — percent-encodes only the characters that would
-// otherwise break url.Parse's RawQuery or the request line itself (a space is what turns
-// a send into a 400; &/#/= are the query string's own structural delimiters), leaving `{{`/`}}`
-// and the reference name's ordinary characters exactly as typed. `|` joins the set — it
-// is not a legal URL character.
+// sanitizeUrlSpan — percent-encodes only the characters that would otherwise break url.Parse's
+// RawQuery or the request line itself (a space is what turns a send into a 400; &/#/= are the query
+// string's own structural delimiters), leaving `{{`/`}}` and the reference name's ordinary
+// characters exactly as typed.
 var urlUnsafeReplacer = strings.NewReplacer(
 	" ", "%20", "\t", "%09", "\r", "%0D", "\n", "%0A",
 	"&", "%26", "#", "%23", "=", "%3D", "|", "%7C",
@@ -139,12 +126,12 @@ var urlUnsafeReplacer = strings.NewReplacer(
 // applied to KindDeferred: a later pass elsewhere still has to find that span by its exact,
 // untouched name and pipeline.
 //
-// P17 D6/D9: onResolved, when non-nil, is called exactly once per KindResolved reference with the
+// P17 /onResolved, when non-nil, is called exactly once per KindResolved reference with the
 // *rendered* text this function actually wrote (the pipeline already applied) and the
 // *normalized* placeholder it should be masked back to (ParseReference's own Normalized —
 // `{{name}}` or `{{name | base64}}`, one space either side of `|` regardless of how it was
 // typed). It exists so Resolver.text (below) can record what reached the wire without ever
-// putting that text on a Reference, which is reported outward. D8: dynamic's generator is still
+// putting that text on a Reference, which is reported outward. dynamic's generator is still
 // invoked once per occurrence, at this same point in the walk — the pipeline wraps only its
 // return value.
 func resolveWithSanitizer(text string, values map[string]string, secretNames []string, sanitize func(string) string, onResolved func(ref Reference, rendered, placeholder string)) SubstitutionResult {
@@ -194,9 +181,7 @@ func resolveWithSanitizer(text string, values map[string]string, secretNames []s
 
 // resolveOneSpan classifies and resolves one already-parsed `{{...}}` occurrence — the per-span
 // body resolveWithSanitizer's own walk delegates to, pulled out so the walk itself stays under the
-// repo's gocognit threshold. Returns the text to write in the span's place and every Reference the
-// span produces (itself, plus — for a resolved plain value — the nested-deferred-secret reports
-// from nestedDeferredSecretRefs).
+// repo's gocognit threshold.
 func resolveOneSpan(
 	parsed ParsedReference,
 	span string,
@@ -211,9 +196,9 @@ func resolveOneSpan(
 
 	switch {
 	case IsDynamicReference(name):
-		// D6 dynamic row: Go never generates a `{{$name}}`/`{{fake.x.y}}` value itself (P6's
-		// generator is JS-only) — so a dynamic reference here is always left verbatim, with its
-		// own pipeline untouched, exactly as stage 1's own uncatalogued-generator branch does.
+		// dynamic row: Go never generates a `{{$name}}`/`{{fake.x.y}}` value itself (P6's generator
+		// is JS-only) — so a dynamic reference here is always left verbatim, with its own
+		// pipeline untouched, exactly as stage 1's own uncatalogued-generator branch does.
 		ref := Reference{Name: name, Kind: KindDynamic, Pipeline: pipeline}
 		return sanitizeOrVerbatim(span), []Reference{ref}
 	case secrets[name]:
@@ -248,8 +233,8 @@ func resolvePlainOrUnknown(
 
 	rendered, applyOk := ApplyPipeline(pipeline, value)
 	if !applyOk {
-		// D5: a transform that cannot be applied leaves the entire span verbatim and classifies
-		// the reference unknown.
+		// a transform that cannot be applied leaves the entire span verbatim and classifies the
+		// reference unknown.
 		ref := Reference{Name: name, Kind: KindUnknown, Pipeline: pipeline}
 		return sanitizeOrVerbatim(span), []Reference{ref}
 	}
@@ -262,18 +247,17 @@ func resolvePlainOrUnknown(
 	return rendered, refs
 }
 
-// nestedDeferredSecretRefs: a plain value can itself contain a `{{secretName}}` span
-// verbatim (typed or pasted, e.g. an "auth" variable whose value is "Bearer {{apiKey}}"). Stage 2
-// (ResolveRequest below) rescans this function's own combined output and resolves such a span
-// there — a real second pass across the pipeline as a whole, even though a single
-// resolveWithSanitizer call never re-expands its own output (the "one pass only" line on Resolve
-// above is about that one call). A caller that decides what to reveal from refs alone (curl.ts's
-// Copy-as-curl dialog) must be told about that name too, or its preview disagrees with what Send
-// sends. Only meaningful with no pipeline: a transform on the outer reference consumes
-// the raw text, so any nested `{{...}}` syntax would already be mangled before stage 2 ever sees
-// it. Classification-only — the recursive call is made with a nil values map so nothing here is
-// itself substituted; a genuinely nested *plain* reference still stays unknown, matching the
-// one-pass contract.
+// nestedDeferredSecretRefs: a plain value can itself contain a `{{secretName}}` span verbatim
+// (typed or pasted, e.g. an "auth" variable whose value is "Bearer {{apiKey}}"). Stage 2
+// (ResolveRequest below) rescans this function's own combined output and resolves such a span there
+// — a real second pass across the pipeline as a whole, even though a single resolveWithSanitizer
+// call never re-expands its own output (the "one pass only" line on Resolve above is about that one
+// call). A caller that decides what to reveal from refs alone (curl.ts's Copy-as-curl dialog) must
+// be told about that name too, or its preview disagrees with what Send sends. Only meaningful with
+// no pipeline: a transform on the outer reference consumes the raw text, so any nested `{{...}}`
+// syntax would already be mangled before stage 2 ever sees it. Classification-only — the
+// recursive call is made with a nil values map so nothing here is itself substituted; a genuinely
+// nested *plain* reference still stays unknown, matching the one-pass contract.
 func nestedDeferredSecretRefs(value string, pipeline []string, secrets map[string]bool, secretNames []string) []Reference {
 	if len(pipeline) != 0 || len(secrets) == 0 || !strings.Contains(value, "{{") {
 		return nil
@@ -305,10 +289,7 @@ func unresolvedNames(fields []string, secrets map[string]string) []string {
 }
 
 // Names returns every distinct {{name}} reference in text, in first-seen order — the same scan
-// with no lookup and no classification. ResolveRequest uses it to decide, before ever querying a
-// secret, whether a field references anything at all. The *bare* name (ParseReference's
-// own) — a pre-send "does this field reference anything" check counts `{{token | base64}}` as
-// referencing `token`.
+// with no lookup and no classification.
 func Names(text string) []string {
 	seen := map[string]bool{}
 	out := []string{}
@@ -339,9 +320,9 @@ func Names(text string) []string {
 	return out
 }
 
-// D7's exact field list, restated here as the fields ResolveRequest walks — everything stage 1
-// (the renderer) already resolved every non-secret reference in, so any reference still present
-// here either names a secret or names nothing at all.
+// exact field list, restated here as the fields ResolveRequest walks — everything stage 1 (the
+// renderer) already resolved every non-secret reference in, so any reference still present here
+// either names a secret or names nothing at all.
 func referencedFields(url string, headers []httpclient.Header, body httpclient.Body) []string {
 	fields := []string{url}
 	for _, h := range headers {
@@ -362,17 +343,14 @@ func referencedFields(url string, headers []httpclient.Header, body httpclient.B
 			if f.Kind == "text" {
 				fields = append(fields, f.Value)
 			}
-			// D7: a form-data file row's path is never substituted, so it is not walked here.
+			// a form-data file row's path is never substituted, so it is not walked here.
 		}
 	}
 	return fields
 }
 
-// Resolver is the reusable half of stage 2 — fetch every secret reachable from one scope once, then
-// substitute text and accumulate what was used. Two protocols share it now (ResolveRequest below,
-// and bridge/grpc.go's own resolution closure via NewResolver), and gain no import of each other's
-// protocol package for it: apivars gains no gRPC import, which is what keeps it protocol-neutral
-// rather than becoming a two-protocol module.
+// Resolver is the reusable half of stage 2 — fetch every secret reachable from one scope once,
+// then substitute text and accumulate what was used.
 type Resolver struct {
 	refs         map[string]string // secret variable name to secret ref
 	src          configfs.SecretSource
@@ -382,31 +360,28 @@ type Resolver struct {
 	err          error
 }
 
-// UsedSecret is one substituted secret span: the text written into the request, and the
-// placeholder it is masked back to. Rendered is a secret's plaintext ONLY
-// when the span carried no pipeline — with one, it is the transformed form (base64, upper-cased,
-// URL-encoded…), which is exactly as sensitive and is what a caller's masking replacer must
-// register instead of the plaintext.
+// UsedSecret is one substituted secret span: the text written into the request, and the placeholder
+// it is masked back to. Rendered is a secret's plaintext ONLY when the span carried no pipeline —
+// with one, it is the transformed form (base64, upper-cased, URL-encoded…), which is exactly as
+// sensitive and is what a caller's masking replacer must register instead of the plaintext.
 type UsedSecret struct {
-	// Name is the secret's variable name — used for the Debug log (names only, D5) and for
-	// counting distinct secrets (Wire.MaskedSecrets counts names, not entries, D9(e)).
+	// Name is the secret's variable name — used for the Debug log (names only,) and for counting
+	// distinct secrets (Wire.MaskedSecrets counts names, not entries, (e)).
 	Name string
 	// Rendered is the exact text this substitution wrote onto the wire — the plaintext when the
 	// span had no pipeline, the transformed form otherwise. Comes from the substitution walk
 	// itself (the onResolved callback), never re-derived, so the masking input and the wire
 	// content share one source by construction.
 	Rendered string
-	// Placeholder is ParseReference's own Normalized span — "{{name}}" or
-	// "{{name | base64}}" — what Rendered is masked back to. Normalized (single spaces) rather
-	// than the user's exact spacing, so two spellings of one span do not produce two placeholders
-	// for identical wire bytes.
+	// Placeholder is ParseReference's own Normalized span — "{{name}}" or "{{name | base64}}" —
+	// what Rendered is masked back to.
 	Placeholder string
 }
 
 // NewResolver names every secret variable reachable from collectionID/environmentID
-// (repos.VariablesRepo.SecretRefsFor already applies D2's environment-over-collection precedence)
-// and returns a resolver that substitutes text and accumulates what it actually used. A secret's
-// value is opened only when a text references it.
+// (repos.VariablesRepo.SecretRefsFor already applies environment-over-collection precedence) and
+// returns a resolver that substitutes text and accumulates what it actually used. A secret's value
+// is opened only when a text references it.
 func (s *Service) NewResolver(collectionID, environmentID string) (*Resolver, error) {
 	refs, err := s.deps.Repo.SecretRefsFor(collectionID, environmentID)
 	if err != nil {
@@ -469,12 +444,9 @@ func (r *Resolver) load(text string) {
 }
 
 func (r *Resolver) text(text string, sanitize func(string) string) string {
-	// The rendered text and its placeholder reach this resolver through
-	// resolveWithSanitizer's own onResolved callback, called from inside the substitution walk —
-	// never through a field on Reference, which is reported outward and must never carry a
-	// secret's rendered form. One entry per distinct (Name, Placeholder) pair: a request
-	// using both {{token}} and {{token | base64}} records two entries, so both wire forms get
-	// masked — a name-keyed map could not represent this.
+	// The rendered text and its placeholder reach this resolver through resolveWithSanitizer's own
+	// onResolved callback, called from inside the substitution walk — never through a field on
+	// Reference, which is reported outward and must never carry a secret's rendered form.
 	onResolved := func(ref Reference, rendered, placeholder string) {
 		key := ref.Name + "\x00" + placeholder
 		if r.usedSeen[key] {
@@ -500,19 +472,10 @@ func (r *Resolver) Used() []UsedSecret {
 	return r.used
 }
 
-// ResolveRequest is the stage 2, called from bridge/http.go strictly *after* op.SetCommand
-// — the URL/headers/body it is given must never feed back into anything logged or persisted.
-// It opens every secret a field references, reachable from collectionID/environmentID
-// (repos.VariablesRepo.SecretRefsFor already applies the environment-over-collection precedence),
-// and resolves every remaining {{name}} reference across the same field list as stage 1. A
-// reference that names no secret — a stale id, a typo — fails the send listing the names (OQ-API-2); a
+// ResolveRequest is the stage 2, called from bridge/http.go strictly *after* op.SetCommand — the
+// URL/headers/body it is given must never feed back into anything logged or persisted. A reference
+// that names no secret — a stale id, a typo — fails the send listing the names (OQ-API-2); a
 // secret that is unset or unreadable fails it too, naming the secret.
-//
-// The fourth return, `used`, is every secret span substituted — Resolver.Used()'s own
-// []UsedSecret, one entry per distinct (name, placeholder) pair. bridge/http.go builds a
-// strings.Replacer from it and masks the rendered exchange back to each entry's Placeholder, so
-// neither a secret's plaintext nor any transformed form of it a pipe produced is ever left in a
-// copyable surface unmasked.
 func (s *Service) ResolveRequest(
 	url string, headers []httpclient.Header, body httpclient.Body, collectionID, environmentID string,
 ) (string, []httpclient.Header, httpclient.Body, []UsedSecret, error) {
@@ -568,7 +531,7 @@ func (s *Service) ResolveRequest(
 			if f.Kind == "text" {
 				out.Value = resolver.Text(f.Value)
 			}
-			// D7: a form-data file row's path is never substituted.
+			// a form-data file row's path is never substituted.
 			fields[i] = out
 		}
 		resolvedBody.FormData = fields
@@ -578,9 +541,9 @@ func (s *Service) ResolveRequest(
 		return url, headers, body, nil, err
 	}
 	used := resolver.Used()
-	// D5: the count and the *names* of the secrets resolved (deduplicated — a secret used both
-	// plainly and piped is still one name), never their values or rendered forms, and only at
-	// Debug — connections.Service.Reveal's own "the subject, not the secret" precedent.
+	// the count and the *names* of the secrets resolved (deduplicated — a secret used both
+	// plainly and piped is still one name), never their values or rendered forms, and only at Debug
+	// — connections.Service.Reveal's own "the subject, not the secret" precedent.
 	if len(used) > 0 {
 		seenNames := make(map[string]bool, len(used))
 		names := make([]string, 0, len(used))

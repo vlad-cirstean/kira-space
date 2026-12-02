@@ -40,9 +40,8 @@ func limitedPrefix(summary model.ConnectionSummary) string {
 	return fmt.Sprintf("connection %q limits MCP to listed tables", summary.Name)
 }
 
-// checkStatementTables refuses a statement under a non-all list when it touches an unlisted table, cannot be
-// parsed, or uses a construct the list cannot check. A nil res and err means pass. The list is not a P528
-// limit: no exemption applies.
+// checkStatementTables refuses a statement under a non-all list when it touches an unlisted table,
+// cannot be parsed, or uses a construct the list cannot check. A nil res and err means pass.
 func (s *Server) checkStatementTables(ctx context.Context, summary model.ConnectionSummary, path, sql string) (*mcp.CallToolResult, any, error) {
 	set, err := allowListOf(summary)
 	if err != nil {

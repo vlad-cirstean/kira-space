@@ -40,7 +40,7 @@ func countKey(connectionID, path string, filter *string) string {
 	return connectionID + countKeySep + path + countKeySep + f
 }
 
-// countStore is the Go analogue of counts.ts's module-level state, held as a Cache field (§4.7's
+// countStore is the Go analogue of counts.ts's module-level state, held as a Cache field (
 // Go-specific note — no package-level singleton).
 type countStore struct {
 	lru *ByteLru[storedCount]
@@ -51,9 +51,8 @@ func newCountStore(warn func(string)) *countStore {
 }
 
 // get mirrors counts.ts's getCount: an entry older than countDropAfter is evicted outright; one
-// past countTTL, or explicitly marked stale by a local mutation (§7, D18), is returned stale —
-// kept, not blanked, so the pager can grey the total and offer a refresh instead of losing the
-// number.
+// past countTTL, or explicitly marked stale by a local mutation, is returned stale — kept, not
+// blanked, so the pager can grey the total and offer a refresh instead of losing the number.
 func (s *countStore) get(connectionID, path string, filter *string) (CountEntry, bool) {
 	key := countKey(connectionID, path, filter)
 	entry, ok := s.lru.Get(key)
@@ -83,7 +82,7 @@ func filterLabel(filter *string) string {
 	return *filter
 }
 
-// markTargetStale mirrors counts.ts's markCountTargetStale (§7): a local mutation marks a target's
+// markTargetStale mirrors counts.ts's markCountTargetStale: a local mutation marks a target's
 // counts stale instead of dropping them, so the pager keeps showing the last known total.
 func (s *countStore) markTargetStale(connectionID, path string) int {
 	marked := 0

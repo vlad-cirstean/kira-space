@@ -271,8 +271,8 @@ func TestRefusalQuotesVerbForm(t *testing.T) {
 	}
 }
 
-// grammarBudget caps the generated grammar the agent loads with the exec tool, in runes. Raise it only with
-// a reason in the commit message. P798: notes deduped, 5540 to 5468.
+// grammarBudget caps the generated grammar the agent loads with the exec tool, in runes. Raise it
+// only with a reason in the commit message.
 const grammarBudget = 5468
 
 func TestGrammarBudget(t *testing.T) {

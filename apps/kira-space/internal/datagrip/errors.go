@@ -23,9 +23,9 @@ const (
 	WarnSSHTunnelDropped             = "ssh-tunnel-dropped"
 )
 
-// RefusalError is D12's "every uncertainty fails loudly" contract: a Code from the enum above,
-// naming the case, plus a Message naming the file/path/version — never a bare fallthrough, never
-// an empty-string password treated as success, never a `_ = err`.
+// RefusalError is "every uncertainty fails loudly" contract: a Code from the enum above, naming the
+// case, plus a Message naming the file/path/version — never a bare fallthrough, never an
+// empty-string password treated as success, never a `_ = err`.
 type RefusalError struct {
 	Code    string
 	Message string

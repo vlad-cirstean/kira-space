@@ -24,9 +24,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// cacheBudgetBytes matches the plan's own §4.2 illustration (64<<20) — any budget large enough
-// that a fixture scenario never evicts under memory pressure works; the exact number is not itself
-// under test here (internal/enginecache has its own suite for that).
+// cacheBudgetBytes matches the plan's own illustration (64<<20) — any budget large enough that a
+// fixture scenario never evicts under memory pressure works; the exact number is not itself under
+// test here (internal/enginecache has its own suite for that).
 const cacheBudgetBytes = 64 << 20
 
 // App wires the real app stack a fixture generator needs: storage through the real
@@ -146,7 +146,7 @@ func NewApp(t *testing.T) *App {
 
 	treeSvc := tree.New(r.Connections, r.Metadata, router, connectionsSvc)
 
-	// M5 §4.6/§9: the correlation key needs a Cipher, constructed separately.
+	// /: the correlation key needs a Cipher, constructed separately.
 	maskKeysRepo := repos.NewMaskKeys(db.DB, cipher)
 	maskRulesSvc = maskrules.New(r.MaskRules, maskKeysRepo, files)
 
@@ -159,13 +159,10 @@ func NewApp(t *testing.T) *App {
 	app.ConnectionsSvc = &bridge.ConnectionsService{Deps: appDeps}
 	app.TreeSvc = &bridge.TreeService{Deps: appDeps}
 	app.MaskRulesSvc = &bridge.MaskRulesService{Deps: appDeps}
-	// Every *_test.go file using this harness calls Recorder.ConnectionsConnect
-	// and none of them call the matching disconnect — real adapters otherwise accumulate in the
-	// process-global registry (adapters.live) across test runs, well after the test DB and
-	// everything else this func's own t.Cleanup calls above have already gone. Registered last, so
-	// it runs first (t.Cleanup is LIFO): live adapters are disconnected before
-	// connectionsSvc.Shutdown tears down preconnect sidecars, and well before db.Close()/r.Close()
-	// above.
+	// Every *_test.go file using this harness calls Recorder.ConnectionsConnect and none of them
+	// call the matching disconnect — real adapters otherwise accumulate in the process-global
+	// registry (adapters.live) across test runs, well after the test DB and everything else this
+	// func's own t.Cleanup calls above have already gone.
 	t.Cleanup(app.disconnectTracked)
 	return app
 }
@@ -211,8 +208,7 @@ func (discardEmitter) EmitFocused(string, any)    {}
 
 // Recorder is one scenario's worth of ControlSnapshot/PortSnapshot capture (tests/ipc/support/
 // harness.ts's own openHarness() closures, restated as methods since Go has no closures-over-
-// mutable-slice idiom as light as JS's). Each method both drives the real call and appends its own
-// fixture entry — the same "one call site, one snapshot" discipline every backend.spec.ts follows.
+// mutable-slice idiom as light as JS's).
 type Recorder struct {
 	App     *App
 	Control []ControlSnapshot
@@ -237,7 +233,7 @@ func (r *Recorder) OverrideLastControlResponse(response any) {
 	r.Control[len(r.Control)-1].Response = rawJSON(response)
 }
 
-// ConnectionsList is IPC.connectionsList: bridge.ConnectionsService.List, frozen per §4.3(d).
+// ConnectionsList is IPC.connectionsList: bridge.ConnectionsService.List, frozen (d).
 func (r *Recorder) ConnectionsList(t *testing.T) []model.ConnectionSummary {
 	t.Helper()
 	list, err := r.App.ConnectionsSvc.List()
@@ -338,8 +334,8 @@ func (r *Recorder) OpsCancel(t *testing.T, opID string) bool {
 	return cancelled
 }
 
-// DataRead is DATA_OP.read: adapterhost.Dispatcher.Read, decoded to a LogicalPage per §4.3(b) and
-// wrapped the same way every backend.spec.ts wraps it: {kind: 'read', page, source}.
+// DataRead is DATA_OP.read: adapterhost.Dispatcher.Read, decoded to a LogicalPage (b) and wrapped
+// the same way every backend.spec.ts wraps it: {kind: 'read', page, source}.
 func (r *Recorder) DataRead(t *testing.T, req adapterhost.ReadRequestWire, delayMs *int) adapterhost.ReadResponse {
 	t.Helper()
 	resp, err := r.App.Dispatcher.Read(context.Background(), WireRead(req))

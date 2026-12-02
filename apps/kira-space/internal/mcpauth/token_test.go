@@ -109,8 +109,8 @@ func TestSaveIsAtomicAndLeavesNoTempFile(t *testing.T) {
 	}
 }
 
-// TestExpiredBoundaryIsInclusive: exactly-at-ExpiresAt must read as expired (M1 §8 — "exactly-at
-// must read as expired"), not one tick shy of it.
+// TestExpiredBoundaryIsInclusive: exactly-at-ExpiresAt must read as expired ( — "exactly-at must
+// read as expired"), not one tick shy of it.
 func TestExpiredBoundaryIsInclusive(t *testing.T) {
 	now := time.Now()
 	rec := Record{ExpiresAt: now}
@@ -176,8 +176,8 @@ func TestLoadOrMintTTLStampsZeroExpiryOnceNotRepeatedly(t *testing.T) {
 }
 
 // TestLoadOrMintTTLReMintsOnLapsedRecord: a record that has genuinely lapsed (non-zero, past
-// ExpiresAt) must be reminted on load, not silently reused past its own expiry (M1 §2.3's "mints
-// when the file is missing or the stored record has lapsed").
+// ExpiresAt) must be reminted on load, not silently reused past its own expiry ( "mints when the
+// file is missing or the stored record has lapsed").
 func TestLoadOrMintTTLReMintsOnLapsedRecord(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "token.json")
 	oldPlain, oldRec, err := MintTTL(TTL)
@@ -204,9 +204,9 @@ func TestLoadOrMintTTLReMintsOnLapsedRecord(t *testing.T) {
 	}
 }
 
-// TestCheckThreeWayOutcomes: exactly the three cases §2.5/§8 call for, including the one that must
-// not leak — a wrong token against a lapsed record must read as OutcomeInvalid, not
-// OutcomeExpired, so the expiry instant is never disclosed to a caller who doesn't hold the token.
+// TestCheckThreeWayOutcomes: exactly the three cases / call for, including the one that must not
+// leak — a wrong token against a lapsed record must read as OutcomeInvalid, not OutcomeExpired,
+// so the expiry instant is never disclosed to a caller who doesn't hold the token.
 func TestCheckThreeWayOutcomes(t *testing.T) {
 	now := time.Now()
 	plain, rec, err := MintTTL(TTL)

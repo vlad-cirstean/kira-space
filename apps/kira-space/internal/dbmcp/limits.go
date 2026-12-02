@@ -13,7 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Limit names. P529 and P530 implement them.
+// Limit names. and implement them.
 const (
 	LimitStatementTimeout = "statement_timeout"
 	LimitExpensiveQuery   = "expensive_query"
@@ -59,9 +59,8 @@ type PreLimit interface {
 	Check(ctx context.Context, c LimitCall) (*LimitHit, error)
 }
 
-// ExecLimit acts at execution. Apply runs just before Execute/ExecuteRead, for exempt calls too (c.Exempt
-// set), and may change req and derive ctx; done releases the derived ctx. Hit maps an Execute error to this
-// limit; the server calls it only when the limit is not exempt.
+// ExecLimit acts at execution. Hit maps an Execute error to this limit; the server calls it only
+// when the limit is not exempt.
 type ExecLimit interface {
 	Limit
 	Apply(ctx context.Context, c LimitCall, req *adapterhost.ExecuteRequestWire) (context.Context, func())

@@ -15,10 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/tree"
 )
 
-// kafkaTombstoneKey is this test's own extra message: a record
-// with a nil Value, Kafka's tombstone convention. Produced here rather than in testsupport's
-// shared seed so it stays scoped to this one read assertion instead of shifting
-// testsupport.KafkaOrdersMessageCount for every other Kafka test.
+// kafkaTombstoneKey is this test's own extra message: a record with a nil Value, Kafka's tombstone
+// convention.
 const kafkaTombstoneKey = "key-6"
 
 // sortStreamByKey is kafka.backend.spec.ts's own sortStreamByKey, ported: the Kafka client's own
@@ -63,17 +61,10 @@ func sectionByTitle(sections []model.DefinitionSection, title string) *model.Def
 }
 
 // TestFixture_Kafka runs against tests/ipc/kafka/kafka.fixture.ts's own committed scenario:
-// connect, a tree with topics and
-// consumer groups both at root, a partition-filter popover's own children() call, an offsetWindow
-// read of the orders topic (its own arrival order and wall-clock timestamps frozen), an empty
-// topic's zero-row read, the orders topic's own definition (Partitions + Configuration), and the
-// consumer group's own definition (Group/Members/Committed offsets).
-//
-// The consumer group's own Group section carries two fewer rows than the committed fixture
-// (type, partitionAssignor) — kadm.DescribedGroup exposes neither field, a permanent capability
-// difference already documented at the adapter level (kafka/definition.go's own comment),
-// reconciled at comparison time by frozen.go's own MaskContinuationTokens rather than re-created
-// here or silently regenerated over.
+// connect, a tree with topics and consumer groups both at root, a partition-filter popover's own
+// children() call, an offsetWindow read of the orders topic (its own arrival order and wall-clock
+// timestamps frozen), an empty topic's zero-row read, the orders topic's own definition (Partitions
+// + Configuration), and the consumer group's own definition (Group/Members/Committed offsets).
 func TestFixture_Kafka(t *testing.T) {
 	fixture := testsupport.StartKafka(t)
 	app := NewApp(t)

@@ -7,12 +7,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// resolveEnabled looks up connectionID among every connection this app knows and returns it only
-// if McpEnabled is true — deny by default.
-// A connection that exists but is not exposed
-// reports the exact same "no such connection" text an unknown id would: its existence is not an
-// AI client's business (the rule for list, applied here to a client that names
-// one directly instead of discovering it).
+// resolveEnabled looks up connectionID among every connection this app knows and returns it only if
+// McpEnabled is true — deny by default. A connection that exists but is not exposed reports the
+// exact same "no such connection" text an unknown id would: its existence is not an AI client's
+// business (the rule for list, applied here to a client that names one directly instead of
+// discovering it).
 func (s *Server) resolveEnabled(connectionID string) (model.ConnectionSummary, error) {
 	conns, err := s.cfg.Conns.List()
 	if err != nil {
@@ -30,14 +29,10 @@ func (s *Server) resolveEnabled(connectionID string) (model.ConnectionSummary, e
 	return model.ConnectionSummary{}, fmt.Errorf("no connection %q exposed to MCP", connectionID)
 }
 
-// connectForQuery connects connectionID on demand — run_query's own rule. Exposing a
-// connection to MCP (resolveEnabled's own gate) is the human's explicit, per-connection consent;
-// Connect is the same deduplicated path the UI uses, so the connection visibly comes up in the app
-// rather than opening invisibly. Already-connected is left alone: Connect's own semantics tear a
-// live connection down and rebuild it unconditionally, so calling it on every run_query would churn
-// the adapter, drop its cached metadata and re-run the pre-connect script on every already-open
-// connection. A failure is returned as-is, not retried — its own error state text is what the
-// caller sees (connectStateError below).
+// connectForQuery connects connectionID on demand — run_query's own rule. Already-connected is
+// left alone: Connect's own semantics tear a live connection down and rebuild it unconditionally,
+// so calling it on every run_query would churn the adapter, drop its cached metadata and re-run the
+// pre-connect script on every already-open connection.
 func (s *Server) connectForQuery(ctx context.Context, connectionID string) (model.ConnectionState, error) {
 	if state := s.cfg.Conns.StateOf(connectionID); state.Status == "connected" {
 		return state, nil

@@ -19,8 +19,9 @@ func reviewRefusal(summary model.ConnectionSummary, reason string) *mcp.CallTool
 	return res
 }
 
-// maskStateFor is the masking a call applies: the connection's rules plus the columns withheld until reviewed
-// (P534). A non-nil result refuses the call because the columns could not be checked; err is an internal fault.
+// maskStateFor is the masking a call applies: the connection's rules plus the columns withheld
+// until reviewed. A non-nil result refuses the call because the columns could not be checked; err
+// is an internal fault.
 func (s *Server) maskStateFor(ctx context.Context, summary model.ConnectionSummary) (maskset, *mcp.CallToolResult, error) {
 	rules, err := s.cfg.MaskRules.MaskSetFor(summary.ID)
 	if err != nil {
@@ -90,7 +91,7 @@ func (s *Server) settleResult(ctx context.Context, rv queryResolution, args runQ
 }
 
 // checkColumnReview refuses a call on a connection whose columns cannot be checked. It is the last
-// step of resolveVerdict and is not a P528 limit: no exemption applies.
+// step of resolveVerdict and is not a limit: no exemption applies.
 func (s *Server) checkColumnReview(ctx context.Context, summary model.ConnectionSummary) (*mcp.CallToolResult, any, error) {
 	if _, refusal, err := s.maskStateFor(ctx, summary); refusal != nil || err != nil {
 		return refusal, nil, err

@@ -12,21 +12,21 @@ import (
 )
 
 // productPrefixByBuildCode maps F2's created-in build-code prefix (before the first '-') to the
-// product's own config-directory folder-name prefix (D5.2a).
+// product's own config-directory folder-name prefix (.2a).
 var productPrefixByBuildCode = map[string]string{
 	"DB": "DataGrip", "IU": "IntelliJIdea", "IC": "IntelliJIdea", "PY": "PyCharm", "PC": "PyCharm",
 	"WS": "WebStorm", "PS": "PhpStorm", "GO": "GoLand", "RM": "RubyMine", "CL": "CLion",
 	"RD": "Rider", "DS": "DataSpell",
 }
 
-// ConfigCandidate is one ranked IDE config directory to try a credential lookup against (D5).
+// ConfigCandidate is one ranked IDE config directory to try a credential lookup against.
 type ConfigCandidate struct {
 	Dir     string
 	Product string // the directory's own base name, e.g. "DataGrip2026.1"
 }
 
 // jetBrainsConfigRoot is F6's config-directory table, minus the `<version>` product folder itself
-// — Windows has no case here (D1: out of scope).
+// — Windows has no case here (out of scope).
 func jetBrainsConfigRoot() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -70,15 +70,15 @@ func DiscoverConfigDirs(root, createdIn string) ([]ConfigCandidate, error) {
 		if ri != rj {
 			return ri < rj
 		}
-		// D5.2: "within a group, descending by folder name" — descending by name is descending
-		// by version for JetBrains' own <Product><YYYY>.<N> naming scheme.
+		// .2: "within a group, descending by folder name" — descending by name is descending by
+		// version for JetBrains' own <Product><YYYY>.<N> naming scheme.
 		return candidates[i].Product > candidates[j].Product
 	})
 	return candidates, nil
 }
 
-// candidateRank is D5.2's three-group order: (a) the product named by created-in, (b) DataGrip
-// itself (the row's own likeliest source even with no hint), (c) everything else.
+// candidateRank is.2's three-group order: (a) the product named by created-in, (b) DataGrip itself
+// (the row's own likeliest source even with no hint), (c) everything else.
 func candidateRank(product, wantedProduct string) int {
 	switch {
 	case wantedProduct != "" && strings.HasPrefix(product, wantedProduct):
@@ -120,8 +120,7 @@ type xmlSecurityDoc struct {
 }
 
 // ReadSecurityXML reads <configDir>/options/security.xml (F5/F6's own storage convention — never
-// treated as load-bearing per §1.10.4: a missing or unparseable file returns the zero value, not
-// an error).
+// treated as load-bearing: a missing or unparseable file returns the zero value, not an error).
 func ReadSecurityXML(configDir string) SecurityConfig {
 	data, err := fileservice.Host().ReadFile(filepath.Join(configDir, "options", "security.xml"))
 	if err != nil {

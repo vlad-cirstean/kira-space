@@ -15,7 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// processAlive/waitUntil are testx.ProcessAlive/testx.WaitUntil (P107 I2-28).
+// processAlive/waitUntil are testx.ProcessAlive/testx.WaitUntil ( I2-28).
 var (
 	processAlive = testx.ProcessAlive
 	waitUntil    = testx.WaitUntil
@@ -249,9 +249,8 @@ func TestSigtermEscalatesToSigkill(t *testing.T) {
 	}
 }
 
-// TestBackgroundedSetsidChildDoesNotDelayStart is F1 (P108 Part 3): a helper that left the
-// process group (setsid) while holding the stderr pipe must not delay Start or Stop. The shell
-// exits 0 at once, so Start resolves one-shot, not after a pipe-EOF wait.
+// TestBackgroundedSetsidChildDoesNotDelayStart is F1: a helper that left the process group (setsid)
+// while holding the stderr pipe must not delay Start or Stop.
 func TestBackgroundedSetsidChildDoesNotDelayStart(t *testing.T) {
 	s := New()
 	var oe exitCollector
@@ -274,9 +273,9 @@ func TestBackgroundedSetsidChildDoesNotDelayStart(t *testing.T) {
 	}
 }
 
-// TestOneShotWithBackgroundChildKeepsRealExitAndIsReaped is P168 Part 2 F1: a script that exits
-// while a background child in its group still holds stderr must be classified by its own exit
-// code (not as a sidecar after the pipe closes), and the child must die on Stop.
+// TestOneShotWithBackgroundChildKeepsRealExitAndIsReaped is F1: a script that exits while a
+// background child in its group still holds stderr must be classified by its own exit code (not as
+// a sidecar after the pipe closes), and the child must die on Stop.
 func TestOneShotWithBackgroundChildKeepsRealExitAndIsReaped(t *testing.T) {
 	t.Run("non-zero exit is an error and kills the child", func(t *testing.T) {
 		pidFile := t.TempDir() + "/pid"

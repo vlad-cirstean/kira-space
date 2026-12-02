@@ -264,8 +264,7 @@ func (p Parsed) All(long string) []string {
 	return out
 }
 
-// parseFlags splits args (without argv[0]) by the renderer's flag table. Values are checked
-// against the flag's enum or pattern; repeated non-Repeat flags are refused.
+// parseFlags splits args (without argv[0]) by the renderer's flag table.
 func (r Renderer) parseFlags(args []string) (Parsed, error) {
 	p, _, err := r.parseUntil(args, 0)
 	return p, err
@@ -332,8 +331,7 @@ func (sc *flagScan) long(args []string, i int) (int, error) {
 	return i, nil
 }
 
-// short handles one short flag `-n` at args[i] and returns the last index used. Clusters (`-lA`) and attached
-// values (`-n3`) are refused: each flag is its own word.
+// short handles one short flag `-n` at args[i] and returns the last index used.
 func (sc *flagScan) short(args []string, i int) (int, error) {
 	a := args[i]
 	if len(a) > 2 {

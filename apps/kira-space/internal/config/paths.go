@@ -16,14 +16,14 @@ func KiraSpaceHome() string {
 	return kirapaths.SpaceHome()
 }
 
-// DbPath is Kira Space's own database file, named kira.db — its own file under its own home, never
-// the same file Kira Studio opens.
+// DbPath is Kira Space's own database file, named kira.db — its own file under its own home,
+// never the same file Kira Studio opens.
 func DbPath() string {
 	return DbPathAt(KiraSpaceHome())
 }
 
-// DbPathAt is DbPath against an explicit home dir instead of KiraSpaceHome()'s env lookup — lets a
-// test pass its own t.TempDir() directly rather than t.Setenv, the same reason Kira Studio's own
+// DbPathAt is DbPath against an explicit home dir instead of KiraSpaceHome()'s env lookup — lets
+// a test pass its own t.TempDir() directly rather than t.Setenv, the same reason Kira Studio's own
 // config.DbPathAt exists (v1.4 P1).
 func DbPathAt(home string) string {
 	return kirapaths.DbPathAt(home, "kira.db")

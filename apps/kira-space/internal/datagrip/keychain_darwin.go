@@ -9,8 +9,8 @@ import (
 	"github.com/keybase/go-keychain"
 )
 
-// keychainSupported lets Scan (D9) classify a row's passwordOutlook without ever calling the
-// query below — a compile-time platform fact, not an I/O probe.
+// keychainSupported lets Scan classify a row's passwordOutlook without ever calling the query below
+// — a compile-time platform fact, not an I/O probe.
 const keychainSupported = true
 
 // serviceNameForDataSource is F4's generateServiceName("DB", uuid) — CredentialAttributes.kt's
@@ -21,10 +21,8 @@ func serviceNameForDataSource(uuid string) string {
 }
 
 // readKeychainPassword queries the macOS Keychain for uuid's data source password — the same
-// query shape internal/secrets/keyring_darwin.go already uses, by service only with no
-// account constraint, since DataGrip's own item may or may not carry one. This always raises
-// the system's "…wants to access…" authorization panel the first time Kira Studio asks for a
-// given item, so the scan step must never call this — only Apply does, once per selected row.
+// query shape internal/secrets/keyring_darwin.go already uses, by service only with no account
+// constraint, since DataGrip's own item may or may not carry one.
 func readKeychainPassword(uuid string) (password, username string, err error) {
 	service := serviceNameForDataSource(uuid)
 
@@ -52,7 +50,7 @@ func readKeychainPassword(uuid string) (password, username string, err error) {
 	if len(data) == 0 {
 		return "", "", errPasswordNotFound
 	}
-	// D12: a stored value that isn't valid UTF-8 is reported as unreadable, never as mojibake.
+	// a stored value that isn't valid UTF-8 is reported as unreadable, never as mojibake.
 	if !utf8.Valid(data) {
 		return "", "", &RefusalError{
 			Code:    ReasonCredentialStoreUnsupported,

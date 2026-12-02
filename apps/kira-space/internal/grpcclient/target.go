@@ -19,7 +19,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// Target is D6's normalised dial target and the TLS decision that goes with it.
+// Target is normalised dial target and the TLS decision that goes with it.
 type Target struct {
 	// Dial is what actually gets passed to grpc.NewClient — a bare host:port, or a resolver-scheme
 	// target (dns:///, unix://, unix-abstract://, passthrough://) passed through untouched (F12:
@@ -45,7 +45,7 @@ var webSchemes = map[string]bool{
 	"grpc://":  false,
 }
 
-// NormalizeTarget is D6, verbatim against F12's nine measured strings plus the no-port case.
+// NormalizeTarget is, verbatim against F12's nine measured strings plus the no-port case.
 // tlsRequested is the caller's own TLS toggle; a recognised web scheme in raw overrides it.
 func NormalizeTarget(raw string, tlsRequested bool) (Target, error) {
 	trimmed := strings.TrimSpace(raw)
@@ -135,8 +135,7 @@ func dialConn(ctx context.Context, target string, tlsCfg TLSConfig) (*grpc.Clien
 var defaultDialTimeout = 5 * time.Second
 
 // awaitReady blocks until conn is READY. A refused connection (TRANSIENT_FAILURE) returns nil: the
-// RPC then fails fast with grpc-go's own Unavailable text, which bridge/grpc.go maps to D17's
-// sentences.
+// RPC then fails fast with grpc-go's own Unavailable text, which bridge/grpc.go maps to sentences.
 func awaitReady(ctx context.Context, conn *grpc.ClientConn, target string) error {
 	wait := defaultDialTimeout
 	dialCtx, cancel := context.WithTimeout(ctx, wait)
@@ -156,15 +155,14 @@ func awaitReady(ctx context.Context, conn *grpc.ClientConn, target string) error
 	return nil
 }
 
-// metadataKeyPattern is gRPC's own legal metadata-key alphabet (F6) — validated proactively so a
-// typo reads as D17's own sentence rather than grpc-go's opaque "header key … contains illegal
-// characters" (still reachable, but only for a key this check somehow missed).
+// metadataKeyPattern is gRPC's own legal metadata-key alphabet — validated proactively so a typo
+// reads as own sentence rather than grpc-go's opaque "header key … contains illegal characters"
+// (still reachable, but only for a key this check somehow missed).
 var metadataKeyPattern = regexp.MustCompile(`^[0-9a-z._-]+$`)
 
 // withMetadata attaches the already-resolved metadata to ctx — keys are lowercased, and an
-// illegal key is refused here as E_BAD_REQUEST with the sentence, rather than reaching
-// grpc-go's own codes.Internal at send time. Shared by reflect.go's own reflection call and
-// call.go's Unary/ServerStream — a reflection fetch may need the same auth.
+// illegal key is refused here as E_BAD_REQUEST with the sentence, rather than reaching grpc-go's
+// own codes.Internal at send time.
 func withMetadata(ctx context.Context, pairs []MetaPair) (context.Context, error) {
 	if len(pairs) == 0 {
 		return ctx, nil

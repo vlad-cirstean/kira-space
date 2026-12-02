@@ -55,9 +55,9 @@ func TestFixture_MySQL(t *testing.T) {
 	}
 
 	dbChildren := rec.TreeChildren(t, cfg.ID, dbNode.Path, false)
-	// D17/D20 (mysql.backend.spec.ts): information_schema.TABLES.TABLE_ROWS is InnoDB's own
-	// sampled estimate, confirmed to differ between separate, identically-seeded containers for
-	// the million-row table — frozen for the fixture; every other table's estimate is exact.
+	// / (mysql.backend.spec.ts): information_schema.TABLES.TABLE_ROWS is InnoDB's own sampled
+	// estimate, confirmed to differ between separate, identically-seeded containers for the
+	// million-row table — frozen for the fixture; every other table's estimate is exact.
 	rec.OverrideLastControlResponse(tree.ChildrenResult{
 		Nodes: FreezeNodeDetail(dbChildren.Nodes, "big_rows", "~1M"), Source: dbChildren.Source, Truncated: dbChildren.Truncated,
 	})
@@ -76,12 +76,12 @@ func TestFixture_MySQL(t *testing.T) {
 		t.Fatalf("expected at least one function-kind node under the database, got %+v", dbChildren.Nodes)
 	}
 
-	// D17: a same-value filter narrows to exactly the row it came from — the load-bearing
-	// assertion is the request's own backtick-quoting (mysql's dialect, tested for real by the
-	// adapter's own unit suite; this layer only needs the value round-trip).
+	// a same-value filter narrows to exactly the row it came from — the load-bearing assertion is
+	// the request's own backtick-quoting (mysql's dialect, tested for real by the adapter's own
+	// unit suite; this layer only needs the value round-trip).
 	readFirstIDThenFilterToOne(t, rec, cfg.ID, orderItemsNode.Path)
 
-	// D17's other half: console is really SQL mode.
+	// other half: console is really SQL mode.
 	executeReq := adapterhost.ExecuteRequestWire{
 		OpID: "be-console-select1", ConnectionID: cfg.ID, Path: dbNode.Path, Statements: []string{"SELECT 1"},
 	}

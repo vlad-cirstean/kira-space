@@ -28,9 +28,9 @@ type resolved struct {
 	// readyAddr is the loopback host:port the pre-connect script is expected to open ("" when the
 	// target is not a loopback address with an explicit port).
 	readyAddr string
-	// P28 §5.5: not a ResolvedConnectionConfig field (that shape carries a password and exists for
-	// adapters; a UI pacing knob doesn't belong in it) — carried alongside it purely so attemptConnect
-	// can hand it to Backend.SetThrottle from the summary it already read.
+	// P28: not a ResolvedConnectionConfig field (that shape carries a password and exists for
+	// adapters; a UI pacing knob doesn't belong in it) — carried alongside it purely so
+	// attemptConnect can hand it to Backend.SetThrottle from the summary it already read.
 	throttlePerSec float64
 }
 

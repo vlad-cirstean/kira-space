@@ -158,8 +158,8 @@ func mustAuthorize(t *testing.T, a *localauth.Authorizer, confirmed bool, want l
 	}
 }
 
-// TestConcurrentAuthorizePromptsOnce is P168 Part 2 F5: reveals racing outside the grace window
-// share one OS prompt.
+// TestConcurrentAuthorizePromptsOnce is F5: reveals racing outside the grace window share one OS
+// prompt.
 func TestConcurrentAuthorizePromptsOnce(t *testing.T) {
 	var calls atomic.Int32
 	evaluate := func(string) (localauth.Outcome, error) {

@@ -78,9 +78,8 @@ func unknownKeptText(name string) string {
 	return fmt.Sprintf("no temporary variable %q (it may have expired or been cleared); call list (what: temp)", name)
 }
 
-// resolveParams checks params against the statement and snapshots the kept variables they name. It runs
-// after resolveVerdict: the class, table allow list and column review were decided on the statement text, which
-// placeholders do not change. A call without params passes through untouched.
+// resolveParams checks params against the statement and snapshots the kept variables they name. A
+// call without params passes through untouched.
 func (s *Server) resolveParams(ctx context.Context, args runQueryArgs, rv *queryResolution) (res *mcp.CallToolResult, out any, err error, done bool) {
 	if len(args.Params) == 0 {
 		return nil, nil, nil, false

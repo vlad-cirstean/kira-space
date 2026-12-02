@@ -50,11 +50,8 @@ func TestDescriptorCachePut_SkipsStaleGenerationAfterInvalidate(t *testing.T) {
 }
 
 // TestResolveSource_ConcurrentCallsCollapseIntoOneReflectionResolution: concurrent resolveSource
-// calls for the same not-yet-cached Source must collapse into one
-// underlying resolution (golang.org/x/sync/singleflight), not one reflection round trip per
-// caller. Counted at the transport level (a grpc.StreamInterceptor around the real reflection
-// service) rather than by mocking resolveReflection, so the assertion holds for the actual
-// production call path.
+// calls for the same not-yet-cached Source must collapse into one underlying resolution
+// (golang.org/x/sync/singleflight), not one reflection round trip per caller.
 func TestResolveSource_ConcurrentCallsCollapseIntoOneReflectionResolution(t *testing.T) {
 	protoPath := writeProto(t, "echo.proto", echoProtoSource)
 	svc := compileService(t, protoPath)

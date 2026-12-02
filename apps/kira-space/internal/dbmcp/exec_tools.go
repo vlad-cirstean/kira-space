@@ -474,9 +474,8 @@ func execDenyText(res execcmd.Result, e execcmd.Effect, d execrules.Decision) st
 	return fmt.Sprintf("%s %s on %s %s (%s) is denied by the exec rule %q. %s", res.Binary, res.Verb, label, res.RuleTarget(), e, d.Rule, execNothingRan)
 }
 
-// outsideGate applies the owner's deny rules and the docker context check to a raw command of a registered
-// binary: an approval never overrides either. The verb and target are read lexically; an unreadable target
-// counts as every target. It returns the refusal text, empty when the command may reach the card.
+// outsideGate applies the owner's deny rules and the docker context check to a raw command of a
+// registered binary: an approval never overrides either.
 func (r execRun) outsideGate() string {
 	tool := r.cmd.Argv[0]
 	if _, ok := execcmd.Lookup(tool); !ok {

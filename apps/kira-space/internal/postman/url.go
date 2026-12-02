@@ -54,12 +54,11 @@ func parseQuery(query string) []queryPair {
 // protocol the user did not type.
 
 // containsVariable reports whether s carries a {{name}} reference — P5's own syntax, which must
-// survive Build's splitting untouched (D8).
+// survive Build's splitting untouched.
 func containsVariable(s string) bool { return strings.Contains(s, "{{") }
 
 // Build turns a raw URL string into Postman's own broken-down `url` object — what Postman itself
-// writes in v2.1, and the shape with no ambiguity about how it is consumed. Empty members are
-// omitted; `raw` is always present, which is what makes Import(Build(s)) == s by construction.
+// writes in v2.1, and the shape with no ambiguity about how it is consumed.
 func Build(raw string) map[string]json.RawMessage {
 	out := map[string]json.RawMessage{"raw": mustRaw(raw)}
 	parts := Split(raw)
@@ -106,7 +105,7 @@ func Build(raw string) map[string]json.RawMessage {
 }
 
 // hostSegments splits a host on '.', except when it carries a {{variable}} — `{{baseUrl}}` is one
-// segment, not three (D8).
+// segment, not three.
 func hostSegments(host string) []string {
 	if containsVariable(host) {
 		return []string{host}
@@ -180,9 +179,8 @@ func BuildWithDescriptions(raw string, descriptions map[string]string) map[strin
 	return out
 }
 
-// ImportURL turns Postman's `url` member — a string or an object (F2) — back into this app's raw
-// URL string. An object's own `raw` wins when it is present and non-empty, which is the common
-// case and which preserves `:pathVariable` segments and `{{baseUrl}}` references exactly as typed.
+// ImportURL turns Postman's `url` member — a string or an object — back into this app's raw URL
+// string.
 func ImportURL(raw json.RawMessage) string {
 	if len(raw) == 0 {
 		return ""
@@ -201,9 +199,7 @@ func ImportURL(raw json.RawMessage) string {
 }
 
 // reconstructURL rebuilds the string from protocol/host/port/path/query/hash, with `host` and
-// `path` each handling both their string and array forms. A `query` entry with
-// `disabled: true` is omitted — a disabled param has no representation in a URL-authoritative
-// model — and survives in origin regardless.
+// `path` each handling both their string and array forms.
 func reconstructURL(obj map[string]json.RawMessage) string {
 	var b strings.Builder
 	if protocol, ok := decodeString(obj["protocol"]); ok && protocol != "" {

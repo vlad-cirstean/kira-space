@@ -21,8 +21,8 @@ import (
 	"google.golang.org/protobuf/types/dynamicpb"
 )
 
-// maxRecvMsgSize is D15's own bound — 16 MiB, this app's limit and not the server's, reported
-// (never hidden) as codes.ResourceExhausted when exceeded (F9).
+// maxRecvMsgSize is own bound — 16 MiB, this app's limit and not the server's, reported (never
+// hidden) as codes.ResourceExhausted when exceeded.
 const maxRecvMsgSize = 16 * 1024 * 1024
 
 // maxStoredMessages bounds ServerStream's own in-memory CallResult.Messages accumulator — kept
@@ -74,7 +74,7 @@ func unmarshalRequestJSON(js string, msg *dynamicpb.Message) error {
 }
 
 // protojsonSyntaxErrorPos pulls the "(line N:M)" position out of a protojson syntax error's own
-// message text — the one part of it that is always safe to keep (P108 F13).
+// message text — the one part of it that is always safe to keep.
 var protojsonSyntaxErrorPos = regexp.MustCompile(`\(line \d+:\d+\)`)
 
 // sanitizeUnmarshalError: protojson's own JSON *syntax* error — as opposed to a
@@ -119,12 +119,11 @@ func compactJSON(b []byte) (string, error) {
 	return out.String(), nil
 }
 
-// terminalOutcome is the dispatch: nil for OK, a *Error for the two cases that mean "the
-// call could not be made" (a context-caused Canceled/DeadlineExceeded or codes.Unavailable,
-// which covers a refused connection, a TLS failure and a plaintext/TLS mismatch alike, so it
-// is never split further here; bridge/grpc.go's own mapGrpcError is what gives it the three
-// separate sentences, keyed on the error text). Every other code — including a real
-// codes.ResourceExhausted from the message-size cap — is a result, not an error.
+// terminalOutcome is the dispatch: nil for OK, a *Error for the two cases that mean "the call could
+// not be made" (a context-caused Canceled/DeadlineExceeded or codes.Unavailable, which covers a
+// refused connection, a TLS failure and a plaintext/TLS mismatch alike, so it is never split
+// further here; bridge/grpc.go's own mapGrpcError is what gives it the three separate sentences,
+// keyed on the error text).
 func terminalOutcome(ctx context.Context, err error) (code codes.Code, message string, asError *Error) {
 	if err == nil {
 		return codes.OK, "", nil
@@ -140,8 +139,8 @@ func terminalOutcome(ctx context.Context, err error) (code codes.Code, message s
 	return code, message, nil
 }
 
-// Unary runs one request/response call (D7) — conn.Invoke over dynamicpb messages, no generated
-// stubs anywhere.
+// Unary runs one request/response call — conn.Invoke over dynamicpb messages, no generated stubs
+// anywhere.
 func Unary(ctx context.Context, req CallRequest) (CallResult, error) {
 	method, err := resolveMethod(ctx, req.Source, req.FullMethod)
 	if err != nil {
@@ -211,9 +210,7 @@ func Unary(ctx context.Context, req CallRequest) (CallResult, error) {
 	return result, nil
 }
 
-// callDeadlineExpired reports whether ctx's deadline has passed, by the clock. The context's own
-// error lags the clock under load, and the server enforces the propagated deadline too, so its
-// DeadlineExceeded status can arrive first; it is still this call's deadline, not a server answer.
+// callDeadlineExpired reports whether ctx's deadline has passed, by the clock.
 func callDeadlineExpired(ctx context.Context) bool {
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		return true

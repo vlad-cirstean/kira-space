@@ -19,12 +19,10 @@ func (a *fakeTrackedAdapter) Disconnect(context.Context) error {
 	return nil
 }
 
-// All six *_test.go files in this package call Recorder.ConnectionsConnect and
-// never the matching disconnect — real adapters accumulate in the process-global registry
-// (adapters.live) across test runs, well after the test DB and everything else NewApp's own
-// t.Cleanup calls have already torn down. This drives trackConnected/disconnectTracked directly
-// (the two halves NewApp's t.Cleanup composes) rather than through a real ConnectionsConnect,
-// which every Docker-gated fixture test in this package needs a real container to reach at all.
+// All six *_test.go files in this package call Recorder.ConnectionsConnect and never the matching
+// disconnect — real adapters accumulate in the process-global registry (adapters.live) across
+// test runs, well after the test DB and everything else NewApp's own t.Cleanup calls have already
+// torn down.
 func TestApp_DisconnectTracked_DisconnectsEveryTrackedConnection(t *testing.T) {
 	app := NewApp(t)
 	const connID = "conn-f9-fake"

@@ -14,8 +14,8 @@ import (
 	"time"
 )
 
-// §6.3 case 1: a 301→302→200 chain — the body is the final one, Redirects has two hops with
-// their real statuses and URLs, and FinalURL is the last.
+// case 1: a 301→302→200 chain — the body is the final one, Redirects has two hops with their
+// real statuses and URLs, and FinalURL is the last.
 func TestSend_RedirectChain(t *testing.T) {
 	var serverURL string
 	mux := http.NewServeMux()
@@ -194,9 +194,8 @@ func TestSend_SchemeDowngradeRedirectStripsAuthAndCookie(t *testing.T) {
 	}
 }
 
-// §6.3 case 2 / §6.1: a response larger than Options.MaxResponseMb — BodyTruncated is true,
-// BodyBytes reports what was read, and the reader is not left open. A second case with
-// MaxResponseMb: ptr(0) asserts the size cap is off entirely (P90 §2.3).
+// case 2 /: a response larger than Options.MaxResponseMb — BodyTruncated is true, BodyBytes
+// reports what was read, and the reader is not left open.
 func TestSend_BodySizeTruncation(t *testing.T) {
 	const capBytes = 1 * 1024 * 1024
 	oversized := bytes.Repeat([]byte("a"), capBytes+1000)
@@ -235,7 +234,7 @@ func TestSend_BodySizeTruncation(t *testing.T) {
 	})
 }
 
-// §6.3 case 3: a body of invalid UTF-8 — BodyEncoding == "base64" and the bytes decode back
+// case 3: a body of invalid UTF-8 — BodyEncoding == "base64" and the bytes decode back
 // byte-identical.
 func TestSend_NonUTF8BodyBase64RoundTrip(t *testing.T) {
 	raw := []byte{0xff, 0xfe, 0x00, 0x01, 'h', 'i', 0x80}
@@ -260,9 +259,8 @@ func TestSend_NonUTF8BodyBase64RoundTrip(t *testing.T) {
 	}
 }
 
-// §6.3 case 4: a server that never responds — the context deadline fires as E_TIMEOUT, and a
-// cancelled context as E_CANCELLED. The two must not be conflated: one is a failure, one is the
-// user.
+// case 4: a server that never responds — the context deadline fires as E_TIMEOUT, and a cancelled
+// context as E_CANCELLED. The two must not be conflated: one is a failure, one is the user.
 func TestSend_TimeoutVsCancellation(t *testing.T) {
 	block := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -297,10 +295,9 @@ func TestSend_TimeoutVsCancellation(t *testing.T) {
 	})
 }
 
-// TestSend_TimeoutZeroMeansNone: RequestTimeoutMs 0 disables the deadline
-// entirely, so a server sleeping past the old 30s default still returns, and cancelling the
-// caller's own ctx still classifies CodeCancelled (sendCtx.Err() can only ever be
-// context.Canceled with no deadline set).
+// TestSend_TimeoutZeroMeansNone: RequestTimeoutMs 0 disables the deadline entirely, so a server
+// sleeping past the old 30s default still returns, and cancelling the caller's own ctx still
+// classifies CodeCancelled (sendCtx.Err() can only ever be context.Canceled with no deadline set).
 func TestSend_TimeoutZeroMeansNone(t *testing.T) {
 	block := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -321,8 +318,8 @@ func TestSend_TimeoutZeroMeansNone(t *testing.T) {
 	}
 }
 
-// §6.3 case 5: a user-supplied Host header actually reaches the server as the request's Host
-// (F20a) — net/http silently drops Header.Set("Host", …) unless it is assigned to req.Host.
+// case 5: a user-supplied Host header actually reaches the server as the request's Host (F20a) —
+// net/http silently drops Header.Set("Host", …) unless it is assigned to req.Host.
 func TestSend_HostHeaderReachesServer(t *testing.T) {
 	var gotHost string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -347,9 +344,8 @@ func TestSend_HostHeaderReachesServer(t *testing.T) {
 // below needs several of these.
 func ptr[T any](v T) *T { return &v }
 
-// TestSend_FollowRedirectsOff: FollowRedirects: ptr(false) must return the 3xx itself
-// as the response, with Redirects empty and FinalURL the original URL. Redirects empty also catches
-// closeHop running on the ErrUseLastResponse path.
+// TestSend_FollowRedirectsOff: FollowRedirects: ptr(false) must return the 3xx itself as the
+// response, with Redirects empty and FinalURL the original URL.
 func TestSend_FollowRedirectsOff(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/final", http.StatusMovedPermanently)
@@ -371,8 +367,8 @@ func TestSend_FollowRedirectsOff(t *testing.T) {
 	}
 }
 
-// TestSend_MaxRedirectsHonoured is P90 §6.1: a 3-hop chain with MaxRedirects: ptr(1) must fail
-// with CodeTransport and a message naming how many redirects it stopped after.
+// TestSend_MaxRedirectsHonoured is P90: a 3-hop chain with MaxRedirects: ptr(1) must fail with
+// CodeTransport and a message naming how many redirects it stopped after.
 func TestSend_MaxRedirectsHonoured(t *testing.T) {
 	var serverURL string
 	mux := http.NewServeMux()
@@ -402,9 +398,9 @@ func TestSend_MaxRedirectsHonoured(t *testing.T) {
 	}
 }
 
-// TestSend_CookieJarReplaysAcrossSends is P90 §6.1/§2.4: the jar's default-off state, its on
-// state, and its ephemeral (incognito) state — three interacting rules, one table, ClearJar()
-// between cases since the shared jar is package state and these would otherwise be order-dependent.
+// TestSend_CookieJarReplaysAcrossSends is P90 /: the jar's default-off state, its on state, and its
+// ephemeral (incognito) state — three interacting rules, one table, ClearJar() between cases
+// since the shared jar is package state and these would otherwise be order-dependent.
 func TestSend_CookieJarReplaysAcrossSends(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/login", func(w http.ResponseWriter, r *http.Request) {
@@ -489,7 +485,7 @@ func TestSend_CookieJarReplaysAcrossSends(t *testing.T) {
 	})
 }
 
-// TestSend_ForcedHTTP1 is P90 §6.1/§2.3: the only check that Options.HTTPVersion actually drives
+// TestSend_ForcedHTTP1 is P90 /: the only check that Options.HTTPVersion actually drives
 // http.Transport.Protocols the way normalize()/transportFor claim.
 func TestSend_ForcedHTTP1(t *testing.T) {
 	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -528,8 +524,8 @@ func doForcedVersionSend(t *testing.T, url string, version *string, _ *http.Clie
 	return resp
 }
 
-// TestSend_PortChangeRedirectStripsCredentials is P168 Part 7 F2: net/http compares hostnames only,
-// so a redirect to another service on the same host kept every header.
+// TestSend_PortChangeRedirectStripsCredentials is F2: net/http compares hostnames only, so a
+// redirect to another service on the same host kept every header.
 func TestSend_PortChangeRedirectStripsCredentials(t *testing.T) {
 	var got http.Header
 	dest := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -556,8 +552,8 @@ func TestSend_PortChangeRedirectStripsCredentials(t *testing.T) {
 	}
 }
 
-// TestSend_TransportErrorOmitsQuotedURL is P168 Part 7 F1: url.Error quotes the URL with %q, which
-// escapes quotes and backslashes in an inlined secret so the plaintext masker never matches it.
+// TestSend_TransportErrorOmitsQuotedURL is F1: url.Error quotes the URL with %q, which escapes
+// quotes and backslashes in an inlined secret so the plaintext masker never matches it.
 func TestSend_TransportErrorOmitsQuotedURL(t *testing.T) {
 	secret := `p"w\d`
 	for _, raw := range []string{

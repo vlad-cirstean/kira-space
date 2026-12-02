@@ -36,9 +36,7 @@ func (f *fakeStates) StateOf(connectionID string) model.ConnectionState {
 
 // fakeBackend replaces the real adapterhost.Router (via a real Node engine fixture) these tests
 // used — every kind has been Go-native, so there is no more Node-served path left to exercise
-// here, only tree.Backend's own contract. Children answers one leaf node, truncated whenever the
-// requested path's last segment name starts with "trunc-" — the same fixture convention these
-// tests were written against.
+// here, only tree.Backend's own contract.
 type fakeBackend struct {
 	childrenN      atomic.Int64
 	schemaColumnsN atomic.Int64
@@ -221,9 +219,9 @@ func TestTruncatedRefreshDropsOlderCompleteRow(t *testing.T) {
 	}
 }
 
-// P22c §4.2: SchemaColumns gets the identical cache-aside coverage Children already has above,
-// plus the two properties this design most depends on — a cache hit needs no live connection
-// (F7), and it shares one metadata_cache row with "children" rather than adding a new one (F8).
+// P22c: SchemaColumns gets the identical cache-aside coverage Children already has above, plus the
+// two properties this design most depends on — a cache hit needs no live connection, and it
+// shares one metadata_cache row with "children" rather than adding a new one.
 
 func TestSchemaColumnsMissThenCacheHit(t *testing.T) {
 	h := newHarness(t)
@@ -477,7 +475,7 @@ func TestRefetchRewritesFreshnessAndTheNextReadHits(t *testing.T) {
 	}
 }
 
-// TestStalePayloadIsStillServedWhileDisconnected is D5: no connection means no floor, so a payload
+// TestStalePayloadIsStillServedWhileDisconnected is no connection means no floor, so a payload
 // staler than any live connection's epoch is still served — the property that makes the tree
 // instant on launch and lets completion work over a cached container with nothing connected.
 func TestStalePayloadIsStillServedWhileDisconnected(t *testing.T) {
@@ -504,9 +502,9 @@ func TestStalePayloadIsStillServedWhileDisconnected(t *testing.T) {
 	}
 }
 
-// TestStalePayloadIsNotDropped: a stale payload is bypassed, never deleted (D2/G3's own
-// discipline) — a failing re-fetch must leave the cache exactly as it was, or a transient backend
-// error would permanently destroy metadata a later, successful retry could have served from.
+// TestStalePayloadIsNotDropped: a stale payload is bypassed, never deleted (/G3's own discipline)
+// — a failing re-fetch must leave the cache exactly as it was, or a transient backend error would
+// permanently destroy metadata a later, successful retry could have served from.
 func TestStalePayloadIsNotDropped(t *testing.T) {
 	h := newHarness(t)
 	h.seedConnection(t, "c1", "Conn One")
@@ -533,9 +531,8 @@ func TestStalePayloadIsNotDropped(t *testing.T) {
 }
 
 // TestRefreshingOneKindDoesNotFreshenAnother is the single most important case in this file: it
-// fails against a row-level fetched_at implementation (re-fetching 'children'
-// would stamp the whole row, wrongly freshening 'columns' too) and passes against the per-kind
-// fetchedAt map.
+// fails against a row-level fetched_at implementation (re-fetching 'children' would stamp the whole
+// row, wrongly freshening 'columns' too) and passes against the per-kind fetchedAt map.
 func TestRefreshingOneKindDoesNotFreshenAnother(t *testing.T) {
 	h := newHarness(t)
 	h.seedConnection(t, "c1", "Conn One")
@@ -577,9 +574,9 @@ func TestRefreshingOneKindDoesNotFreshenAnother(t *testing.T) {
 	}
 }
 
-// TestPreP24RowIsStaleWhenConnectedAndServedWhenNot is D2's upgrade path: a row written before
-// this phase (no fetchedAt key at all) compares as "", less than any real epoch — stale the moment
-// a connection is live, but still servable with none.
+// TestPreP24RowIsStaleWhenConnectedAndServedWhenNot is upgrade path: a row written before this
+// phase (no fetchedAt key at all) compares as "", less than any real epoch — stale the moment a
+// connection is live, but still servable with none.
 func TestPreP24RowIsStaleWhenConnectedAndServedWhenNot(t *testing.T) {
 	h := newHarness(t)
 	h.seedConnection(t, "c1", "Conn One")
@@ -594,7 +591,7 @@ func TestPreP24RowIsStaleWhenConnectedAndServedWhenNot(t *testing.T) {
 		t.Fatalf("seed legacy row: %v", err)
 	}
 
-	// Disconnected: served regardless of the missing fetchedAt (D5 — no floor at all).
+	// Disconnected: served regardless of the missing fetchedAt (— no floor at all).
 	h.fake.status["c1"] = "disconnected"
 	before := requestCount(t, h, "adapter:children")
 	result, err := h.svc.Children(context.Background(), "c1", path, false)
@@ -768,9 +765,9 @@ func TestFetchRacingAReconnectIsNotCachedAsFresh(t *testing.T) {
 	}
 }
 
-// TestExplicitRefreshBeatsAFreshPayload: behaviour 3 must not be defeated by the new freshness
-// rule — a payload written after the connection's epoch (fresh by D1) still re-fetches when the
-// caller explicitly asks for refresh:true.
+// TestExplicitRefreshBeatsAFreshPayload: behaviour 3 must not be defeated by the new freshness rule
+// — a payload written after the connection's epoch (fresh by) still re-fetches when the caller
+// explicitly asks for refresh:true.
 func TestExplicitRefreshBeatsAFreshPayload(t *testing.T) {
 	h := newHarness(t)
 	h.seedConnection(t, "c1", "Conn One")

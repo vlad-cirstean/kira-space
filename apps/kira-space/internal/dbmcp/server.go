@@ -1,15 +1,13 @@
-// Package dbmcp is the local DB MCP server (docs/HISTORY.md (v1.7 M1)): a protocol
-// front end that lists this app's own connections, browses their metadata and runs a query —
-// through the existing adapter layer (internal/adapterhost, internal/tree, internal/connections),
-// never a parallel path. Transport is go-sdk/mcp over a loopback-only Streamable HTTP listener
-// (DefaultPort 8766), with mcpauth minting and verifying its own bearer token and its own token
-// file, independent of the rest of the app beyond the Space home itself.
+// Package dbmcp is the local DB MCP server (docs/HISTORY.md (v1.7 M1)): a protocol front end that
+// lists this app's own connections, browses their metadata and runs a query — through the
+// existing adapter layer (internal/adapterhost, internal/tree, internal/connections), never a
+// parallel path. Transport is go-sdk/mcp over a loopback-only Streamable HTTP listener (DefaultPort
+// 8766), with mcpauth minting and verifying its own bearer token and its own token file,
+// independent of the rest of the app beyond the Space home itself.
 //
 // There is no headless binary: the DB server needs the app's own live adapters, keychain-backed
-// secrets and op-log/throttle/cancel machinery (§3.1), none of which a second process could reach
-// without duplicating them. It runs when Kira Space runs, embedded only (internal/bridge/dbmcp.go).
-//
-// This package imports nothing from internal/bridge (internal/layering_test.go enforces it).
+// secrets and op-log/throttle/cancel machinery, none of which a second process could reach without
+// duplicating them. It runs when Kira Space runs, embedded only (internal/bridge/dbmcp.go).
 package dbmcp
 
 import (
@@ -47,9 +45,9 @@ const DefaultPort = 8766
 // tests run in parallel under `go test` cannot share DefaultPort.
 const EphemeralPort = -1
 
-// TokenProvider resolves this instance's own 7-day-rotating token — no repo-id slug to key on: one
-// DB MCP instance exists per app process per Space home, with no second identity to key several
-// apart by (§2.2).
+// TokenProvider resolves this instance's own 7-day-rotating token — no repo-id slug to key on:
+// one DB MCP instance exists per app process per Space home, with no second identity to key several
+// apart by.
 type TokenProvider func() (rec mcpauth.Record, plain string, minted bool, err error)
 
 // ConnectionsReader is dbmcp's own consumer-declared interface (A11) over *connections.Service —
@@ -102,17 +100,17 @@ type listWatcher interface {
 // nothing surfacing, exactly the failure mode ExplainThreshold's own comment above guards against
 // for a different field.
 type MaskRules interface {
-	// MaskSetFor is run_query's render path's own seam (§4.2/§4.3) — the folded, per-column-name
-	// rule map plus the connection's Masker.
+	// MaskSetFor is run_query's render path's own seam — the folded, per-column-name rule map
+	// plus the connection's Masker.
 	MaskSetFor(connectionID string) (mask.Set, error)
-	// List is list' own seam (§4.5) — the raw per-rule rows (table_name included,
-	// unlike MaskSetFor's already-folded map) needed to report "table.column: kind" per rule.
+	// List is list' own seam — the raw per-rule rows (table_name included, unlike MaskSetFor's
+	// already-folded map) needed to report "table.column: kind" per rule.
 	List(connectionID string) ([]model.MaskRule, error)
 }
 
-// ColumnReview is dbmcp's consumer-declared interface over *maskreview.Service (P534). A nil
-// Config.ColumnReview is a construction error for the reason MaskRules' is: silently nil would return
-// columns nobody reviewed.
+// ColumnReview is dbmcp's consumer-declared interface over *maskreview.Service. A nil
+// Config.ColumnReview is a construction error for the reason MaskRules' is: silently nil would
+// return columns nobody reviewed.
 type ColumnReview interface {
 	// For is the gate's read: the withheld columns of one connection, checked inline when the last check is stale.
 	For(ctx context.Context, summary model.ConnectionSummary) maskreview.Withheld
@@ -137,24 +135,23 @@ type Config struct {
 	// Sessions makes this the session server: it accepts only these per-launch tokens, never the
 	// external one, and binds an ephemeral port only (SessionPool sets both).
 	Sessions *SessionTokens
-	// Conns/Tree/Query are the three backend seams (§3.3) — *connections.Service, *tree.Service and
+	// Conns/Tree/Query are the three backend seams — *connections.Service, *tree.Service and
 	// *adapterhost.Router satisfy these structurally once Router.Execute exists.
 	Conns ConnectionsReader
 	Tree  MetadataReader
 	Query QueryRunner
-	// Approvals is the prompt-mode broker (M2 §5) — required, constructed once in main.go and
-	// outliving Server start/stop so the event subscription wired at boot stays valid across a
-	// server restart.
+	// Approvals is the prompt-mode broker — required, constructed once in main.go and outliving
+	// Server start/stop so the event subscription wired at boot stays valid across a server
+	// restart.
 	Approvals *ApprovalBroker
-	// MaskRules resolves a connection's own masking rules and correlation key (M5 §4.6) — required.
+	// MaskRules resolves a connection's own masking rules and correlation key — required.
 	MaskRules MaskRules
-	// ColumnReview withholds columns that are new since the user reviewed masking (P534) — required.
+	// ColumnReview withholds columns that are new since the user reviewed masking — required.
 	ColumnReview ColumnReview
 	// ExplainThreshold is the expensive-query row threshold (advanced.expensiveQueryRows) — read
 	// fresh on every call, never cached: a stale threshold silently mis-flags every query after the
-	// user changes it. A plain func rather than an interface, so this package keeps its existing
-	// backends and adds no new service dependency. Required — a silently-defaulted threshold would
-	// make every heavy-query verdict wrong in a way nothing surfaces.
+	// user changes it. Required — a silently-defaulted threshold would make every heavy-query
+	// verdict wrong in a way nothing surfaces.
 	ExplainThreshold func() int
 	// PreviewResponses reports whether run_query results are held for the user's review before the
 	// client gets them (dbMcp.previewResponses) — read fresh on every call. It is the default for connections whose review setting is inherit. Required for the same
@@ -187,8 +184,7 @@ type Config struct {
 }
 
 // Server is the DB MCP server's one embedded instance — no index to build, so it needs no
-// readiness gate, sync lock or watcher (§3.3): New binds and returns, Close shuts the listener
-// down.
+// readiness gate, sync lock or watcher: New binds and returns, Close shuts the listener down.
 type Server struct {
 	cfg Config
 	log *slog.Logger
@@ -229,9 +225,9 @@ type Server struct {
 // phase alone.
 const serverVersion = "0.0.0"
 
-// New resolves cfg, mints or loads this instance's own token, builds the mcp.Server, and
-// binds the HTTP listener (§3.2, DefaultPort only — see bindHTTP/F11) — but does not yet accept
-// connections; call Serve for that.
+// New resolves cfg, mints or loads this instance's own token, builds the mcp.Server, and binds the
+// HTTP listener (, DefaultPort only — see bindHTTP/F11) — but does not yet accept connections;
+// call Serve for that.
 func New(cfg Config) (*Server, error) {
 	if cfg.Home == "" {
 		cfg.Home = config.KiraSpaceHome()
@@ -304,8 +300,7 @@ func New(cfg Config) (*Server, error) {
 func builtinLimits() []Limit { return []Limit{statementTimeoutLimit{}, expensiveQueryLimit{}} }
 
 // validateLimits rejects a limit with no name, a duplicate name inside in, or neither PreLimit nor
-// ExecLimit. It returns the built-ins followed by in; an entry named like a built-in replaces it
-// (the test seam injects fakes this way).
+// ExecLimit.
 func validateLimits(in []Limit) ([]Limit, error) {
 	seen := map[string]bool{}
 	for _, l := range in {
@@ -396,8 +391,8 @@ func (s *Server) toolSetKey() toolSetKey {
 	return toolSetKey{exec: s.execEnabled(), git: s.gitExecOn()}
 }
 
-// buildMCPServer constructs the mcp.Server (§4) — pure registration, no I/O of its own;
-// every handler closes over s and calls into s.cfg.Conns/Tree/Query through access.go's gates.
+// buildMCPServer constructs the mcp.Server — pure registration, no I/O of its own; every handler
+// closes over s and calls into s.cfg.Conns/Tree/Query through access.go's gates.
 func (s *Server) buildMCPServer() *mcp.Server {
 	srv := mcp.NewServer(&mcp.Implementation{
 		Name:    "kira-studio",
@@ -538,9 +533,7 @@ func (s *Server) TokenExpiry() time.Time {
 
 // SetToken replaces this instance's own live auth record — bridge.DbMcpService's Regenerate
 // action, safe to call while requests are in flight: the very next request is checked against the
-// new record, never a stale in-memory copy. The plaintext itself is not stored here — the
-// caller persists it to the helper token mirror file itself, the same file the gate above reads
-// back.
+// new record, never a stale in-memory copy.
 func (s *Server) SetToken(rec mcpauth.Record) {
 	s.tokenMu.Lock()
 	defer s.tokenMu.Unlock()

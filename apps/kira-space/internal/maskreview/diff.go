@@ -1,5 +1,5 @@
-// Package maskreview is the column review state of masking (P534): which live columns neither a mask
-// rule covers nor the user reviewed, so the DB MCP server withholds them and the user is told.
+// Package maskreview is the column review state of masking: which live columns neither a mask rule
+// covers nor the user reviewed, so the DB MCP server withholds them and the user is told.
 package maskreview
 
 import (
@@ -59,7 +59,7 @@ type Evaluation struct {
 	Names map[string]bool
 }
 
-// Evaluate computes the pending columns among live. tables restricts them to the P532 allow list; nil
+// Evaluate computes the pending columns among live. tables restricts them to the allow list; nil
 // allows every table.
 func Evaluate(kind string, live []LiveColumn, rules []model.MaskRule, reviewed map[string]bool, tables *tableref.Set) Evaluation {
 	out := Evaluation{Pending: []string{}, Names: map[string]bool{}}

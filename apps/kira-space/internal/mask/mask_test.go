@@ -59,7 +59,7 @@ func TestMaskEmail(t *testing.T) {
 		// No '@' at all: falls through to name shape, not redact.
 		{"not-an-email", true, "n•••••••••••"},
 		// Multiple '@': domain is everything after the LAST one; local keeps the rest, including
-		// the earlier '@', per §2.3's own "the domain after the last @".
+		// the earlier '@', "the domain after the last @".
 		{"a@b@example.com", true, "a••@example.com"},
 	}
 	for _, c := range cases {
@@ -187,7 +187,7 @@ func TestApplyUnknownKindFailsClosedToRedact(t *testing.T) {
 	}
 }
 
-// --- determinism and key scoping (§2.4, plan's own "earns a test") ---
+// --- determinism and key scoping (, plan's own "earns a test") ---
 
 // tagOf extracts the "#TAG" suffix a correlating Apply call appends, for tests that only care
 // about the tag half of the output, not the kind's own redaction shape.
@@ -250,7 +250,7 @@ func TestApplyNilKeyDegradesToNoTag(t *testing.T) {
 	}
 }
 
-// --- conflict folding (§4.2, "the same shape as M2's own strictestOf") ---
+// --- conflict folding (, "the same shape as M2's own strictestOf") ---
 
 // TestStricterKindOrder pins the corrected ordering — redact > text > date > number
 // > name > email — rather than the original plan's redact > text > date > email > name > number,
@@ -302,7 +302,7 @@ func TestStricterFlagsFoldAcrossDifferentKinds(t *testing.T) {
 	}
 }
 
-// --- Set (§4.2/§4.6) ---
+// --- Set ---
 
 func TestSetApplyColumnCaseInsensitive(t *testing.T) {
 	s := Set{
@@ -334,7 +334,7 @@ func TestSetEmpty(t *testing.T) {
 	}
 }
 
-// --- property: no path ever returns the original text unmasked (§8's own required property) ---
+// --- property: no path ever returns the original text unmasked ( required property) ---
 
 func TestApplyNeverEchoesOriginalText(t *testing.T) {
 	rng := rand.New(rand.NewSource(1))

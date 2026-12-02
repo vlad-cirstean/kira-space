@@ -118,9 +118,9 @@ func (TabularPage) PageKind() PageKind { return PageKindTabular }
 func (p TabularPage) Size() int        { return p.ByteSize }
 func (p TabularPage) Rows() int        { return p.RowCount }
 
-// columnEnvelopeBytesFor mirrors page.ts's pageByteSize UTF-16-length estimate: JS .length counts
+// columnEnvelopeBytesFor mirrors page.ts's pageByteSize UTF-16-length estimate: JS.length counts
 // UTF-16 code units, which equals len([]rune(s)) for the entire BMP and differs only for
-// astral-plane identifiers — an accepted, documented approximation (P58a's own decision).
+// astral-plane identifiers — an accepted, documented approximation ( own decision).
 func columnEnvelopeBytesFor(col ColumnDescriptor) int {
 	return (len([]rune(col.Name))+len([]rune(col.DataType)))*2 + columnEnvelopeBytes
 }
@@ -282,11 +282,7 @@ type KeyValuePage struct {
 	FetchedAt   int64
 	// FieldsAreColumns reports whether Fields carries genuine per-value identifiers a mask rule's
 	// column_name could legitimately match (a hash field, a string key's fixed "value" name, an S3
-	// metadata key) — true by default. False for a shape with no real per-entry field concept (a
-	// Redis list/set's synthetic display index, a stream entry id, a generic console reply with no
-	// per-command shape): dbmcp's own renderKeyValuePage refuses to apply mask
-	// rules to such a page rather than silently pass a real value through under a Field no rule
-	// could ever legitimately match by construction.
+	// metadata key) — true by default.
 	FieldsAreColumns bool
 }
 

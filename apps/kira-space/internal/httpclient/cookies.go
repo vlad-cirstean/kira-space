@@ -38,18 +38,17 @@ func currentJar() *cookiejar.Jar {
 	return sharedJar
 }
 
-// jarFor picks the jar one send uses — sharedJar: one app-wide, in-memory
-// jar for the process's lifetime, host-keyed by the stdlib, so two environments pointing at
-// different hosts can never share a session cookie; two environments pointing at the *same* host
-// deliberately do, which is what a cookie jar means. Not persisted to SQLite, not per-tab, not
-// per-environment.
+// jarFor picks the jar one send uses — sharedJar: one app-wide, in-memory jar for the process's
+// lifetime, host-keyed by the stdlib, so two environments pointing at different hosts can never
+// share a session cookie; two environments pointing at the *same* host deliberately do, which is
+// what a cookie jar means.
 func jarFor(r resolved) http.CookieJar {
 	switch {
 	case !r.useJar:
 		return nil
 	case r.ephemeral:
-		// P71 incognito: cookies still work across this send's own redirect chain, nothing is
-		// retained afterwards — a throwaway jar, never the shared one.
+		// incognito: cookies still work across this send's own redirect chain, nothing is retained
+		// afterwards — a throwaway jar, never the shared one.
 		return mustJar()
 	default:
 		return currentJar()

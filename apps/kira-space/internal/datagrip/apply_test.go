@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// recordingCreator implements Creator, recording every input it was given and optionally failing
-// on a chosen 1-based call index (§4.2 case 24's "a Creator error on row 2 of 4").
+// recordingCreator implements Creator, recording every input it was given and optionally failing on
+// a chosen 1-based call index ( case 24's "a Creator error on row 2 of 4").
 type recordingCreator struct {
 	inputs  []CreatorInput
 	failOn  int // 1-based; 0 means never fail
@@ -196,11 +196,10 @@ func TestApplySecretsUnavailableImportsEveryRowWithNoPassword(t *testing.T) {
 	}
 }
 
-// TestApplySecretsUnavailableNeverLooksUpPassword: the Keychain lookup (a
-// real macOS authorization panel per row) must never run for a row whose password would only be
-// discarded afterward by the secretsAvailable check — checking secretsAvailable first, before
-// attempting the lookup at all, must skip lookupPasswordFn entirely rather than call it and throw
-// the result away.
+// TestApplySecretsUnavailableNeverLooksUpPassword: the Keychain lookup (a real macOS authorization
+// panel per row) must never run for a row whose password would only be discarded afterward by the
+// secretsAvailable check — checking secretsAvailable first, before attempting the lookup at all,
+// must skip lookupPasswordFn entirely rather than call it and throw the result away.
 func TestApplySecretsUnavailableNeverLooksUpPassword(t *testing.T) {
 	uuid := "cccccccc-0000-0000-0000-000000000002"
 	shared := sharedSourceXML(uuid, "s", "postgresql", "jdbc:postgresql://host:5432/db", false)

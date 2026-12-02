@@ -56,7 +56,7 @@ func TestRenderTabularPageNullVersusEmptyString(t *testing.T) {
 	}
 }
 
-// TestRenderTabularPageTruncation covers maxRows capping and TruncatedCells surfacing (§5.2:
+// TestRenderTabularPageTruncation covers maxRows capping and TruncatedCells surfacing (:
 // "truncatedCells... surfaced so a client never treats a clipped value as complete").
 func TestRenderTabularPageTruncation(t *testing.T) {
 	b := page.NewTabularPageBuilder([]page.ColumnDescriptor{
@@ -167,7 +167,7 @@ func TestRenderStreamPage(t *testing.T) {
 }
 
 // TestRenderPageDispatchesByKind covers renderPage's own type switch for all four kinds it knows,
-// and confirms an unrecognised page kind returns an error rather than a silent wrong render (§5.2:
+// and confirms an unrecognised page kind returns an error rather than a silent wrong render (:
 // "implement it rather than panicking on the fourth arm of a type switch").
 func TestRenderPageDispatchesByKind(t *testing.T) {
 	tb := page.NewTabularPageBuilder(nil)
@@ -207,8 +207,8 @@ func (unknownPage) PageKind() page.PageKind { return page.PageKind("unknown") }
 func (unknownPage) Size() int               { return 0 }
 func (unknownPage) Rows() int               { return 0 }
 
-// --- M5 §8: masking applied per column, not per row; NULL untouched; a document/stream page
-// refused when rules exist; a keyvalue entry masked by its Field name. ---
+// ---: masking applied per column, not per row; NULL untouched; a document/stream page refused when
+// rules exist; a keyvalue entry masked by its Field name. ---
 
 // TestColumnRulesResolvesOncePerColumn pins the cost rule directly: columnRules builds one
 // index-aligned []*mask.Rule from the column list, called exactly once by renderTabularPage before
@@ -274,9 +274,9 @@ func TestRenderTabularPageMasksEveryRowByColumn(t *testing.T) {
 	}
 }
 
-// TestRenderTabularPageNullPassesThroughUnmasked is §2.3's own universal rule, re-verified at the
-// render seam: a NULL cell in a masked column must stay NULL, never become "[redacted]" or any
-// other masked text — masking a NULL would invent a value that is not there.
+// TestRenderTabularPageNullPassesThroughUnmasked is universal rule, re-verified at the render seam:
+// a NULL cell in a masked column must stay NULL, never become "[redacted]" or any other masked text
+// — masking a NULL would invent a value that is not there.
 func TestRenderTabularPageNullPassesThroughUnmasked(t *testing.T) {
 	b := page.NewTabularPageBuilder([]page.ColumnDescriptor{
 		{Name: "email", DataType: "text", TypeClass: page.TypeClassText},
@@ -373,11 +373,10 @@ func TestRenderPageRefusesRenamedOrTransformedMaskedColumn(t *testing.T) {
 		t.Fatalf("renderPage(masked column by its own name) = %v, want no error", err)
 	}
 
-	// A masked column selected once under its own name and again under a different alias must
-	// still be refused: the exact-name occurrence alone must not excuse the
-	// second, differently-named projection of the same value — the previous implementation's
-	// "present under its own name" short-circuit skipped the check entirely here, returning
-	// "leak" completely unmasked.
+	// A masked column selected once under its own name and again under a different alias must still
+	// be refused: the exact-name occurrence alone must not excuse the second, differently-named
+	// projection of the same value — the previous implementation's "present under its own name"
+	// short-circuit skipped the check entirely here, returning "leak" completely unmasked.
 	b3 := page.NewTabularPageBuilder([]page.ColumnDescriptor{
 		{Name: "email", DataType: "text", TypeClass: page.TypeClassText},
 		{Name: "leak", DataType: "text", TypeClass: page.TypeClassText},
@@ -411,8 +410,8 @@ func TestRenderPageRefusesRenamedOrTransformedMaskedColumn(t *testing.T) {
 		t.Fatalf("renderPage error = %q, want it to name the masked column", err.Error())
 	}
 
-	// Second projections the old AS-only regex missed (P168 Part 6 F9): implicit alias, quoted alias,
-	// function wrapper, operator expression.
+	// Second projections the old AS-only regex missed: implicit alias, quoted alias, function
+	// wrapper, operator expression.
 	for _, stmt := range []string{
 		"SELECT email, email leak FROM customers",
 		`SELECT email, email AS "leak" FROM customers`,
@@ -505,8 +504,6 @@ func TestWithAdditionalStatementResultsNoteAddsCountWithoutLosingFields(t *testi
 
 	rendered := renderTabularPage(pg, 10, nil)
 
-	// M7 finding #17: fields are set directly on the concrete type now, no marshal round trip —
-	// the result comes back as the same tabularResult, not a generic map.
 	got := withAdditionalStatementResultsNote(rendered, 2)
 	tr, ok := got.(tabularResult)
 	if !ok {
@@ -542,9 +539,9 @@ func TestWithAdditionalStatementResultsNoteAddsCountWithoutLosingFields(t *testi
 	}
 }
 
-// TestRenderKeyValuePageMasksByFieldName is §4.3's own extension: a Redis hash field (or an S3
-// metadata key) is column-shaped, so a rule whose column_name matches keyValueEntry.Field masks
-// that entry's Value — matched case-insensitively, the same as a tabular column.
+// TestRenderKeyValuePageMasksByFieldName is extension: a Redis hash field (or an S3 metadata key)
+// is column-shaped, so a rule whose column_name matches keyValueEntry.Field masks that entry's
+// Value — matched case-insensitively, the same as a tabular column.
 func TestRenderKeyValuePageMasksByFieldName(t *testing.T) {
 	b := page.NewKeyValuePageBuilder("hash", nil, nil, false)
 	b.Push("Email", "person@example.com")

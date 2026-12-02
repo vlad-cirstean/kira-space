@@ -130,10 +130,9 @@ func (b *fakeBackend) lastConnectConfig() model.ResolvedConnectionConfig {
 	return b.lastConfig
 }
 
-// fakeAuthorizer replaces the real internal/localauth.Authorizer: a canned outcome/error per
-// call, with the (reason, confirmed) arguments it was called with recorded, so a test can
-// both drive Reveal's response and assert the gate saw what it should have. Defaults to Granted —
-// harmless for every test that doesn't itself exercise Reveal.
+// fakeAuthorizer replaces the real internal/localauth.Authorizer: a canned outcome/error per call,
+// with the (reason, confirmed) arguments it was called with recorded, so a test can both drive
+// Reveal's response and assert the gate saw what it should have.
 type fakeAuthorizer struct {
 	mu            sync.Mutex
 	outcome       localauth.Outcome
@@ -154,8 +153,7 @@ func (f *fakeAuthorizer) Authorize(reason string, confirmed bool) (localauth.Out
 
 // harness wires a real SQLite db (through the real migrations), a real connections folder with its
 // secret store, a fakeBackend, a fakeAuthorizer, and a real preconnect supervisor behind one
-// connections.Service. A file edit reaches the service the way a loaded change does: through
-// ConfigChanged.
+// connections.Service.
 type harness struct {
 	svc     *connections.Service
 	repos   *repos.Repos
@@ -234,9 +232,7 @@ func (h *harness) reconnected(t *testing.T, id string, connects, disconnects int
 	})
 }
 
-// fieldsInput returns a valid, connectable fields-mode Input for name. Kind is "kafka", any real,
-// valid connection kind (model.ValidConnectionKind requires one) — fakeBackend does not
-// distinguish between kinds.
+// fieldsInput returns a valid, connectable fields-mode Input for name.
 func fieldsInput(name string) connections.Input {
 	return connections.Input{
 		ConnectionFields: model.ConnectionFields{
@@ -373,9 +369,9 @@ func TestRemoveWhileConnectingAbortsTheInFlightAttemptAndLeavesNoStateEntry(t *t
 	}
 }
 
-// TestConnectAfterDisconnectStartsFreshAttempt is P168 Part 2 F4: a Connect arriving while a
-// cancelled attempt is still unwinding must not join it and return its stale "disconnected"; and
-// Disconnect must not return before that attempt finished.
+// TestConnectAfterDisconnectStartsFreshAttempt is F4: a Connect arriving while a cancelled attempt
+// is still unwinding must not join it and return its stale "disconnected"; and Disconnect must not
+// return before that attempt finished.
 func TestConnectContextCarriesValuesButNotCancellation(t *testing.T) {
 	h := newHarness(t)
 	created := mustCreate(t, h.svc, fieldsInput("ctx-conn"))
@@ -438,10 +434,9 @@ func TestConnectAfterDisconnectStartsFreshAttempt(t *testing.T) {
 	}
 }
 
-// TestConnectWaiterDoesNotRestartDuringTeardown is P170 S4: a Connect already waiting on an
-// attempt that Disconnect/Remove aborts must not start a fresh attempt while that teardown is
-// still running — it would reconnect what the user just closed, or leak an adapter for a deleted
-// id.
+// TestConnectWaiterDoesNotRestartDuringTeardown is S4: a Connect already waiting on an attempt that
+// Disconnect/Remove aborts must not start a fresh attempt while that teardown is still running —
+// it would reconnect what the user just closed, or leak an adapter for a deleted id.
 func TestConnectWaiterDoesNotRestartDuringTeardown(t *testing.T) {
 	teardowns := map[string]func(svc *connections.Service, id string){
 		"Disconnect": func(svc *connections.Service, id string) { _, _ = svc.Disconnect(id) },
@@ -488,8 +483,8 @@ func TestConnectWaiterDoesNotRestartDuringTeardown(t *testing.T) {
 	}
 }
 
-// TestUpdateWhileConnectingReconnectsOnTheNewConfig is P168 Part 2 F3: an attempt that resolved
-// its config before a file edit must not finish on the old ReadOnly/destination.
+// TestUpdateWhileConnectingReconnectsOnTheNewConfig is F3: an attempt that resolved its config
+// before a file edit must not finish on the old ReadOnly/destination.
 func TestUpdateWhileConnectingReconnectsOnTheNewConfig(t *testing.T) {
 	h := newHarness(t)
 	created := mustCreate(t, h.svc, fieldsInput("slow-conn"))
@@ -514,9 +509,9 @@ func TestUpdateWhileConnectingReconnectsOnTheNewConfig(t *testing.T) {
 	}
 }
 
-// TestConnectRefusesAfterShutdown is F13 (P108 Part 7): once Shutdown has run, every later Connect
-// must refuse outright rather than starting a new attempt behind a supervisor that has already been
-// told to stop everything.
+// TestConnectRefusesAfterShutdown is F13: once Shutdown has run, every later Connect must refuse
+// outright rather than starting a new attempt behind a supervisor that has already been told to
+// stop everything.
 func TestConnectRefusesAfterShutdown(t *testing.T) {
 	h := newHarness(t)
 	created := mustCreate(t, h.svc, fieldsInput("conn"))
@@ -528,12 +523,12 @@ func TestConnectRefusesAfterShutdown(t *testing.T) {
 	}
 }
 
-// TestShutdownWaitsOutInFlightConnectBeforeStoppingPreconnect is F13 (P108 Part 7): Preconnect.
-// StopAll only kills what is already tracked in its own entries map — an attempt whose
-// Preconnect.Start call is still inside the settle window is not tracked yet at all
-// (preconnect/supervisor.go's own doc comment on entry). Shutdown must cancel every in-flight
-// attempt and wait for it to actually unwind before calling StopAll, not race ahead of it — a
-// StopAll that ran first could miss an attempt that only gets tracked moments later, orphaning it.
+// TestShutdownWaitsOutInFlightConnectBeforeStoppingPreconnect is F13: Preconnect. StopAll only
+// kills what is already tracked in its own entries map — an attempt whose Preconnect.Start call
+// is still inside the settle window is not tracked yet at all (preconnect/supervisor.go's own doc
+// comment on entry). Shutdown must cancel every in-flight attempt and wait for it to actually
+// unwind before calling StopAll, not race ahead of it — a StopAll that ran first could miss an
+// attempt that only gets tracked moments later, orphaning it.
 func TestShutdownWaitsOutInFlightConnectBeforeStoppingPreconnect(t *testing.T) {
 	h := newHarness(t)
 	created := mustCreate(t, h.svc, fieldsInput("blind-conn"))

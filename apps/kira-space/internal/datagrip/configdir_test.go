@@ -50,7 +50,7 @@ func TestReadSecurityXMLProviderMemoryOnly(t *testing.T) {
 	}
 }
 
-// TestReadSecurityXMLMissingOrUnparseable is D5.4: a missing/garbage security.xml means "try the
+// TestReadSecurityXMLMissingOrUnparseable is.4: a missing/garbage security.xml means "try the
 // keychain", never an error.
 func TestReadSecurityXMLMissingOrUnparseable(t *testing.T) {
 	dir := t.TempDir()

@@ -14,9 +14,7 @@ import (
 )
 
 // Image limits. Files live beside proof.md, so the caps bound the integrity decode, not a payload.
-// The side cap is the WebKit decode limit. The pixel cap bounds the decode: a small progressive JPEG
-// of uniform content makes image/jpeg allocate about 6 bytes per pixel of coefficients plus the
-// decoded image, so 16 MP (a 5K screenshot) costs roughly 150 MB transient.
+// The side cap is the WebKit decode limit.
 const (
 	// MaxRasterBytes and MaxSVGBytes cap one image file.
 	MaxRasterBytes = 10 << 20

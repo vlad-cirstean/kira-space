@@ -129,9 +129,8 @@ func (s *Server) listedConnectionOf(c model.ConnectionSummary) listedConnection 
 	return v
 }
 
-// connectionsListing is every exposed connection. A connection the user has not exposed is absent, not
-// listed and denied: its existence is not the agent's business. It is not gated on read mode: its job is to
-// show a connection that denies read but allows browse, write or DDL.
+// connectionsListing is every exposed connection. A connection the user has not exposed is absent,
+// not listed and denied: its existence is not the agent's business.
 func (s *Server) connectionsListing() ([]listedConnection, error) {
 	conns, err := s.cfg.Conns.List()
 	if err != nil {

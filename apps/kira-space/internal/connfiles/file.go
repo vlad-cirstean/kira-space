@@ -1,7 +1,7 @@
-// Package connfiles keeps Kira Studio's connections as config files in <home>/config/connections. The files
-// are the source of truth; the connections table and its mask rule rows are a projection written only
-// by this package. A password or a URI stays out of the files: the file names a secret, whose sealed
-// value lives in the app DB.
+// Package connfiles keeps Kira Studio's connections as config files in <home>/config/connections.
+// The files are the source of truth; the connections table and its mask rule rows are a projection
+// written only by this package. A password or a URI stays out of the files: the file names a
+// secret, whose sealed value lives in the app DB.
 package connfiles
 
 import (
@@ -83,10 +83,10 @@ type MCP struct {
 	Read        string `json:"read,omitempty"`
 	Write       string `json:"write,omitempty"`
 	DDL         string `json:"ddl,omitempty"`
-	// Masked is the browse_table permission (P535): inherit (absent) follows Read.
+	// Masked is the browse_table permission: inherit (absent) follows Read.
 	Masked      string `json:"masked,omitempty"`
 	AutoExplain *bool  `json:"auto_explain,omitempty"`
-	// Review is the result review per mode (P536); an absent mode is inherit.
+	// Review is the result review per mode; an absent mode is inherit.
 	Review *McpReviewFile `json:"review,omitempty"`
 	// StatementTimeoutSec nil means the default; a pointer so 0 (off) survives omitempty.
 	StatementTimeoutSec *int `json:"statement_timeout_sec,omitempty"`
@@ -94,8 +94,9 @@ type MCP struct {
 	Tables *[]string `json:"tables,omitempty"`
 }
 
-// MaskReview turns on column review (P534): columns no rule masks and not listed here are withheld from MCP
-// results. Columns holds tableref column entries; no omitempty so an empty list (on, nothing reviewed) survives.
+// MaskReview turns on column review: columns no rule masks and not listed here are withheld from
+// MCP results. Columns holds tableref column entries; no omitempty so an empty list (on, nothing
+// reviewed) survives.
 type MaskReview struct {
 	Columns []string `json:"columns"`
 }
@@ -105,7 +106,7 @@ type McpReviewFile struct {
 	Read  string `json:"read,omitempty"`
 	Write string `json:"write,omitempty"`
 	DDL   string `json:"ddl,omitempty"`
-	// Masked is browse_table's review (P535).
+	// Masked is browse_table's review.
 	Masked string `json:"masked,omitempty"`
 }
 

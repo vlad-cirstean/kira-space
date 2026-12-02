@@ -1,14 +1,8 @@
-// Package apivars (it resolves gRPC targets and metadata too, so the name means the module, not
-// the HTTP protocol) is the Go-side half: collection variables, top-level named environments, the
-// gated secret reveal, and stage 2 of the two-stage {{name}} substitution — the half that resolves
-// a secret, strictly after bridge/http.go's op.SetCommand call, so a decrypted credential never
+// Package apivars (it resolves gRPC targets and metadata too, so the name means the module, not the
+// HTTP protocol) is the Go-side half: collection variables, top-level named environments, the gated
+// secret reveal, and stage 2 of the two-stage {{name}} substitution — the half that resolves a
+// secret, strictly after bridge/http.go's op.SetCommand call, so a decrypted credential never
 // reaches op_log.command.
-//
-// Api-scoped Go, beside internal/httpclient, internal/grpcclient and internal/postman — imports
-// internal/storage/repos, internal/secrets and internal/localauth, and deliberately not
-// internal/connections (importing Studio's connections package from here would be exactly the
-// Studio<->Api coupling docs/HISTORY.md (v1.2)'s module-boundary section exists to prevent) and
-// not Wails.
 package apivars
 
 import (

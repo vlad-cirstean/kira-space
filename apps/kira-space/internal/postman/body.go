@@ -22,7 +22,7 @@ var postmanCodeLanguages = map[string]bool{
 	"javascript": true, "json": true, "html": true, "xml": true,
 }
 
-// savedBody is the body half of a SavedRequest — the exact set of fields D6's unchanged-⇒-verbatim
+// savedBody is the body half of a SavedRequest — the exact set of fields unchanged-⇒-verbatim
 // comparison covers, split out so import and the comparison agree by construction.
 type savedBody struct {
 	BodyMode     string
@@ -63,8 +63,8 @@ func defaultBody() savedBody {
 	return savedBody{BodyMode: "none", CodeLanguage: "json", URLEncoded: []model.SavedField{}, FormData: []model.SavedFormField{}}
 }
 
-// ImportBody is D7's import half. rep is optional — Parse passes its own so the warnings are
-// counted; the D6 comparison passes nil, since re-deriving a stored body must not re-report.
+// ImportBody is import half. rep is optional — Parse passes its own so the warnings are counted;
+// the comparison passes nil, since re-deriving a stored body must not re-report.
 func importBody(raw json.RawMessage, rep *Report) savedBody {
 	out := defaultBody()
 	obj := decodeObject(raw)
@@ -83,9 +83,8 @@ func importBody(raw json.RawMessage, rep *Report) savedBody {
 			out.BodyMode, out.Code, out.CodeLanguage = "code", text, language
 			return out
 		}
-		// Absent, "text", or an unrecognised value: `options` is untyped in the schema (F3), so
-		// the value is free-form and must degrade rather than fail. The original language
-		// survives in origin, so an unedited export restores it.
+		// Absent, "text", or an unrecognised value: `options` is untyped in the schema, so the
+		// value is free-form and must degrade rather than fail.
 		out.BodyMode, out.Body = "raw", text
 		return out
 	case "urlencoded":
@@ -131,8 +130,6 @@ func rawLanguage(raw json.RawMessage) string {
 
 // importKeyValueRows decodes a Postman key/value array — the shared row shape a url-encoded body
 // row and a header row both use (name/value/disabled/description) — into SavedHeader values.
-// SavedHeader and SavedField have identical fields, so a caller wanting SavedField converts
-// each row with a plain Go struct conversion.
 func importKeyValueRows(raw json.RawMessage) []model.SavedHeader {
 	out := []model.SavedHeader{}
 	for _, entry := range decodeArray(raw) {
@@ -207,10 +204,10 @@ func importFormData(raw json.RawMessage, rep *Report) []model.SavedFormField {
 	return out
 }
 
-// fileSources handles formdata's `src` oneOf [string, null, array]. An array expands to N rows
-// with the same key — lossless for sending (repeated names are legal in a multipart form) and
-// legal for exporting (Postman accepts repeated formdata keys); no collapse heuristic is needed
-// on export, because D6 re-emits the original array verbatim for an untouched body.
+// fileSources handles formdata's `src` oneOf [string, null, array]. An array expands to N rows with
+// the same key — lossless for sending (repeated names are legal in a multipart form) and legal
+// for exporting (Postman accepts repeated formdata keys); no collapse heuristic is needed on
+// export, because re-emits the original array verbatim for an untouched body.
 func fileSources(raw json.RawMessage) []string {
 	if s, ok := decodeString(raw); ok {
 		return []string{s}
@@ -228,10 +225,9 @@ func fileSources(raw json.RawMessage) []string {
 	return out
 }
 
-// importFileBody handles the `file` mode. The schema calls `src` a *name, not a path*, so
-// treating it as one is optimistic by design and reported. A null src with only inline `content`
-// writes no temp file — that would put an app-created file on disk with no owner, no lifetime and
-// no cleanup story — the content is preserved in origin and reported as unresolvable.
+// importFileBody handles the `file` mode. A null src with only inline `content` writes no temp file
+// — that would put an app-created file on disk with no owner, no lifetime and no cleanup story
+// — the content is preserved in origin and reported as unresolvable.
 func importFileBody(raw json.RawMessage, rep *Report) *model.SavedFile {
 	obj := decodeObject(raw)
 	if obj == nil {
@@ -309,8 +305,8 @@ func baseName(path string) string {
 	return filepath.Base(path)
 }
 
-// buildBody is D7's export half, taken under D6's `else` branch (the body actually changed).
-// A `none` body returns nil, which omits the member entirely.
+// buildBody is export half, taken under `else` branch (the body actually changed). A `none` body
+// returns nil, which omits the member entirely.
 func buildBody(b savedBody) json.RawMessage {
 	switch b.BodyMode {
 	case "raw":
@@ -351,14 +347,10 @@ func buildBody(b savedBody) json.RawMessage {
 			row := map[string]any{"key": f.Name}
 			if f.Kind == "file" {
 				row["type"] = "file"
-				// f.Path is a real absolute local filesystem path this app
-				// resolved (FilesService.ChooseOpen) — export is a share artefact, and writing it
-				// out verbatim disclosed the OS username, directory layout and often a client or
-				// project name to whoever received the file. Import already refuses to trust a
-				// collection's own src as a path for exactly the symmetric reason (body.go's
-				// importFormdataBody above); baseName here is the same treatment on the way out —
-				// and it is also all the recipient's own re-import can use anyway (it strips the
-				// path down to the name regardless of what export sent).
+				// f.Path is a real absolute local filesystem path this app resolved
+				// (FilesService.ChooseOpen) — export is a share artefact, and writing it out
+				// verbatim disclosed the OS username, directory layout and often a client or
+				// project name to whoever received the file.
 				row["src"] = baseName(f.Path)
 			} else {
 				row["type"] = "text"
@@ -380,7 +372,6 @@ func buildBody(b savedBody) json.RawMessage {
 		if b.BinaryFile == nil || b.BinaryFile.Path == "" {
 			return mustRaw(map[string]any{"mode": "file", "file": map[string]any{"src": nil}})
 		}
-		// P21 round 3 finding 9: same reasoning as the formdata file rows above — baseName only.
 		return mustRaw(map[string]any{
 			"mode": "file",
 			"file": map[string]any{"src": baseName(b.BinaryFile.Path)},

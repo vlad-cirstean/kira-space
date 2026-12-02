@@ -44,9 +44,8 @@ func (in Input) file(stem string) connfiles.File {
 	return f
 }
 
-// normalized drops what the mode does not own: fields mode never carries a URI, URI mode derives its
-// options from the URI in Go, so a stale draft leftover cannot reach a file. An unset McpReview mode or
-// McpMaskedMode becomes inherit.
+// normalized drops what the mode does not own: fields mode never carries a URI, URI mode derives
+// its options from the URI in Go, so a stale draft leftover cannot reach a file.
 func (in Input) normalized() Input {
 	if in.Mode == "uri" {
 		in.Options = map[string]any{}

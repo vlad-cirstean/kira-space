@@ -535,7 +535,7 @@ func (s *Service) syncPrompt(summary model.ConnectionSummary, e *entry) {
 	})
 }
 
-// scope limits the walk to containers holding a table of the P532 allow list.
+// scope limits the walk to containers holding a table of the allow list.
 type scope struct {
 	all        bool
 	databases  map[string]bool

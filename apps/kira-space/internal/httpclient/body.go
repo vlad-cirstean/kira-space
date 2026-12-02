@@ -17,8 +17,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// BodyMode is this app's own `mode` spelling, originally Postman's own (D2) before the raw/code
-// split — "file" is what the UI calls binary.
+// BodyMode is this app's own `mode` spelling, originally Postman's own before the raw/code split
+// — "file" is what the UI calls binary.
 type BodyMode string
 
 const (
@@ -31,16 +31,14 @@ const (
 	BodyFile BodyMode = "file"
 )
 
-// validBodyModes — D12's parity guard reads this exact map[string]bool literal as plain text
+// validBodyModes — parity guard reads this exact map[string]bool literal as plain text
 // (extractGoStringSet), so it stays a literal rather than being derived from the consts above.
 var validBodyModes = map[string]bool{
 	"none": true, "raw": true, "code": true, "urlencoded": true, "formdata": true, "file": true,
 }
 
-// contentTypeByCodeLanguage — the default Content-Type per `code` mode sub-language. A
-// map[string]string literal, not a switch, specifically so the parity test
-// (extractGoStringMap) can read it as plain text against CONTENT_TYPE_BY_CODE_LANGUAGE (http.ts)
-// — do not "simplify" this into a switch. Plain `raw` always sends text/plain and needs no table.
+// contentTypeByCodeLanguage — the default Content-Type per `code` mode sub-language. Plain `raw`
+// always sends text/plain and needs no table.
 var contentTypeByCodeLanguage = map[string]string{
 	"javascript": "application/javascript",
 	"json":       "application/json",
@@ -48,16 +46,14 @@ var contentTypeByCodeLanguage = map[string]string{
 	"xml":        "application/xml",
 }
 
-// Field is one urlencoded row (D5).
+// Field is one urlencoded row.
 type Field struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`
 }
 
-// FormField is one form-data row. Kind == "file" means Path is an absolute local path
-// and Value is ignored; Kind == "text" means Value is the field's content and Path is ignored.
-// ContentType is a per-part override; "" means the per-mode default (the row's own Content type
-// field when set, else "application/octet-stream" for a file part, nothing for a text part).
+// FormField is one form-data row. Kind == "file" means Path is an absolute local path and Value is
+// ignored; Kind == "text" means Value is the field's content and Path is ignored.
 type FormField struct {
 	Name        string `json:"name"`
 	Kind        string `json:"kind"`
@@ -130,15 +126,14 @@ func buildCode(code, codeLanguage string) (io.ReadCloser, func() (io.ReadCloser,
 		int64(len(code)), contentTypeByCodeLanguage[codeLanguage], nil
 }
 
-// buildURLEncoded hand-writes the encoder rather than reusing url.Values.Encode: that
-// sorts keys, silently rewriting a user's field order, and cannot express a disabled row (the
-// renderer already dropped those before this ever runs). url.QueryEscape encodes a space as
-// '+', which is correct in an application/x-www-form-urlencoded body — the deliberate opposite of
+// buildURLEncoded hand-writes the encoder rather than reusing url.Values.Encode: that sorts keys,
+// silently rewriting a user's field order, and cannot express a disabled row (the renderer already
+// dropped those before this ever runs). url.QueryEscape encodes a space as '+', which is correct in
+// an application/x-www-form-urlencoded body — the deliberate opposite of
 // views/httprequest/url.ts's buildQuery, which encodeURIComponents a query-string space as '%20'.
-// The two encoders differ on purpose; neither is "fixed" into the other.
-// encodeURLEncodedFields is buildURLEncoded's own encoder, factored out so wire.go's rendering
-// can render the *encoded* string — the one that goes out — without a second
-// encoder that could drift from this one.
+// The two encoders differ on purpose; neither is "fixed" into the other. encodeURLEncodedFields is
+// buildURLEncoded's own encoder, factored out so wire.go's rendering can render the *encoded*
+// string — the one that goes out — without a second encoder that could drift from this one.
 func encodeURLEncodedFields(fields []Field) (string, error) {
 	parts := make([]string, 0, len(fields))
 	for _, f := range fields {
@@ -161,9 +156,8 @@ func buildURLEncoded(fields []Field) (io.ReadCloser, func() (io.ReadCloser, erro
 }
 
 // buildFile is the binary body: one whole local file, streamed by Go and never by the renderer.
-// Postman sets no Content-Type for this mode, and neither do we. Re-stats at send
-// time rather than trusting a stored size — the file may have changed or vanished since it was
-// picked.
+// Re-stats at send time rather than trusting a stored size — the file may have changed or
+// vanished since it was picked.
 func buildFile(path string) (io.ReadCloser, func() (io.ReadCloser, error), int64, string, error) {
 	trimmed := strings.TrimSpace(path)
 	if trimmed == "" {
@@ -259,9 +253,8 @@ func (c *countWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// multipartLength is the dry run (F15/D6): the identical boundary and part headers as the real
-// pass, written to a counting writer; a file part adds its already-`os.Stat`'d size instead of
-// being read. Same boundary, same headers, same terminator ⇒ the count the real pass will produce.
+// multipartLength is the dry run: the identical boundary and part headers as the real pass, written
+// to a counting writer; a file part adds its already-`os.Stat`'d size instead of being read.
 func multipartLength(parts []formPart, boundary string) (int64, error) {
 	cw := &countWriter{}
 	mw := multipart.NewWriter(cw)

@@ -78,7 +78,7 @@ func buildTestRequest(t *testing.T, rawURL, method string, headers []Header, b B
 }
 
 // teeConn tees every byte written to it into buf before writing on — F6/F7's own probe technique,
-// used only inside this test (§0.2: this phase never installs a tee in shipped code).
+// used only inside this test (: this phase never installs a tee in shipped code).
 type teeConn struct {
 	net.Conn
 	buf *bytes.Buffer
@@ -89,11 +89,8 @@ func (c *teeConn) Write(p []byte) (int, error) {
 	return c.Conn.Write(p)
 }
 
-// A future Go release changing Request.write is exactly what would break this feature silently,
-// so this is a regression test rather than a one-off measurement. One *http.Request is (a)
-// rendered via renderRequest, then (b) sent through a teed dialer to a real httptest server —
-// DumpRequestOut restores req.Body after dumping (net/http/httputil's own contract), so
-// the same request object can be sent for real immediately after. The two captures must be
+// A future Go release changing Request.write is exactly what would break this feature silently, so
+// this is a regression test rather than a one-off measurement. The two captures must be
 // byte-identical.
 func TestRenderRequest_ExactnessAgainstTheWire(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -201,8 +198,8 @@ func TestRenderRequest_MultipartElision(t *testing.T) {
 	}
 }
 
-// §6.2 case 3: a 300 KiB raw body renders 128 KiB plus the marker, and the head still reports the
-// real 300 KiB length — the elision never lies about size (D4).
+// case 3: a 300 KiB raw body renders 128 KiB plus the marker, and the head still reports the real
+// 300 KiB length — the elision never lies about size.
 func TestRenderRequest_128KiBCap(t *testing.T) {
 	raw := strings.Repeat("a", 300*1024)
 	body := Body{Mode: string(BodyRaw), Raw: raw}
@@ -228,7 +225,7 @@ func TestRenderRequest_128KiBCap(t *testing.T) {
 	}
 }
 
-// §6.2 case 4: a `file` body renders the head plus one marker and reads no file bytes at all —
+// case 4: a `file` body renders the head plus one marker and reads no file bytes at all —
 // renderRequestBody's BodyFile case never opens the file, only uses the size Send already resolved
 // (httpReq.ContentLength) and the file's base name.
 func TestRenderRequestBody_FileBodyReadsNoBytes(t *testing.T) {
@@ -252,8 +249,8 @@ func TestRenderRequestBody_FileBodyReadsNoBytes(t *testing.T) {
 	}
 }
 
-// §6.2 case 5: fidelity classification — proto 1.1 + no proxy → exact; proto 2.0 → http2 regardless
-// of proxy; proto 1.1 + a proxy function returning a URL → proxied.
+// case 5: fidelity classification — proto 1.1 + no proxy → exact; proto 2.0 → http2
+// regardless of proxy; proto 1.1 + a proxy function returning a URL → proxied.
 func TestClassifyFidelity(t *testing.T) {
 	req, err := http.NewRequest("GET", "http://example.invalid/", nil)
 	if err != nil {

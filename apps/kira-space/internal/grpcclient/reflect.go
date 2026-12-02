@@ -149,7 +149,7 @@ func (t *v1Transport) fetch(kind reflectKind, value string) ([][]byte, error) {
 	)
 }
 
-// ---- v1alpha (D4's fallback, on codes.Unimplemented from v1 — the same negotiation
+// ---- v1alpha (fallback, on codes.Unimplemented from v1 — the same negotiation
 // grpcreflect.NewClientAuto performs, F2) ----
 
 type v1AlphaTransport struct {
@@ -232,10 +232,8 @@ func filterServiceNames(services []*grpc_reflection_v1.ServiceResponse) []string
 // FileContainingSymbol/FileByFilename fetch and link) — Describe calls grpcclient.Describe
 // directly, not through the RunOp/Stop path, so nothing else in this package ever cancels a
 // reflection stream a server accepts and then never answers. Without this, that leaves the
-// goroutine and connection blocked forever and the UI spinner never ends. The connect and
-// handshake share this deadline but are bounded sooner by defaultDialTimeout.
-// A var, not a const, so reflect_test.go can lower it for a bounded regression test without a
-// real 30s wait.
+// goroutine and connection blocked forever and the UI spinner never ends. A var, not a const, so
+// reflect_test.go can lower it for a bounded regression test without a real 30s wait.
 var defaultReflectionTimeout = 15 * time.Second
 
 // resolveReflection is the reflection source: one ServerReflectionInfo bidi stream, ListServices,
@@ -265,13 +263,13 @@ func resolveReflection(ctx context.Context, src Source) (*resolved, error) {
 	if err != nil {
 		if status.Code(err) == codes.Unimplemented {
 			// F11: distinguishable from every other failure by code alone — "This server does not
-			// expose gRPC reflection" (D17) rather than an opaque "call failed".
+			// expose gRPC reflection" rather than an opaque "call failed".
 			return nil, SchemaError("This server does not expose gRPC reflection. Supply a .proto file instead.")
 		}
 		if isTransportGlitch(err) {
-			// D17: retryOnTransportGlitch already retried this exact failure firstRPCGlitchRetries
-			// times — surfacing the bare "EOF" negotiateAndListServices returns here is not
-			// legible on its own, so name what actually happened instead.
+			// retryOnTransportGlitch already retried this exact failure firstRPCGlitchRetries times
+			// — surfacing the bare "EOF" negotiateAndListServices returns here is not legible on
+			// its own, so name what actually happened instead.
 			return nil, Transport("the reflection request ended the connection unexpectedly (" + err.Error() + ") after retrying")
 		}
 		return nil, reflectionFailure(ctx, src.Target, err)
@@ -378,12 +376,9 @@ func (l *linker) link(path string) error {
 
 // negotiateAndListServices tries v1 first — opening the stream and sending ListServices — and
 // falls back to v1alpha on codes.Unimplemented from either step, the same negotiation
-// grpcreflect.NewClientAuto performs, here in ~20 lines rather than a third-party dependency.
-// The service list comes back alongside the chosen transport so the one ListServices round
-// trip this negotiation needs is never repeated. Each round trip (v1's, and v1alpha's own retry on
-// v1's Unimplemented) goes through retryOnTransportGlitch — the diagnosed defect is not
-// specific to whichever RPC happens to be literally first on the connection, so both get the same
-// protection.
+// grpcreflect.NewClientAuto performs, here in ~20 lines rather than a third-party dependency. The
+// service list comes back alongside the chosen transport so the one ListServices round trip this
+// negotiation needs is never repeated.
 func negotiateAndListServices(ctx context.Context, conn *grpc.ClientConn) (reflectionTransport, string, []string, error) {
 	v1, services, err := retryOnTransportGlitch(ctx, func() (*v1Transport, []string, error) {
 		v1, err := newV1Transport(ctx, conn)
@@ -415,12 +410,10 @@ func negotiateAndListServices(ctx context.Context, conn *grpc.ClientConn) (refle
 }
 
 // firstRPCGlitchRetries bounds retryOnTransportGlitch's retries of an early reflection round trip
-// on a fresh connection. Measured in this container's own synthetic CPU-stress repro
-// (stress-ng --cpu 4 --cpu-load 100, a fresh OS process per iteration): up to ~11% of runs failed
-// with a bare io.EOF before this fix. Direct instrumentation (not committed) pinned the failure to
-// the v1alpha round trip specifically — v1's own negotiation answered a well-formed Unimplemented
-// in under 1ms in every failing run, so the race is in whichever reflection RPC follows shortly
-// after connection dial, not literally "the first one"; both v1's and v1alpha's own round trips go
+// on a fresh connection. Direct instrumentation (not committed) pinned the failure to the v1alpha
+// round trip specifically — v1's own negotiation answered a well-formed Unimplemented in under
+// 1ms in every failing run, so the race is in whichever reflection RPC follows shortly after
+// connection dial, not literally "the first one"; both v1's and v1alpha's own round trips go
 // through the same retry for that reason. 4 retries with firstRPCGlitchDelay measured 0 failures
 // across 1000 in-process iterations under the same stressor (baseline: 4/500 with no fix).
 const firstRPCGlitchRetries = 4
@@ -435,17 +428,15 @@ const firstRPCGlitchDelay = 50 * time.Millisecond
 // retryOnTransportGlitch runs attempt up to firstRPCGlitchRetries+1 times, retrying only when its
 // error is a bare transport-level failure (isTransportGlitch — io.EOF, which status.Code reports
 // as codes.Unknown) rather than a well-formed gRPC status. This is a genuine product defect, not a
-// test artifact: grpc-go's HTTP/2 transport occasionally ends an early stream on a fresh
-// connection this way under scheduling pressure, even though the connection is otherwise READY and
-// fully serving — the residual the waitEchoServerReady probe comment predicted (\"any fresh
+// test artifact: grpc-go's HTTP/2 transport occasionally ends an early stream on a fresh connection
+// this way under scheduling pressure, even though the connection is otherwise READY and fully
+// serving — the residual the waitEchoServerReady probe comment predicted (\"any fresh
 // connection's first RPC, not only one made right after a listener opens\"). dialConn builds one
-// *grpc.ClientConn per call, so every resolveReflection call is exposed to this.
-//
-// A real codes.Unimplemented (the server genuinely does not speak this reflection version) is
-// never retried — v1's Unimplemented is the normal v1alpha fallback trigger, handled by the
-// caller — and no other status is retried either, so a genuine business error (or a
-// differently-broken server) still surfaces as-is rather than being masked or retried into a
-// false pass.
+// *grpc.ClientConn per call, so every resolveReflection call is exposed to this. A real
+// codes.Unimplemented (the server genuinely does not speak this reflection version) is never
+// retried — v1's Unimplemented is the normal v1alpha fallback trigger, handled by the caller —
+// and no other status is retried either, so a genuine business error (or a differently-broken
+// server) still surfaces as-is rather than being masked or retried into a false pass.
 func retryOnTransportGlitch[T any](ctx context.Context, attempt func() (T, []string, error)) (T, []string, error) {
 	var zero T
 	for i := 0; ; i++ {

@@ -39,9 +39,7 @@ func approvalWindow() string {
 // nothing else bounds how many run_query calls can be in-flight at once.
 const maxPendingApprovals = 50
 
-// Held result caps (P536). A held result lives in memory until the user answers, so both are bounded:
-// 8 MiB is far above a 2000-row result of normal width and still parses in the webview; 64 MiB bounds the
-// worst case of maxPendingApprovals results.
+// Held result caps.
 const (
 	maxHeldResultBytes = 8 << 20
 	maxHeldTotalBytes  = 64 << 20
@@ -82,9 +80,8 @@ func (o ApprovalOutcome) String() string {
 	return "unknown"
 }
 
-// ApprovalObserver sees every request that passes RequestChoice. ApprovalRaised runs once the request is
-// queued; ApprovalResolved runs once with the final outcome. A request refused before queueing (queue
-// full, result too large) has no ApprovalRaised and a req.RequestID of "". Calls run outside the
+// ApprovalObserver sees every request that passes RequestChoice. ApprovalRaised runs once the
+// request is queued; ApprovalResolved runs once with the final outcome. Calls run outside the
 // broker's lock.
 type ApprovalObserver interface {
 	ApprovalRaised(req ApprovalRequest)
@@ -148,9 +145,8 @@ const (
 	ApprovalActionAlreadyResolved
 )
 
-// ApprovalReason is why this request was raised — M2's permission gate, or an agent's exemption request.
-// Both are the same question ("should this run?") asked for different reasons, so they share one
-// queue and one dialog rather than competing for the user's attention (M3 §6.2).
+// ApprovalReason is why this request was raised — M2's permission gate, or an agent's exemption
+// request.
 type ApprovalReason string
 
 const (
@@ -170,9 +166,7 @@ const (
 	ApprovalStageResponse ApprovalStage = "response"
 )
 
-// ApprovalResponse is the held result a response-stage request asks about. Text is the
-// exact TextContent the client receives on Send; it stays out of queue snapshots (which fan out to
-// every window) and is fetched by request id through ResponseFor.
+// ApprovalResponse is the held result a response-stage request asks about.
 type ApprovalResponse struct {
 	Text    string
 	IsError bool
@@ -211,8 +205,7 @@ type ApprovalPlanIssue struct {
 }
 
 // ApprovalPlan is the plan evidence the dialog shows for a heavy-query (or plan-carrying
-// permission) request — never the whole tree (M3 §6.2). Issues is capped by the caller
-// (bridge/dbmcp.go's own wire projection), with IssuesOmitted carrying the remainder.
+// permission) request — never the whole tree.
 type ApprovalPlan struct {
 	EstimatedRowsRead *float64
 	ThresholdRows     int
@@ -282,8 +275,8 @@ type ApprovalRequest struct {
 	Reason ApprovalReason
 	// AgentNote is the agent's confirm sentence; set on pre-run items only.
 	AgentNote string
-	// Plan is the query-plan evidence (M3 §6.1/§6.2), nil when no plan was made (the check is off, or
-	// the statement was not explainable).
+	// Plan is the query-plan evidence, nil when no plan was made (the check is off, or the
+	// statement was not explainable).
 	Plan *ApprovalPlan
 	// Subject is the approvals kind key. Empty derives it: db.response at the response stage, else db.query.
 	Subject string
@@ -297,9 +290,8 @@ type ApprovalRequest struct {
 	Exec *ApprovalExec
 	// ExecReview is set for the exec.response subject: what the item shows beside the held output.
 	ExecReview *execReviewMeta
-	// Params are the kept names bound to the statement's placeholders, Placeholders how each shows on the card
-	// and Kept the entries as they stood when the statement was checked. Set on a db.query, db.exemption or
-	// db.exemption item.
+	// Params are the kept names bound to the statement's placeholders, Placeholders how each shows
+	// on the card and Kept the entries as they stood when the statement was checked.
 	Params       []string
 	Placeholders []string
 	Kept         []agentapi.KeptUse
@@ -354,9 +346,8 @@ type approvalEntry struct {
 }
 
 // ApprovalBroker is the queue/deadline/injected-clock state machine for prompt-mode requests. Every
-// pending request is one approvals.Item at once; Request blocks its own caller only and returns on its
-// own answer, its deadline, or its ctx. The shared Queue (internal/approvals) carries the items to the
-// windows and routes answers back through brokerOwner.
+// pending request is one approvals.Item at once; Request blocks its own caller only and returns on
+// its own answer, its deadline, or its ctx.
 type ApprovalBroker struct {
 	now func() time.Time
 	// Queue is the app's approvals queue.
@@ -474,8 +465,7 @@ func checkAnswer(req ApprovalRequest, choice ApprovalChoice, typed map[string]st
 	return supplied, nil
 }
 
-// cleanInput trims a typed value and checks it is one line of valid text of bounded size. Empty after the
-// trim is nil, which a needed input refuses and a stored one reads as "keep what is held".
+// cleanInput trims a typed value and checks it is one line of valid text of bounded size.
 func cleanInput(raw string) ([]byte, error) {
 	value := strings.TrimSpace(raw)
 	switch {
@@ -508,10 +498,8 @@ func (b *ApprovalBroker) Request(ctx context.Context, req ApprovalRequest) Appro
 	return outcome
 }
 
-// RequestChoice is Request plus what the approver ticked. A held result (req.Response) is checked
-// against both caps under mu, the one place that sees every enqueue: over the per-result cap it
-// returns ApprovalTooLarge, over the total ApprovalHeldFull, and no item is raised. Its bytes count
-// until the entry resolves, whatever the path (answer, timeout, abandon).
+// RequestChoice is Request plus what the approver ticked. Its bytes count until the entry resolves,
+// whatever the path (answer, timeout, abandon).
 func (b *ApprovalBroker) RequestChoice(ctx context.Context, req ApprovalRequest) (ApprovalOutcome, ApprovalChoice) {
 	outcome, choice, inputs := b.RequestInputs(ctx, req)
 	inputs.Wipe()
@@ -642,10 +630,9 @@ func (b *ApprovalBroker) DropStaged(requestID, name string) bool {
 	return true
 }
 
-// Approve resolves requestID as approved. Deny resolves it as denied. Both report
-// ApprovalActionAlreadyResolved, never an error, for an unknown or already-resolved id —
-// whichever window (or Request's own deadline/ctx branch) got there first wins, the other is a
-// no-op.
+// Approve resolves requestID as approved. Both report ApprovalActionAlreadyResolved, never an
+// error, for an unknown or already-resolved id — whichever window (or Request's own deadline/ctx
+// branch) got there first wins, the other is a no-op.
 func (b *ApprovalBroker) Approve(requestID string) ApprovalActionResult {
 	return b.resolve(requestID, ApprovalApproved, ApprovalChoice{})
 }
@@ -681,9 +668,7 @@ func (b *ApprovalBroker) resolveWith(requestID string, outcome ApprovalOutcome, 
 }
 
 // AbandonAll resolves every pending entry as ApprovalAbandoned and empties the queue, leaving the
-// broker usable: the DB MCP server can be toggled off and on again within one app run. Called on
-// server stop and app quit so no run_query call is ever left blocked on a broker nobody will
-// answer again.
+// broker usable: the DB MCP server can be toggled off and on again within one app run.
 func (b *ApprovalBroker) AbandonAll() {
 	b.mu.Lock()
 	entries := b.queue.Clear()

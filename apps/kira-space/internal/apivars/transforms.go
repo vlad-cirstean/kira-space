@@ -11,13 +11,12 @@ import (
 	"golang.org/x/text/language"
 )
 
-// The Go twin of packages/api-core/src/http/transforms.ts — the six-transform closed
-// vocabulary a `{{name | transform}}` pipe may apply, byte-identical to the TS side and pinned by
-// the same shared corpus. Exactly six, zero-argument, closed.
-//
-// transformNames is read as plain text by packages/api-core/test/go-ts-api-parity.spec.ts
-// (extractGoStringSet) — its shape (a `map[string]bool` literal, one `"name": true` per line) must
-// stay exactly this, or that parity check breaks.
+// The Go twin of packages/api-core/src/http/transforms.ts — the six-transform closed vocabulary a
+// `{{name | transform}}` pipe may apply, byte-identical to the TS side and pinned by the same
+// shared corpus. transformNames is read as plain text by
+// packages/api-core/test/go-ts-api-parity.spec.ts (extractGoStringSet) — its shape (a
+// `map[string]bool` literal, one `"name": true` per line) must stay exactly this, or that parity
+// check breaks.
 var transformNames = map[string]bool{
 	"base64":       true,
 	"base64decode": true,
@@ -43,14 +42,13 @@ var (
 )
 
 // forgivingBase64Decode mirrors the WHATWG "forgiving-base64" algorithm browsers' own atob()
-// implements: ASCII whitespace is stripped first;
-// then, ONLY when the remaining length is a multiple of 4, up to 2 trailing '=' characters are
-// stripped; a remaining length of 1 mod 4 has no valid padding and is rejected; any '=' still
-// present past that point (not a multiple of 4, or more than 2 trailing) is illegal and rejected
-// too — unconditionally padding out to a multiple of 4 (the old approach) silently accepted a
-// string like "YQ=" (length 3, one stray '=') that atob correctly rejects, so the same
-// {{name | base64decode}} pipe disagreed between stage 1 (TS/atob) and stage 2 (Go) whenever the
-// input carried non-canonical padding.
+// implements: ASCII whitespace is stripped first; then, ONLY when the remaining length is a
+// multiple of 4, up to 2 trailing '=' characters are stripped; a remaining length of 1 mod 4 has no
+// valid padding and is rejected; any '=' still present past that point (not a multiple of 4, or
+// more than 2 trailing) is illegal and rejected too — unconditionally padding out to a multiple
+// of 4 (the old approach) silently accepted a string like "YQ=" (length 3, one stray '=') that atob
+// correctly rejects, so the same {{name | base64decode}} pipe disagreed between stage 1 (TS/atob)
+// and stage 2 (Go) whenever the input carried non-canonical padding.
 func forgivingBase64Decode(s string) ([]byte, error) {
 	var b strings.Builder
 	b.Grow(len(s))

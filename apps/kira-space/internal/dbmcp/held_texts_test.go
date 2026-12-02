@@ -10,8 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// The refusal template is shared by every held tool. These texts are what the DB and curl tools sent before
-// the template was shared, so a drift here is a wording change the agent sees.
+// The refusal template is shared by every held tool.
 func TestHeldRefusalTexts(t *testing.T) {
 	const size = 9 << 20
 	win := approvalWindow()

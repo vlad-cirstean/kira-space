@@ -30,10 +30,7 @@ import (
 // Backend is the slice of adapter lifecycle operations this service calls through instead of
 // straight into internal/adapterhost (the per-consumer-interface discipline — the same shape as
 // tree.Backend and bridge.Canceller). *adapterhost.Router satisfies this structurally; a two-line
-// fake can too, which is what keeps this package's own tests simple. Three methods: Test and
-// Connect each need their own method (they resolve config differently and return different
-// shapes), and Disconnect covers all three fire-and-forget call sites (onPreconnectExit, Remove,
-// Disconnect).
+// fake can too, which is what keeps this package's own tests simple.
 type Backend interface {
 	// Connect resolves cfg.Kind to a live adapter and returns what the caller needs to build the
 	// connected state.
@@ -45,9 +42,6 @@ type Backend interface {
 	// Disconnect is fire-and-forget at every call site today, so it stays that shape here.
 	Disconnect(ctx context.Context, connectionID string) error
 	// SetThrottle installs (perSec > 0) or clears (perSec == 0) connectionID's command rate limit.
-	// Called just before Connect (attemptConnect) and, when the connection is
-	// currently connected, after a successful Update — so tuning the limit while hitting it
-	// applies live, with no disconnect/reconnect round trip.
 	SetThrottle(connectionID string, perSec float64)
 	// RunPreconnect runs the pre-connect startup wait (run) as a `preconnect` op so the
 	// Operations panel shows the script and a timer. command is the script text; connectionID is
@@ -71,12 +65,12 @@ type TestResult struct {
 	Error         *string `json:"error,omitempty"`
 }
 
-// RevealResult mirrors reveal()'s never-throws contract (P25 D9). Outcome is P14 D6's own
+// RevealResult mirrors reveal's never-throws contract. Outcome is P14 own
 // discriminant — revealed | cancelled | confirmation-required | error — the renderer switches on
 // it rather than inferring the case from which of Password/Error is set.
 type RevealResult struct {
 	Password *string `json:"password"`
-	// URI is the decrypted connection URI of a URI-mode connection (P181); Password is nil then.
+	// URI is the decrypted connection URI of a URI-mode connection; Password is nil then.
 	URI     *string `json:"uri"`
 	Error   *string `json:"error"`
 	Outcome string  `json:"outcome"`
@@ -89,16 +83,16 @@ const (
 	revealOutcomeError                = "error"
 )
 
-// revealReason is LAContext.evaluatePolicy's localizedReason (P14 D11) — macOS prefixes it with
-// "Kira Studio is trying to …" inside its own sheet, so this reads as a sentence fragment, not a
+// revealReason is LAContext.evaluatePolicy's localizedReason — macOS prefixes it with "Kira
+// Studio is trying to …" inside its own sheet, so this reads as a sentence fragment, not a
 // standalone label.
 const (
 	revealReason    = "reveal a saved connection password."
 	revealURIReason = "reveal a saved connection URI."
 )
 
-// Authorizer is P14's reveal gate (internal/localauth.Authorizer satisfies this) — an interface
-// here, not the concrete type, so tests can inject a fake outcome sequence without a real clock or
+// Authorizer is reveal gate (internal/localauth.Authorizer satisfies this) — an interface here,
+// not the concrete type, so tests can inject a fake outcome sequence without a real clock or
 // OS-auth probe wired through.
 type Authorizer interface {
 	Authorize(reason string, confirmed bool) (localauth.Outcome, error)
@@ -147,8 +141,8 @@ type Service struct {
 	// tests holds the dialog Test runs in progress; Shutdown cancels and waits them out because
 	// their pre-connect script is not tracked by Preconnect.StopAll until it has started.
 	tests map[*attempt]struct{}
-	// closed is set once by Shutdown (F13, P108 Part 7): every Connect arriving after refuses
-	// outright rather than racing a StopAll that has already taken its own snapshot of what to kill.
+	// closed is set once by Shutdown: every Connect arriving after refuses outright rather than
+	// racing a StopAll that has already taken its own snapshot of what to kill.
 	closed bool
 	// emitMu makes store-then-emit one step, so two racing emits for an id reach subscribers in
 	// the order states[id] was written. Subscribers never re-enter emitState.
@@ -169,26 +163,24 @@ func New(d Deps) *Service {
 	}
 }
 
-// Start wires the preconnect exit handler (D14: split from New so main.go controls wiring order
-// and every test can attach its own listener before the first event).
+// Start wires the preconnect exit handler (split from New so main.go controls wiring order and
+// every test can attach its own listener before the first event).
 func (s *Service) Start() {
 	s.deps.Preconnect.OnExit(s.onPreconnectExit)
 }
 
 // Shutdown refuses every Connect from here on, cancels and waits out every attempt already
-// in-flight, then kills every live pre-connect process. Called from main's before-quit (F13,
-// P108 Part 7, ordered after DB MCP is already stopped there).
-//
-// Preconnect.StopAll only kills what is already tracked in its own entries map — an attempt whose
-// Preconnect.Start call is still inside the settle window is not tracked yet at all (supervisor.go's
-// own doc comment on entry), so a StopAll that ran while such an attempt was still settling would
-// leave its sidecar to start being tracked moments later, orphaned, with nothing left running that
-// will ever kill it. Cancelling every in-flight attempt's ctx first and waiting for each one's
-// doConnect to actually return closes that gap: a cancelled Start either aborts within the settle
-// window (supervisor's own ctx.Done() branch, never reaching s.entries) or, if it already lost that
-// race and got tracked, is torn down by finalizeAbortedAttempt's own Preconnect.Stop(id) once
-// attemptConnect notices ctx.Err() — either way, by the time every attempt's done channel closes,
-// nothing this service itself started is still outside StopAll's final snapshot.
+// in-flight, then kills every live pre-connect process. Preconnect.StopAll only kills what is
+// already tracked in its own entries map — an attempt whose Preconnect.Start call is still inside
+// the settle window is not tracked yet at all (supervisor.go's own doc comment on entry), so a
+// StopAll that ran while such an attempt was still settling would leave its sidecar to start being
+// tracked moments later, orphaned, with nothing left running that will ever kill it. Cancelling
+// every in-flight attempt's ctx first and waiting for each one's doConnect to actually return
+// closes that gap: a cancelled Start either aborts within the settle window (supervisor's own
+// ctx.Done() branch, never reaching s.entries) or, if it already lost that race and got tracked, is
+// torn down by finalizeAbortedAttempt's own Preconnect.Stop(id) once attemptConnect notices
+// ctx.Err() — either way, by the time every attempt's done channel closes, nothing this service
+// itself started is still outside StopAll's final snapshot.
 func (s *Service) Shutdown() {
 	s.mu.Lock()
 	s.closed = true
@@ -214,7 +206,7 @@ func (s *Service) Shutdown() {
 // onPreconnectExit is preconnect.ts:154-168's port: any exit while armed means the connection can
 // no longer reach its target — best-effort disconnect the adapter and surface why.
 func (s *Service) onPreconnectExit(exit preconnect.Exit) {
-	// D6: the best-effort adapter:disconnect runs on its own goroutine, exactly as
+	// the best-effort adapter:disconnect runs on its own goroutine, exactly as
 	// connections.ts:155's `void … .catch(() => {})` does — this handler must not block the
 	// shared preconnect exit-emitter goroutine for however long that disconnect takes.
 	go func() {
@@ -249,9 +241,7 @@ func errorMessage(err error) string {
 	return err.Error()
 }
 
-// wrapErr satisfies P55 §2 D5: every error crossing out of this package is an *ipcerr.Error. An
-// error that already is one (or wraps one, e.g. repos/secrets' fmt.Errorf-wrapped E_SECRET_STORE)
-// passes through with its original code and message; anything else becomes E_INTERNAL.
+// wrapErr satisfies every error crossing out of this package is an *ipcerr.Error.
 
 func (s *Service) emitState(state model.ConnectionState) {
 	s.emitMu.Lock()
@@ -500,13 +490,12 @@ func (s *Service) Reorder(ids []string) ([]model.ConnectionSummary, error) {
 	return s.List()
 }
 
-// Reveal never errors (P25 D9): the renderer's edit dialog has no error handling around this
-// call, so an undecryptable stored secret — or a failed/declined authentication — must not become
-// an unhandled failure, only a RevealResult whose Outcome names what happened.
-//
-// P14 D6: confirmed is honoured only when the gate itself reports OS authentication unavailable —
-// Authorizer.Authorize enforces that (it ignores confirmed whenever it can actually evaluate), so
-// this method never has to re-check which branch produced a grant.
+// Reveal never errors: the renderer's edit dialog has no error handling around this call, so an
+// undecryptable stored secret — or a failed/declined authentication — must not become an
+// unhandled failure, only a RevealResult whose Outcome names what happened. confirmed is honoured
+// only when the gate itself reports OS authentication unavailable — Authorizer.Authorize enforces
+// that (it ignores confirmed whenever it can actually evaluate), so this method never has to
+// re-check which branch produced a grant.
 func (s *Service) Reveal(id string, confirmed bool) RevealResult {
 	rec, ok := s.deps.Files.RecordOf(id)
 	if !ok {
@@ -532,7 +521,7 @@ func (s *Service) Reveal(id string, confirmed bool) RevealResult {
 		slog.Warn("local authentication errored before reveal", "scope", "connections", "id", id, "err", msg)
 		return RevealResult{Outcome: revealOutcomeError, Error: &msg}
 	case localauth.GateCancelled:
-		// D11: the user cancelled on purpose — no message, that would be nagging.
+		// the user cancelled on purpose — no message, that would be nagging.
 		return RevealResult{Outcome: revealOutcomeCancelled}
 	case localauth.GateConfirmationRequired:
 		return RevealResult{Outcome: revealOutcomeConfirmationRequired}
@@ -549,13 +538,8 @@ func (s *Service) Reveal(id string, confirmed bool) RevealResult {
 }
 
 // destinationUnchanged reports whether a file edit still points the connection at the same place,
-// over the same route, with the same secret refs. A live connection keeps what Connect resolved, so a
-// change here reconnects it.
-//
-// A real denylist, not an allowlist that merely happened to cover every current field —
-// zeroExemptFields clears every member this function does not gate on, then reflect.DeepEqual compares
-// what is left. Every field zeroExemptFields does not name is therefore gated by construction: a future
-// new ConnectionFields member defaults to gated (safe).
+// over the same route, with the same secret refs. Every field zeroExemptFields does not name is
+// therefore gated by construction: a future new ConnectionFields member defaults to gated (safe).
 func destinationUnchanged(a, b connfiles.File) bool {
 	fa, fb := a.Fields(), b.Fields()
 	zeroExemptFields(&fa)
@@ -564,20 +548,17 @@ func destinationUnchanged(a, b connfiles.File) bool {
 }
 
 // zeroExemptFields clears every ConnectionFields member that is genuinely safe to change without
-// reconnecting — every field zeroExemptFields leaves untouched is exactly what destinationUnchanged
-// compares.
-//
-// Name/Color are purely cosmetic. ReadOnly/AutoExplain gate this app's own console, never what a
-// connection connects to. ThrottlePerSec paces commands against whatever destination is
-// already resolved, so it never changes what a destination-unchanged edit connects to —
-// "edit the throttle → Test connection" must still inject the stored password. McpEnabled
-// gates whether this connection is exposed to the DB MCP server, never what it connects to.
-// McpDescription is free-text metadata, never interpreted; McpReadMode/McpWriteMode/McpDdlMode/McpMaskedMode
-// gate DB-MCP-path permissions, not the destination. McpAutoExplain gates DB-MCP-path plan-first
-// behaviour, the same non-destination footing as AutoExplain. McpReview gates DB-MCP-path
-// result review, never the destination. McpStatementTimeoutSec bounds DB-MCP statements and McpTables
-// the DB-MCP table set, never the destination. PreconnectDelaySec is timing only,
-// never the destination. ExplainThresholdRows only sets when an explain warns or refuses.
+// reconnecting — every field zeroExemptFields leaves untouched is exactly what
+// destinationUnchanged compares. ReadOnly/AutoExplain gate this app's own console, never what a
+// connection connects to. ThrottlePerSec paces commands against whatever destination is already
+// resolved, so it never changes what a destination-unchanged edit connects to — "edit the
+// throttle → Test connection" must still inject the stored password. McpEnabled gates whether
+// this connection is exposed to the DB MCP server, never what it connects to. McpDescription is
+// free-text metadata, never interpreted; McpReadMode/McpWriteMode/McpDdlMode/McpMaskedMode gate
+// DB-MCP-path permissions, not the destination. McpReview gates DB-MCP-path result review, never
+// the destination. McpStatementTimeoutSec bounds DB-MCP statements and McpTables the DB-MCP table
+// set, never the destination. PreconnectDelaySec is timing only, never the destination.
+// ExplainThresholdRows only sets when an explain warns or refuses.
 func zeroExemptFields(f *model.ConnectionFields) {
 	f.Name = ""
 	f.Color = ""
@@ -650,11 +631,10 @@ func (s *Service) Test(id string) TestResult {
 	return TestResult{OK: true, ServerVersion: &serverVersion}
 }
 
-// Connect deduplicates concurrent calls for the same id: every caller that arrives while an
-// attempt is already running gets that same attempt's result instead of starting a second one.
-// The attempt's own ctx is cancelled by Disconnect/Remove (abortInFlight) if either races ahead
-// of it — threaded through to attemptConnect below. Refuses outright once Shutdown has run — see
-// Shutdown's own doc comment for why.
+// Connect deduplicates concurrent calls for the same id: every caller that arrives while an attempt
+// is already running gets that same attempt's result instead of starting a second one. The
+// attempt's own ctx is cancelled by Disconnect/Remove (abortInFlight) if either races ahead of it
+// — threaded through to attemptConnect below.
 func (s *Service) Connect(id string) (model.ConnectionState, error) {
 	return s.ConnectContext(context.Background(), id)
 }
@@ -784,17 +764,16 @@ func (s *Service) doConnect(id string, ctx context.Context) (model.ConnectionSta
 }
 
 // attemptConnect is doConnect's try block: resolve, optionally start the pre-connect script, call
-// the engine, optionally arm the sidecar, and on success push a metadata invalidation (P24 D6: the
+// the engine, optionally arm the sidecar, and on success push a metadata invalidation (P24 the
 // connection's own metadata_cache rows are no longer deleted here — the new epoch this state's
 // Since carries is what internal/tree.Service's freshness rule treats every existing row as stale
 // against, so each path re-fetches lazily, once, the first time a user actually opens it, rather
 // than every row being deleted upfront and re-read whether or not anything ever asks for it again).
-//
-// F4 (P108 Part 3): ctx is cancelled when Disconnect/Remove races ahead of this attempt
-// (abortInFlight). Checked after every step that could have raced against one of them —
-// Preconnect.Start, Backend.Connect, and right before finalizing "connected" — routing to
-// finalizeAbortedAttempt instead of the normal error/success path whenever it fires, so a
-// Disconnect/Remove that arrived mid-connect is never silently undone once this attempt finishes.
+// F4: ctx is cancelled when Disconnect/Remove races ahead of this attempt (abortInFlight). Checked
+// after every step that could have raced against one of them — Preconnect.Start, Backend.Connect,
+// and right before finalizing "connected" — routing to finalizeAbortedAttempt instead of the
+// normal error/success path whenever it fires, so a Disconnect/Remove that arrived mid-connect is
+// never silently undone once this attempt finishes.
 func (s *Service) attemptConnect(id string, ctx context.Context) (model.ConnectionState, error) {
 	r, err := resolve(s.deps.Conns, s.deps.Files, id)
 	if err != nil {
@@ -818,7 +797,7 @@ func (s *Service) attemptConnect(id string, ctx context.Context) (model.Connecti
 		started = true
 	}
 
-	// P28 §5.5: installed just before Connect, from the summary already read above.
+	// P28: installed just before Connect, from the summary already read above.
 	s.deps.Backend.SetThrottle(id, r.throttlePerSec)
 	result, err := s.deps.Backend.Connect(ctx, r.config)
 	if err != nil {
@@ -832,9 +811,7 @@ func (s *Service) attemptConnect(id string, ctx context.Context) (model.Connecti
 	}
 
 	if r.preconnectSidecar {
-		// D7 (§4.4): overrides the settle-window auto-detection — always arm() here. A no-op if
-		// the script already exited; may synchronously flip this connection to 'error' via
-		// onPreconnectExit if it died between Start and here.
+		// overrides the settle-window auto-detection — always arm here.
 		s.deps.Preconnect.Arm(id)
 	}
 	if afterArm := s.StateOf(id); afterArm.Status == "error" {
@@ -849,9 +826,9 @@ func (s *Service) attemptConnect(id string, ctx context.Context) (model.Connecti
 		Since: nowMillis(), Caps: result.Caps,
 	}
 	s.emitState(state)
-	// D11 (Step 6a numbering): the renderer's own in-memory copies (the tree's expanded set,
-	// schemaColumnsState) drop on this push regardless — only the persisted L1 rows survive now
-	// (P24 D6), so a path the user re-opens this session reads through to a fresh server answer.
+	// (Step 6a numbering): the renderer's own in-memory copies (the tree's expanded set,
+	// schemaColumnsState) drop on this push regardless — only the persisted L1 rows survive now,
+	// so a path the user re-opens this session reads through to a fresh server answer.
 	s.metadataInvalidated.Emit(id)
 	return state, nil
 }
@@ -873,8 +850,7 @@ func (s *Service) finalizeAbortedAttempt(id string) (model.ConnectionState, erro
 		s.emitState(state)
 	} else {
 		// Remove raced us — the row (and, by the time this runs, likely its states entry too) is
-		// already gone. Delete states[id] rather than resurrecting an entry for an id that no
-		// longer exists, regardless of whether Remove's own delete already ran.
+		// already gone.
 		s.mu.Lock()
 		delete(s.states, id)
 		s.mu.Unlock()
@@ -883,8 +859,8 @@ func (s *Service) finalizeAbortedAttempt(id string) (model.ConnectionState, erro
 }
 
 func (s *Service) Disconnect(id string) (model.ConnectionState, error) {
-	// F4 (P108 Part 3): abort a racing in-flight Connect before it can finish and re-register a
-	// live adapter/"connected" state moments after this call reports "disconnected".
+	// F4: abort a racing in-flight Connect before it can finish and re-register a live
+	// adapter/"connected" state moments after this call reports "disconnected".
 	defer s.beginTeardown(id)()
 	s.abortInFlight(id)
 	s.deps.Preconnect.Stop(id)
@@ -897,9 +873,7 @@ func (s *Service) Disconnect(id string) (model.ConnectionState, error) {
 
 // MarkLost tears down a connection whose adapter stopped answering and turns its state to error, so
 // the next use reconnects instead of trusting a stale "connected". No-op unless the state is
-// connected and no connect or teardown is under way: a concurrent attempt wins. The check and the
-// teardown slot are one step under s.mu, so a Connect arriving after waits the teardown out. A
-// Disconnect, Remove or Update that joins the slot owns the final state: MarkLost then skips its emit.
+// connected and no connect or teardown is under way: a concurrent attempt wins.
 func (s *Service) MarkLost(id, detail string) {
 	s.mu.Lock()
 	_, tearing := s.tearing[id]
@@ -928,9 +902,8 @@ func (s *Service) MarkLost(id, detail string) {
 	}
 }
 
-// States returns every known state sorted by connection id (D7): Go map iteration is randomised,
-// so a literal port of `[...states.values()]` would hand the renderer a different order on every
-// call.
+// States returns every known state sorted by connection id: Go map iteration is randomised, so a
+// literal port of `[...states.values()]` would hand the renderer a different order on every call.
 func (s *Service) States() []model.ConnectionState {
 	s.mu.Lock()
 	out := make([]model.ConnectionState, 0, len(s.states))

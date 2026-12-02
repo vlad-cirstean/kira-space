@@ -8,10 +8,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Ported from tests/unit/engine-cache.spec.ts's "L2 page cache" and "L3 count cache" describe
-// blocks. Each test builds its own Cache, unlike the TypeScript spec's process-global singleton
-// that has to call clearPages()/clearCounts() between cases — the exact reason for making Cache a
-// constructed value here instead of a package-level one.
+// Each test builds its own Cache, unlike the TypeScript spec's process-global singleton that has to
+// call clearPages()/clearCounts() between cases — the exact reason for making Cache a constructed
+// value here instead of a package-level one.
 
 func fakePage(byteSize int) page.Page {
 	return page.TabularPage{ByteSize: byteSize}
@@ -76,16 +75,9 @@ func TestCache_InvalidateAfterMutation_DropsPagesButOnlyStalesCounts(t *testing.
 
 // P21 round 3 functional finding 16: InvalidateAfterMutation -> markTargetStale used to flip the
 // stale bool by round-tripping the entry through ByteLru.Set, which always moves the touched entry
-// to the newest end of the LRU eviction order — a stale-flip carries no new recency information of
-// its own, so this silently promoted whatever was merely being marked stale ahead of every other
-// L3 entry actually competing for the 2048-entry/256 KiB budget on real activity. (The finding as
-// originally written also described this as resetting the stored count's own 30-minute
-// countDropAfter clock; verified against this codebase that claim does not hold — that clock reads
-// storedCount's own `at` field, set once in put() and left untouched by the stale-flip either way,
-// a separate field from ByteLru's internal recency timestamp. The LRU-promotion effect below is
-// the real, verified part of the finding.) Direct coverage of the underlying mechanism —
-// ByteLru.Update leaving both position and its own internal timestamp untouched — lives in
-// lru_test.go's TestByteLru_UpdateDoesNotTouchPositionOrTimestamp.
+// to the newest end of the LRU eviction order — a stale-flip carries no new recency information
+// of its own, so this silently promoted whatever was merely being marked stale ahead of every other
+// L3 entry actually competing for the 2048-entry/256 KiB budget on real activity.
 func TestCache_InvalidateAfterMutation_DoesNotPromoteAStaleFlipInEvictionOrder(t *testing.T) {
 	const connID, staleTarget = "conn", "database:kira_test/schema:app/table:stale_me"
 	c := NewCache(DefaultPageBudgetBytes, nil)

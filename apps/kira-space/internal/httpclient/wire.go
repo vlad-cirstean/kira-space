@@ -15,12 +15,12 @@ import (
 	"unicode/utf8"
 )
 
-// maxWireBodyBytes — D4: 128 KiB. Distinct from P8's 256 KiB storage cap and the 10 MiB transfer
-// cap — this bounds a per-send bridge payload paid on *every* send, for a view nobody may open, not
+// maxWireBodyBytes — 128 KiB. Distinct from P8's 256 KiB storage cap and the 10 MiB transfer cap
+// — this bounds a per-send bridge payload paid on *every* send, for a view nobody may open, not
 // storage or transfer.
 const maxWireBodyBytes = 128 * 1024
 
-// WireExchange is P9 D13's Go source of truth, mirrored at packages/shared/domain/http.ts's
+// WireExchange is P9 Go source of truth, mirrored at packages/shared/domain/http.ts's
 // HttpWireExchange. Every field is documented there; not restated here.
 type WireExchange struct {
 	Request           string `json:"request"`
@@ -32,7 +32,7 @@ type WireExchange struct {
 
 // wireProxyFunc — http.ProxyFromEnvironment, the exact function sharedClient.Transport.Proxy
 // already is (client.go:44). A var, not a bare call, only so wire_test.go can substitute a fake
-// proxy function for D3's classification cases without setting a real HTTPS_PROXY.
+// proxy function for classification cases without setting a real HTTPS_PROXY.
 var wireProxyFunc = http.ProxyFromEnvironment
 
 // classifyFidelity is computed after Do returns because both resp.ProtoMajor and whether a
@@ -50,14 +50,11 @@ func classifyFidelity(resp *http.Response, httpReq *http.Request) string {
 }
 
 // capWireText applies the cap to a free-form buffer (raw/code/urlencoded bodies) — truncated with
-// a visible marker naming exactly how much was cut, never silently.
-//
-// mask runs BEFORE the cap, never after. A secret straddling the cut byte would
-// otherwise leave the kept prefix not matching the replacer's full registered pattern, so masking
-// the already-truncated text (the old call order, in bridge/http.go's maskSecrets) could leave an
-// unmasked secret prefix on the wire pane. mask is nil in every context with no secret to mask
-// (the common case) or in wire_test.go's own
-// direct calls.
+// a visible marker naming exactly how much was cut, never silently. mask runs BEFORE the cap, never
+// after. A secret straddling the cut byte would otherwise leave the kept prefix not matching the
+// replacer's full registered pattern, so masking the already-truncated text (the old call order, in
+// bridge/http.go's maskSecrets) could leave an unmasked secret prefix on the wire pane. mask is nil
+// in every context with no secret to mask (the common case) or in wire_test.go's own direct calls.
 func capWireText(s string, mask *strings.Replacer) (string, bool) {
 	if mask != nil {
 		s = mask.Replace(s)
@@ -74,9 +71,9 @@ func capWireText(s string, mask *strings.Replacer) (string, bool) {
 	return s[:cut] + fmt.Sprintf("\n[… %d more bytes …]", len(s)-cut), true
 }
 
-// binaryMarker is D4's elision marker, shared by a `file` body and a formdata file part — the
-// header's own Content-Length always carries the real size (D4's "never lies about size" rule), so
-// this only ever has to say which bytes it is standing in for.
+// binaryMarker is elision marker, shared by a `file` body and a formdata file part — the header's
+// own Content-Length always carries the real size ("never lies about size" rule), so this only ever
+// has to say which bytes it is standing in for.
 func binaryMarker(n int64, name string) string {
 	if name == "" {
 		name = "file"
@@ -85,10 +82,10 @@ func binaryMarker(n int64, name string) string {
 }
 
 // renderRequestBody is the per-mode dispatch, run over the exact same Body/formBoundary Send just
-// used to build the real request — never a resolved or renderer-derived value. fileContentLength is
-// httpReq.ContentLength for a `file` body: buildFile's own os.Stat already resolved it once: the
-// "the Content-Length in the head is always the real one" invariant extended to the marker's
-// count, rather than a second, possibly-racing os.Stat here.
+// used to build the real request — never a resolved or renderer-derived value. fileContentLength
+// is httpReq.ContentLength for a `file` body: buildFile's own os.Stat already resolved it once: the
+// "the Content-Length in the head is always the real one" invariant extended to the marker's count,
+// rather than a second, possibly-racing os.Stat here.
 func renderRequestBody(body Body, formBoundary string, fileContentLength int64, mask *strings.Replacer) (text string, elided bool, err error) {
 	mode := body.Mode
 	if mode == "" {
@@ -104,7 +101,7 @@ func renderRequestBody(body Body, formBoundary string, fileContentLength int64, 
 		text, truncated := capWireText(body.Code, mask)
 		return text, truncated, nil
 	case BodyURLEncoded:
-		// D4: the *encoded* string buildURLEncoded produced, not a re-derivation — url.QueryEscape's
+		// the *encoded* string buildURLEncoded produced, not a re-derivation — url.QueryEscape's
 		// '+'-for-space is exactly what a raw view exists to confirm.
 		encoded, encErr := encodeURLEncodedFields(body.URLEncoded)
 		if encErr != nil {
@@ -180,11 +177,9 @@ func renderRequest(httpReq *http.Request, body Body, formBoundary string, mask *
 	return string(head) + bodyText, bodyElided, nil
 }
 
-// renderResponseHead is the status line and headers only, from httputil.DumpResponse(resp,
-// false) — the measured reconstruction (alphabetised, canonicalised, and for an h2 response an
-// honest status line over HTTP/1.1-style header lines). The body is deliberately not included here
-// — RawExchangePane.vue concatenates the Response object's own body locally rather than this
-// duplicating it across the bridge.
+// renderResponseHead is the status line and headers only, from httputil.DumpResponse(resp, false)
+// — the measured reconstruction (alphabetised, canonicalised, and for an h2 response an honest
+// status line over HTTP/1.1-style header lines).
 func renderResponseHead(resp *http.Response) (string, error) {
 	head, err := httputil.DumpResponse(resp, false)
 	if err != nil {

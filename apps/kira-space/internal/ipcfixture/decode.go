@@ -53,7 +53,7 @@ type LogicalStreamPage struct {
 }
 
 // decodeColumn is decode.ts's decodeColumn, built on page.IsNull/page.CellText — never a
-// hand-rolled reimplementation (P50 D6, restated by P58f §4.3(b) for this port).
+// hand-rolled reimplementation (P50, restated (b) for this port).
 func decodeColumn(chunk page.Chunk, rowCount int) []*string {
 	out := make([]*string, rowCount)
 	for row := 0; row < rowCount; row++ {

@@ -34,9 +34,7 @@ type ctrlFrame struct {
 	Reset  bool   `json:"reset,omitempty"`
 }
 
-// Serve attaches dev to the session's terminal and pumps frames until either side ends. Binary
-// frames carry terminal bytes both ways; text frames are JSON control messages. authorized runs
-// after Attach: a revoke or permission change racing the attach finds no hold to release.
+// Serve attaches dev to the session's terminal and pumps frames until either side ends.
 func (b *Broker) Serve(w http.ResponseWriter, r *http.Request, dev repos.MobileDeviceRow, sessionID string, authorized func() bool) {
 	q := r.URL.Query()
 	cols, errC := strconv.Atoi(q.Get("cols"))

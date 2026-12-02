@@ -84,10 +84,9 @@ func buildBodyErr(t *testing.T, b Body) error {
 	return err
 }
 
-// §6.3 case 1: form-data with a real temp file — the server's own ParseMultipartForm sees both
-// the text field and the file part, the file's bytes are byte-identical to what was on disk, and
-// the part's own Content-Type is the row's override when set and application/octet-stream when
-// not.
+// case 1: form-data with a real temp file — the server's own ParseMultipartForm sees both the
+// text field and the file part, the file's bytes are byte-identical to what was on disk, and the
+// part's own Content-Type is the row's override when set and application/octet-stream when not.
 func TestBuildBody_FormDataRealFile(t *testing.T) {
 	dir := t.TempDir()
 	filePath := filepath.Join(dir, "report.csv")
@@ -148,8 +147,8 @@ func TestBuildBody_FormDataRealFile(t *testing.T) {
 	}
 }
 
-// §6.3 case 2: the multipart Content-Length is exact and the request is not chunked — the server
-// sees a Content-Length equal to the bytes it actually reads, and TransferEncoding is empty.
+// case 2: the multipart Content-Length is exact and the request is not chunked — the server sees
+// a Content-Length equal to the bytes it actually reads, and TransferEncoding is empty.
 func TestBuildBody_MultipartContentLengthExact(t *testing.T) {
 	dir := t.TempDir()
 	filePath := filepath.Join(dir, "data.bin")
@@ -185,8 +184,8 @@ func TestBuildBody_MultipartContentLengthExact(t *testing.T) {
 	}
 }
 
-// §6.3 case 3: a 307 redirect replays a file body (F4) — without GetBody this is the case that
-// fails with "cannot retry request with non-replayable body".
+// case 3: a 307 redirect replays a file body — without GetBody this is the case that fails with
+// "cannot retry request with non-replayable body".
 func TestBuildBody_RedirectReplaysFileBody(t *testing.T) {
 	dir := t.TempDir()
 	filePath := filepath.Join(dir, "payload.bin")
@@ -221,7 +220,7 @@ func TestBuildBody_RedirectReplaysFileBody(t *testing.T) {
 	}
 }
 
-// §6.3 case 4: urlencoded preserves the user's own field order and encodes a space as '+' (F6).
+// case 4: urlencoded preserves the user's own field order and encodes a space as '+'.
 func TestBuildBody_URLEncodedOrderAndSpaceEncoding(t *testing.T) {
 	var gotBody, gotContentType string
 	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
@@ -245,8 +244,8 @@ func TestBuildBody_URLEncodedOrderAndSpaceEncoding(t *testing.T) {
 	}
 }
 
-// §6.3 case 5: a binary body sets an exact Content-Length and no Content-Type (F3), and a missing
-// path is CodeBadRequest with the path named in the message.
+// case 5: a binary body sets an exact Content-Length and no Content-Type, and a missing path is
+// CodeBadRequest with the path named in the message.
 func TestBuildBody_BinaryBodyLengthAndNoContentType(t *testing.T) {
 	dir := t.TempDir()
 	filePath := filepath.Join(dir, "image.bin")
@@ -290,9 +289,9 @@ func TestBuildBody_BinaryBodyLengthAndNoContentType(t *testing.T) {
 	}
 }
 
-// §6.3 case 6: Content-Type precedence (D7) — a user-set application/vnd.api+json beats code·json's
-// default, and a user-set bare multipart/form-data gets the generated boundary appended so the
-// body still parses server-side.
+// case 6: Content-Type precedence — a user-set application/vnd.api+json beats code·json's
+// default, and a user-set bare multipart/form-data gets the generated boundary appended so the body
+// still parses server-side.
 func TestBuildBody_ContentTypePrecedence(t *testing.T) {
 	var gotContentType string
 	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {

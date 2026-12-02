@@ -10,10 +10,6 @@ import (
 // userinfoPassword returns the userinfo password of uri, decoded; nil when uri has no "://", no
 // userinfo, or no ':' in it. Deliberate string surgery on the userinfo segment only, not a round
 // trip through WHATWG URL (net/url's own serialisation does not match it byte for byte).
-//
-// Algorithm: locate "://"; the authority runs to the first /, ? or # after it; if it contains @,
-// split at the last @ (a password can itself contain an encoded @); the userinfo's password is
-// everything after its first : (a username can itself contain an encoded :).
 func userinfoPassword(uri string) *string {
 	authorityStart, end, ok := findAuthority(uri)
 	if !ok {
@@ -33,8 +29,8 @@ func userinfoPassword(uri string) *string {
 	return &plain
 }
 
-// foldPassword is the URI-mode single-source-of-truth rule (P181): password goes into uri's
-// userinfo unless the URI already carries a non-empty one, which is the freshest signal.
+// foldPassword is the URI-mode single-source-of-truth rule: password goes into uri's userinfo
+// unless the URI already carries a non-empty one, which is the freshest signal.
 func foldPassword(uri string, password *string) string {
 	if pw := userinfoPassword(uri); pw != nil && *pw != "" {
 		return uri
@@ -61,9 +57,8 @@ func queryRange(uri string) (start, end int, ok bool) {
 	return start, end, true
 }
 
-// uriQueryOptions returns uri's query pairs as options, decoded like the renderer's
-// URLSearchParams loop (raw fallback on a bad escape, last value wins). Adapters read endpoint,
-// bucket and sslmode from Options even in URI mode.
+// uriQueryOptions returns uri's query pairs as options, decoded like the renderer's URLSearchParams
+// loop (raw fallback on a bad escape, last value wins).
 func uriQueryOptions(uri string) map[string]any {
 	out := map[string]any{}
 	start, end, ok := queryRange(uri)
@@ -133,16 +128,14 @@ func findAuthority(uri string) (start, end int, ok bool) {
 }
 
 // uriHasAmbiguousPassword detects a URI-mode password containing a raw (unencoded) /, ? or #.
-// findAuthority ends the authority at the first such character after "://", so
-// e.g. "postgres://u:pa/ss@h/db" detects an authority of "u:pa" (no '@' in it, so
-// userinfoPassword returns nil) while the URI's real '@' sits past that point — foldPassword would
-// then inject a second password next to the raw one.
-//
-// Heuristic: an '@' exists after the first /, ? or # following "://", AND the segment before
-// that delimiter (what findAuthority mistook for the whole authority) has no '@' of its own (one
-// there means findAuthority already saw the real userinfo, and the later '@' belongs to the path or
-// query), AND it contains a ':' outside a bracketed IPv6 host, AND the text after that ':' is not
-// an all-digit port — exactly the shape a genuine "host:port" (with no
+// findAuthority ends the authority at the first such character after "://", so e.g.
+// "postgres://u:pa/ss@h/db" detects an authority of "u:pa" (no '@' in it, so userinfoPassword
+// returns nil) while the URI's real '@' sits past that point — foldPassword would then inject a
+// second password next to the raw one. Heuristic: an '@' exists after the first /, ? or # following
+// "://", AND the segment before that delimiter (what findAuthority mistook for the whole authority)
+// has no '@' of its own (one there means findAuthority already saw the real userinfo, and the later
+// '@' belongs to the path or query), AND it contains a ':' outside a bracketed IPv6 host, AND the
+// text after that ':' is not an all-digit port — exactly the shape a genuine "host:port" (with no
 // userinfo, and so no password, at all) never has. A password properly percent-encoded (the fix
 // validateMode's own error message asks for) contains no raw delimiter and is never flagged.
 func uriHasAmbiguousPassword(uri string) bool {

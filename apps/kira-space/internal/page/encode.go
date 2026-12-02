@@ -136,7 +136,7 @@ func encodeStreamPage(b *flatbuffers.Builder, p StreamPage) flatbuffers.UOffsetT
 
 // encodeChunk always writes all four vectors, even at length zero: offsets/truncated are
 // `(required)` in the schema, and an omitted vector decodes as `null` on the TypeScript side, not
-// an empty array (P11 schema note).
+// an empty array ( schema note).
 func encodeChunk(b *flatbuffers.Builder, c Chunk) flatbuffers.UOffsetT {
 	dataOff := b.CreateByteVector(c.Data)
 	offsetsOff := createUint32Vector(b, c.Offsets)
@@ -199,17 +199,13 @@ func encodePagePosition(b *flatbuffers.Builder, p PagePosition) flatbuffers.UOff
 }
 
 // createUint32Vector writes v as a FlatBuffers [uint] vector — 4-byte aligned by construction,
-// which is what lets the generated TypeScript hand back a zero-copy Uint32Array view.
-//
-// docs/PERF.md traced part of the Go-side encode regression to this vector: the generated
-// Go runtime has a bulk CreateByteVector for []byte but nothing equivalent for []uint32, so the
-// original implementation went through one PrependUint32 call per element (~400,000 calls at the
-// widest fixture). On a little-endian host, v's own memory layout is already byte-identical
-// to the wire format's little-endian uint32 vector (confirmed against encode.go's WriteUint32,
-// which always writes least-significant-byte first regardless of host), so the fast path
-// reinterprets v as a []byte with unsafe.Slice and reuses CreateByteVector's own single-copy
-// Prep+copy — then patches CreateByteVector's length prefix, which counts bytes, into an element
-// count, since the wire format's vector length is "how many uint32s" not "how many bytes".
+// which is what lets the generated TypeScript hand back a zero-copy Uint32Array view. On a
+// little-endian host, v's own memory layout is already byte-identical to the wire format's
+// little-endian uint32 vector (confirmed against encode.go's WriteUint32, which always writes
+// least-significant-byte first regardless of host), so the fast path reinterprets v as a []byte
+// with unsafe.Slice and reuses CreateByteVector's own single-copy Prep+copy — then patches
+// CreateByteVector's length prefix, which counts bytes, into an element count, since the wire
+// format's vector length is "how many uint32s" not "how many bytes".
 func createUint32Vector(b *flatbuffers.Builder, v []uint32) flatbuffers.UOffsetT {
 	if !hostIsLittleEndian || len(v) == 0 {
 		return createUint32VectorSlow(b, v)

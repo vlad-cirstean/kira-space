@@ -16,14 +16,14 @@ type CreatorInput struct {
 }
 
 // Creator is Apply's one-method seam onto connections.Service.Create — the same per-consumer
-// interface discipline connections.Backend and tree.Backend already follow (D3).
+// interface discipline connections.Backend and tree.Backend already follow.
 type Creator interface {
 	Create(CreatorInput) (model.ConnectionSummary, error)
 }
 
-// ReportRow is one row of D9's Report — Error is a D11 reason code on a password-only failure, or
-// a Creator error's message when the row's Create call itself failed. JSON tags: this struct
-// crosses the bridge verbatim as DataGripService.Import's return value.
+// ReportRow is one row of Report — Error is a reason code on a password-only failure, or a
+// Creator error's message when the row's Create call itself failed. JSON tags: this struct crosses
+// the bridge verbatim as DataGripService.Import's return value.
 type ReportRow struct {
 	UUID             string `json:"uuid"`
 	Name             string `json:"name"`
@@ -32,7 +32,7 @@ type ReportRow struct {
 	Error            string `json:"error,omitempty"`
 }
 
-// Report is what Apply answers with (D9). It never carries a password.
+// Report is what Apply answers with. It never carries a password.
 type Report struct {
 	Rows []ReportRow `json:"rows"`
 }
@@ -115,9 +115,8 @@ func applyOne(ds DataSource, projectDir string, cfg SecurityConfig, secretsAvail
 		}
 	}
 
-	// D8: a Linux box with no KIRA_INSECURE_SECRETS set, or a Mac whose Keychain probe failed —
-	// this app's own secret storage, not DataGrip's. Every selected row still creates, with no
-	// password, rather than the whole import failing.
+	// a Linux box with no KIRA_INSECURE_SECRETS set, or a Mac whose Keychain probe failed — this
+	// app's own secret storage, not DataGrip's.
 	if !secretsAvailable {
 		password = nil
 		passwordImported = false
@@ -154,11 +153,10 @@ func applyOne(ds DataSource, projectDir string, cfg SecurityConfig, secretsAvail
 var lookupPasswordFn = lookupPassword
 
 // lookupPassword is the (now single-backend) credential fetch for one data source, run once, at
-// Apply time. cfg.Provider is checked directly rather than through LookupOrder, because
-// KEEPASS and MEMORY_ONLY/DO_NOT_STORE both resolve to "no backend to try" but need different
-// refusals: KEEPASS means a real store exists that this app cannot read (file-based
-// PasswordSafe was scoped out), while MEMORY_ONLY/
-// DO_NOT_STORE means DataGrip itself never saved anything.
+// Apply time. cfg.Provider is checked directly rather than through LookupOrder, because KEEPASS and
+// MEMORY_ONLY/DO_NOT_STORE both resolve to "no backend to try" but need different refusals: KEEPASS
+// means a real store exists that this app cannot read (file-based PasswordSafe was scoped out),
+// while MEMORY_ONLY/ DO_NOT_STORE means DataGrip itself never saved anything.
 func lookupPassword(ds DataSource, cfg SecurityConfig) (password, username string, err error) {
 	if cfg.Provider == "KEEPASS" {
 		return "", "", &RefusalError{

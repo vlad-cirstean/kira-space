@@ -65,8 +65,7 @@ func write(path, action string, p perm, h deviceHandler) route {
 	return route{method: http.MethodPost, path: path, access: accessDevice, perm: p, action: action, handle: h}
 }
 
-// routes is the complete app-port API. The mux registers exactly these, and a test walks them: a
-// new endpoint is a deliberate row here. A row that changes state names its permission and audit
+// routes is the complete app-port API. A row that changes state names its permission and audit
 // action; appMux then adds the CSRF check, the device cookie, the permission gate, the write rate
 // limit, the idempotency protocol and the audit line around it, so a row is only its handler.
 func (s *Server) routes() []route {

@@ -170,9 +170,8 @@ type builder struct {
 	elems []elemRec
 }
 
-// elem adds the tokens of one argv element. masked is the element text; parts are its tokens (Join inside the
-// element already set). An element that needs shell quotes is wrapped in quote tokens, or, as one plain token,
-// carries them in its text.
+// elem adds the tokens of one argv element. masked is the element text; parts are its tokens (Join
+// inside the element already set).
 func (b *builder) elem(masked string, parts []Token, role elemRole) {
 	b.elems = append(b.elems, elemRec{at: len(b.toks), role: role})
 	if q := ShellQuote(masked); q != masked {

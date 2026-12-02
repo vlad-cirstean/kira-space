@@ -141,8 +141,8 @@ func (s *Service) Remove(id string) error {
 }
 
 // RegenerateKey mints a brand-new correlation key for connectionID, discarding whatever existed
-// before (plan §2.5's own "manual and explicit... never automatic" rotation). Every masked
-// correlation tag for this connection changes as a result.
+// before ( "manual and explicit... never automatic" rotation). Every masked correlation tag for
+// this connection changes as a result.
 func (s *Service) RegenerateKey(connectionID string) error {
 	if err := s.keys.Regenerate(connectionID); err != nil {
 		return err
@@ -152,7 +152,7 @@ func (s *Service) RegenerateKey(connectionID string) error {
 }
 
 // Counts returns every connection id with at least one rule, mapped to its rule count — the
-// Settings glance's own backend (§7.5).
+// Settings glance's own backend.
 func (s *Service) Counts() (map[string]int, error) {
 	return s.rules.CountByConnection()
 }
@@ -183,8 +183,8 @@ func (s *Service) MaskSetFor(connectionID string) (mask.Set, error) {
 		return set, nil
 	}
 
-	// §4.2's conflict fold: two rules matching the same column name (under different table_name
-	// values) collapse to the stricter one, mask.Stricter's own ranking.
+	// conflict fold: two rules matching the same column name (under different table_name values)
+	// collapse to the stricter one, mask.Stricter's own ranking.
 	folded := map[string]mask.Rule{}
 	for _, row := range rows {
 		r := mask.Rule{Kind: mask.Kind(row.Kind), KeepHint: row.KeepHint, Correlate: row.Correlate}
@@ -196,8 +196,8 @@ func (s *Service) MaskSetFor(connectionID string) (mask.Set, error) {
 		}
 	}
 
-	// §2.5's own lazy creation: a key is minted only if some folded rule actually correlates —
-	// a connection with every rule set to redact-only, or only `number` rules, never gets one.
+	// lazy creation: a key is minted only if some folded rule actually correlates — a connection
+	// with every rule set to redact-only, or only `number` rules, never gets one.
 	needsKey := false
 	for _, r := range folded {
 		if r.Correlate {
@@ -219,21 +219,17 @@ func (s *Service) MaskSetFor(connectionID string) (mask.Set, error) {
 	return set, nil
 }
 
-// CorrelationKeyHex returns connectionID's own correlation key, hex-encoded, minting one first
-// (the lazy creation) if the connection has at least one correlating rule and none exists yet.
-// "" means the connection needs no key at all. It is added because the design (the grid preview
-// computing tags locally via Web Crypto, to match MCP's output byte-for-byte) is otherwise
-// impossible: the renderer has no other way to obtain the raw key. The renderer is not the
-// adversary the MCP path defends against — exposing the key to it mirrors how a connection
-// password already reaches the renderer for editing (connections.Reveal) — but this is still the
-// one seam that ever sends the key outside this process, so it must never be reachable from
-// anything but the grid preview's own local tag computation.
-//
-// Folding is deliberately NOT applied before checking "does anything correlate": a raw rule with
-// correlate=true that later loses a fold to a stricter, non-correlating rule on the same
-// column still triggers a mint here. That mints a key that ends up unused for that particular
-// column — harmless (an unused key sitting in the store, never surfaced anywhere) rather than a
-// correctness bug, and far simpler than re-deriving the fold just to decide whether to mint.
+// CorrelationKeyHex returns connectionID's own correlation key, hex-encoded, minting one first (the
+// lazy creation) if the connection has at least one correlating rule and none exists yet. It is
+// added because the design (the grid preview computing tags locally via Web Crypto, to match MCP's
+// output byte-for-byte) is otherwise impossible: the renderer has no other way to obtain the raw
+// key. The renderer is not the adversary the MCP path defends against — exposing the key to it
+// mirrors how a connection password already reaches the renderer for editing (connections.Reveal)
+// — but this is still the one seam that ever sends the key outside this process, so it must never
+// be reachable from anything but the grid preview's own local tag computation. That mints a key
+// that ends up unused for that particular column — harmless (an unused key sitting in the store,
+// never surfaced anywhere) rather than a correctness bug, and far simpler than re-deriving the fold
+// just to decide whether to mint.
 func (s *Service) CorrelationKeyHex(connectionID string) (string, error) {
 	rows, err := s.rules.ListForConnection(connectionID)
 	if err != nil {

@@ -19,7 +19,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// browse_table limits (P535). The SDK enforces the schema maxima first; the handler re-checks them.
+// browse_table limits. The SDK enforces the schema maxima first; the handler re-checks them.
 const (
 	browseDefaultRows = 50
 	browseMaxRows     = adapterhost.MaxBrowseRows
@@ -587,9 +587,7 @@ func (s *Server) resolveBrowse(args browseTableArgs) (rv queryResolution, sh bro
 	return rv, sh, nil, nil, nil, false
 }
 
-// describeRelation is the table's columns with its real kind. Describe reports the kind the path names, which
-// the agent chose, so the kind comes from the parent's listing: a view reached through a "table" path is
-// still a view.
+// describeRelation is the table's columns with its real kind.
 func (s *Server) describeRelation(ctx context.Context, summary model.ConnectionSummary, path string) (model.ObjectMeta, error) {
 	desc, err := s.cfg.Tree.Describe(ctx, summary.ID, path, false, nil)
 	if err != nil {

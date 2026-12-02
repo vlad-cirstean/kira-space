@@ -23,7 +23,7 @@ func (f *fakeConnsList) ConnectContext(context.Context, string) (model.Connectio
 }
 
 // fakeTree records whether any of its three methods was ever called — the schema-browsing tools'
-// own gate (M7 finding #8) must refuse before reaching any of them, never after.
+// own gate must refuse before reaching any of them, never after.
 type fakeTree struct {
 	calls int
 }
@@ -67,11 +67,10 @@ func isErrorResult(t *testing.T, res *mcp.CallToolResult) string {
 	return tc.Text
 }
 
-// TestSchemaBrowsingToolsRefuseWhenReadModeDeny: describe (children and table)/
-// describeSchema previously checked only resolveEnabled (mcp_enabled) and never consulted the
-// connection's own read permission mode at all — a connection whose read mode is "deny" still had
-// its full schema browsable by an MCP client. Each must refuse before ever reaching the tree
-// service.
+// TestSchemaBrowsingToolsRefuseWhenReadModeDeny: describe (children and table)/ describeSchema
+// previously checked only resolveEnabled (mcp_enabled) and never consulted the connection's own
+// read permission mode at all — a connection whose read mode is "deny" still had its full schema
+// browsable by an MCP client. Each must refuse before ever reaching the tree service.
 func TestSchemaBrowsingToolsRefuseWhenReadModeDeny(t *testing.T) {
 	conns := &fakeConnsList{summaries: []model.ConnectionSummary{mcpEnabledSummary("c1", "deny")}}
 	tr := &fakeTree{}

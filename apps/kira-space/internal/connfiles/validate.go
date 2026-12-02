@@ -36,9 +36,8 @@ func notUsed(path, why string) *ValidationError {
 	return bad(path, "backend.studio.connectionFiles.fieldNotUsed.body", map[string]string{"field": strings.TrimPrefix(strings.ReplaceAll(path, "/", "."), "."), "why": why})
 }
 
-// secretOptionKeys are query parameters whose value is a secret a driver honours: pgx's password and key
-// passphrase, Mongo's key-file passphrase and proxy password. A URI keeps them inside its secret;
-// fields mode has no slot for them, so an options key in this set is refused.
+// secretOptionKeys are query parameters whose value is a secret a driver honours: pgx's password
+// and key passphrase, Mongo's key-file passphrase and proxy password.
 var secretOptionKeys = map[string]bool{
 	"password": true, "sslpassword": true, "tlscertificatekeyfilepassword": true, "proxypassword": true,
 }

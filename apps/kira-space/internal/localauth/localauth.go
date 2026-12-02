@@ -63,9 +63,9 @@ type EvaluateFunc func(reason string) (Outcome, error)
 // platform, or a Mac with neither biometry nor a login password, that cannot honour it.
 type AvailableFunc func() bool
 
-// Authorizer implements P14 D6's whole reveal-gate decision table. Safe for concurrent use —
-// Wails bound-service calls each run on their own goroutine (never the main thread), so two
-// windows' Reveal calls can race here for real.
+// Authorizer implements whole reveal-gate decision table. Safe for concurrent use — Wails
+// bound-service calls each run on their own goroutine (never the main thread), so two windows'
+// Reveal calls can race here for real.
 type Authorizer struct {
 	now       func() time.Time
 	evaluate  EvaluateFunc
@@ -119,9 +119,8 @@ func (a *Authorizer) Authorize(reason string, confirmed bool) (Outcome, error) {
 
 	if !a.available() {
 		if confirmed {
-			// D5: the in-app confirm is a deliberate-action gate, not an authentication — it
-			// grants this one reveal but records no grace, unlike a real evaluate() success.
-			// Re-opening another dialog inside the "grace window" still asks again.
+			// the in-app confirm is a deliberate-action gate, not an authentication — it grants
+			// this one reveal but records no grace, unlike a real evaluate success.
 			return Granted, nil
 		}
 		return Unavailable, nil
@@ -160,14 +159,9 @@ const (
 	GateFetchError
 )
 
-// Gated runs the whole reveal gate once: authorize(reason, confirmed), pass Cancelled/
-// Unavailable straight through, otherwise call fetch and report its own error separately from an
-// Authorize error. Both internal/connections.Service.Reveal and internal/apivars.Service.reveal
-// call this with their own *Authorizer.Authorize method value and their own decrypt/secrets-get
-// fetch, then map GateOutcome to their own result type and do their own logging. fetch returns
-// *string rather than string: connections.Service.Reveal's own Secrets.Get can legitimately answer
-// (nil, nil) for a connection with no stored password, a real outcome distinct from an empty
-// string that both RevealResult types' own Password/Value field already carries as *string.
+// Gated runs the whole reveal gate once: authorize(reason, confirmed), pass Cancelled/ Unavailable
+// straight through, otherwise call fetch and report its own error separately from an Authorize
+// error.
 func Gated(
 	authorize func(reason string, confirmed bool) (Outcome, error),
 	reason string, confirmed bool,

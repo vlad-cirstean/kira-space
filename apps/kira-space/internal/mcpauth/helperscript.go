@@ -30,9 +30,7 @@ func HeaderHelperScriptPath(home string) string {
 // `--help`, but real, and it re-runs the command on every connection attempt, so a token rotation
 // that only rewrites tokenPath's own content needs no re-registration at all). 0700 (owner rwx
 // only): this script's own path is what an add-json call names, never a secret itself, but only
-// this file's owner should be able to run or read it. Called once per embedded server start
-// (bridge/dbmcp.go's own startFn) — idempotent and cheap, so a repeat call (a second enable within
-// the same app run) just rewrites the identical content.
+// this file's owner should be able to run or read it.
 func EnsureHeaderHelperScript(home, tokenPath string) (string, error) {
 	if err := fileservice.HostPrivate().MkdirAll(home); err != nil {
 		return "", fmt.Errorf("mcpauth: mkdir %s: %w", home, err)

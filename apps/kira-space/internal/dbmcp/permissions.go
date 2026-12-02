@@ -7,7 +7,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// modes is one connection's MCP permission words (M2 §4.1), each one of deny/allow/prompt. masked is
+// modes is one connection's MCP permission words, each one of deny/allow/prompt. masked is
 // browse_table's, with inherit already resolved to read's value.
 type modes struct{ read, write, ddl, masked string }
 
@@ -34,8 +34,7 @@ func (s *Server) dbReviewResolver() func(string) bool { return reviewResolver(s.
 
 // reviewFor reports whether a call's result is held: the setting of the declared mode or of the
 // detected class. Either one holds, so declaring a weaker mode than the statement looks like never
-// skips review (tightenByClass accepts a weaker statement than its mode). An unknown class holds when
-// any mode does.
+// skips review (tightenByClass accepts a weaker statement than its mode).
 func (s *Server) reviewFor(c model.ConnectionSummary, mode string, class adapters.OpClass) bool {
 	if mode == modeMasked {
 		return s.reviewForMode(c, mode)

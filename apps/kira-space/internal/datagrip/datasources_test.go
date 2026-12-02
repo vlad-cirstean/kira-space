@@ -15,8 +15,8 @@ func findByUUID(sources []DataSource, uuid string) (DataSource, bool) {
 	return DataSource{}, false
 }
 
-// TestParseProjectSixSourcesRoundTrip is §4.2 case 1: uuid, name, driver-ref, jdbc-url, and the
-// local file's user-name/secret-storage/dbms all pull across correctly, correlated by uuid.
+// TestParseProjectSixSourcesRoundTrip is case 1: uuid, name, driver-ref, jdbc-url, and the local
+// file's user-name/secret-storage/dbms all pull across correctly, correlated by uuid.
 func TestParseProjectSixSourcesRoundTrip(t *testing.T) {
 	project, err := ParseProject("testdata/project-six")
 	if err != nil {
@@ -98,7 +98,7 @@ func TestParseProjectIDELevelRootShape(t *testing.T) {
 	}
 }
 
-// TestParseProjectAcceptsIdeaDirDirectly is D13: a caller may point at the .idea folder itself.
+// TestParseProjectAcceptsIdeaDirDirectly is a caller may point at the.idea folder itself.
 func TestParseProjectAcceptsIdeaDirDirectly(t *testing.T) {
 	project, err := ParseProject("testdata/project-six/.idea")
 	if err != nil {
@@ -134,7 +134,7 @@ func TestParseProjectDirResolvesToParentOfIdea(t *testing.T) {
 	}
 }
 
-// TestParseProjectRejectsFolderWithNoIdea is the negative case for D13's validation.
+// TestParseProjectRejectsFolderWithNoIdea is the negative case for validation.
 func TestParseProjectRejectsFolderWithNoIdea(t *testing.T) {
 	if _, err := ParseProject(t.TempDir()); err == nil {
 		t.Fatalf("expected an error for a folder with no .idea/dataSources.xml")

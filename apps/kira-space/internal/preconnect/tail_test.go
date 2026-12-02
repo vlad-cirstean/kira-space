@@ -19,11 +19,10 @@ func TestTailTracker(t *testing.T) {
 		{"unterminated remainder counts as the tail", []string{"partial line, no newline yet"}, "partial line, no newline yet"},
 		{"carriage return newline", []string{"one\r\ntwo\r\n"}, "two"},
 		{"truncated over 200 chars", []string{strings.Repeat("x", 250) + "\n"}, strings.Repeat("x", 200)},
-		// A bare '\r' (a progress-bar rewrite) is not a line
-		// separator on its own (splitLines only treats '\r\n' as one) — several of these, each
-		// re-writing the same visual line, must still resolve to a stable, correctly-truncated
-		// value() answer, not something that depends on how the underlying reads happened to be
-		// chunked.
+		// A bare '\r' (a progress-bar rewrite) is not a line separator on its own (splitLines only
+		// treats '\r\n' as one) — several of these, each re-writing the same visual line, must
+		// still resolve to a stable, correctly-truncated value() answer, not something that depends
+		// on how the underlying reads happened to be chunked.
 		{"bare carriage returns are not line separators", []string{"10%\r50%\r100%"}, "10%\r50%\r100%"},
 	}
 	for _, tt := range tests {

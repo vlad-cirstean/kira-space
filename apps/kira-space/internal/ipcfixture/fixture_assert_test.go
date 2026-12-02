@@ -86,9 +86,9 @@ func canonicalize(t *testing.T, v any) any {
 	return out
 }
 
-// assertMatchesCommittedJSONFixture is every TestFixture_*'s final step (§4.5 step 1/2): the real
-// run's captured Control/Port snapshots must match jsonFixturePath's committed content, modulo the
-// keyset continuation-token finding (frozen.go's MaskContinuationTokens).
+// assertMatchesCommittedJSONFixture is every TestFixture_*'s final step ( step 1/2): the real run's
+// captured Control/Port snapshots must match jsonFixturePath's committed content, modulo the keyset
+// continuation-token finding (frozen.go's MaskContinuationTokens).
 func assertMatchesCommittedJSONFixture(t *testing.T, rec *Recorder, jsonFixturePath string) {
 	t.Helper()
 	want := loadCommittedJSONFixture(t, jsonFixturePath)
@@ -123,12 +123,11 @@ func repoRootForWrite(t *testing.T) string {
 	return filepath.Clean(filepath.Join(wd, "..", "..", "..", ".."))
 }
 
-// maybeWriteFixture is the write-mode branch, the Go analogue of every
-// backend.spec.ts's own `if (isFixtureWriteMode()) { writeFixtureModule(...); return; }` — when
-// KIRA_IPC_FIXTURES=write, this writes rec's own captured (and already adapter-frozen, per
-// frozen.go) snapshots straight to the real tests/ipc/<adapterName>/<adapterName>.fixture.ts,
-// exactly as the TypeScript generator this package replaces did, and reports true so the caller
-// skips the read-mode assertion. Read mode (the default, and every CI run) always returns false.
+// maybeWriteFixture is the write-mode branch, the Go analogue of every backend.spec.ts's own `if
+// (isFixtureWriteMode()) { writeFixtureModule(...); return; }` — when KIRA_IPC_FIXTURES=write,
+// this writes rec's own captured (and already adapter-frozen, per frozen.go) snapshots straight to
+// the real tests/ipc/<adapterName>/<adapterName>.fixture.ts, exactly as the TypeScript generator
+// this package replaces did, and reports true so the caller skips the read-mode assertion.
 func maybeWriteFixture(t *testing.T, rec *Recorder, adapterName string) bool {
 	t.Helper()
 	if !IsWriteMode() {

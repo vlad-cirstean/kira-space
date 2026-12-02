@@ -7,13 +7,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// CacheStats is data-ops.ts's CacheStats, six ints. The router merges this with the Node engine's
-// own stats during coexistence — that merge lives in the router, not here.
-// JSON tags matter here, not just style: this struct crosses the wire directly as a data-plane
-// response/event payload, and the renderer's CacheStats expects these exact lowercase-first
-// key names — without the tags, encoding/json would emit "L2Bytes" and the renderer's zod parse
-// would fail (its own decode is more forgiving, matching case-insensitively, which is exactly the
-// kind of one-way compatibility that hides this bug until the marshal side is exercised).
+// CacheStats is data-ops.ts's CacheStats, six ints. JSON tags matter here, not just style: this
+// struct crosses the wire directly as a data-plane response/event payload, and the renderer's
+// CacheStats expects these exact lowercase-first key names — without the tags, encoding/json
+// would emit "L2Bytes" and the renderer's zod parse would fail (its own decode is more forgiving,
+// matching case-insensitively, which is exactly the kind of one-way compatibility that hides this
+// bug until the marshal side is exercised).
 type CacheStats struct {
 	L2Bytes       int `json:"l2Bytes"`
 	L2BudgetBytes int `json:"l2BudgetBytes"`
@@ -67,9 +66,9 @@ func (c *Cache) currentStatsLocked() CacheStats {
 	}
 }
 
-// scheduleEmitLocked mirrors index.ts's scheduleEmit: throttled to at most 1 Hz (D16), via
-// time.AfterFunc rather than a ticker — a ticker fires while idle, and "an idle app posts nothing"
-// is a property the status bar depends on. Must be called with c.mu held.
+// scheduleEmitLocked mirrors index.ts's scheduleEmit: throttled to at most 1 Hz, via time.AfterFunc
+// rather than a ticker — a ticker fires while idle, and "an idle app posts nothing" is a property
+// the status bar depends on. Must be called with c.mu held.
 func (c *Cache) scheduleEmitLocked() {
 	if c.throttled {
 		return
@@ -132,11 +131,11 @@ func (c *Cache) CurrentGeneration(connectionID, path string) GenerationSnapshot 
 	return c.gen.snapshot(connectionID, path)
 }
 
-// StorePageIfCurrent is StorePage, but only stores when gen (from a CurrentGeneration
-// call made before the now-finished op was issued) still matches this target's generation —
-// a cache miss that raced InvalidateAfterMutation/DropTarget/DropConnection/DropPagesOnly/Clear
-// (including mid-reconnect) while the op was in flight must never cache its own now-stale,
-// pre-invalidation result as fresh.
+// StorePageIfCurrent is StorePage, but only stores when gen (from a CurrentGeneration call made
+// before the now-finished op was issued) still matches this target's generation — a cache miss
+// that raced InvalidateAfterMutation/DropTarget/DropConnection/DropPagesOnly/Clear (including
+// mid-reconnect) while the op was in flight must never cache its own now-stale, pre-invalidation
+// result as fresh.
 func (c *Cache) StorePageIfCurrent(key, label string, req ReadRequest, p page.Page, gen GenerationSnapshot) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -163,9 +162,8 @@ func (c *Cache) StoreCount(connectionID, path string, filter *string, value int6
 	c.scheduleEmitLocked()
 }
 
-// StoreCountIfCurrent is StoreCount, guarded the same way StorePageIfCurrent guards StorePage
-// (F4) — count queries on large tables are slow, widening the exact race window this guards
-// against.
+// StoreCountIfCurrent is StoreCount, guarded the same way StorePageIfCurrent guards StorePage —
+// count queries on large tables are slow, widening the exact race window this guards against.
 func (c *Cache) StoreCountIfCurrent(connectionID, path string, filter *string, value int64, exact bool, gen GenerationSnapshot) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -187,9 +185,9 @@ func (c *Cache) DropTarget(connectionID, path string) {
 	c.scheduleEmitLocked()
 }
 
-// InvalidateAfterMutation mirrors cache.invalidateAfterMutation (§7, P43 F12/D17): a local mutation
-// drops the target's pages (they may now be wrong) but only marks its counts stale — the pager
-// keeps the last known total, greyed, until the user asks to refresh.
+// InvalidateAfterMutation mirrors cache.invalidateAfterMutation: a local mutation drops the
+// target's pages (they may now be wrong) but only marks its counts stale — the pager keeps the
+// last known total, greyed, until the user asks to refresh.
 func (c *Cache) InvalidateAfterMutation(connectionID, path string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -209,7 +207,7 @@ func (c *Cache) DropPagesOnly(connectionID, path string) {
 	c.scheduleEmitLocked()
 }
 
-// DropConnection mirrors cache.dropConnection (§2.2: disconnecting releases all its cached pages).
+// DropConnection mirrors cache.dropConnection (: disconnecting releases all its cached pages).
 func (c *Cache) DropConnection(connectionID string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

@@ -48,7 +48,7 @@ func TestConnectForQuerySkipsReconnectWhenAlreadyConnected(t *testing.T) {
 }
 
 // TestConnectForQueryConnectsWhenNotConnected is the complement: a not-yet-connected connection
-// still dials Connect exactly once, on demand (§6.3).
+// still dials Connect exactly once, on demand.
 func TestConnectForQueryConnectsWhenNotConnected(t *testing.T) {
 	want := model.ConnectionState{ConnectionID: "c1", Status: "connected"}
 	conns := &fakeConnsReader{
@@ -70,8 +70,8 @@ func TestConnectForQueryConnectsWhenNotConnected(t *testing.T) {
 }
 
 // TestConnectStateErrorSurfacesConnectionsOwnError guards the second review finding: doConnect
-// encodes a failed connect as a state with a nil Go error, so the caller must read the state's
-// own Error text rather than a generic dispatcher error.
+// encodes a failed connect as a state with a nil Go error, so the caller must read the state's own
+// Error text rather than a generic dispatcher error.
 func TestConnectStateErrorSurfacesConnectionsOwnError(t *testing.T) {
 	msg := "connection refused"
 	got := connectStateError(model.ConnectionState{Status: "error", Error: &msg})

@@ -6,11 +6,7 @@
 // logic worth sharing (see internal/kirapaths and internal/sqlitex for the packages that were).
 package buildinfo
 
-// Version is this app's version string, and the single place it is defined.
-//
-// The literal here is the *development* value. A real build overwrites it at link time from the
-// version in build/config.yml's info.version — apps/kira-space/build/darwin/Taskfile.yml's
-// BUILD_FLAGS passes `-ldflags "-X …/internal/buildinfo.Version=<version>"`.
-//
-// It is deliberately a var, not a const: `-X` can only write to a string variable.
+// Version is this app's version string, and the single place it is defined. The literal here is the
+// *development* value. It is deliberately a var, not a const: `-X` can only write to a string
+// variable.
 var Version = "0.0.0-dev"

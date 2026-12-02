@@ -175,9 +175,8 @@ func clearCookie(w http.ResponseWriter) {
 	})
 }
 
-// sameOriginRequest is the CSRF check for every state-changing method: the browser-set Origin
-// must be this server's own http origin, and Fetch Metadata, when sent, must say same-origin. The
-// cookie is SameSite=Strict as well; this is the second, independent layer.
+// sameOriginRequest is the CSRF check for every state-changing method: the browser-set Origin must
+// be this server's own http origin, and Fetch Metadata, when sent, must say same-origin.
 func sameOriginRequest(r *http.Request) bool {
 	origin := r.Header.Get("Origin")
 	if origin == "" {

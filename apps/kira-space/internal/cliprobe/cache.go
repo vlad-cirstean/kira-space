@@ -43,10 +43,9 @@ func NewCache[V any](clock Clock, ttl func(V) time.Duration) *Cache[V] {
 	return &Cache[V]{clock: clock, ttl: ttl, m: map[string]entry[V]{}}
 }
 
-// Get returns key's value while fresh, else runs probe (outside the lock, so probe may re-enter
-// the cache) and stores the result. A result is not stored when the caller's own ctx was
-// cancelled: the killed probe says nothing about the CLI and would poison every other caller for
-// the not-ok TTL. A probe's own sub-timeout is a real signal and is stored.
+// Get returns key's value while fresh, else runs probe (outside the lock, so probe may re-enter the
+// cache) and stores the result. A result is not stored when the caller's own ctx was cancelled: the
+// killed probe says nothing about the CLI and would poison every other caller for the not-ok TTL.
 func (c *Cache[V]) Get(ctx context.Context, key string, probe func(context.Context) V) V {
 	c.mu.Lock()
 	if e, ok := c.m[key]; ok && c.clock.Now().Sub(e.at) < c.ttl(e.v) {

@@ -1,7 +1,7 @@
 package datagrip
 
-// PasswordOutlook is D9's four-value classification a Scan can make with file reads alone, before
-// any credential store is actually opened.
+// PasswordOutlook is four-value classification a Scan can make with file reads alone, before any
+// credential store is actually opened.
 type PasswordOutlook string
 
 const (
@@ -10,17 +10,17 @@ const (
 	// OutlookNotSaved means DataGrip itself never wrote a password for this row (secret-storage
 	// memory/forget, or the resolved provider is MEMORY_ONLY/DO_NOT_STORE) — not a failure.
 	OutlookNotSaved PasswordOutlook = "not-saved"
-	// OutlookFromURL means D7's configured-by-url exception already supplied the password —
-	// no credential store will be touched for this row at all.
+	// OutlookFromURL means configured-by-url exception already supplied the password — no
+	// credential store will be touched for this row at all.
 	OutlookFromURL PasswordOutlook = "from-url"
 	// OutlookStoreUnsupported means neither backend Apply would try is reachable on this
-	// platform/configuration (D1) — file reads alone are enough to know this in advance.
+	// platform/configuration — file reads alone are enough to know this in advance.
 	OutlookStoreUnsupported PasswordOutlook = "store-unsupported"
 )
 
-// PreviewRow is one line of D10's review dialog. JSON tags: this struct crosses the bridge
-// verbatim as DataGripService.Scan's return value (no separate bridge-side mirror type — the same
-// way connections.Service.List returns model.ConnectionSummary directly).
+// PreviewRow is one line of review dialog. JSON tags: this struct crosses the bridge verbatim as
+// DataGripService.Scan's return value (no separate bridge-side mirror type — the same way
+// connections.Service.List returns model.ConnectionSummary directly).
 type PreviewRow struct {
 	UUID       string `json:"uuid"`
 	Name       string `json:"name"`
@@ -34,7 +34,7 @@ type PreviewRow struct {
 	Username        *string         `json:"username,omitempty"`
 	PasswordOutlook PasswordOutlook `json:"passwordOutlook,omitempty"`
 
-	// Populated only when !Importable — one of D11's four "no row at all" reasons.
+	// Populated only when !Importable — one of four "no row at all" reasons.
 	SkipReason string `json:"skipReason,omitempty"`
 	SkipDetail string `json:"skipDetail,omitempty"`
 
@@ -42,8 +42,8 @@ type PreviewRow struct {
 	Warnings []string `json:"warnings"`
 }
 
-// Preview is one Scan's answer — D9: file reads only, no credential store touched (F11: touching
-// the macOS Keychain here would double the authorization panels a real import shows).
+// Preview is one Scan's answer — file reads only, no credential store touched (F11: touching the
+// macOS Keychain here would double the authorization panels a real import shows).
 type Preview struct {
 	ProjectDir string       `json:"projectDir"`
 	Rows       []PreviewRow `json:"rows"`
@@ -66,9 +66,9 @@ func Scan(projectDir string) (*Preview, error) {
 		cfg = ReadSecurityXML(candidates[0].Dir)
 	}
 
-	// project.Dir (not the projectDir parameter): ParseProject already normalized a .idea-direct
-	// pick down to the real project root (D13/datasources.go), and macro expansion below must
-	// resolve against that root, not the .idea folder itself.
+	// project.Dir (not the projectDir parameter): ParseProject already normalized a.idea-direct
+	// pick down to the real project root (/datasources.go), and macro expansion below must resolve
+	// against that root, not the.idea folder itself.
 	preview := &Preview{ProjectDir: project.Dir, Rows: []PreviewRow{}}
 	for _, ds := range project.DataSources {
 		preview.Rows = append(preview.Rows, previewRowFor(ds, project.Dir, cfg))

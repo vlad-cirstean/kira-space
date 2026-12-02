@@ -74,10 +74,8 @@ func (s *Store) detailLocked(kind, file string) (FileDetail, error) {
 	return d, nil
 }
 
-// SaveFile writes text as the file's content, valid or not; the last good content keeps serving while
-// the file is broken. baseHash must match the file's current text, else configfs.ErrConflict. The
-// save goes through the same load path as a file edited elsewhere, so the rows follow and the change
-// event fires.
+// SaveFile writes text as the file's content, valid or not; the last good content keeps serving
+// while the file is broken. baseHash must match the file's current text, else configfs.ErrConflict.
 func (s *Store) SaveFile(file, baseHash, text string) (FileDetail, error) {
 	kind, err := kindOf(file)
 	if err != nil {
