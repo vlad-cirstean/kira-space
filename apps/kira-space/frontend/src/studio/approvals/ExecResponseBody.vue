@@ -9,6 +9,7 @@ import QueryState from '@workbench/components/QueryState.vue';
 import { computed } from 'vue';
 import { indentJson } from '../beautify';
 import ApiRequestView from './ApiRequestView.vue';
+import ExecCommandView from './ExecCommandView.vue';
 import FlushEditor from './FlushEditor.vue';
 import { usePendingResponse } from './pendingResponse';
 import ResultReview from './ResultReview.vue';
@@ -53,9 +54,12 @@ const views = [
             :variables="payload.response.request.variables"
             :kept="payload.response.request.kept"
           />
-          <ApprovalCode v-else data-testid="exec-review-command">{{
-            payload.command.join(' ')
-          }}</ApprovalCode>
+          <ExecCommandView
+            v-else-if="payload.view"
+            :view="payload.view"
+            layout="lines"
+            testid="exec-review-command"
+          />
         </template>
         <template #view-result>
           <FieldError v-if="failed" class="whitespace-pre-wrap" data-testid="exec-review-result">{{

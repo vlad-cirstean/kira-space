@@ -13101,8 +13101,8 @@
           }
         },
         "exec": {
-          "argv": {
-            "label": "Arguments"
+          "behaviourFlags": {
+            "label": "Behaviour flags"
           },
           "declared": {
             "status": "Agent declared {effect}"
@@ -13113,15 +13113,27 @@
           "keep": {
             "label": "Keeps"
           },
+          "notes": {
+            "label": "Flag notes"
+          },
+          "outputFlags": {
+            "label": "Output flags"
+          },
           "outside": {
             "hint": "Not a command Kira can read. The agent asked you to approve this exact command text.",
             "label": "Outside subset"
+          },
+          "raw": {
+            "label": "Raw command"
           },
           "reviewResultOn": {
             "body": "Already on by Kira’s exec review settings."
           },
           "select": {
             "label": "Return"
+          },
+          "targetFlags": {
+            "label": "Target flags"
           }
         },
         "exemption": {

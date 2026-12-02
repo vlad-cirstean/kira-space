@@ -8,11 +8,15 @@ import ApprovalDetailItem from '@workbench/approvals/ApprovalDetailItem.vue';
 import ApprovalDetails from '@workbench/approvals/ApprovalDetails.vue';
 import { computed } from 'vue';
 import ApiRequestView from './ApiRequestView.vue';
+import ExecCommandView from './ExecCommandView.vue';
+import ExecRawCommand from './ExecRawCommand.vue';
 import KeptVariablesPanel from './KeptVariablesPanel.vue';
 import UserInputsPanel from './UserInputsPanel.vue';
 
-// What the agent would run: the command text when it is outside the supported subset, otherwise the
-// stage's rendered facts and, for curl, the masked request. Argv is never shown for curl.
+// What the agent would run: the command text when it is outside the supported subset (with the notes a
+// lexical match finds), otherwise the stage's rendered facts, the formatted command with its raw line
+// collapsed beneath and, for curl, the masked request. A command whose view could not be built shows its
+// raw line open.
 const props = defineProps<{ item: ApprovalItem }>();
 
 const payload = computed(() => execPayloadSchema.parse(props.item.payload));
@@ -24,7 +28,6 @@ const pairName = (field: 'header' | 'query' | 'form', index: number): string => 
   if (field === 'query') return r?.query[index]?.name ?? '';
   return r?.body?.form?.[index]?.name ?? '';
 };
-const quote = (a: string): string => (/^[\w@%+=:,./-]+$/.test(a) ? a : JSON.stringify(a));
 </script>
 
 <template>
@@ -33,6 +36,16 @@ const quote = (a: string): string => (/^[\w@%+=:,./-]+$/.test(a) ? a : JSON.stri
       <ApprovalDetails>
         <ApprovalDetailItem :label="t('common.field.command.label')" testid="exec-approval-raw">
           <ApprovalCode>{{ payload.raw }}</ApprovalCode>
+        </ApprovalDetailItem>
+        <ApprovalDetailItem
+          v-if="payload.notes.length"
+          :label="t('studio.dbMcp.approval.exec.notes.label')"
+          testid="exec-approval-notes"
+        >
+          <p v-for="n in payload.notes" :key="n.flag" class="text-kira-sm">
+            <span class="font-data text-syntax-property">{{ n.flag }}</span>
+            <span class="text-muted-foreground"> {{ n.text }}</span>
+          </p>
         </ApprovalDetailItem>
       </ApprovalDetails>
     </ApprovalBox>
@@ -51,13 +64,21 @@ const quote = (a: string): string => (/^[\w@%+=:,./-]+$/.test(a) ? a : JSON.stri
             {{ d.value }}
           </ApprovalDetailItem>
           <ApprovalDetailItem
-            v-if="stage.argv.length"
-            :label="t('studio.dbMcp.approval.exec.argv.label')"
-            testid="exec-approval-argv"
+            v-if="stage.view && stage.binary !== 'curl'"
+            :label="t('common.field.command.label')"
+            testid="exec-approval-command-row"
           >
-            <ApprovalCode>{{ stage.argv.map(quote).join(' ') }}</ApprovalCode>
+            <ExecCommandView :view="stage.view" layout="lines" testid="exec-approval-command" />
+          </ApprovalDetailItem>
+          <ApprovalDetailItem
+            v-else-if="!stage.view && stage.raw"
+            :label="t('common.field.command.label')"
+            testid="exec-approval-raw"
+          >
+            <ApprovalCode>{{ stage.raw }}</ApprovalCode>
           </ApprovalDetailItem>
         </ApprovalDetails>
+        <ExecRawCommand v-if="stage.view" :view="stage.view" />
       </ApprovalBox>
       <ApprovalBox v-if="keptRows.length" testid="exec-approval-box-kept">
         <KeptVariablesPanel :uses="keptRows" :pair-name="pairName" testid-prefix="exec-approval" />
