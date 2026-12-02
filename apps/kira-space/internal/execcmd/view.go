@@ -543,14 +543,6 @@ func viewGit(ent Entry, argv []string) (View, bool) {
 func emitGitFlag(b *builder, r Renderer, g *GitCmd, key string, argv []string, i int, group *int) int {
 	e := argv[i]
 	rec, known := g.flags[e]
-	if !known && reGitCleanCluster.MatchString(e) && len(e) > 2 {
-		for _, c := range e[1:] {
-			*group++
-			canon := string(c)
-			emitGitOne(b, r, key, "-"+canon, canon, "", elemCtx{part: PartFlag, group: *group, role: gitRole(canon)}, nil)
-		}
-		return i
-	}
 	canon := strings.TrimLeft(e, "-")
 	if known {
 		canon = rec.Canon
@@ -558,22 +550,13 @@ func emitGitFlag(b *builder, r Renderer, g *GitCmd, key string, argv []string, i
 	*group++
 	c := elemCtx{part: PartFlag, group: *group, role: gitRole(canon)}
 	switch {
-	case known && rec.Attached && strings.HasPrefix(e, "--"):
+	case known && rec.Attached:
 		name, val, _ := strings.Cut(e, "=")
 		emitGitOne(b, r, key, name, canon, val, c, textParts(val, KindValue))
-	case known && rec.Attached:
-		emitGitOne(b, r, key, e[:2], canon, e[2:], c, textParts(e[2:], KindValue))
 	case known && rec.Next && i+1 < len(argv):
 		emitGitOne(b, r, key, e, canon, argv[i+1], c, nil)
 		b.elem(argv[i+1], textParts(argv[i+1], KindValue), c, false)
 		return i + 1
-	case !known:
-		c.role = RoleOutput
-		if name, val, ok := strings.Cut(e, "="); ok && strings.HasPrefix(e, "--") {
-			emitGitOne(b, r, key, name, strings.TrimLeft(name, "-"), val, c, textParts(val, KindValue))
-		} else {
-			emitGitOne(b, r, key, e, canon, "", c, nil)
-		}
 	default:
 		emitGitOne(b, r, key, e, canon, "", c, nil)
 	}
@@ -582,19 +565,14 @@ func emitGitFlag(b *builder, r Renderer, g *GitCmd, key string, argv []string, i
 
 func gitRole(canon string) Role { return roleOf(gitRoles[canon]) }
 
-// emitGitOne emits one flag element: the flag token, and when val parts are given an attached `=` or direct value.
+// emitGitOne emits one flag element: the flag token, and when val parts are given an attached `=value`.
 func emitGitOne(b *builder, r Renderer, key, text, canon, val string, c elemCtx, valParts []Token) {
 	flag := Token{Text: text, Kind: KindFlag, Flag: canon, Note: noteFor(r.Notes, canon, val, key)}
 	parts := []Token{flag}
 	whole := text
 	if valParts != nil {
-		if strings.HasPrefix(text, "--") {
-			parts = concat(parts, []Token{sepTok("=")}, valParts)
-			whole = text + "=" + val
-		} else {
-			parts = concat(parts, valParts)
-			whole = text + val
-		}
+		parts = concat(parts, []Token{sepTok("=")}, valParts)
+		whole = text + "=" + val
 	}
 	b.elem(whole, parts, c, false)
 }

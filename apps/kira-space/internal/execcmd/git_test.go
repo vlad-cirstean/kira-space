@@ -37,14 +37,14 @@ func TestParseGit(t *testing.T) {
 		{"git push -u origin fix:fix", GitPush, Destructive},
 		{"git push --delete origin old", GitPushDelete, Destructive},
 		{"git merge --no-ff main", GitTree, Write},
-		{"git cherry-pick -x abc", GitTree, Write},
+		{"git cherry-pick abc", GitTree, Write},
 		{"git revert abc", GitTree, Write},
 		{"git stash list", GitRead, Read},
 		{"git stash", GitTree, Write},
 		{"git stash pop stash@{1}", GitTree, Write},
 		{"git stash drop", GitTree, Destructive},
 		{"git clean -n -d", GitRead, Read},
-		{"git clean -fd", GitTree, Destructive},
+		{"git clean -f -d", GitTree, Destructive},
 		{"git remote -v", GitRead, Read},
 		{"git add -A", GitTree, Write},
 	}
@@ -80,6 +80,11 @@ func TestParseGit(t *testing.T) {
 		{"git remote add o https://u:p@h/r", "supports"},
 		{"git push origin :old", "not accepted"},
 		{"git clean", "needs -n"},
+		{"git clean -fd", "write each flag as its own word (-f -d)"},
+		{"git commit -mfix", "write each flag as its own word (-m fix)"},
+		{"git log -n5", "write each flag as its own word (-n 5)"},
+		{"git log -n 5 -n 6", "given twice"},
+		{"git status --short --short", "given twice"},
 		{"git submodule update", "not supported"},
 	}
 	for _, c := range refused {

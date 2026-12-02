@@ -12,23 +12,10 @@ import (
 // git verb's effect and legality depend on its flags (branch -d, push --delete, stash drop).
 
 var (
-	reGitRev = regexp.MustCompile(`^[A-Za-z0-9_@][A-Za-z0-9._/@^~{}:+*-]*$`)
-	// reGitCleanCluster is a short-flag cluster such as -fdx, split into single flags for git clean.
-	reGitCleanCluster = regexp.MustCompile(`^-[fdxnq]+$`)
-	reGitName         = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._/-]*$`)
-	reGitPush         = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._/-]*(:[A-Za-z0-9_][A-Za-z0-9._/-]*)?$`)
-	// reGitRead is a read-only option no verb needs a value for or that carries it attached.
-	reGitRead = []*regexp.Regexp{
-		regexp.MustCompile(`^-n?\d{1,4}$`),
-		regexp.MustCompile(`^--max-count=\d{1,4}$`),
-		regexp.MustCompile(`^--(pretty|format)=[^\x00]{0,200}$`),
-		regexp.MustCompile(`^--diff-filter=[A-Za-z]{1,10}$`),
-		regexp.MustCompile(`^--(since|until|after|before|author|committer|grep)=[^\x00]{1,100}$`),
-		regexp.MustCompile(`^-U\d{1,3}$`),
-		regexp.MustCompile(`^--abbrev=\d{1,2}$`),
-		regexp.MustCompile(`^-[SG][^\x00-]{1,100}$`),
-		regexp.MustCompile(`^--unified=\d{1,3}$`),
-	}
+	reGitRev   = regexp.MustCompile(`^[A-Za-z0-9_@][A-Za-z0-9._/@^~{}:+*-]*$`)
+	reGitLines = regexp.MustCompile(`^\d{1,6}(,\d{1,6})?$`)
+	reGitName  = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._/-]*$`)
+	reGitPush  = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._/-]*(:[A-Za-z0-9_][A-Za-z0-9._/-]*)?$`)
 )
 
 // GitOp names the shape of one classified git command; ade gates and reconciles by it.
@@ -99,16 +86,30 @@ func gitHistory(what string) *Refusal {
 	return gitRefuse("git %s rewrites history; history on a branch is never rewritten", what)
 }
 
-// gitFlags is one verb's flag table: aliases map to a canonical name.
-type gitFlags struct{ bools, vals map[string]string }
+// gitFlags is one verb's flag table: aliases map to a canonical name; repeat names the flags that may repeat.
+type gitFlags struct {
+	bools, vals map[string]string
+	repeat      map[string]bool
+	groups      []gitGroup // declaration order, for the grammar text
+}
 
-// gf builds a table from "--long/-s" groups.
+// gitGroup is one flag of a table: its aliases and whether it takes a value.
+type gitGroup struct {
+	canon string
+	names []string
+	val   bool
+}
+
+// gf builds a table from "--long/-s" groups; a trailing + marks a flag that may repeat.
 func gf(bools, vals string) gitFlags {
-	t := gitFlags{bools: map[string]string{}, vals: map[string]string{}}
+	t := gitFlags{bools: map[string]string{}, vals: map[string]string{}, repeat: map[string]bool{}}
 	for dst, src := range map[*map[string]string]string{&t.bools: bools, &t.vals: vals} {
 		for _, grp := range strings.Fields(src) {
-			names := strings.Split(grp, "/")
+			rep := strings.HasSuffix(grp, "+")
+			names := strings.Split(strings.TrimSuffix(grp, "+"), "/")
 			canon := strings.TrimLeft(names[0], "-")
+			t.repeat[canon] = rep
+			t.groups = append(t.groups, gitGroup{canon, names, dst == &t.vals})
 			for _, n := range names {
 				(*dst)[n] = canon
 			}
@@ -121,7 +122,6 @@ func gf(bools, vals string) gitFlags {
 type gitArgs struct {
 	pos, after []string
 	f          map[string][]string
-	rest       []string // flags a read verb accepted verbatim
 }
 
 func (a gitArgs) has(n string) bool { _, ok := a.f[n]; return ok }
@@ -136,8 +136,34 @@ func (a gitArgs) val(n string) string {
 	return ""
 }
 
-func (t gitFlags) parse(g *GitCmd, verb string, args []string, read bool) (gitArgs, error) {
+// splitHint spells a short cluster or attached value (`-fdx`, `-mfix`) as separate words; empty when it is not one.
+func (t gitFlags) splitHint(s string) string {
+	if strings.HasPrefix(s, "--") || len(s) < 3 {
+		return ""
+	}
+	var out []string
+	for j := 1; j < len(s); j++ {
+		f := "-" + string(s[j])
+		if _, ok := t.bools[f]; ok {
+			out = append(out, f)
+			continue
+		}
+		if _, ok := t.vals[f]; ok {
+			return strings.Join(append(out, f, s[j+1:]), " ")
+		}
+		return ""
+	}
+	return strings.Join(out, " ")
+}
+
+func (t gitFlags) parse(g *GitCmd, verb string, args []string) (gitArgs, error) {
 	a := gitArgs{f: map[string][]string{}}
+	take := func(s, c string) error {
+		if _, seen := a.f[c]; seen && !t.repeat[c] {
+			return gitRefuse("git %s: option %s given twice", verb, s)
+		}
+		return nil
+	}
 	for i := 0; i < len(args); i++ {
 		s := args[i]
 		switch {
@@ -151,6 +177,9 @@ func (t gitFlags) parse(g *GitCmd, verb string, args []string, read bool) (gitAr
 			continue
 		}
 		if c, ok := t.bools[s]; ok {
+			if err := take(s, c); err != nil {
+				return a, err
+			}
 			a.f[c] = append(a.f[c], "")
 			g.record(s, c, false, false)
 			continue
@@ -160,6 +189,9 @@ func (t gitFlags) parse(g *GitCmd, verb string, args []string, read bool) (gitAr
 			name, val, hasVal = strings.Cut(s, "=")
 		}
 		if c, ok := t.vals[name]; ok {
+			if err := take(name, c); err != nil {
+				return a, err
+			}
 			if !hasVal {
 				if i+1 >= len(args) {
 					return a, gitRefuse("git %s: %s needs a value", verb, name)
@@ -173,59 +205,75 @@ func (t gitFlags) parse(g *GitCmd, verb string, args []string, read bool) (gitAr
 			a.f[c] = append(a.f[c], val)
 			continue
 		}
-		if !strings.HasPrefix(s, "--") {
-			if c, ok := t.vals[s[:2]]; ok {
-				a.f[c] = append(a.f[c], s[2:])
-				g.record(s, c, false, true)
-				continue
-			}
-		}
-		if read && gitReadOK(s) {
-			a.rest = append(a.rest, s)
-			continue
+		if hint := t.splitHint(s); hint != "" {
+			return a, gitRefuse("git %s: %q: write each flag as its own word (%s)", verb, s, hint)
 		}
 		return a, gitRefuse("git %s: option %s is not supported; see the git grammar in the exec tool", verb, s)
 	}
 	return a, nil
 }
 
-func gitReadOK(s string) bool {
-	if gitReadBools[s] {
-		return true
-	}
-	for _, re := range reGitRead {
-		if re.MatchString(s) {
-			return true
-		}
-	}
-	return false
+// gitVerbFlags is every flag a git verb accepts, keyed by verb key ("commit", "worktree add"). A flag not in
+// its verb's table is refused; the grammar the agent sees is built from the same entries.
+var gitVerbFlags = map[string]gitFlags{
+	"status":      gf("--short/-s --branch/-b --porcelain", ""),
+	"diff":        gf("--stat --name-only --cached/--staged --word-diff", "--unified/-U"),
+	"log":         gf("--oneline --stat --patch/-p --graph --first-parent", "--max-count/-n --since --author --grep --format"),
+	"show":        gf("--stat --name-only", "--format"),
+	"grep":        gf("--line-number/-n --ignore-case/-i --files-with-matches/-l --word-regexp/-w", "-e+"),
+	"rev-parse":   gf("--abbrev-ref --show-toplevel --short", ""),
+	"merge-base":  gf("", ""),
+	"ls-files":    gf("--modified/-m --others/-o --exclude-standard", ""),
+	"ls-tree":     gf("-r --name-only", ""),
+	"describe":    gf("--tags --always", ""),
+	"rev-list":    gf("--count", "--max-count/-n"),
+	"shortlog":    gf("--summary/-s --numbered/-n", ""),
+	"blame":       gf("", "-L"),
+	"add":         gf("--all/-A --update/-u", ""),
+	"rm":          gf("-r/--recursive --cached", ""),
+	"mv":          gf("", ""),
+	"restore":     gf("--staged", "--source/-s"),
+	"commit":      gf("--all/-a", "--message/-m+"),
+	"switch":      gf("", "--create/-c"),
+	"checkout":    gf("", "-b"),
+	"merge":       gf("--no-ff --squash --ff-only --abort", ""),
+	"cherry-pick": gf("--abort --continue", ""),
+	"revert":      gf("--abort --continue --no-edit", ""),
+	"branch": gf("--all/-a --remotes/-r --verbose/-v --show-current --move/-m --delete/-d -D --unset-upstream --no-merged",
+		"--set-upstream-to/-u --contains --merged"),
+	"tag":             gf("--list/-l --delete/-d --annotate/-a", "--message/-m --contains --merged"),
+	"worktree list":   gf("--porcelain --verbose/-v", ""),
+	"worktree add":    gf("", "-b"),
+	"worktree prune":  gf("--dry-run/-n --verbose/-v", ""),
+	"worktree remove": gf("--force/-f", ""),
+	"stash push":      gf("--include-untracked/-u", "--message/-m"),
+	"stash list":      gf("", ""),
+	"stash show":      gf("--stat --patch/-p", ""),
+	"stash apply":     gf("", ""),
+	"stash pop":       gf("", ""),
+	"stash drop":      gf("", ""),
+	"stash branch":    gf("", ""),
+	"clean":           gf("--force/-f -d -x --dry-run/-n", ""),
+	"fetch":           gf("--all --tags --prune/-p", ""),
+	"pull":            gf("--ff-only", ""),
+	"push":            gf("--set-upstream/-u --delete/-d", ""),
 }
 
-var gitReadBools = func() map[string]bool {
-	m := map[string]bool{}
-	for _, s := range strings.Fields(`--oneline --graph --decorate --no-color --name-only --name-status --stat --shortstat --numstat
-		--summary --first-parent --merge --left-right --cherry-pick --cherry --reverse --no-merges --merges --all --patch -p --no-patch
-		-w -b --cached --staged --check --short -s --quiet -q --porcelain --porcelain=v1 -uno -unormal -uall --untracked-files=no
-		--untracked-files=normal --untracked-files=all --branch --ignored --abbrev-commit --full-index --word-diff --color-words
-		--no-ext-diff --no-textconv --ignore-all-space --ignore-space-change -i --ignore-case -n --line-number -l --files-with-matches
-		-c --count -e -E -F --fixed-strings --extended-regexp --name --long --tags --always --dirty --abbrev --verify --short=7 --git-dir
-		--show-toplevel --is-inside-work-tree --abbrev-ref --symbolic-full-name --show-current --absolute-git-dir --git-common-dir
-		--count --date-order --topo-order --author-date-order --follow --stdin -z --full-name --others --exclude-standard --deleted
-		--modified --stage -t -d -r --full-tree --no-abbrev --root -L --date=iso --date=short --date=relative --date=local
-		--show-prefix --show-cdup --is-bare-repository --is-shallow-repository --remotes --branches --not --skip --boundary
-		--summary-limit -M -C --find-renames --find-copies --diff-algorithm=histogram --diff-algorithm=patience --diff-algorithm=myers
-		--minimal --histogram --patience --color --exit-code --merge-base --octopus --all-match --invert-grep --textconv
-		--max-depth --recursive --heading --break --show-function -W --function-context -A -B -C`) {
-		m[s] = true
+// gitReadArgs is the positional text of each read verb in the grammar.
+var gitReadArgs = map[string]string{
+	"status": "", "diff": "[REV] [-- PATH...]", "log": "[REV] [-- PATH...]", "show": "REV [-- PATH...]",
+	"grep": "PATTERN [-- PATH...]", "rev-parse": "REV", "merge-base": "REV REV", "ls-files": "", "ls-tree": "REV [PATH]",
+	"describe": "[REV]", "rev-list": "REV", "shortlog": "[REV]", "blame": "PATH",
+}
+
+// gitReadEntries is one Verb per plain read verb, so each lists its own flags.
+func gitReadEntries() []Verb {
+	out := make([]Verb, 0, len(gitReadVerbs))
+	for _, v := range gitReadVerbs {
+		out = append(out, Verb{Names: []string{v}, Effect: Read, Args: gitReadArgs[v], Max: -1})
 	}
-	// Options that read files or run programs stay out: --output, --ext-diff, --upload-pack, --exec, -f FILE.
-	delete(m, "--git-dir")
-	delete(m, "-L")
-	delete(m, "-A")
-	delete(m, "-B")
-	delete(m, "-C")
-	return m
-}()
+	return out
+}
 
 var gitReadVerbs = []string{"status", "diff", "log", "show", "blame", "grep", "rev-parse", "merge-base", "ls-files", "ls-tree", "describe", "rev-list", "shortlog"}
 
@@ -233,39 +281,38 @@ var gitRenderer = Renderer{
 	Binary: "git",
 	Global: []string{"dir"},
 	Flags:  []Flag{{Long: "dir", Short: "C", Meta: "DIR"}},
-	Verbs: []Verb{
-		{Names: gitReadVerbs, Effect: Read, Args: "[REV|PATH...]", Max: -1},
-		{Names: []string{"branch"}, Effect: Read, Args: "[-a|-r|-v|--contains REV]", Max: -1},
+	Verbs: slices.Concat(gitReadEntries(), []Verb{
+		{Names: []string{"branch"}, Effect: Read, Args: "[NAME]", Max: -1},
 		{Names: []string{"tag"}, Effect: Read, Max: -1},
 		{Names: []string{"worktree"}, Subs: []string{"list"}, Effect: Read, Max: -1},
-		{Names: []string{"remote"}, Effect: Read, Args: "[-v]", Max: -1},
+		{Names: []string{"remote"}, Effect: Read, Args: "[-v] | show NAME", Max: -1},
 		{Names: []string{"stash"}, Subs: []string{"list", "show"}, Effect: Read, Max: -1},
 		{Names: []string{"add"}, PathArgs: true, Effect: Write, Args: "PATH...", Max: -1},
-		{Names: []string{"rm"}, PathArgs: true, Effect: Write, Args: "[-r|--cached] PATH...", Max: -1},
+		{Names: []string{"rm"}, PathArgs: true, Effect: Write, Args: "PATH...", Max: -1},
 		{Names: []string{"mv"}, PathArgs: true, Effect: Write, Args: "SRC DST", Max: -1},
-		{Names: []string{"restore"}, PathArgs: true, Effect: Write, Args: "[--staged] PATH...", Max: -1},
-		{Names: []string{"commit"}, Effect: Write, Args: "-m MSG [-a]", Max: -1},
-		{Names: []string{"switch"}, Effect: Write, Args: "[-c NEW] BRANCH", Max: -1},
-		{Names: []string{"checkout"}, Effect: Write, Args: "[-b NEW] BRANCH | -- PATH...", Max: -1},
-		{Names: []string{"merge"}, Effect: Write, Args: "[--no-ff|--squash] REV", Max: -1},
+		{Names: []string{"restore"}, PathArgs: true, Effect: Write, Args: "PATH...", Max: -1},
+		{Names: []string{"commit"}, Effect: Write, Max: -1},
+		{Names: []string{"switch"}, Effect: Write, Args: "BRANCH", Max: -1},
+		{Names: []string{"checkout"}, Effect: Write, Args: "BRANCH | -- PATH...", Max: -1},
+		{Names: []string{"merge"}, Effect: Write, Args: "REV", Max: -1},
 		{Names: []string{"cherry-pick"}, Effect: Write, Args: "REV...", Max: -1},
 		{Names: []string{"revert"}, Effect: Write, Args: "REV...", Max: -1},
 		{Names: []string{"stash"}, Subs: []string{"push", "apply", "pop", "branch"}, Effect: Write, Args: "[STASH|NEW]", Max: -1},
 		{Names: []string{"branch"}, Effect: Write, Args: "NEW [START] | -m [OLD] NEW | -u UP", Max: -1},
 		{Names: []string{"tag"}, Effect: Write, Args: "NAME [REV]", Max: -1},
-		{Names: []string{"worktree"}, Subs: []string{"add", "prune"}, PathArgs: true, Effect: Write, Args: "PATH [-b NEW] [START]", Max: -1},
+		{Names: []string{"worktree"}, Subs: []string{"add", "prune"}, PathArgs: true, Effect: Write, Args: "PATH [START]", Max: -1},
 		{Names: []string{"fetch"}, Effect: Write, Args: "[REMOTE [REFSPEC]]", Max: -1},
-		{Names: []string{"pull"}, Effect: Write, Args: "--ff-only [REMOTE [BRANCH]]", Max: -1},
-		{Names: []string{"branch"}, Effect: Destructive, Args: "-d|-D NAME...", Max: -1},
-		{Names: []string{"tag"}, Effect: Destructive, Args: "-d NAME", Max: -1},
-		{Names: []string{"push"}, Effect: Destructive, Args: "[-u|--delete] REMOTE BRANCH", Max: -1},
+		{Names: []string{"pull"}, Effect: Write, Args: "[REMOTE [BRANCH]]", Max: -1},
+		{Names: []string{"branch"}, Effect: Destructive, Args: "NAME...", Max: -1},
+		{Names: []string{"tag"}, Effect: Destructive, Args: "NAME", Max: -1},
+		{Names: []string{"push"}, Effect: Destructive, Args: "REMOTE BRANCH", Max: -1},
 		{Names: []string{"stash"}, Subs: []string{"drop", "clear"}, Effect: Destructive, Max: -1},
-		{Names: []string{"worktree"}, Subs: []string{"remove"}, PathArgs: true, Effect: Destructive, Args: "[--force] PATH", Max: -1},
-		{Names: []string{"clean"}, Effect: Destructive, Args: "-f", Max: -1},
-	},
+		{Names: []string{"worktree"}, Subs: []string{"remove"}, PathArgs: true, Effect: Destructive, Args: "PATH", Max: -1},
+		{Names: []string{"clean"}, Effect: Destructive, Args: "[PATH...]", Max: -1},
+	}),
 	Notes:        gitNotes,
 	OutsideNotes: gitOutsideNotes,
-	Note:         "Never rewrites history: no reset, rebase, amend, force push, branch -f/-M. No config or credential commands",
+	Note:         "Never rewrites history: no reset, rebase, amend, force push, branch -f/-M. commit needs -m, pull needs --ff-only, clean needs -n or -f. No config or credential commands",
 }
 
 func init() {
@@ -308,7 +355,7 @@ func ParseGit(argv []string) (GitCmd, error) {
 	args := argv[1:]
 	for len(args) > 0 && strings.HasPrefix(args[0], "-") {
 		switch a := args[0]; {
-		case a == "--no-pager" || a == "-P" || a == "--no-optional-locks":
+		case a == "--no-pager":
 			args = args[1:]
 		case a == "-C":
 			if len(args) < 2 || g.Dir != "" || strings.HasPrefix(args[1], "-") {
@@ -403,15 +450,19 @@ func gitRev(s string) error {
 }
 
 func gitReadGeneric(g *GitCmd, rest []string) error {
-	if _, err := gf("", "").parse(g, g.Verb, rest, true); err != nil {
+	a, err := gitVerbFlags[g.Verb].parse(g, g.Verb, rest)
+	if err != nil {
 		return err
+	}
+	if l := a.val("L"); l != "" && !reGitLines.MatchString(l) {
+		return gitRefuse("git blame -L takes N,M, got %q", l)
 	}
 	g.set(GitRead, Read, "Run git "+g.Verb)
 	return nil
 }
 
 func gitAdd(g *GitCmd, rest []string) error {
-	a, err := gf("--all/-A --update/-u --intent-to-add/-N --force/-f", "").parse(g, "add", rest, false)
+	a, err := gitVerbFlags["add"].parse(g, "add", rest)
 	if err != nil {
 		return err
 	}
@@ -427,7 +478,7 @@ func gitAdd(g *GitCmd, rest []string) error {
 }
 
 func gitRm(g *GitCmd, rest []string) error {
-	a, err := gf("-r/--recursive --cached --quiet/-q --force/-f --dry-run/-n", "").parse(g, "rm", rest, false)
+	a, err := gitVerbFlags["rm"].parse(g, "rm", rest)
 	if err != nil {
 		return err
 	}
@@ -440,7 +491,7 @@ func gitRm(g *GitCmd, rest []string) error {
 }
 
 func gitMv(g *GitCmd, rest []string) error {
-	a, err := gf("--force/-f --dry-run/-n -k", "").parse(g, "mv", rest, false)
+	a, err := gitVerbFlags["mv"].parse(g, "mv", rest)
 	if err != nil {
 		return err
 	}
@@ -453,7 +504,7 @@ func gitMv(g *GitCmd, rest []string) error {
 }
 
 func gitRestore(g *GitCmd, rest []string) error {
-	a, err := gf("--staged/-S --worktree/-W --quiet/-q", "--source/-s").parse(g, "restore", rest, false)
+	a, err := gitVerbFlags["restore"].parse(g, "restore", rest)
 	if err != nil {
 		return err
 	}
@@ -476,7 +527,7 @@ func gitCommit(g *GitCmd, rest []string) error {
 			return gitHistory("commit " + strings.SplitN(r, "=", 2)[0])
 		}
 	}
-	a, err := gf("--all/-a --allow-empty --signoff/-s --quiet/-q", "--message/-m --author").parse(g, "commit", rest, false)
+	a, err := gitVerbFlags["commit"].parse(g, "commit", rest)
 	if err != nil {
 		return err
 	}
@@ -500,9 +551,9 @@ func firstLine(s string) string {
 
 func gitSwitch(g *GitCmd, rest []string) error {
 	v := g.Verb
-	flag := "-c"
+	flag, canon := "-c", "create"
 	if v == "checkout" {
-		flag = "-b"
+		flag, canon = "-b", "b"
 	}
 	for _, r := range rest {
 		switch r {
@@ -512,11 +563,11 @@ func gitSwitch(g *GitCmd, rest []string) error {
 			return gitRefuse("git %s %s is not supported", v, r)
 		}
 	}
-	a, err := gf("--quiet/-q", flag).parse(g, v, rest, false)
+	a, err := gitVerbFlags[v].parse(g, v, rest)
 	if err != nil {
 		return err
 	}
-	newName := a.val(flag[1:])
+	newName := a.val(canon)
 	switch {
 	case v == "checkout" && containsStr(rest, "--"):
 		if len(a.pos) > 0 || len(a.after) == 0 || newName != "" {
@@ -564,16 +615,16 @@ func containsStr(s []string, x string) bool {
 }
 
 func gitMerge(g *GitCmd, rest []string) error {
-	a, err := gf("--no-ff --ff --ff-only --no-commit --squash --abort --continue --no-edit --quiet/-q --no-verify-signatures", "--message/-m").parse(g, "merge", rest, false)
+	a, err := gitVerbFlags["merge"].parse(g, "merge", rest)
 	if err != nil {
 		return err
 	}
 	switch {
-	case a.has("abort") || a.has("continue"):
+	case a.has("abort"):
 		if len(a.pos) > 0 {
-			return gitRefuse("git merge --abort and --continue take no revision")
+			return gitRefuse("git merge --abort takes no revision")
 		}
-		g.set(GitTree, Write, "Merge: "+map[bool]string{true: "abort", false: "continue"}[a.has("abort")])
+		g.set(GitTree, Write, "Merge: abort")
 		return nil
 	case len(a.pos) == 0 || len(a.after) > 0:
 		return gitRefuse("git merge needs a branch or revision to merge")
@@ -590,16 +641,12 @@ func gitMerge(g *GitCmd, rest []string) error {
 
 func gitPick(g *GitCmd, rest []string) error {
 	v := g.Verb
-	bools := "--continue --abort --skip --no-commit/-n --no-edit --quiet/-q"
-	if v == "cherry-pick" {
-		bools += " -x --allow-empty --keep-redundant-commits"
-	}
-	a, err := gf(bools, "--mainline/-m").parse(g, v, rest, false)
+	a, err := gitVerbFlags[v].parse(g, v, rest)
 	if err != nil {
 		return err
 	}
-	if a.has("continue") || a.has("abort") || a.has("skip") {
-		g.set(GitTree, Write, capitalize(v)+": continue, skip or abort")
+	if a.has("continue") || a.has("abort") {
+		g.set(GitTree, Write, capitalize(v)+": continue or abort")
 		g.Argv = append([]string{v}, rest...)
 		return nil
 	}
@@ -624,12 +671,11 @@ func gitBranch(g *GitCmd, rest []string) error {
 			return gitHistory("branch " + r)
 		}
 	}
-	a, err := gf("--all/-a --remotes/-r --verbose/-v -vv --list/-l --show-current --move/-m --delete/-d -D --unset-upstream --quiet/-q --no-merged",
-		"--set-upstream-to/-u --contains --merged --points-at").parse(g, "branch", rest, false)
+	a, err := gitVerbFlags["branch"].parse(g, "branch", rest)
 	if err != nil {
 		return err
 	}
-	for _, n := range []string{"contains", "merged", "points-at"} {
+	for _, n := range []string{"contains", "merged"} {
 		if a.has(n) {
 			if err := gitRev(a.val(n)); err != nil {
 				return err
@@ -643,7 +689,7 @@ func gitBranch(g *GitCmd, rest []string) error {
 		return gitBranchMove(g, a)
 	case a.has("set-upstream-to") || a.has("unset-upstream"):
 		return gitBranchUpstream(g, a)
-	case len(a.pos) == 0 || a.hasAny("list", "show-current", "all", "remotes", "contains", "merged", "no-merged", "points-at", "verbose", "vv"):
+	case len(a.pos) == 0 || a.hasAny("show-current", "all", "remotes", "contains", "merged", "no-merged", "verbose"):
 		return gitBranchList(g, a)
 	}
 	return gitBranchNew(g, a)
@@ -705,7 +751,7 @@ func gitBranchUpstream(g *GitCmd, a gitArgs) error {
 }
 
 func gitBranchList(g *GitCmd, a gitArgs) error {
-	if len(a.pos) > 0 && !a.hasAny("list", "contains", "merged", "no-merged", "points-at") {
+	if len(a.pos) > 0 && !a.hasAny("contains", "merged", "no-merged") {
 		return gitRefuse("git branch with a list flag takes no name")
 	}
 	g.set(GitRead, Read, "List branches")
@@ -745,7 +791,7 @@ func gitTag(g *GitCmd, rest []string) error {
 			return gitHistory("tag " + r)
 		}
 	}
-	a, err := gf("--list/-l --delete/-d --annotate/-a --quiet/-q", "--message/-m --contains --merged --points-at").parse(g, "tag", rest, false)
+	a, err := gitVerbFlags["tag"].parse(g, "tag", rest)
 	if err != nil {
 		return err
 	}
@@ -763,7 +809,7 @@ func gitTag(g *GitCmd, rest []string) error {
 		g.Names = pos
 		g.set(GitTagDelete, Destructive, "Delete tag "+strings.Join(pos, ", "))
 		return nil
-	case len(pos) == 0 || a.has("list") || a.has("contains") || a.has("merged") || a.has("points-at"):
+	case len(pos) == 0 || a.has("list") || a.has("contains") || a.has("merged"):
 		g.set(GitRead, Read, "List tags")
 		return nil
 	}
@@ -796,11 +842,11 @@ func gitWorktree(g *GitCmd, rest []string) error {
 	var err error
 	switch g.Sub {
 	case "list":
-		if _, err = gf("--porcelain --verbose/-v", "").parse(g, "worktree list", rest, false); err == nil {
+		if _, err = gitVerbFlags["worktree list"].parse(g, "worktree list", rest); err == nil {
 			g.set(GitRead, Read, "List worktrees")
 		}
 	case "prune":
-		if _, err = gf("--dry-run/-n --verbose/-v", "").parse(g, "worktree prune", rest, false); err == nil {
+		if _, err = gitVerbFlags["worktree prune"].parse(g, "worktree prune", rest); err == nil {
 			g.set(GitWorktreePrn, Write, "Prune worktree records")
 		}
 	case "add":
@@ -823,7 +869,7 @@ func gitWorktreeAdd(g *GitCmd, rest []string) error {
 			return gitRefuse("git worktree add %s is not supported", r)
 		}
 	}
-	a, err := gf("--quiet/-q --track --no-track --checkout --no-checkout", "-b").parse(g, "worktree add", rest, false)
+	a, err := gitVerbFlags["worktree add"].parse(g, "worktree add", rest)
 	if err != nil {
 		return err
 	}
@@ -857,7 +903,7 @@ func gitWorktreeAdd(g *GitCmd, rest []string) error {
 }
 
 func gitWorktreeRemove(g *GitCmd, rest []string) error {
-	a, err := gf("--force/-f", "").parse(g, "worktree remove", rest, false)
+	a, err := gitVerbFlags["worktree remove"].parse(g, "worktree remove", rest)
 	if err != nil {
 		return err
 	}
@@ -891,17 +937,17 @@ func gitStash(g *GitCmd, rest []string) error {
 	g.Sub = sub
 	switch sub {
 	case "list", "show":
-		if _, err := gf("--stat --patch/-p", "").parse(g, "stash "+sub, rest, true); err != nil {
+		if _, err := gitVerbFlags["stash "+sub].parse(g, "stash "+sub, rest); err != nil {
 			return err
 		}
 		g.set(GitRead, Read, "Show stashes")
 	case "push":
-		if _, err := gf("--include-untracked/-u --keep-index/-k --quiet/-q", "--message/-m").parse(g, "stash push", rest, false); err != nil {
+		if _, err := gitVerbFlags["stash push"].parse(g, "stash push", rest); err != nil {
 			return err
 		}
 		g.set(GitTree, Write, "Stash changes")
 	case "apply", "pop", "drop":
-		a, err := gf("--quiet/-q --index", "").parse(g, "stash "+sub, rest, false)
+		a, err := gitVerbFlags["stash "+sub].parse(g, "stash "+sub, rest)
 		if err != nil {
 			return err
 		}
@@ -914,7 +960,7 @@ func gitStash(g *GitCmd, rest []string) error {
 			g.set(GitTree, Write, capitalize(sub)+" a stash")
 		}
 	case "branch":
-		a, err := gf("", "").parse(g, "stash branch", rest, false)
+		a, err := gitVerbFlags["stash branch"].parse(g, "stash branch", rest)
 		if err != nil {
 			return err
 		}
@@ -939,17 +985,7 @@ func gitStash(g *GitCmd, rest []string) error {
 }
 
 func gitClean(g *GitCmd, rest []string) error {
-	var flags []string
-	for _, r := range rest {
-		if len(r) > 2 && reGitCleanCluster.MatchString(r) {
-			for _, c := range r[1:] {
-				flags = append(flags, "-"+string(c))
-			}
-			continue
-		}
-		flags = append(flags, r)
-	}
-	a, err := gf("--dry-run/-n --force/-f -d -x --quiet/-q", "").parse(g, "clean", flags, false)
+	a, err := gitVerbFlags["clean"].parse(g, "clean", rest)
 	if err != nil {
 		return err
 	}
@@ -1009,7 +1045,7 @@ func gitRemoteGuard(v string, rest []string) error {
 }
 
 func gitFetch(g *GitCmd, rest []string) error {
-	a, err := gf("--all --tags --prune/-p --quiet/-q --no-tags", "").parse(g, "fetch", rest, false)
+	a, err := gitVerbFlags["fetch"].parse(g, "fetch", rest)
 	if err != nil {
 		return err
 	}
@@ -1031,7 +1067,7 @@ func gitFetch(g *GitCmd, rest []string) error {
 }
 
 func gitPull(g *GitCmd, rest []string) error {
-	a, err := gf("--ff-only --quiet/-q --no-rebase", "").parse(g, "pull", rest, false)
+	a, err := gitVerbFlags["pull"].parse(g, "pull", rest)
 	if err != nil {
 		return err
 	}
@@ -1058,7 +1094,7 @@ func gitPull(g *GitCmd, rest []string) error {
 }
 
 func gitPush(g *GitCmd, rest []string) error {
-	a, err := gf("--set-upstream/-u --delete/-d --quiet/-q --tags --no-verify", "").parse(g, "push", rest, false)
+	a, err := gitVerbFlags["push"].parse(g, "push", rest)
 	if err != nil {
 		return err
 	}
@@ -1089,4 +1125,50 @@ func gitPush(g *GitCmd, rest []string) error {
 		g.Summary += " as " + dst
 	}
 	return nil
+}
+
+// gitMeta names the value of a value flag in the grammar; the default is VAL.
+var gitMeta = map[string]string{
+	"message": "MSG", "max-count": "N", "since": "DATE", "author": "A", "grep": "P", "format": "FMT", "unified": "N",
+	"L": "N,M", "create": "B", "b": "B", "source": "REV", "e": "P", "contains": "REV", "merged": "REV", "set-upstream-to": "UP",
+}
+
+// grammar renders the table as optional flags: the short spelling when there is one.
+func (t gitFlags) grammar() []string {
+	out := make([]string, 0, len(t.groups))
+	for _, g := range t.groups {
+		name := g.names[0]
+		for _, n := range g.names {
+			if len(n) == 2 {
+				name = n
+			}
+		}
+		if g.val {
+			meta := gitMeta[g.canon]
+			if meta == "" {
+				meta = "VAL"
+			}
+			name += " " + meta
+		}
+		name = "[" + name + "]"
+		if t.repeat[g.canon] {
+			name += "..."
+		}
+		out = append(out, name)
+	}
+	return out
+}
+
+// gitVerbKeys lists the gitVerbFlags keys one verb entry covers.
+func gitVerbKeys(v Verb) []string {
+	var keys []string
+	for _, n := range v.Names {
+		if len(v.Subs) == 0 {
+			keys = append(keys, n)
+		}
+		for _, sub := range v.Subs {
+			keys = append(keys, n+" "+sub)
+		}
+	}
+	return keys
 }

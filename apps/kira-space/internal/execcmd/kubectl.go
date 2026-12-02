@@ -59,7 +59,7 @@ var kubectlRenderer = Renderer{
 		{Names: []string{"scale"}, Effect: Write, Args: "KIND/NAME", Flags: []string{"replicas", "dry-run"}, Need: [][]string{{"replicas"}}, Min: 1, Max: 2},
 		{Names: []string{"rollout"}, Subs: []string{"restart", "pause", "resume"}, Effect: Write, Args: "KIND/NAME", Min: 1, Max: 2},
 		{Names: []string{"rollout"}, Subs: []string{"undo"}, Effect: Write, Args: "KIND/NAME", Flags: []string{"to-revision"}, Min: 1, Max: 2},
-		{Names: []string{"delete"}, Effect: Destructive, Args: "KIND NAME... | -f FILE", Flags: []string{"filename", "dry-run"}, Min: 0, Max: -1},
+		{Names: []string{"delete"}, Effect: Destructive, Args: "KIND NAME...", Flags: []string{"filename", "dry-run"}, Min: 0, Max: -1},
 		{Names: []string{"exec"}, Effect: Write, Args: "POD -- CMD...", Flags: []string{"container"}, Min: 1, Max: 1},
 	},
 	Notes:        kubectlNotes,

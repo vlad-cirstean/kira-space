@@ -88,7 +88,7 @@ var viewCorpus = []string{
 	"git stash branch nb", "git stash drop", "git stash clear",
 	"git add a.go", "git rm --cached a.go", "git mv a.go b.go", "git restore --staged a.go", "git commit -m 'fix: a b'",
 	"git switch -c feat", "git checkout -b feat", "git merge --squash feat", "git cherry-pick abc123", "git revert abc123",
-	"git fetch origin", "git pull --ff-only", "git push -u origin feat", "git push --delete origin feat", "git clean -fdx",
+	"git fetch origin", "git pull --ff-only", "git push -u origin feat", "git push --delete origin feat", "git clean -f -d -x",
 }
 
 func viewOfLine(t *testing.T, wt, line string) (Result, View) {
@@ -159,10 +159,7 @@ func TestViewEveryVerb(t *testing.T) {
 	covered := map[string]bool{}
 	for _, line := range viewCorpus {
 		res, v := viewOfLine(t, wt, line)
-		if res.Binary != "git" && strings.Contains(line, "-fdx") {
-			continue
-		}
-		if !strings.Contains(line, "-fdx") && joined(v) != v.Raw {
+		if joined(v) != v.Raw {
 			t.Errorf("%s: tokens %q differ from raw %q", line, joined(v), v.Raw)
 		}
 		ent, _ := Lookup(res.Binary)
@@ -213,7 +210,7 @@ func TestViewTokens(t *testing.T) {
 			"bin:git flag:-C path:/w verb:worktree verb:remove flag:--force@behaviour/1 path:/w/x"},
 		{"git commit -m 'fix: a b'", "bin:git verb:commit flag:-m@behaviour/1 value:'fix: a b'"},
 		{"git branch -m old new", "bin:git verb:branch flag:-m@behaviour/1 arg:old arg:new"},
-		{"git clean -fdx", "bin:git verb:clean flag:-f@behaviour/1 flag:-d@behaviour/2 flag:-x@behaviour/3"},
+		{"git clean -f -d -x", "bin:git verb:clean flag:-f@behaviour/1 flag:-d@behaviour/2 flag:-x@behaviour/3"},
 	}
 	for _, tc := range tests {
 		_, v := viewOfLine(t, wt, tc.line)
@@ -247,7 +244,7 @@ func TestViewNotes(t *testing.T) {
 		{"kubectl --context c scale deployment/a --replicas 0", "--replicas", "Scales to zero"},
 		{"kubectl --context c scale deployment/a --replicas 3", "--replicas", ""},
 		{"git -C /w worktree remove --force /w/x", "--force", "uncommitted"},
-		{"git clean -fdx", "-x", "ignored files"},
+		{"git clean -f -d -x", "-x", "ignored files"},
 		{"git branch -D old", "-D", "not merged"},
 	} {
 		if got := note(tc.line, tc.flag); !strings.Contains(got, tc.want) || (tc.want == "" && got != "") {
