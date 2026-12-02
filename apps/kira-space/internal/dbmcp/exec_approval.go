@@ -46,23 +46,43 @@ type execStagePayload struct {
 	Effect  string           `json:"effect"`
 	Summary string           `json:"summary"`
 	Details []execcmd.Detail `json:"details"`
-	// Argv is the parsed command; empty for curl, whose literal header values could be a token.
-	Argv []string `json:"argv"`
+	// Raw is the command as one shell-quoted line and View its tokens; both are built from the argv that
+	// runs, with credential-shaped curl values masked. View is null when the walk refuses the argv.
+	Raw  string        `json:"raw"`
+	View *execcmd.View `json:"view"`
+}
+
+// commandView builds the raw line and view of a stage's final argv. A curl command without a view has no
+// raw line: its literal header values could be a token.
+func commandView(argv []string, curl bool) (string, *execcmd.View) {
+	if v, ok := execcmd.ViewOf(argv); ok {
+		return v.Raw, &v
+	}
+	if curl {
+		return "", nil
+	}
+	q := make([]string, len(argv))
+	for i, a := range argv {
+		q[i] = execcmd.ShellQuote(a)
+	}
+	return strings.Join(q, " "), nil
 }
 
 type execPayload struct {
-	Effect   string               `json:"effect"`
-	Summary  string               `json:"summary"`
-	Declared string               `json:"declared"`
-	Outside  bool                 `json:"outside"`
-	Raw      string               `json:"raw"`
-	Context  string               `json:"context"`
-	Repo     string               `json:"repo"`
-	Server   string               `json:"server"`
-	Stages   [][]execStagePayload `json:"stages"`
-	Request  *apiPayload          `json:"request"`
-	Select   string               `json:"select,omitempty"`
-	Keeps    []string             `json:"keeps,omitempty"`
+	Effect   string `json:"effect"`
+	Summary  string `json:"summary"`
+	Declared string `json:"declared"`
+	Outside  bool   `json:"outside"`
+	Raw      string `json:"raw"`
+	// Notes are the consequence notes of an outside command, by lexical match.
+	Notes   []execcmd.Note       `json:"notes"`
+	Context string               `json:"context"`
+	Repo    string               `json:"repo"`
+	Server  string               `json:"server"`
+	Stages  [][]execStagePayload `json:"stages"`
+	Request *apiPayload          `json:"request"`
+	Select  string               `json:"select,omitempty"`
+	Keeps   []string             `json:"keeps,omitempty"`
 	// ReviewOffered shows "review the result"; ReviewResult says the settings already do.
 	ReviewOffered bool `json:"reviewOffered"`
 	ReviewResult  bool `json:"reviewResult"`
@@ -76,15 +96,15 @@ type execResponsePayload struct {
 	Effect  string `json:"effect"`
 	Context string `json:"context"`
 	Server  string `json:"server"`
-	// Command is the kubectl argv as shown on the card; empty for curl, whose request is in Response.
-	Command   []string `json:"command"`
-	Select    string   `json:"select,omitempty"`
-	Keeps     []string `json:"keeps,omitempty"`
-	IsError   bool     `json:"isError"`
-	Bytes     int      `json:"bytes"`
-	Requested bool     `json:"requested"`
-	Reason    string   `json:"reason"`
-	ExitCode  *int     `json:"exitCode"`
+	// View is the command as the card shows it; null for curl, whose request is in Response.
+	View      *execcmd.View `json:"view"`
+	Select    string        `json:"select,omitempty"`
+	Keeps     []string      `json:"keeps,omitempty"`
+	IsError   bool          `json:"isError"`
+	Bytes     int           `json:"bytes"`
+	Requested bool          `json:"requested"`
+	Reason    string        `json:"reason"`
+	ExitCode  *int          `json:"exitCode"`
 	// Response is the HTTP response facts for curl, in the api.response shape.
 	Response *apiResponsePayload `json:"response"`
 }
@@ -104,7 +124,7 @@ func execResponseParts(r ApprovalRequest) (approvals.Target, approvals.Operation
 	res := e.first()
 	p := execResponsePayload{
 		Tool: res.Binary, Summary: e.Plan.Summary, Effect: string(e.Plan.Effect), Context: res.Context, Server: e.Server,
-		Command: []string{}, Select: e.Select, Keeps: e.Keeps, IsError: held.IsError, Bytes: len(held.Text),
+		Select: e.Select, Keeps: e.Keeps, IsError: held.IsError, Bytes: len(held.Text),
 		Requested: held.Requested, Reason: meta.Reason, ExitCode: meta.ExitCode,
 	}
 	if e.API != nil {
@@ -112,7 +132,7 @@ func execResponseParts(r ApprovalRequest) (approvals.Target, approvals.Operation
 		resp.Class = string(e.Plan.Effect)
 		p.Response = &resp
 	} else if res.Curl == nil {
-		p.Command = res.Argv
+		_, p.View = commandView(res.Argv, false)
 	}
 	target, op, _ := execItemParts(ApprovalRequest{Exec: e})
 	return target, op, mustJSON(p)
@@ -126,16 +146,15 @@ func execItemParts(r ApprovalRequest) (approvals.Target, approvals.Operation, []
 	p := execPayload{
 		Effect: string(e.Plan.Effect), Summary: e.Plan.Summary, Declared: e.Declared,
 		Outside: e.Plan.Outside, Raw: e.Plan.Raw, Server: e.Server, Select: e.Select, Keeps: e.Keeps, Stages: [][]execStagePayload{},
+		Notes: append([]execcmd.Note{}, e.Plan.Notes...),
 	}
 	for _, stage := range e.Plan.Stages {
 		out := make([]execStagePayload, 0, len(stage))
 		for _, res := range stage {
-			sp := execStagePayload{Binary: res.Binary, Effect: string(res.Effect), Summary: res.Summary, Details: res.Details, Argv: res.Argv}
+			sp := execStagePayload{Binary: res.Binary, Effect: string(res.Effect), Summary: res.Summary, Details: res.Details}
+			sp.Raw, sp.View = commandView(res.Argv, res.Curl != nil)
 			if sp.Details == nil {
 				sp.Details = []execcmd.Detail{}
-			}
-			if res.Curl != nil {
-				sp.Argv = nil
 			}
 			out = append(out, sp)
 		}
