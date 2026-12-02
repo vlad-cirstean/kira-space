@@ -3895,9 +3895,6 @@
     "sent": {
       "status": "Sent"
     },
-    "skip": {
-      "label": "Skip"
-    },
     "skipped": {
       "status": "Skipped"
     },
@@ -13493,131 +13490,6 @@
         "title": "Saved"
       }
     },
-    "generateData": {
-      "allSkipped": {
-        "body": "Every column is set to skip. Choose a recipe for at least one column to generate rows."
-      },
-      "batches": {
-        "status": "{count} batch of {size} | {count} batches of {size}"
-      },
-      "constant": {
-        "aria": "Constant for {column}"
-      },
-      "hidePreview": {
-        "label": "Hide preview"
-      },
-      "noColumns": {
-        "body": "No column information available yet. Close this dialog, let the page load, then open it again."
-      },
-      "noTransactions": {
-        "error": "{message} — {count} row committed before this batch. This connection has no transactions, so any rows the failing batch already wrote stay written. | {message} — {count} rows committed before this batch. This connection has no transactions, so any rows the failing batch already wrote stay written."
-      },
-      "progress": {
-        "tooltip": "{committed} of {count} row committed | {committed} of {count} rows committed"
-      },
-      "recipe": {
-        "aria": "Recipe for {column}",
-        "binaryHex": {
-          "label": "Binary (hex)"
-        },
-        "companyName": {
-          "label": "Company name"
-        },
-        "constant": {
-          "label": "Constant"
-        },
-        "datatypeBoolean": {
-          "label": "Boolean"
-        },
-        "dateBirthdate": {
-          "label": "Birthdate"
-        },
-        "datePast": {
-          "label": "Past date and time"
-        },
-        "dateRecent": {
-          "label": "Recent date and time"
-        },
-        "financeAmount": {
-          "label": "Amount"
-        },
-        "internetUrl": {
-          "label": "URL"
-        },
-        "jsonObject": {
-          "label": "JSON object"
-        },
-        "label": "Recipe",
-        "locationCity": {
-          "label": "City"
-        },
-        "locationCountry": {
-          "label": "Country"
-        },
-        "locationState": {
-          "label": "State or province"
-        },
-        "locationStreetAddress": {
-          "label": "Street address"
-        },
-        "locationZipCode": {
-          "label": "Postal code"
-        },
-        "loremSentence": {
-          "label": "Sentence"
-        },
-        "loremSlug": {
-          "label": "Slug"
-        },
-        "loremWords": {
-          "label": "Words"
-        },
-        "numberInt": {
-          "label": "Integer"
-        },
-        "personFirstName": {
-          "label": "First name"
-        },
-        "personFullName": {
-          "label": "Full name"
-        },
-        "personLastName": {
-          "label": "Last name"
-        },
-        "phoneNumber": {
-          "label": "Phone number"
-        },
-        "stringUuid": {
-          "label": "UUID"
-        }
-      },
-      "rolledBack": {
-        "error": "{message} — {count} row committed before this batch, which was rolled back. | {message} — {count} rows committed before this batch, which was rolled back."
-      },
-      "seed": {
-        "label": "Seed"
-      },
-      "sequenceStart": {
-        "aria": "Sequence start for {column}"
-      },
-      "stopped": {
-        "error": "Stopped. {count} row committed. | Stopped. {count} rows committed."
-      },
-      "submit": {
-        "label": "Generate"
-      },
-      "warning": {
-        "requiredForeignKey": {
-          "hint": "{column} is a required foreign key, so no value can be generated for it safely. The insert fails unless one is set."
-        },
-        "requiredNoValue": {
-          "hint": "{column} is required but has no value. The insert fails."
-        },
-        "uniqueIndex": {
-          "hint": "{column} is covered by a unique index. A generated value may collide with an existing row."
-        }
-      }
-    },
     "grid": {
       "addRow": {
         "label": "Add a row"
@@ -13717,9 +13589,6 @@
           "error": "Unexpected page kind for a preview: {kind}."
         }
       },
-      "generateUnsupported": {
-        "tooltip": "This connection doesn’t support generating rows"
-      },
       "maskedEdit": {
         "tooltip": "Values are masked. Turn the preview off to edit"
       },
@@ -13807,7 +13676,6 @@
         },
         "empty": "No pending changes",
         "label": "Preview pending changes",
-        "title": "Preview SQL",
         "view": {
           "aria": "Pending changes view"
         }
@@ -16100,13 +15968,6 @@
         },
         "plain": {
           "status": "{min}–{max}"
-        }
-      }
-    },
-    "shortcuts": {
-      "palette": {
-        "generateData": {
-          "label": "Generate data…"
         }
       }
     },

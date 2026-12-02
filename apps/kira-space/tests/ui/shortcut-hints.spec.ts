@@ -40,7 +40,6 @@ const CHIPS: Record<string, readonly [string, string]> = {
   'view.runAll': ['⇧⌘⏎', 'Ctrl+Shift+Enter'],
   'view.format': ['⌥⇧F', 'Shift+Alt+F'],
   'view.explain': ['⇧⌘X', 'Ctrl+Shift+X'],
-  'data.generate': ['⇧⌘I', 'Ctrl+Shift+I'],
   'data.filterColumns': ['⇧⌘F', 'Ctrl+Shift+F'],
   'tab.close': ['⌘W', 'Ctrl+W'],
   'window.new': ['⇧⌘N', 'Ctrl+Shift+N'],
@@ -258,7 +257,6 @@ for (const platform of PLATFORMS) {
       await (await findRow(page, BIG_ROWS_PATH)).dblclick();
       await hint(page, page.locator('[data-testid="toolbar-refresh"]'), 'view.refresh');
       await hint(page, page.locator('[data-testid="toolbar-search"]'), 'view.find');
-      await hint(page, page.locator('[data-testid="toolbar-generate-data"]'), 'data.generate');
       // Disabled with nothing selected: the tooltip trigger is the wrapper span around the button.
       await hint(
         page,

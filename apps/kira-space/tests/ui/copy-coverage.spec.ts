@@ -404,16 +404,6 @@ studioTest.describe('databases module', () => {
     },
   );
 
-  studioTest('generate data dialog', async ({ relaunch }) => {
-    const { window: page } = await relaunch({ control: PG_CONTROL, stream: PG_PORT });
-    await setPseudoLocale(page);
-    await openCompositeTable(page);
-    await page.click('[data-testid="toolbar-generate-data"]');
-    const dialog = loc(page, 'generate-data-dialog');
-    await expect(dialog).toBeVisible();
-    await expectCatalogText(dialog, { allow: [...ALLOW, SCHEMA] });
-  });
-
   studioTest('console toolbar', async ({ relaunch }) => {
     const { window: page } = await relaunch({ control: PG_CONTROL, stream: PG_PORT });
     await setPseudoLocale(page);
