@@ -105,7 +105,7 @@ func TestRepolessWorkflow(t *testing.T) {
 		testx.WaitUntil(t, waitFor, func() bool {
 			return taskOf(t, board(t, f.app), f.task.ID).EntryStepID == "done"
 		})
-		f.app.Contract(t, nrScenario, "AdeTaskService.Board#advanced",taskOf(t, board(t, f.app), f.task.ID), nrMask)
+		f.app.Contract(t, nrScenario, "AdeTaskService.Board#advanced", taskOf(t, board(t, f.app), f.task.ID), nrMask)
 	})
 
 	t.Run("outside-repo session stage opens in the task folder", func(t *testing.T) {
