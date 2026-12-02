@@ -82,7 +82,7 @@ func TestMigration0116ExecRules(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			if err := sqlitex.Migrate(db, all); err != nil {
+			if err := sqlitex.Migrate(db, migrationsBefore(all, 117)); err != nil {
 				t.Fatal(err)
 			}
 			got, err := (&repos.SettingsRepo{DB: db}).GetAll()
