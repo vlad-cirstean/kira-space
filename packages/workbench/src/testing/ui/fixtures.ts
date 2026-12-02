@@ -2,12 +2,10 @@ import { test as base, type Page } from '@playwright/test';
 import { startServer, type UiServer } from './server.ts';
 
 /**
- * Studio's and Space's `tests/ui/fixtures.ts` shared this whole frame — a worker-
- * scoped static server, console-error collection, a `relaunch()` that opens a fresh page, installs
- * mocks before the first navigation, and waits for the shell to boot. The one real per-app
- * difference was what gets installed and what `KiraApp` carries beyond `window` (Space: `control`
- * only; Studio: `control` + `stream`) — now `installMocks`. Each app's own `fixtures.ts` becomes
- * its mock installer plus this call.
+ * The shared frame of the app's `tests/ui/fixtures.ts`: a worker-scoped static server,
+ * console-error collection, and a `relaunch()` that opens a fresh page, installs mocks before the
+ * first navigation, and waits for the shell to boot. What gets installed, and what `KiraApp`
+ * carries beyond `window`, is `installMocks`.
  */
 export interface UiFixturesOptions {
   /** Playwright's own `BrowserContextOptions.timezoneId`. */
@@ -34,11 +32,10 @@ export interface UiFixturesConfig<TExtra extends object, TOptions extends UiFixt
   readonly distDir: string;
   /** Registers this launch's mocks (`page.route`/`addInitScript`) and returns `KiraApp`'s own
    *  extra fields beyond `window` — called, and must resolve, before `relaunch()`'s one
-   *  navigation, same ordering every original per-app `relaunch()` already required. */
+   *  navigation. */
   readonly installMocks: (page: Page, options: TOptions | undefined) => Promise<TExtra>;
-  /** The selector `relaunch()` waits for once the page has navigated. Both apps currently share
-   *  `'[data-testid="status-bar"]'` (the default) — overridable for a future app whose shell
-   *  renders a different landmark. */
+  /** The selector `relaunch()` waits for once the page has navigated. Defaults to
+   *  `'[data-testid="status-bar"]'`. */
   readonly readySelector?: string;
 }
 
@@ -96,8 +93,7 @@ export function createUiFixtures<
         });
         if (!options?.viewport) await page.setViewportSize({ width: 1440, height: 960 });
 
-        // Must land before the first navigation — same rule as installMocks below, and in the same
-        // order every original per-app relaunch() already required for it.
+        // Must land before the first navigation — same rule as installMocks below.
         if (options?.clockTime !== undefined) {
           await page.clock.install({ time: options.clockTime });
           await page.clock.resume();
@@ -105,7 +101,7 @@ export function createUiFixtures<
 
         await options?.prepare?.(page);
 
-        // Must land before the first navigation — every original per-app relaunch()'s own rule.
+        // Must land before the first navigation — same rule as above.
         const extra = await config.installMocks(page, options);
 
         await page.goto(uiServer.url);

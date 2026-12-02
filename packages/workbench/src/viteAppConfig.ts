@@ -10,17 +10,15 @@ interface DefineAppViteConfigOptions {
    *  go.mod, not the app name) — only this segment varies per app. */
   app: string;
   /** Falls back to this when `WAILS_VITE_PORT` isn't set (`wails3 dev` exports it; the Taskfile
-   *  also passes it on the CLI) — each app's own default, so both dev servers can run side by
-   *  side. */
+   *  also passes it on the CLI) — the app's default dev port. */
   port: number;
   /** The calling `vite.config.ts`'s own `import.meta.url` — every alias below resolves relative
-   *  to it, exactly as the two apps' own inlined configs did before this factory existed. */
+   *  to it, so the config can sit anywhere. */
   configUrl: string;
 }
 
-// P113 F6: kira-studio's and kira-space's own vite.config.ts were byte-identical apart from the
-// dev-server port and the bindings path's own app segment (plus comments) — this factory is that
-// shared shape, called from each app's own (now few-line) vite.config.ts.
+// The shared vite config shape, called from the app's vite.config.ts; only the dev-server port and
+// the bindings path's app segment vary.
 export function defineAppViteConfig({
   app,
   port,

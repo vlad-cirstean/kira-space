@@ -1,17 +1,7 @@
-// The engine-generic half of what `views/repo/monaco.ts` built — `loadMonaco`/`MonacoModule`/the
-// theme definition — moved here so every editor surface in Kira Studio
-// (not only the repo workspace) shared the one memoised bootstrap. `views/repo/monaco.ts` used to
-// re-export everything below unchanged, so RepoFileView.vue/RepoDiffView.vue/navigation.ts needed
-// no edit.
-//
-// `monacoEntry.ts`/`monacoTheme.ts` (and the monarch grammars beneath them) hoisted to
-// `@workbench/editor/*`, byte-identical between both apps — this file's own dynamic imports below
-// point there. `MonacoModule`/`KIRA_EDITOR_THEME` moved with `monacoTheme.ts` — re-exported here
-// unchanged so every consumer keeps importing them from here. `cssVar` moved too but had no
-// consumer outside monacoTheme.ts itself in either app, so it isn't re-exported here.
-//
-// No app-local coupling of its own (only `@workbench/editor/*` imports),
-// so it hoists here unchanged.
+// The engine-generic Monaco bootstrap — `loadMonaco`/`MonacoModule`/the theme definition — so every
+// editor surface shares the one memoised load. `monacoEntry.ts`/`monacoTheme.ts` (and the monarch
+// grammars beneath them) live in `@workbench/editor/*`; `MonacoModule`/`KIRA_EDITOR_THEME` are
+// re-exported here so consumers keep importing them from here.
 export type { MonacoModule } from './monacoTheme';
 export { KIRA_EDITOR_THEME } from './monacoTheme';
 

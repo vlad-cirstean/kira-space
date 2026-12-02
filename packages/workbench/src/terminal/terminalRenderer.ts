@@ -30,13 +30,9 @@ interface Attached {
   open: () => void;
 }
 
-// `useSettingsStore`/`useTerminalsStore` used to be imported directly (each app's own
-// `state/settings.ts`/`state/terminals.ts`, neither hoisted here — both are real per-app stores,
-// `settings.ts` genuinely diverges in section count and `terminals.ts` needs the workspace-key
-// parameterization). This module has no package-boundary way to reach either
-// app's own store directly, so the two values/methods it touches are passed in instead —
-// a real parameterization, not a plain move, forced by that boundary. Each app's own TerminalView
-// component (which already holds both stores for its own use) passes them through unchanged. */
+// A package cannot import the app's `state/settings.ts`/`state/terminals.ts`, so the two
+// values/methods this module touches are passed in. The app's TerminalView component (which
+// already holds both stores) passes them through. */
 export interface TerminalRendererDeps {
   /** Live-read at call time (both call sites read it fresh, matching the pre-move behaviour of
    *  reading `settingsStore.appearance` directly). */

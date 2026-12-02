@@ -8,10 +8,10 @@ const MAX_RECORDS = 500;
 const MAX_BACKGROUND = 300;
 const HYDRATE_LIMIT = 200;
 
-// Studio's own state/ops.ts, generalized so Kira Space's git op log can reuse the same
-// hydrate/subscribe/filter logic without a second copy. `control` wraps each app's own bound
-// bridge call, and `searchText` is the one app-specific filter extra (Studio's connection-name
-// match, state/ops.ts's old line 82).
+// The hydrate/subscribe/filter logic of an op log, generic over the record type. `control` wraps
+// the app's bound bridge call, and `searchText` is the one filter extra (the Studio connection-name
+// match). Kept in the package because oplogHydrateRace/oplogMarkRaw/oplogLanes specs drive it with
+// a fake control.
 export interface OpLogControl<R extends OpLogRecord> {
   recent(limit: number): Promise<R[]>;
   onUpdate(cb: (record: R) => void): () => void;
@@ -152,8 +152,7 @@ export function createOpLogStore<R extends OpLogRecord>(options: OpLogStoreOptio
       if (failure !== undefined) throw failure;
     }
 
-    // Clears this window's list only — each app's own clear-hint prop states its own retention
-    // story.
+    // Clears this window's list only — the clear-hint prop states the retention story.
     function clearOps(): void {
       state.records = [];
       state.clearedAt = Date.now();

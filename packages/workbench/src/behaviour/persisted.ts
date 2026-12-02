@@ -79,8 +79,8 @@ function listenForRemoteChanges(): void {
 }
 
 /**
- * Per-device UI state in `localStorage` under `kira.<module>.<name>` (each app and the phone UI is
- * its own origin, so no app segment). A stored value that fails `schema` reads as the default.
+ * Per-device UI state in `localStorage` under `kira.<module>.<name>` (the app and the phone UI are
+ * each their own origin, so no app segment). A stored value that fails `schema` reads as the default.
  * Geometry that follows the user
  * across windows belongs in the Go layout store and per-tab view state in the tab's `state_json`,
  * not here.

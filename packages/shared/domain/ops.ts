@@ -41,10 +41,10 @@ export type OpKind = z.infer<typeof opKindSchema>;
 export const opStatusSchema = /*#__PURE__*/ z.enum(['running', 'ok', 'error', 'cancelled']);
 export type OpStatus = z.infer<typeof opStatusSchema>;
 
-// The app-agnostic op-log fields, shared by Kira Studio's DB op log and Kira Space's git op log
-// — `kind` stays a bare string here since each app has its own closed vocabulary (opKindSchema
-// below is Studio's). packages/workbench's OpLogPanel.vue and createOpLogStore are generic over
-// this base; each app extends it with its own fields.
+// The base op-log fields, shared by the Studio DB op log and the git op log — `kind` stays a bare
+// string here since each has its own closed vocabulary (opKindSchema below is Studio's).
+// packages/workbench's OpLogPanel.vue and createOpLogStore are generic over this base; each
+// extends it with its own fields.
 export const opLogRecordSchema = /*#__PURE__*/ z.object({
   id: z.string(),
   startedAt: z.string(),

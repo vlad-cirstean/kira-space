@@ -4,11 +4,10 @@ import { t } from '@theme/i18n';
 import { computed } from 'vue';
 import type { KeepAwakeStatus } from '../bridge/wireTypes';
 
-// The keep-awake toggle and "New window" button, hoisted verbatim from Kira Studio's own
-// TitleBar.vue (same data-testids, same DOM order — Kira Space's own copy, workbench.spec.ts's own
-// DOM-order assertion covers both apps' rightmost two title-bar buttons). The click/status logic
-// (the actual keepAwakeStore/control.windowsOpenNew calls) stays app-side: this component only
-// renders and emits, since each app's own store/control instance differs.
+// The keep-awake toggle and "New window" button (workbench.spec.ts's DOM-order assertion covers the
+// rightmost two title-bar buttons). The click/status logic (the keepAwakeStore/control.windowsOpenNew
+// calls) stays app-side: this component only renders and emits, since a package cannot import the
+// app's store or control.
 const props = defineProps<{ keepAwake: KeepAwakeStatus }>();
 const emit = defineEmits<{ toggleKeepAwake: []; newWindow: [] }>();
 

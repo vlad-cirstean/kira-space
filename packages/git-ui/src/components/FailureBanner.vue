@@ -3,7 +3,7 @@ import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 /**
  * The visible half of every failure the live region already announces. An inline banner,
  * not a toast: it stays until dismissed or superseded, pushes layout instead of covering grid
- * rows, and needs no toast host in either app. `role="region"` replaces `Alert`'s own
+ * rows, and needs no toast host. `role="region"` replaces `Alert`'s own
  * `role="alert"` so the shared `sr-only` live region stays the single announcer.
  */
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@theme/components/ui/alert';

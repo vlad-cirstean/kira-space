@@ -4,7 +4,7 @@ import EmptyState from '@theme/components/EmptyState.vue';
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 
-// main.ts's own boot-failure fallback, both apps — mounted in place of App.vue when
+// main.ts's boot-failure fallback — mounted in place of App.vue when
 // bootstrap()'s own hydrates reject, so a bad DB read or a busy DB shows this instead of a
 // permanently blank window with the rejection only visible in the webview console. Deliberately
 // standalone (no workbench/theme host, no Pinia store reads beyond the two shadcn-vue primitives

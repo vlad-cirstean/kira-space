@@ -1,19 +1,17 @@
 import type { Component } from 'vue';
 
-// Mode content comes from a registry, mirroring the tab-kind registry — hoisted here so both apps'
-// own module registries (each app's own `workbench/modes.ts`) share one shape instead of two
-// hand-kept-identical ones. `newTab` is optional: a module with nothing to open (Studio's own
+// Mode content comes from a registry, mirroring the tab-kind registry; the app's
+// `workbench/modes.ts` fills it. `newTab` is optional: a module with nothing to open (the
 // Studio/Api modules) leaves the tab strip's own "+" slot empty (WorkbenchShellBase's own
 // #new-tab), rather than every shell branching on `modeStore.active === '<id>'` to decide whether
 // to show one.
 //
 // A discriminated union, not one shape with an optional `layout` — a module
-// that fills the whole content area (Kira Space's own `ade`) has no panel/start/newTab at all, so a
+// that fills the whole content area (the `ade` module) has no panel/start/newTab at all, so a
 // single interface would leave those three either wrongly required or wrongly optional for every
-// module. `PanelModeDef` is the only variant Kira Studio's own `MODES` can hold today (its
-// `ModeRegistry<AppMode, PanelModeDef>` below says so at the type level); `FullModeDef` stays
-// unexported since nothing outside this file needs to name it directly — a module picks it by
-// setting `layout: 'full'` and reading `ModeDef`/`ModeRegistry`'s own default second parameter.
+// module. `FullModeDef` stays unexported since nothing outside this file needs to name it — a
+// module picks it by setting `layout: 'full'` and reading `ModeDef`/`ModeRegistry`'s default second
+// parameter.
 export interface PanelModeDef {
   label: string;
   icon: string;

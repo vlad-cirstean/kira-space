@@ -1,14 +1,10 @@
 <script setup lang="ts">
 import InlineState from '@theme/components/InlineState.vue';
-// TerminalView.vue (Kira Studio) and RepoTerminalView.vue (Kira Space) stayed
-// line-identical past the useTerminalMount extraction — the rendererDeps object, the
-// composable call, the container/footer template and its scoped style. This owns that remainder;
-// each app's own view is now a thin wrapper passing its stores as `deps` and, for Kira Studio's
-// Claude Code hooks banner (the one real difference — Kira Space's TerminalService has no
-// AgentHooks integration), a default slot rendered before the terminal host.
-// TerminalHostTabState/TerminalHostDeps moved to terminalHost.ts (a plain .ts file
-// module.ts, also non-.vue, can import types from) — re-exported here so existing `.vue`
-// consumers of `./TerminalHostView.vue` keep working unchanged.
+// The rendererDeps object, the useTerminalMount call, the container/footer template and its scoped
+// style. The app's view is a thin wrapper passing its stores as `deps` and a default slot
+// rendered before the terminal host.
+// TerminalHostTabState/TerminalHostDeps live in terminalHost.ts (a plain .ts file module.ts, also
+// non-.vue, can import types from) — re-exported here for `.vue` consumers.
 import { ref } from 'vue';
 import type { TerminalHostDeps, TerminalHostTabState } from './terminalHost';
 import { useTerminalMount } from './useTerminalMount';

@@ -12,7 +12,7 @@ export interface RunDialogRequest {
   from?: 'automations' | 'ade';
 }
 
-// One concern: the single open run-dialog request. Any module opens it; the host in each app's
+// One concern: the single open run-dialog request. Any module opens it; the host in the app's
 // WorkbenchShell renders it.
 export const useScriptRunDialogStore = defineStore('scriptRunDialog', () => {
   const request = ref<RunDialogRequest | null>(null);

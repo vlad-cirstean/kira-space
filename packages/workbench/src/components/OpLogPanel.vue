@@ -46,8 +46,8 @@ import CopyIconButton from './CopyIconButton.vue';
 import OpLogDetail from './OpLogDetail.vue';
 import OpLogToolbar from './OpLogToolbar.vue';
 
-// Store-agnostic (props/emits only, no Pinia import here), generic over each app's own record
-// shape so Kira Space's op log and Kira Studio's reuse it unchanged. `columns` states the column
+// Store-agnostic (props/emits only, no Pinia import here), generic over the record
+// shape, so the git op log and the Studio op log reuse it. `columns` states the column
 // set as data; the panel fits it to its own width, orders parent/child ops as a tree and renders
 // each open record as one measured detail item.
 interface Props {
@@ -58,7 +58,7 @@ interface Props {
   filterText: string;
   statusFilter: OpLogStatusFilter;
   columns: readonly OpLogColumn[];
-  /** Clear button tooltip — each app states its own retention story. */
+  /** Clear button tooltip — the caller states its retention story. */
   clearHint: string;
   /** One line of what lands here, under "No operations yet". */
   emptyHint: string;

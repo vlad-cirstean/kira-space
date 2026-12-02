@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Shared bar chrome for both apps. Per-app content comes through the two slots: Kira Space's
+// Shared bar chrome. Content comes through the two slots: the
 // update, blame and agent-usage items on the left, agents/ops/runs/app-metrics on the right.
 </script>
 

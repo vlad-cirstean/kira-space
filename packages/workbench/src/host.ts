@@ -5,8 +5,8 @@ import type { TabKindRegistry, TabViewMap } from './tabs/types';
 
 // The seam MainView/TabStrip/WorkbenchShell/TitleBar/StatusBar share instead
 // of importing an app's own `state/tabs`/`state/tabKinds`/`state/mode`(`workspace`) directly — a
-// `provide`/`inject` host object (Vue's own mechanism, no dependency) each app builds once, in its
-// own `App.vue`, from its real stores/registries.
+// `provide`/`inject` host object (Vue's own mechanism, no dependency) the app builds once, in its
+// `App.vue`, from its real stores/registries.
 //
 // Two distinct string unions are in play, and keeping them as two type parameters (rather than
 // reusing one `K` for both, tried first and rejected once `TabKindRegistry`'s own invariance in its
@@ -24,7 +24,7 @@ export interface TabLike {
 /** The one axis every generic component calls on the tabs store — `activeWorkspace`
  *  scoped, kind-registry aware. Deliberately narrower than `createTabsStore`'s full
  *  `TabsStoreActions<K, R>` (this package's own state factory): a structural subset, so a host
- *  built from either app's real Pinia store instance satisfies it by shape with no adapter. */
+ *  built from the app's real Pinia store instance satisfies it by shape with no adapter. */
 export interface WorkbenchTabsHost<WK extends string, R extends TabLike> {
   readonly tabs: readonly R[];
   readonly activeIdByWorkspace: Record<WK, string | null>;
@@ -40,10 +40,10 @@ export interface WorkbenchTabsHost<WK extends string, R extends TabLike> {
   promoteTab(id: string): void;
 }
 
-/** A tab's icon, resolved into the one shape `TabStrip.vue` renders — Kira Studio's own
- *  `TabIcon` (`string`, a codicon name) always resolves to `{ codicon }`; Kira Space's
- *  (`string | { filePath }`) resolves either branch, `{ fileStyle }` mirroring
- *  `RepoTreeRow.vue`'s own seti-icon `mask-image` style object for a `repo-file` tab. */
+/** A tab's icon, resolved into the one shape `TabStrip.vue` renders — the app's `TabIcon`
+ *  (`string | { filePath }`) resolves a codicon name to `{ codicon }` and a file path to
+ *  `{ fileStyle }`, mirroring `RepoTreeRow.vue`'s seti-icon `mask-image` style object for a
+ *  `repo-file` tab. */
 export type TabIconRender = { codicon: string } | { fileStyle: Record<string, string> };
 
 /** What `TabStrip.vue` reads of a kind. A capability a host omits hides the matching affordance. */
@@ -107,11 +107,11 @@ export interface TabStripHost<WK extends string, R extends TabLike> {
   readonly selectionScope?: string;
   /** Tear-off and "Move to window"; absent hides both. */
   windowMove?: TabWindowMove<R>;
-  /** A trailing mark after the tab title — Kira Studio's kind-supplied `badge()` member
-   *  (`TAB_KINDS[tab.kind].badge`); Kira Space wires none, since no kind of its own declares one. */
+  /** A trailing mark after the tab title — a kind-supplied `badge()` member
+   *  (`TAB_KINDS[tab.kind].badge`), where a kind declares one. */
   tabBadge?(tab: R): { icon: string; tooltip: string } | null;
   /** A leading mark before the tab title, the one per-tab extra neither `iconFor` (the tab's own
-   *  icon) nor `tabBadge` (a trailing, kind-supplied mark) covers — Kira Studio's own incognito eye
+   *  icon) nor `tabBadge` (a trailing, kind-supplied mark) covers — the Studio incognito eye
    *  glyph, uniform across every kind rather than supplied by one kind's own registry entry. */
   tabIndicator?(tab: R): { icon: string; tooltip: string } | null;
 }
@@ -122,7 +122,7 @@ export interface WorkbenchHost<WK extends string, R extends TabLike> extends Tab
   readonly views: TabViewMap<R['kind']>;
 }
 
-// An InjectionKey carries one concrete type; each app's real WK/R instantiation is narrowed back
+// An InjectionKey carries one concrete type; the app's real WK/R instantiation is narrowed back
 // at useWorkbenchHost's own call site below, the same "cast at the provide/inject boundary" shape
 // Vue's own generic-provide docs use — there is no way to spell "any instantiation of a generic
 // interface" as the key's own type parameter.

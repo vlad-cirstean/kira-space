@@ -1,10 +1,5 @@
-// A pure, generic path normalizer with no store/state dependency, used by both apps' own
-// terminal-session bookkeeping (Kira Studio's standalone Automations module, state/terminals.ts +
-// state/terminalTabs.ts; Kira Space's repo-worktree terminal, its own state/terminals.ts +
-// state/coderepos.ts). One definition in packages/shared, not two duplicated copies — unlike the
-// Monaco bootstrap or the PTY engine (the documented "duplicate, don't hoist" calls), this
-// function has zero per-app divergence risk: it is one line of pure string normalization, so there
-// is nothing for the two apps to diverge on and no reason to pay the duplication cost.
+// A pure, generic path normalizer with no store/state dependency, used by the app's terminal-session
+// bookkeeping (state/terminals.ts, state/terminalTabs.ts, state/coderepos.ts).
 export function canonicalPath(p: string): string {
   const normalized = p.normalize('NFC');
   const stripped = normalized.replace(/[/\\]+$/, '');

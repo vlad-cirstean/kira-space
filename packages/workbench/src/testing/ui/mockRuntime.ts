@@ -4,19 +4,17 @@ import { resolve } from 'node:path';
 import type { Page, Route } from '@playwright/test';
 
 /**
- * The `/wails/` mock core both apps' own `tests/ui/support/mockRuntime.ts` implemented twice,
- * byte-identical bar each app's own bound-call table (`FQN_SUFFIX_BY_IPC_KEY`), wildcard defaults,
- * and two genuinely app-specific behaviors kept out of this file rather than forced in: Kira
- * Studio's `refresh:true` → `refresh:false` fixture fallback and its inferred `windowsEnsure` boot
- * mode (both exposed as hooks below, `resolveSnapshotFallback`/`resolveMissingBody`). See
- * `@workbench/testing/ui/server`'s own doc comment for why this tier hoists per-app path resolution
- * out to a parameter rather than computing it from `__dirname` here.
+ * The `/wails/` mock core. The app's `tests/ui/support/mockRuntime.ts` supplies its bound-call
+ * table (`FQN_SUFFIX_BY_IPC_KEY`), wildcard defaults, and two app-specific behaviors kept out of
+ * this file: the Studio `refresh:true` → `refresh:false` fixture fallback and its inferred
+ * `windowsEnsure` boot mode (hooks below, `resolveSnapshotFallback`/`resolveMissingBody`). Path
+ * resolution is a parameter (see `@workbench/testing/ui/server`), not computed from `__dirname`
+ * here.
  */
 
-/** One control-channel snapshot — the shape both apps' own `tests/ui/support/types.ts`
- *  `ControlSnapshot` already declare structurally identically; each app keeps its own doc comment
- *  on its own copy rather than importing this one, since neither wants a fixture-authoring type to
- *  come from a test-infra package. */
+/** One control-channel snapshot — the shape of the app's `tests/ui/support/types.ts`
+ *  `ControlSnapshot`, which declares it structurally rather than importing this one, so a
+ *  fixture-authoring type does not come from a test-infra package. */
 export interface ControlSnapshot<T = unknown> {
   channel: string;
   args?: unknown;
@@ -73,7 +71,7 @@ export function resolveWailsRuntimeJsPath(cwd: string): string {
 }
 
 /** `FQN_SUFFIX_BY_IPC_KEY`'s IPC-key -> legacy-channel-string, bridge-package-qualified FQN pair,
- *  both directions — each app's own `mockRuntime.ts` calls this once with its own service table. */
+ *  both directions — the app's `mockRuntime.ts` calls this once with its service table. */
 export function buildChannelMaps(
   ipc: Readonly<Record<string, string>>,
   fqnSuffixByIpcKey: Readonly<Record<string, string>>,
@@ -101,7 +99,7 @@ export interface CanonicalOptions {
    *  at runtime, never reproducible from a committed fixture. */
   excludeKeys: readonly string[];
   /** Called for a key that survived `excludeKeys` and is not `undefined` — return true to drop it
-   *  too. Kira Studio's own `refresh:false` normalisation (a live call always sends it explicitly;
+   *  too. The Studio `refresh:false` normalisation (a live call always sends it explicitly;
    *  an older capture may predate the field and omit it) is the one user of this today. */
   dropKey?: (key: string, value: unknown) => boolean;
 }
@@ -134,7 +132,7 @@ function sortNested(v: unknown): unknown {
   );
 }
 
-/** The exact shape each app's own `internal/bridge` transport writes for a bound method's error —
+/** The exact shape the app's `internal/bridge` transport writes for a bound method's error —
  *  `.message` is `ipcerr.Error`'s own JSON encoding, `.cause` is that same `{code, message}` as a
  *  real object. `control.ts`'s `unwrap` reads `.cause` first, so a fixture miss surfaces as a
  *  diagnosable `E_FIXTURE_MISS`, not a raw network failure. */
@@ -161,7 +159,7 @@ export interface InstallControlMocksConfig {
   runtimeJsPath: string;
   canonicalOptions: CanonicalOptions;
   /** Called with the live call's own args when the direct (channel, canonical-args) lookup finds
-   *  no snapshot — a hook for app-specific fallback matching (Kira Studio's `refresh:true` retried
+   *  no snapshot — a hook for app-specific fallback matching (the Studio `refresh:true` retried
    *  as `refresh:false`). Receives `findSnap` so it can re-run the same lookup against rewritten
    *  args. Undefined (the default) falls straight through to `resolveMissingBody`/the wildcard
    *  table below. */
@@ -171,7 +169,7 @@ export interface InstallControlMocksConfig {
     findSnap: (args: unknown) => ControlSnapshot | undefined,
   ) => ControlSnapshot | undefined;
   /** Called when no snapshot (direct or fallback) answers a channel, before `wildcardDefaults` is
-   *  consulted — a hook for a fully custom miss response (Kira Studio's inferred `windowsEnsure`
+   *  consulted — a hook for a fully custom miss response (the Studio inferred `windowsEnsure`
    *  boot mode, read off whatever `tabsList` snapshot the spec did provide). Returns the JSON
    *  response body to answer with, or undefined to fall through. */
   resolveMissingBody?: (
@@ -184,7 +182,7 @@ export interface InstallControlMocksConfig {
  * Replaces the control channel's answers at the network layer — `page.route` intercepts every
  * request under `/wails/`: the real runtime bundle itself (served for real, off disk) and the one
  * RPC endpoint bound calls POST to. The mocked HTTP response is exactly what `unwrap`/`trust` in
- * each app's own `bridge/rpc.ts` are written to consume, so a frontend spec still exercises that
+ * the app's `bridge/rpc.ts` are written to consume, so a frontend spec still exercises that
  * code for real.
  */
 export async function installControlMocks(
@@ -370,7 +368,7 @@ export async function installControlMocks(
  * Delivers a pushed Wails event into a page that has real runtime.js loaded — the piece
  * `installControlMocks` above deliberately does not cover (it intercepts only the `Call` RPC
  * endpoint). The bundle exposes `window._wails.dispatchWailsEvent({name, data})` for exactly this
- * shape: `name` is the same channel string each app's own `bridge/rpc.ts`'s `on(...)` subscribes
+ * shape: `name` is the same channel string the app's `bridge/rpc.ts`'s `on(...)` subscribes
  * `Events.On` to, `data` is whatever that channel's own `cb(ev.data)` expects.
  */
 export async function emitWailsEvent(page: Page, name: string, data: unknown): Promise<void> {

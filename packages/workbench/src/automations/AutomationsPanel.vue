@@ -48,7 +48,7 @@ const removeScript = useRemoveScript();
 const { info: agentInfo } = useAgentInfo();
 
 // The Automations module's own left panel: a view over the run files through the `ctx.scripts`
-// seam, both apps. A run is a file; the header `+` writes a new one and a row opens it as text.
+// seam. A run is a file; the header `+` writes a new one and a row opens it as text.
 const scripts = ctx.scripts;
 
 // The run file open in the dialog, and the run whose schedule target is being set.

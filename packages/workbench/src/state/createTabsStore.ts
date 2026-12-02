@@ -9,19 +9,19 @@ import { logError } from '../bridge/log';
 import { useConfirmDialogStore } from './confirmDialog';
 import { cleanupTabRuntime } from './tabRuntime';
 
-// The shared skeleton both apps' `state/tabs.ts` used to duplicate —
-// `persistableTabs`, `saveIfChanged`, the `saveNow`/`flushPendingTabState` pair and its two
-// `control.on*` registrations, `setActiveTabId`, `removeFromPreviewCohort`, `evictPreviewCohort`,
-// `reuseExistingTab`, `insertNewTabRecord`, `openTab`, `duplicateTab`, `closeTabInternal`,
-// `closeTab`, `closeOthers`, `closeToTheRight`, `closeAll`, `activateTab`, `moveTab`, `stepTab`,
-// `isPreview`, `promoteTab`, `patchChanged`, `patchTabState` — over the one axis of real
-// divergence, the workspace-key type `K` (`AppMode` in Kira Studio, `WorkspaceKey` in Kira Space).
+// The tabs store skeleton: `persistableTabs`, `saveIfChanged`, the `saveNow`/`flushPendingTabState`
+// pair and its two `control.on*` registrations, `setActiveTabId`, `removeFromPreviewCohort`,
+// `evictPreviewCohort`, `reuseExistingTab`, `insertNewTabRecord`, `openTab`, `duplicateTab`,
+// `closeTabInternal`, `closeTab`, `closeOthers`, `closeToTheRight`, `closeAll`, `activateTab`,
+// `moveTab`, `stepTab`, `isPreview`, `promoteTab`, `patchChanged`, `patchTabState`. Generic over
+// the workspace-key type `K` (`WorkspaceKey`) and record `R` because a package cannot import the
+// app's tab types.
 //
-// Everything Studio-only (the `hydrated` reconnect gate, the `tabIncognitoStore` filter and its
+// The Studio module's extras (the `hydrated` reconnect gate, the `tabIncognitoStore` filter and its
 // listener, `control.onConnectionsChanged`/`onConnectionState`, the per-kind `findXTab` readers)
-// stays entirely in Kira Studio's own `state/tabs.ts`, composed on through `extend` below — the
-// factory itself never references any of it. Kira Space's own extras (`createPinnedRepoGraphTab`,
-// `closeWorkspaceTabs`, the per-kind patchers) compose the same way.
+// compose on through `extend` below (studio/state/studioTabs.ts); the factory never references
+// them. The git module's extras (`createPinnedRepoGraphTab`, `closeWorkspaceTabs`, the per-kind
+// patchers) compose the same way.
 
 interface TabRecordLike {
   id: string;
@@ -76,7 +76,7 @@ export interface OpenTabOpts {
 
 /** Every generic action the store exposes, before an app's own `extend` adds more — also what
  *  `extend` itself receives, so it can compose (e.g. Kira Space's `closeWorkspaceTabs` reuses
- *  `dropAllPagesForTab`/`saveNow`; Kira Studio's `onConnectionState` listener reuses
+ *  `dropAllPagesForTab`/`saveNow`; the Studio module's `onConnectionState` listener reuses
  *  `dropPageStoresForTab`). */
 export interface TabsStoreActions<K extends string, R extends TabRecordLike> {
   tabs: Ref<R[]>;
@@ -139,32 +139,32 @@ export interface TabsHost<
   kinds: KindLookup<R>;
   workspaceKeyOf(tab: Pick<R, 'kind' | 'workspaceId'>): K;
   control: TabsControl<R>;
-  /** Where a fresh `openTab` call with no explicit `workspaceId` lands — Kira Studio's own kind's
+  /** Where a fresh `openTab` call with no explicit `workspaceId` lands — the Studio module's per-kind
    *  mode (`STUDIO_TAB_KIND_MODE[kind]`); Kira Space's one shared unscoped slot
    *  (`GENERAL_WORKSPACE`, ignoring `kind`). */
   fallbackWorkspaceKey(kind: R['kind']): K;
   /** Keys `hydrateTabs` always seeds into `activeIdByWorkspace`, even with zero restored tabs —
-   *  Kira Studio's `['studio', 'api']`. Kira Space needs none: every workspace key it has comes
+   *  the Studio module's `['studio', 'api']`. Kira Space needs none: every workspace key it has comes
    *  from a restored tab's own `workspaceId`. */
   seedWorkspaceKeys?: readonly K[];
   /** A restored tab persists by default whenever `kind` is neither 'terminal' nor 'script-run' (Kira Space's own rule,
-   *  the whole rule). Kira Studio narrows it further: also never an incognito tab. */
+   *  the whole rule). The Studio module narrows it further: also never an incognito tab. */
   persistable?(tab: R): boolean;
   /** Runs once, after `hydrateTabs` has parsed every restored tab and seeded
    *  `activeIdByWorkspace` — Kira Space's own hook, deriving `useWorkspaceStore().openRepos` from
    *  the restored tabs' workspace keys. */
   onHydrated?(tabs: R[]): void;
   /** Runs at the end of a tab's creation (`openTab`'s fresh-record branch, and `duplicateTab`,
-   *  both with `reused: false`) and at the end of a reuse (`reused: true`) — Kira Studio's own
+   *  both with `reused: false`) and at the end of a reuse (`reused: true`) — the Studio module's own
    *  hook, marking the tab hydrated (unconditionally when fresh/duplicated; only when reusing a
    *  tab whose connection is live right now, mirroring the old inline check exactly). */
   onOpened?(record: R, reused: boolean): void;
   /** Runs right alongside every `dropAllPagesForTab` call inside `closeTabInternal`/`closeOthers`/
-   *  `closeToTheRight`/`closeAll` — Kira Studio's own hook, unmarking hydration and clearing the
+   *  `closeToTheRight`/`closeAll` — the Studio module's hook, unmarking hydration and clearing the
    *  grid-view cell-selection/pending-edit state a closed tab could have left behind. No ordering
    *  dependency on `dropAllPagesForTab` (or vice versa), so call order doesn't matter. */
   onClosed?(tabId: string): void;
-  /** Runs right after `duplicateTab` pushes the new record, before `onOpened` — Kira Studio's own
+  /** Runs right after `duplicateTab` pushes the new record, before `onOpened` — the Studio module's own
    *  hook, copying the source tab's incognito flag onto the duplicate so "Duplicate tab" on an
    *  incognito tab doesn't silently start persisting the copy. */
   onDuplicated?(source: R, duplicate: R): void;
@@ -173,8 +173,8 @@ export interface TabsHost<
   onReceived?(record: R, meta: { incognito: boolean }): void;
   /** Adds extra actions/state to the returned store, given the generic actions above plus
    *  `dropPageStoresForTab`/`dropAllPagesForTab`/`saveNow` (public precisely so `extend` — and,
-   *  for Kira Studio, code outside the store entirely — can reach them). Runs once, inside the
-   *  store's own `setup()`, so a listener registered here (Kira Studio's
+   *  for the Studio module, code outside the store entirely — can reach them). Runs once, inside the
+   *  store's own `setup()`, so a listener registered here (the Studio module's
    *  `control.onConnectionsChanged`/`onConnectionState`, its `tabIncognitoStore` listener) fires
    *  exactly when the original inline registration did — on first store access, not at module
    *  load.

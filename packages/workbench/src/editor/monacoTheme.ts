@@ -1,9 +1,4 @@
-// `MonacoModule`/`cssVar`/`KIRA_EDITOR_THEME` used to live in each app's own editor/monaco.ts,
-// byte-identical there in both apps save for one header comment — moved here, this file's own sole
-// real consumer, when this file (and monacoEntry.ts alongside it) hoisted to packages/workbench.
-// Each app's own monaco.ts now re-exports `cssVar`/
-// `KIRA_EDITOR_THEME` from here unchanged, so every existing external consumer of either symbol
-// (MonacoHost.vue, ResponseDiffDialog.vue, useDiffEditor.ts, RepoFileView.vue, …) needs no edit.
+// The app's monaco.ts re-exports `KIRA_EDITOR_THEME` from here.
 export type MonacoModule = typeof import('./monacoEntry');
 
 // Read once from getComputedStyle against tokens.css — this app has one fixed (dark) visual

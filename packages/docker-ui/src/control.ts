@@ -26,7 +26,7 @@ import {
   type LogsOpenOptions,
 } from './wire';
 
-/** The generated `@bindings/dockerservice.js` module's shape — each app passes its own. */
+/** The generated `@bindings/dockerservice.js` module's shape — the app passes its own. */
 export interface DockerBindings {
   Status(a: { refresh: boolean }): Promise<unknown>;
   Contexts(): Promise<unknown>;

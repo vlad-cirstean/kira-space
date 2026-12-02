@@ -10,7 +10,7 @@ import { reduceAgentActivity } from './agentActivity';
 import { hydrateThenSubscribe } from './hydrateThenSubscribe';
 
 // P127 §2.2: the control seam a host implements over its own bound terminal/agent-hooks surface —
-// method names match Kira Studio's existing bridge/control.ts members, so a host's control object
+// method names match the app's bridge/control.ts members, so a host's control object
 // typechecks structurally with no adapter layer.
 export interface AgentSessionsControl {
   terminalAgentSessions(): Promise<AgentSessionsEvent>;

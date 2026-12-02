@@ -21,7 +21,7 @@ export interface EditFailure {
   restored: boolean;
 }
 
-/** Edit drafts per container for the session, plus what each apply is doing and last reported. */
+/** Edit drafts per container for the session, plus what every apply is doing and last reported. */
 export const useDockerEditStore = defineStore('dockerEdit', () => {
   const drafts = reactive<Record<string, EditDraft>>({});
   const applying = reactive<Record<string, EditSection | undefined>>({});

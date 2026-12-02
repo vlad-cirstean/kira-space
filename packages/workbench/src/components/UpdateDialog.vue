@@ -15,7 +15,7 @@ import { computed } from 'vue';
 import { shortcutKeydown } from '../shortcuts/useShortcut';
 import type { AppUpdateStore } from '../state/createAppUpdateStore';
 
-// The in-app update flow, replacing Kira Studio's own release-page banner click.
+// The in-app update flow.
 // ConfirmDialog.vue/GitCredentialDialog.vue's own shadcn-vue Dialog
 // structure and classes; the store is a prop (StackDialog.vue's own precedent, packages/git-ui) —
 // App.vue owns the v-if (`v-if="store.dialogOpen"`, mounted beside <ConfirmDialog />, the same
