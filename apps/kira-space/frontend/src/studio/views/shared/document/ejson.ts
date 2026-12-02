@@ -6,7 +6,7 @@ import { t } from '@theme/i18n';
 //
 // A canonical numeric wrapper's own value is always a JSON *string* (`{"$numberLong":"123"}`), so
 // `JSON.parse` never rounds a BSON integer through a lossy JS `number` the way it would for the SQL
-// cell editor's raw numeric literals (`beautify.ts`'s reason for a hand-written scanner there) —
+// cell editor's raw numeric literals (`beautify.ts` copies token slices there) —
 // plain `JSON.parse` is exact here.
 import type { BeautifyMode, BeautifyResult } from '../../../beautify';
 import {
@@ -639,7 +639,6 @@ function parseShellObject(c: Cursor): RawNode {
     parseKey: parseShellKey,
     parseValue: parseShellValue,
     skipWs,
-    allowTrailingComma: true,
     error: (offset) => new ShellScanError(offset),
   });
 }
@@ -648,7 +647,6 @@ function parseShellArray(c: Cursor): RawNode {
   return parseContainer(c, {
     parseValue: parseShellValue,
     skipWs,
-    allowTrailingComma: true,
     error: (offset) => new ShellScanError(offset),
   });
 }
@@ -671,5 +669,5 @@ const shellKeyText = (raw: string): string => JSON.stringify(raw.replace(/^['"]|
  * a hand edit gone wrong — reports the same shape `beautify.ts`'s JSON formatter does.
  */
 export function beautifyShellText(text: string, mode: BeautifyMode): BeautifyResult {
-  return beautifyWith(text, mode, tryParseShellText, 'document', shellKeyText);
+  return beautifyWith(text, mode, tryParseShellText, shellKeyText);
 }

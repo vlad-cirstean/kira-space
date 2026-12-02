@@ -1,20 +1,15 @@
 import type { BeautifyMode, BeautifyResult } from '../../../beautify';
-// beautify.ts's JSON scanner and ejson.ts's Mongo-shell-literal scanner each hand-
-// rolled the same object/array node shape, the same object/array parse loop (open bracket,
-// empty-container check, key/value/comma loop, close bracket) and the same indented/compact
-// renderer. Shell differs only in tolerating a trailing comma and normalizing an unquoted/
-// single-quoted key through JSON.stringify — both captured as the grammar/keyText the caller
-// supplies. Both scanners stay spelling-preserving raw-slice re-encoders (CLAUDE.md's own named
-// exception to the library rule) — this only collapses the two hand-rolled copies into one.
+// Support module for ejson.ts's Mongo-shell-literal scanner: object/array node shape, the
+// container parse loop (open bracket, empty check, key/value/comma loop, close bracket) and the
+// indented/compact renderer. The shell grammar tolerates a trailing comma and normalizes an
+// unquoted/single-quoted key through JSON.stringify (the caller's keyText). A spelling-preserving
+// raw-slice re-encoder: plain JSON no longer goes through here (P797: jsonc-parser).
 
 export type RawNode =
   | { kind: 'literal'; raw: string }
   | { kind: 'object'; members: { keyRaw: string; value: RawNode }[] }
   | { kind: 'array'; items: RawNode[] };
 
-// P115 H9: beautify.ts's own Cursor and ejson.ts's own ShellCursor were the identical `{ text, i }`
-// shape; isJsonWs/isShellWs and skipJsonWs/skipShellWs were byte-for-byte copies over it. One
-// cursor shape and one whitespace skipper, shared.
 export interface Cursor {
   text: string;
   i: number;
@@ -34,28 +29,25 @@ export interface ContainerGrammar<C extends { text: string; i: number }> {
   parseKey?: (c: C) => string;
   parseValue: (c: C) => RawNode;
   skipWs: (c: C) => void;
-  allowTrailingComma: boolean;
   error: (offset: number) => Error;
 }
 
-/** After one member/item, consumes its trailing separator: `,` (continuing the loop, and — when
- *  `allowTrailingComma` — closing right there if a close bracket follows), the close bracket
+/** After one member/item, consumes its trailing separator: `,` (continuing the loop, or closing
+ *  right there if a close bracket follows: trailing comma allowed), the close bracket
  *  itself (`done: true`), or neither (a scan error). Shared by the object and array loops below,
  *  which differ only in what they parse before calling this. */
 function consumeSeparator<C extends { text: string; i: number }>(
   c: C,
   close: string,
-  grammar: Pick<ContainerGrammar<C>, 'skipWs' | 'allowTrailingComma' | 'error'>,
+  grammar: Pick<ContainerGrammar<C>, 'skipWs' | 'error'>,
 ): { done: boolean } {
   grammar.skipWs(c);
   if (c.text[c.i] === ',') {
     c.i++;
-    if (grammar.allowTrailingComma) {
-      grammar.skipWs(c);
-      if (c.text[c.i] === close) {
-        c.i++;
-        return { done: true };
-      }
+    grammar.skipWs(c);
+    if (c.text[c.i] === close) {
+      c.i++;
+      return { done: true };
     }
     return { done: false };
   }
@@ -104,9 +96,7 @@ function parseArrayContainer<C extends { text: string; i: number }>(
 }
 
 /** Parses an object (`grammar.parseKey` present) or array (absent) from `c`, positioned at its
- *  opening bracket. Mirrors beautify.ts's parseJsonObject/parseJsonArray and ejson.ts's
- *  parseShellObject/parseShellArray exactly, generalized over each grammar's own key/value/error
- *  primitives. */
+ *  opening bracket, over the grammar's own key/value/error primitives. */
 export function parseContainer<C extends { text: string; i: number }>(
   c: C,
   grammar: ContainerGrammar<C>,
@@ -118,8 +108,7 @@ export function parseContainer<C extends { text: string; i: number }>(
     : parseArrayContainer(c, grammar);
 }
 
-/** Reindented, one member/item per line. `keyText` formats an object member's raw key text —
- *  verbatim for JSON, JSON.stringify-normalized for the shell grammar. */
+/** Reindented, one member/item per line. `keyText` formats an object member's raw key text. */
 function renderIndented(node: RawNode, keyText: (raw: string) => string): string {
   const out: string[] = [];
   build(node, 0);
@@ -193,9 +182,7 @@ function renderCompact(node: RawNode, keyText: (raw: string) => string): string 
 }
 
 // ---------------------------------------------------------------------------------------------
-// beautify.ts's tryParseJson/beautifyJson and ejson.ts's tryParseShellText/
-// beautifyShellText were the same two functions with a different grammar/error-class/keyText
-// slotted in.
+// ejson.ts's tryParseShellText/beautifyShellText: parse, then reindent or flatten.
 // ---------------------------------------------------------------------------------------------
 
 export type ParseResult = { ok: true; node: RawNode } | { ok: false; offset: number };
@@ -226,22 +213,20 @@ export function tryParse<C extends Cursor, E extends Error & { offset: number }>
 }
 
 /** Beautify/Minify for a `tryParse`-shaped scanner: parse, then reindent (`indented`) or flatten
- *  (`compact`) the result with `keyText`. `errorKind` picks the one thing beautify.ts's and
- *  ejson.ts's own error message differed on — invalid JSON vs invalid document text. */
+ *  (`compact`) the result with `keyText`. */
 export function beautifyWith(
   text: string,
   mode: BeautifyMode,
   tryParseText: (text: string) => ParseResult,
-  errorKind: 'json' | 'document',
   keyText: (raw: string) => string,
 ): BeautifyResult {
   const r = tryParseText(text);
   if (!r.ok) {
-    const key =
-      errorKind === 'json'
-        ? 'studio.beautify.invalidJson.error'
-        : 'studio.beautify.invalidDocument.error';
-    return { text, ok: false, reason: { key, params: { offset: r.offset } } };
+    return {
+      text,
+      ok: false,
+      reason: { key: 'studio.beautify.invalidDocument.error', params: { offset: r.offset } },
+    };
   }
   try {
     const rendered =
