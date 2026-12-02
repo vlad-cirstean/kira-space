@@ -452,7 +452,7 @@ Rank bands order every card: action, subject, target, input, effect, environment
 
 Plan: `plans/P795-part3.md` (Opus).
 
-Owner feedback 2026-12-02 after the Part 2 cards: almost perfect, three improvements: explanations out of the reading path (tooltip or right column), a first-line-to-next-line reading flow that is easy on the eyes, and readable, non-redundant row titles. Plan inspects the current cards (`ExecFields.vue`, `ExecValue.vue`, `ExecRawCommand.vue`, `execGlyphs.ts`, notes in `execcmd/notes.go`) and the 18 crops. Runs before the P798 text bench so the two do not edit the same card text; note texts that P798 shortens are shown through the new tooltip.
+Owner feedback 2026-12-02 after the Part 2 cards: almost perfect, three improvements: explanations out of the reading path (tooltip or right column), a first-line-to-next-line reading flow that is easy on the eyes, and readable, non-redundant row titles. Plan inspects the current cards (`ExecFields.vue`, `ExecValue.vue`, `ExecRawCommand.vue`, `execGlyphs.ts`, notes in `execcmd/notes.go`) and the 18 crops. Runs before the P798 text bench so the two do not edit the same card text; note texts that P798 shortens are shown through the new tooltip. Owner addition 2026-12-02: each flag note sits inline next to its flag (pill, value or raw token) on the same line, never on a new line below; a note that cannot be attached to its flag stays in a fallback row.
 
 ### Result
 
