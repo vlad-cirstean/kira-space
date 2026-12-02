@@ -63,6 +63,8 @@ interface Props {
   /** One line of what lands here, under "No operations yet". */
   emptyHint: string;
   canCancel?: (record: R) => boolean;
+  /** Names a running row's stop action (menu item and button); default "Cancel". */
+  cancelLabel?: (record: R) => string | undefined;
   menuFor?: (record: R) => MenuItem[];
   /** Replaces the command cell of a running row while non-null; `now` is the shared clock. */
   runningNote?: (record: R, now: number) => string | null;
@@ -107,7 +109,14 @@ function canCancelRecord(record: R): boolean {
 function menuForRecord(record: R): MenuItem[] {
   return props.menuFor
     ? props.menuFor(record)
-    : opLogMenuItems(record, () => emit('cancel', record), canCancelRecord(record), copy);
+    : opLogMenuItems(
+        record,
+        () => emit('cancel', record),
+        canCancelRecord(record),
+        copy,
+        undefined,
+        props.cancelLabel?.(record),
+      );
 }
 
 const selectedFacets = computed(() => props.facetValues ?? []);
@@ -525,7 +534,9 @@ function alignClass(column: OpLogColumn): string {
                   "
                   variant="toolbar"
                   size="inline"
-                  :aria-label="t('workbench.opLog.cancel.aria')"
+                  :aria-label="
+                    cancelLabel?.(entry.item.row.record) ?? t('workbench.opLog.cancel.aria')
+                  "
                   data-testid="op-cancel"
                   @click.stop="emit('cancel', entry.item.row.record)"
                 >
