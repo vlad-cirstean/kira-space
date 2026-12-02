@@ -6389,13 +6389,6 @@
           "body": "Sent to {agent} when it connects to the Studio MCP server."
         }
       },
-      "dbmcpInstructionsScripts": {
-        "description": "Tells the agent how scripts set temporary variables and what the script sandbox allows.",
-        "title": "Studio MCP scripts instructions",
-        "usedBy": {
-          "body": "Added to the Studio MCP instructions while agent scripts are on in the Studio MCP settings."
-        }
-      },
       "headlessArtifactsHeader": {
         "description": "Opens the artifact list a finishing call returns.",
         "title": "Artifacts list heading",
@@ -12958,12 +12951,6 @@
         "api": {
           "masked": {
             "status": "Secrets masked: {names}"
-          },
-          "scriptPrepare": {
-            "label": "Prepare script"
-          },
-          "scriptTransform": {
-            "label": "Transform script"
           }
         },
         "detail": {
@@ -13010,9 +12997,6 @@
           "display": {
             "label": "Display"
           },
-          "keep": {
-            "label": "Keeps"
-          },
           "note": {
             "label": "Why it matters"
           },
@@ -13034,9 +13018,6 @@
           },
           "runtime": {
             "label": "Runtime"
-          },
-          "select": {
-            "label": "Return"
           },
           "storage": {
             "label": "Storage"
@@ -13061,6 +13042,14 @@
             "status": "Checked by Kira"
           }
         },
+        "filter": {
+          "keep": {
+            "label": "Keeps"
+          },
+          "select": {
+            "label": "Return"
+          }
+        },
         "formatted": {
           "option": "Formatted"
         },
@@ -13083,9 +13072,6 @@
         "query": {
           "responseViews": {
             "aria": "Result views"
-          },
-          "scriptResult": {
-            "label": "Result script"
           }
         },
         "readOnly": {
@@ -13114,9 +13100,6 @@
           }
         },
         "script": {
-          "formatted": {
-            "tooltip": "Shown formatted; the script runs as the agent wrote it"
-          },
           "secretMissing": {
             "status": "Secret · unset"
           },
@@ -14125,9 +14108,6 @@
         "expiring": {
           "status": "Expires before you answer"
         },
-        "secretName": {
-          "label": "{name} (secret)"
-        },
         "source": {
           "label": "{name}, set by {request}"
         }
@@ -14167,9 +14147,6 @@
         "label": "Used in {sites}"
       },
       "willKeep": {
-        "deleted": {
-          "status": "Deleted when sent"
-        },
         "label": "Will set"
       }
     },
@@ -15551,10 +15528,6 @@
         }
       },
       "dbMcp": {
-        "agentScripts": {
-          "description": "Agents can attach JavaScript that prepares a query or reduces its result before they see it. Each script shows in the approval card and the op log.",
-          "label": "Agent scripts"
-        },
         "copyCommandAbove": {
           "label": "Copy command above"
         },

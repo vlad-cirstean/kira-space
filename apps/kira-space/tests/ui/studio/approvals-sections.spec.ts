@@ -161,9 +161,9 @@ test('curl card with no kept or values has the request box only', async ({ relau
   expect(await boxIds(card(page, plain))).toEqual(['exec-approval-box-request']);
 });
 
-test('DB query: kept, statement with parameters, result script boxes', async ({ relaunch }) => {
+test('DB query: kept, statement with parameters, select boxes', async ({ relaunch }) => {
   const base = contract<ApprovalItem[]>(
-    'dbmcp-query-script-kept',
+    'dbmcp-query-select-kept',
     'ApprovalsService.List',
   )[0] as ApprovalItem;
   const payload = structuredClone(base.payload) as { params: unknown[]; placeholders: string[] };
@@ -173,11 +173,11 @@ test('DB query: kept, statement with parameters, result script boxes', async ({ 
   const { window: page } = await relaunch({ control: [] });
   await pushApprovals(page, [it]);
   const c = card(page, it);
-  await expect(c.locator(t('db-approval-box-transform'))).toBeVisible();
+  await expect(c.locator(t('db-approval-box-select'))).toBeVisible();
   expect(await boxIds(c)).toEqual([
     'db-approval-box-kept',
     'db-approval-box-statement',
-    'db-approval-box-transform',
+    'db-approval-box-select',
   ]);
   await expect(
     c.locator(`${t('db-approval-box-statement')} ${t('db-approval-params')}`),

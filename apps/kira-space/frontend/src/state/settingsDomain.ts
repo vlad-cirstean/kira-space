@@ -168,8 +168,6 @@ const dbMcpSettingsSchema = /*#__PURE__*/ z.object({
     .min(KEPT_RETENTION_MINUTES_RANGE.min)
     .max(KEPT_RETENTION_MINUTES_RANGE.max)
     .default(KEPT_RETENTION_MINUTES_DEFAULT),
-  // Agents may attach JavaScript to run_query (prepare the statement, transform the result).
-  scripts: z.boolean().default(true),
   // List the exec tool (parsed CLI commands) to agents.
   execTool: z.boolean().default(false),
   // A command outside the command grammar: ask raises the card, deny refuses it.
@@ -363,7 +361,6 @@ const settingsSchema = /*#__PURE__*/ z.object({
     execReview: {},
     execRulesInvalid: false,
     keptRetentionMinutes: KEPT_RETENTION_MINUTES_DEFAULT,
-    scripts: true,
     execTool: false,
     execUnknown: 'ask',
   }),
@@ -464,7 +461,6 @@ export const defaultSettings: Settings = {
     execReview: {},
     execRulesInvalid: false,
     keptRetentionMinutes: KEPT_RETENTION_MINUTES_DEFAULT,
-    scripts: true,
     execTool: false,
     execUnknown: 'ask',
   },

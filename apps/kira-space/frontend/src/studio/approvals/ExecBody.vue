@@ -14,6 +14,7 @@ import ExecFields from './ExecFields.vue';
 import ExecRawCommand from './ExecRawCommand.vue';
 import ExecRawLines from './ExecRawLines.vue';
 import { attachNotes, rawLines } from './execTokens';
+import FilterBox from './FilterBox.vue';
 import KeptVariablesPanel from './KeptVariablesPanel.vue';
 import UserInputsPanel from './UserInputsPanel.vue';
 
@@ -123,24 +124,7 @@ const pairName = (field: 'header' | 'query' | 'form', index: number): string => 
       <ApprovalBox v-if="payload.request?.inputs.length" testid="exec-approval-box-inputs">
         <UserInputsPanel :item-id="item.id" :inputs="payload.request.inputs" />
       </ApprovalBox>
-      <ApprovalBox v-if="payload.select || payload.keeps?.length" testid="exec-approval-box-select">
-        <ApprovalDetails>
-          <ApprovalDetailItem
-            v-if="payload.keeps?.length"
-            :label="t('studio.dbMcp.approval.exec.keep.label')"
-            testid="exec-approval-keeps"
-          >
-            <span class="font-data">{{ payload.keeps.join(', ') }}</span>
-          </ApprovalDetailItem>
-          <ApprovalDetailItem
-            v-if="payload.select"
-            :label="t('studio.dbMcp.approval.exec.select.label')"
-            testid="exec-approval-select"
-          >
-            <span class="font-data">{{ payload.select }}</span>
-          </ApprovalDetailItem>
-        </ApprovalDetails>
-      </ApprovalBox>
+      <FilterBox :select="payload.select" :keeps="payload.keeps" testid-prefix="exec" />
     </template>
   </div>
 </template>

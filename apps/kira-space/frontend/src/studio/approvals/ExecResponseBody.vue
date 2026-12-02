@@ -11,6 +11,7 @@ import { indentJson } from '../beautify';
 import ApiRequestView from './ApiRequestView.vue';
 import ExecFields from './ExecFields.vue';
 import ExecRawCommand from './ExecRawCommand.vue';
+import FilterBox from './FilterBox.vue';
 import FlushEditor from './FlushEditor.vue';
 import { usePendingResponse } from './pendingResponse';
 import ResultReview from './ResultReview.vue';
@@ -84,6 +85,9 @@ const views = [
               })
             }}</span
           >
+        </template>
+        <template #script>
+          <FilterBox :select="payload.select" :keeps="payload.keeps" testid-prefix="exec-review" />
         </template>
         <template #after>
           <ApprovalBox v-if="keep.length" testid="exec-review-box-keep">

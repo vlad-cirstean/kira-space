@@ -68,7 +68,7 @@ function dbVerdict(item: ApprovalItem): ApprovalVerdict {
     item.payload,
   );
   const facts: Fact[] = [];
-  facts.push(...keptFacts(p.kept, 'script' in p ? p.script : null, 'db-approval'));
+  facts.push(...keptFacts(p.kept, p.keeps ?? [], 'db-approval'));
   const cls = item.operation.class;
   if (cls === 'read') {
     const wording = readOnlyWording(p.enforcement, item.target.readOnly);
@@ -286,15 +286,9 @@ function exemptionRisks(item: ApprovalItem): ApprovalRisk[] {
   ];
 }
 
-// A name the script may save, marked when it is written as secret.<name>.
-const mayKeepName = (m: { name: string; secret: boolean }): string =>
-  m.secret ? t('studio.kept.risk.secretName.label', { name: m.name }) : m.name;
-
-type MayKeep = { mayKeep: readonly { name: string; secret: boolean }[] } | null | undefined;
-
-// The chips for the kept variables a request uses and the ones its transform script may keep; the testids
-// carry the surface's prefix.
-function keptFacts(kept: readonly KeptUse[], script: MayKeep, prefix: string): Fact[] {
+// The chips for the kept variables a request uses and the names its keep stores; the testids carry the
+// surface's prefix.
+function keptFacts(kept: readonly KeptUse[], keeps: readonly string[], prefix: string): Fact[] {
   const out: Fact[] = [];
   if (kept.length > 0) {
     out.push({
@@ -307,11 +301,9 @@ function keptFacts(kept: readonly KeptUse[], script: MayKeep, prefix: string): F
         .join('\n'),
     });
   }
-  if (script?.mayKeep.length) {
+  if (keeps.length) {
     out.push({
-      text: t('studio.kept.chip.keeps.status', {
-        names: script.mayKeep.map(mayKeepName).join(', '),
-      }),
+      text: t('studio.kept.chip.keeps.status', { names: keeps.join(', ') }),
       tone: 'neutral',
       icon: 'symbol-variable',
       testid: `${prefix}-kept-writes`,
@@ -350,7 +342,7 @@ function execRisks(item: ApprovalItem): ApprovalRisk[] {
 // is amber whatever it declared, since Kira cannot classify it.
 function execVerdict(item: ApprovalItem): ApprovalVerdict {
   const p = execPayloadSchema.parse(item.payload);
-  const facts: Fact[] = keptFacts(execKept(p), null, 'exec-approval');
+  const facts: Fact[] = keptFacts(execKept(p), [], 'exec-approval');
   if (p.outside) {
     facts.push({
       text: t('studio.dbMcp.approval.exec.outside.label'),

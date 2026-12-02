@@ -2,7 +2,6 @@
 import { Badge } from '@theme/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/tooltip';
 import { t } from '@theme/i18n';
-import { cn } from '@theme/lib/utils';
 import { ref } from 'vue';
 import KeptFullValue from './KeptFullValue.vue';
 import KeptNameMark from './KeptNameMark.vue';
@@ -16,7 +15,6 @@ import { useKeptExpiry } from './keptExpiry';
 const props = defineProps<{
   name: string;
   secret: boolean;
-  deleted?: boolean;
   entry: { id: string; type: string; secret: boolean; preview: string; previewTruncated: boolean };
   expiresAt?: string;
   details: readonly string[];
@@ -35,12 +33,7 @@ const open = ref(false);
         <TooltipTrigger as-child>
           <button
             type="button"
-            :class="
-              cn(
-                'shrink-0 cursor-default rounded-kira-sm bg-transparent p-0 text-left text-kira-md focus-visible:focus-ring',
-                deleted && 'line-through',
-              )
-            "
+            class="shrink-0 cursor-default rounded-kira-sm bg-transparent p-0 text-left text-kira-md focus-visible:focus-ring"
             data-testid="kept-name"
           >
             <KeptNameMark :name="name" />
@@ -57,16 +50,7 @@ const open = ref(false);
           t(secret ? 'common.secret.label' : 'studio.kept.kind.plain.label')
         }}</Badge
       >
-      <span
-        v-if="deleted"
-        class="min-w-0 flex-1 truncate text-kira-sm text-muted-foreground"
-        data-testid="kept-deleted"
-        >{{
-          t('studio.kept.willKeep.deleted.status')
-        }}</span
-      >
       <KeptValueView
-        v-else
         v-model:open="open"
         class="min-w-0 flex-1"
         :entry="entry"
@@ -83,6 +67,6 @@ const open = ref(false);
       >
       <slot name="actions" />
     </div>
-    <KeptFullValue v-if="open && !deleted && entry.id" :id="entry.id" />
+    <KeptFullValue v-if="open && entry.id" :id="entry.id" />
   </div>
 </template>

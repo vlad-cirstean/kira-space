@@ -7,7 +7,7 @@ import TabbedContent from './TabbedContent.vue';
 
 // One review of a held result, whatever the MCP: the views are tabs in one right-hand column, one slot
 // `view-<value>` each; a single view shows without tabs. The views and the masking note share one box;
-// the script that produced the result, what the approval saves and the request, collapsed, follow in
+// the filter that produced the result, what the approval saves and the request, collapsed, follow in
 // boxes of their own.
 const props = defineProps<{
   testidPrefix: string;

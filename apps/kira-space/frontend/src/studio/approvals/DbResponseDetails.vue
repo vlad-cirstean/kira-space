@@ -25,7 +25,7 @@ const language = computed(() =>
     >
       <ApprovalCode :text="payload.statement" :language="language" />
     </ApprovalDetailItem>
-    <template v-if="payload.scripted">
+    <template v-if="payload.filtered">
       <ApprovalDetailItem :label="t('studio.http.diff.after.label')" testid="db-review-bytes">
         {{ formatBytes(payload.bytes) }}
       </ApprovalDetailItem>

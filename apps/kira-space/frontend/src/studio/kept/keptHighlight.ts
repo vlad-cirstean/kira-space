@@ -58,19 +58,6 @@ export function keptRanges(
     .sort((a, b) => a.from - b.from);
 }
 
-const SCRIPT_VAR_RE =
-  /\b(?:plain|secret)\s*(?:\.\s*[A-Za-z_$][\w$]*|\[\s*(?:"[^"\\]*"|'[^'\\]*')\s*\])/g;
-
-/** Monaco ranges of every `plain.x` and `secret.x` token of a script, found in the text shown: same
- *  grammar as internal/keptvars ScanScript. */
-export function scriptVarRanges(doc: string): readonly RangeHighlight[] {
-  return Array.from(doc.matchAll(SCRIPT_VAR_RE), (m) => ({
-    from: m.index,
-    to: m.index + m[0].length,
-    class: KEPT_EDITOR_CLASS,
-  }));
-}
-
 /** Splits text on ranges for `HighlightedText`. */
 export function keptParts(
   text: string,

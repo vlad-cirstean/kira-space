@@ -4,8 +4,8 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { withTimes } from './support/keptTimes';
 
-// Contract e2e-cross-mcp. Backend half: dbmcpflow TestE2ECrossMcp. Rows kept by a SQL script fill an exec
-// curl body and the card names the statement. The refusals of the backend (an exec keep, a secret or a typed
+// Contract e2e-cross-mcp. Backend half: dbmcpflow TestE2ECrossMcp. Rows kept by a SQL keep fill an exec
+// curl body and the card names the statement. The refusals of the backend (a secret or a typed
 // value never reaches SQL) have no card, so there is nothing to render for them.
 
 const SC = 'e2e-cross-mcp';

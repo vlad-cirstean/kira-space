@@ -3,23 +3,22 @@ import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/appro
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { editorText, squash } from './support/editorText';
+import { editorText } from './support/editorText';
 
-// Contract dbmcp-query-script-review. Backend half: dbmcpflow TestDbMcpQueryScriptReview, the same scenario.
-// A held run_query result with a script parks as a db.response item whose payload is sizes only. The
-// pending-response query supplies what the agent gets, the rows the script read, the script and the
-// values it will keep; nothing is stored until Send.
+// Contract dbmcp-query-select-review. Backend half: dbmcpflow TestDbMcpQuerySelectReview, the same scenario.
+// A held run_query result with a select parks as a db.response item whose payload is sizes and the filter.
+// The pending-response query supplies what the agent gets, the rows the select read and the values it will
+// keep; nothing is stored until Send.
 
 interface Held {
   requestId: string;
   text: string;
   raw: string;
   isError: boolean;
-  script: { source: string; hash: string } | null;
   keep: { name: string }[];
 }
 
-const SC = 'dbmcp-query-script-review';
+const SC = 'dbmcp-query-select-review';
 const item = () => contract<ApprovalItem[]>(SC, 'ApprovalsService.List')[0] as ApprovalItem;
 const held = () => contract<Held>(SC, 'DbMcpService.PendingResponse');
 
@@ -31,25 +30,29 @@ const mocks = () => [
   },
 ];
 
-test('contract: the result view shows what the agent gets, the script and the values it keeps', async ({
+test('contract: the result view shows what the agent gets, the filter and the values it keeps', async ({
   relaunch,
 }) => {
+  const it = item();
+  const payload = it.payload as unknown as { select: string; keeps: string[] };
   const { window: page } = await relaunch({ control: mocks() });
-  await pushApprovals(page, [liveItem(item())]);
+  await pushApprovals(page, [liveItem(it)]);
   const result = page.locator('[data-testid="db-review-result"]');
   await expect.poll(() => editorText(result)).toContain('"count": 2');
   await expect(result).not.toContainText('one');
-  const script = page.locator('[data-testid="db-review-script"]');
-  await expect
-    .poll(async () => squash(await editorText(script)))
-    .toBe(squash(held().script?.source ?? ''));
+  await expect(page.locator('[data-testid="db-review-approval-select"]')).toHaveText(
+    payload.select,
+  );
+  await expect(page.locator('[data-testid="db-review-approval-keeps"]')).toHaveText(
+    payload.keeps.join(', '),
+  );
   const keep = page.locator('[data-testid="db-review-keep"]');
   await expect(keep.locator('[data-testid="db-review-keep-ids"]')).toContainText(
     /ids\s*Plain\s*\[\s*1,\s*2\s*\]/,
   );
 });
 
-test('contract: the rows view shows the result the script read', async ({ relaunch }) => {
+test('contract: the rows view shows the result the select read', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: mocks() });
   await pushApprovals(page, [liveItem(item())]);
   await page.click('[data-testid="db-review-view-raw"]');

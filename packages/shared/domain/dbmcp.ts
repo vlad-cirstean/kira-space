@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { type ConnectionKind, ROW_ESTIMATE_KINDS } from './connection';
-import { keptSiteSchema, keptStagedSchema, keptUseSchema } from './kept';
+import { keptStagedSchema, keptUseSchema } from './kept';
 
 // M1 §6.2: the Database MCP section's own domain — bridge/dbmcp.go's DbMcpStatus/
 // DbMcpInstallResult wire projections. command is the copy-paste registration text naming the
@@ -122,28 +122,15 @@ export function accessSummaryOf(c: DbMcpAccessInput): string {
   return parts.length > 0 ? parts.join(', ') : 'none';
 }
 
-// The result script of a run_query item (P680): the source the user approves, its hash and the kept names it
-// may write. Also the transform of an api.request item.
-const transformViewSchema = /*#__PURE__*/ z.object({
-  source: z.string(),
-  hash: z.string(),
-  // Kept variables the script may write (P678), with their calls in the source.
-  mayKeep: z
-    .array(
-      z.object({
-        name: z.string(),
-        secret: z.boolean().default(false),
-        sites: z.array(keptSiteSchema),
-      }),
-    )
-    .nullish()
-    .transform((v) => v ?? []),
-});
-export type TransformView = z.infer<typeof transformViewSchema>;
+// The jq filters a run_query or exec call carries (P804): the select the agent gets back and the names the
+// keep stores. Both are absent when the call has none.
+const filterFields = {
+  select: z.string().optional(),
+  keeps: z.array(z.string()).optional(),
+};
 
 // Kept variables bound to the statement: the names as the agent listed them, how each placeholder shows,
-// and the variables as they stood when the statement was checked; the result script, if any (P680).
-// Older items carry none.
+// and the variables as they stood when the statement was checked; the select and keeps, if any.
 // Where the connection lives, split for the card header (host, then database or path).
 const dbLocationShape = {
   host: z.string().default(''),
@@ -154,7 +141,7 @@ const dbKeptShape = {
   params: z.array(z.string()).default([]),
   placeholders: z.array(z.string()).default([]),
   kept: z.array(keptUseSchema).default([]),
-  script: transformViewSchema.nullish().transform((v) => v ?? null),
+  ...filterFields,
 };
 
 export const dbQueryPayloadSchema = /*#__PURE__*/ z.object({
@@ -208,8 +195,9 @@ export const dbResponsePayloadSchema = /*#__PURE__*/ z.object({
   // The declared mode; requested says the approver asked for this review rather than a setting.
   mode: dbMcpPayloadModeSchema.optional(),
   requested: z.boolean().default(false),
-  // A script produced the held text from the raw result (P680); rawBytes sizes that raw result.
-  scripted: z.boolean().default(false),
+  // A select produced the held text from the raw result; rawBytes sizes that raw result.
+  filtered: z.boolean().default(false),
+  ...filterFields,
   rawBytes: z.number().default(0),
   // What the prompt bound to the statement, for the review's Request section.
   params: z.array(z.string()).default([]),
@@ -219,21 +207,6 @@ export const dbResponsePayloadSchema = /*#__PURE__*/ z.object({
 });
 export type DbResponsePayload = z.infer<typeof dbResponsePayloadSchema>;
 
-// Scripts an agent attached to an api.request (P676): the source the user approves, with its hash.
-const apiScriptPayloadSchema = /*#__PURE__*/ z.object({
-  prepare: z
-    .object({
-      source: z.string(),
-      hash: z.string(),
-      changed: z.array(z.string()),
-      input: z.string(),
-      inputTruncated: z.boolean(),
-      // Values the prepare script saves: this request interpolates them, the store takes them after the result.
-      writes: z.array(keptStagedSchema),
-    })
-    .nullable(),
-  transform: transformViewSchema.nullable(),
-});
 // One param or env entry of a script request. A secret's value is always empty; saved says its value
 // comes from the script's saved secret values.
 export const scriptValueSchema = /*#__PURE__*/ z.object({
@@ -297,7 +270,6 @@ export const apiRequestPayloadSchema = /*#__PURE__*/ z.object({
     .transform((v) => v ?? []),
   // Values the agent asked the user for (P679): typed on the card (needed) or already held (stored).
   inputs: z.array(apiInputSchema).default([]),
-  script: apiScriptPayloadSchema.nullish().transform((v) => v ?? null),
   // "Review the response" on the card (P677): offered, and already on by settings.
   reviewOffered: z.boolean().default(false),
   reviewResult: z.boolean().default(false),
@@ -400,8 +372,7 @@ export const execPayloadSchema = /*#__PURE__*/ z.object({
     .nullish()
     .transform((v) => v ?? null),
   request: apiRequestPayloadSchema.nullish().transform((v) => v ?? null),
-  select: z.string().optional(),
-  keeps: z.array(z.string()).optional(),
+  ...filterFields,
   // "Review the result" on the card: offered, and already on by settings.
   reviewOffered: z.boolean().default(false),
   reviewResult: z.boolean().default(false),
@@ -415,7 +386,7 @@ export const reviewOptionPayloadSchema = /*#__PURE__*/ z.object({
   mode: z.string().default(''),
 });
 
-// api.response item payload (dbmcp apiResponsePayload): no body, text, raw or script; those come from
+// api.response item payload (dbmcp apiResponsePayload): no body, text or raw; those come from
 // the pending-response query.
 export const apiResponsePayloadSchema = /*#__PURE__*/ z.object({
   method: z.string(),
@@ -425,7 +396,6 @@ export const apiResponsePayloadSchema = /*#__PURE__*/ z.object({
   status: z.number(),
   statusText: z.string(),
   isError: z.boolean(),
-  scripted: z.boolean(),
   bytes: z.number(),
   rawBytes: z.number(),
   class: z.enum(['read', 'write']),
@@ -454,8 +424,7 @@ export const execResponsePayloadSchema = /*#__PURE__*/ z.object({
   effect: z.enum(['read', 'write', 'destructive']),
   server: z.string(),
   view: execViewSchema.nullish().transform((v) => v ?? null),
-  select: z.string().optional(),
-  keeps: z.array(z.string()).optional(),
+  ...filterFields,
   isError: z.boolean(),
   bytes: z.number(),
   requested: z.boolean(),

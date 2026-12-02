@@ -12,21 +12,10 @@ const keptSourceSchema = /*#__PURE__*/ z.object({
   sessionId: z.string().optional(),
 });
 
-// A place a request or script reads the variable: offsets are UTF-16 units of the field's text. For
-// `script`, `part` is the stage (`prepare` or `transform`) and the offsets index its source.
+// A place a request reads the variable: offsets are UTF-16 units of the field's text.
 export const keptSiteSchema = /*#__PURE__*/ z.object({
   // statement and param belong to a SQL run_query: the placeholder in the statement, and the params entry.
-  field: z.enum([
-    'url',
-    'header',
-    'query',
-    'form',
-    'body',
-    'contentType',
-    'script',
-    'statement',
-    'param',
-  ]),
+  field: z.enum(['url', 'header', 'query', 'form', 'body', 'contentType', 'statement', 'param']),
   index: z.number(),
   part: z.string(),
   from: z.number(),
@@ -80,8 +69,7 @@ export type KeptList = z.infer<typeof keptListSchema>;
 export const keptValueSchema = /*#__PURE__*/ z.object({ json: z.string(), type: z.string() });
 export type KeptValue = z.infer<typeof keptValueSchema>;
 
-// A value a script will save, or a saved value it deletes (bridge DbMcpPendingKeep): a preview, empty for a
-// secret, never stored yet. A deleted row describes the value it removes.
+// A value a keep will save (bridge DbMcpPendingKeep): a preview, empty for a secret, never stored yet.
 export const keptStagedSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   type: z.string(),
@@ -90,6 +78,5 @@ export const keptStagedSchema = /*#__PURE__*/ z.object({
   secret: z.boolean(),
   preview: z.string(),
   previewTruncated: z.boolean(),
-  deleted: z.boolean().default(false),
 });
 export type KeptStaged = z.infer<typeof keptStagedSchema>;

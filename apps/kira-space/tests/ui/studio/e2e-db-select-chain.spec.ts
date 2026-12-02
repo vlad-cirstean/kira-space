@@ -5,21 +5,20 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { editorText } from './support/editorText';
 
-// Contract e2e-db-script-chain. Backend half: dbmcpflow TestE2EDbScriptChain and
-// TestE2EDbScriptChainExemption, the same scenarios. A scripted read is held with the rows it read, the
-// values it keeps and the masked cells redacted; a scripted write asks as a write; an exemption carries the
-// script and the kept params. Each answer is the item id.
+// Contract e2e-db-select-chain. Backend half: dbmcpflow TestE2EDbSelectChain and
+// TestE2EDbSelectChainExemption, the same scenarios. A filtered read is held with the rows it read, the
+// values it keeps and the masked cells redacted; a filtered write asks as a write; an exemption carries the
+// select and the kept params. Each answer is the item id.
 
 interface Held {
   requestId: string;
   text: string;
   raw: string;
   isError: boolean;
-  script: { source: string; hash: string } | null;
   keep: { name: string }[];
 }
 
-const SC = 'e2e-db-script-chain';
+const SC = 'e2e-db-select-chain';
 const items = (key: string) => contract<ApprovalItem[]>(SC, `ApprovalsService.List#${key}`);
 const item = (key: string) => items(key)[0] as ApprovalItem;
 const held = (key: string) => contract<Held>(SC, `DbMcpService.PendingResponse#${key}`);
@@ -31,7 +30,7 @@ const approve = async (page: import('@playwright/test').Page, it: ApprovalItem) 
 const answered = (control: { log(): { channel: string; args?: unknown }[] }) =>
   control.log().find((e) => e.channel === IPC.approvalsAnswer)?.args;
 
-test('contract: the held read shows the envelope, the script and the ids it keeps', async ({
+test('contract: the held read shows the output, the filter and the ids it keeps', async ({
   relaunch,
 }) => {
   const it = item('review');
@@ -49,6 +48,9 @@ test('contract: the held read shows the envelope, the script and the ids it keep
   await keep.locator('[data-testid="kept-name"]').hover();
   await expect(page.locator('[data-testid="kept-details"]')).toContainText('List of 2');
   await expect(keep).toContainText(/Plain\s*\[\s*1,\s*2\s*\]/);
+  await expect(page.locator('[data-testid="db-review-approval-select"]')).toHaveText(
+    (it.payload as unknown as { select: string }).select,
+  );
   await page.click('[data-testid="db-review-view-raw"]');
   await expect(page.locator('[data-testid="db-mcp-preview-row"]')).toHaveCount(2);
   await approve(page, it);
@@ -72,7 +74,7 @@ test('contract: a masked column shows redacted in the raw view and the result', 
   await expect(rows.first()).not.toContainText('one');
 });
 
-test('contract: a scripted write asks as a write with its script, Deny answers the id', async ({
+test('contract: a filtered write asks as a write with its select, Deny answers the id', async ({
   relaunch,
 }) => {
   const it = item('write');
@@ -80,7 +82,7 @@ test('contract: a scripted write asks as a write with its script, Deny answers t
     control: [{ channel: IPC.approvalsAnswer, response: answeredOk(approveArgs('deny').ids) }],
   });
   await pushApprovals(page, [liveItem(it)]);
-  await expect(page.locator('[data-testid="db-approval-script"]')).toBeVisible();
+  await expect(page.locator('[data-testid="db-approval-select"]')).toBeVisible();
   await expect(page.locator('[data-testid="approval-chain"]')).toHaveCount(0);
   await page.click(`[data-testid="approval-deny-${it.id}"]`);
   await expect
@@ -88,7 +90,7 @@ test('contract: a scripted write asks as a write with its script, Deny answers t
     .toEqual({ ids: [it.id], approve: false, options: null });
 });
 
-test('contract: the exemption shows the script and the kept param, Approve answers the id', async ({
+test('contract: the exemption shows the select and the kept param, Approve answers the id', async ({
   relaunch,
 }) => {
   const it = item('exemption');
@@ -97,7 +99,7 @@ test('contract: the exemption shows the script and the kept param, Approve answe
   });
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator('[data-testid="db-mcp-exemption-limit"]')).toHaveCount(1);
-  await expect(page.locator('[data-testid="db-approval-script"]')).toBeVisible();
+  await expect(page.locator('[data-testid="db-approval-select"]')).toBeVisible();
   await expect(page.locator('[data-testid="db-approval-kept"]')).toHaveText('Uses: ids');
   await expect(page.locator('[data-testid="approval-chain"]')).toHaveCount(0);
   await approve(page, it);

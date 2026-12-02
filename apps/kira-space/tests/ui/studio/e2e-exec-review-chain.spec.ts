@@ -47,6 +47,9 @@ test('contract: the review lists what the run keeps; Send answers by id', async 
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('exec-review-result'))).toContainText('"output"');
   await expect(page.locator(t('exec-review-keep-domains'))).toBeVisible();
+  const filters = it.payload as unknown as { select: string; keeps: string[] };
+  await expect(page.locator(t('exec-review-approval-select'))).toHaveText(filters.select);
+  await expect(page.locator(t('exec-review-approval-keeps'))).toHaveText(filters.keeps.join(', '));
   await page.click(`[data-testid="approval-approve-${it.id}"]`);
   await expect
     .poll(() => control.log().find((e) => e.channel === IPC.approvalsAnswer)?.args)

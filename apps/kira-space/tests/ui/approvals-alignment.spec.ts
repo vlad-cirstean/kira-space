@@ -359,7 +359,6 @@ function curlResponse(id: string): ApprovalItem {
         status: 200,
         statusText: '200 OK',
         isError: false,
-        scripted: false,
         bytes: CURL_RESULT.length,
         rawBytes: 0,
         class: 'read',

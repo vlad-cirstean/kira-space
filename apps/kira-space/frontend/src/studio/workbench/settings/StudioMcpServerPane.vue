@@ -30,9 +30,6 @@ const toggle = useAsyncAction((enabled: boolean) => dbMcpStore.setDbMcpEnabled(e
 const preview = useAsyncAction((enabled: boolean) =>
   settingsStore.patchSettings({ dbMcp: { previewResponses: enabled } }),
 );
-const scripts = useAsyncAction((enabled: boolean) =>
-  settingsStore.patchSettings({ dbMcp: { scripts: enabled } }),
-);
 const execTool = useAsyncAction((enabled: boolean) =>
   settingsStore.patchSettings({ dbMcp: { execTool: enabled } }),
 );
@@ -48,7 +45,6 @@ const actionError = computed(
   () =>
     toggle.error.value ??
     preview.error.value ??
-    scripts.error.value ??
     execTool.error.value ??
     focus.error.value ??
     regenerate.error.value ??
@@ -57,7 +53,6 @@ const actionError = computed(
 function clearActionErrors(): void {
   toggle.reset();
   preview.reset();
-  scripts.reset();
   execTool.reset();
   focus.reset();
   regenerate.reset();
@@ -70,10 +65,6 @@ async function onToggleDbMcpEnabled(enabled: boolean): Promise<void> {
 async function onTogglePreviewResponses(enabled: boolean): Promise<void> {
   clearActionErrors();
   await preview.run(enabled);
-}
-async function onToggleScripts(enabled: boolean): Promise<void> {
-  clearActionErrors();
-  await scripts.run(enabled);
 }
 async function onToggleExecTool(enabled: boolean): Promise<void> {
   clearActionErrors();
@@ -113,7 +104,6 @@ const dbMcpTokenExpired = computed(() => tokenExpired(dbMcpStore.status.expiresA
 // FontSizeField.vue's own precedent comment) now that the field wrapper is a plain <Field> div.
 const dbMcpEnabledId = useId();
 const dbMcpPreviewId = useId();
-const dbMcpScriptsId = useId();
 const dbMcpExecId = useId();
 const dbMcpFocusId = useId();
 </script>
@@ -155,24 +145,6 @@ const dbMcpFocusId = useId();
           t('studio.settings.dbMcp.preview.label')
         }}</FieldLabel>
         <FieldDescription>{{ t('studio.settings.dbMcp.preview.description') }}</FieldDescription>
-      </FieldContent>
-    </Field>
-
-    <Field orientation="horizontal">
-      <Switch
-        :id="dbMcpScriptsId"
-        :model-value="settingsStore.dbMcp.scripts"
-        :disabled="scripts.pending.value"
-        data-testid="settings-db-mcp-scripts"
-        @update:model-value="(v) => onToggleScripts(v === true)"
-      />
-      <FieldContent>
-        <FieldLabel :for="dbMcpScriptsId">{{
-          t('studio.settings.dbMcp.agentScripts.label')
-        }}</FieldLabel>
-        <FieldDescription>{{
-          t('studio.settings.dbMcp.agentScripts.description')
-        }}</FieldDescription>
       </FieldContent>
     </Field>
 
