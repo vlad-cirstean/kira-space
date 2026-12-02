@@ -11138,7 +11138,7 @@
           }
         },
         "inlineBlame": {
-          "description": "Shows who last changed the current line, at the end of that line, in the repository file viewer.",
+          "description": "Shows who last changed the current line, at the end of that line, in file views, diffs, and the review and task files windows.",
           "label": "Inline blame"
         },
         "rowDensity": {

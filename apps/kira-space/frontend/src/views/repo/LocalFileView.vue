@@ -15,7 +15,8 @@ import { applyMountReveal, consumeReveal } from './reveal';
 import { useReadonlyFileViewer } from './useReadonlyFileViewer';
 
 // A file opened from outside the app (Finder, a terminal link) that lies in no imported repository:
-// read-only Monaco over the file on disk, through OpenedFilesService.Read. No blame. A pending
+// read-only Monaco over the file on disk, through OpenedFilesService.Read. No blame: a file inside an
+// imported repository opens as a repo-file tab instead, which carries it. A pending
 // reveal places the cursor on mount; a live one is applied by requestReveal.
 const props = defineProps<{ tab: LocalFileTabRecord }>();
 const tabsStore = useTabsStore();
