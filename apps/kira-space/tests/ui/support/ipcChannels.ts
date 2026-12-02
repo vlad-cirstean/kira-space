@@ -376,6 +376,7 @@ export const IPC = {
   adeTaskOpenSession: 'kira:adetask:openSession',
   adeTaskFiles: 'kira:adetask:files',
   adeTaskFileRead: 'kira:adetask:fileRead',
+  adeTaskFileBlame: 'kira:adetask:fileBlame',
   adeTaskFilesSearch: 'kira:adetask:filesSearch',
   adeTaskFilesCancelSearch: 'kira:adetask:filesCancelSearch',
   adeTaskFilesClose: 'kira:adetask:filesClose',

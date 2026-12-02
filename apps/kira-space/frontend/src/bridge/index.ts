@@ -32,7 +32,7 @@ import * as TabsService from '@bindings/tabsservice.js';
 import * as TerminalService from '@bindings/terminalservice.js';
 import * as UpdateService from '@bindings/updateservice.js';
 import * as WindowsService from '@bindings/windowsservice.js';
-import type { HeadState, ReviewComment } from '@kira/git-ipc';
+import type { HeadState, ResultOf, ReviewComment } from '@kira/git-ipc';
 import type { AgentEvent, AgentSessionsEvent } from '@shared/domain/agent';
 import type { PaletteColor } from '@shared/domain/color';
 import type { GitCredentialPrompt } from '@shared/domain/git';
@@ -737,6 +737,16 @@ const spaceControl = {
     ),
   adeTaskFileRead: (branchId: string, path: string, ifStat?: FileStat): Promise<FileRead> =>
     unwrap(AdeTaskService.TaskFileRead({ branchId, path, ifStat })).then((r) => trust<FileRead>(r)),
+  // One 1-based line of a task worktree file (the main worktree for a row without one); the
+  // all-zero sha marks an uncommitted line. Not cancellable: the bound promise has no abort.
+  adeTaskFileBlame: (
+    branchId: string,
+    path: string,
+    line: number,
+  ): Promise<ResultOf<'blame.line'>> =>
+    unwrap(AdeTaskService.TaskFileBlame({ branchId, path, line })).then((r) =>
+      trust<ResultOf<'blame.line'>>(r),
+    ),
   // Returns as soon as the scan starts; results stream on onCodeSearch, matched by searchId.
   adeTaskFilesSearch: (branchId: string, req: SearchRequest): Promise<{ searchId: string }> =>
     unwrap(AdeTaskService.TaskFilesSearch({ branchId, windowKey, ...req })).then((r) =>

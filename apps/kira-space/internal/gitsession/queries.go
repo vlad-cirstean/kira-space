@@ -464,13 +464,22 @@ func (e *RepoEntry) GoToTarget(ctx context.Context, rev, path string) (GoToTarge
 // ErrPathEscapesRoot on escape, the identical check GoToTarget already makes for the same reason (a
 // blame request also resolves a path against a live worktree).
 func (e *RepoEntry) BlameLine(ctx context.Context, rev, path string, line int) (porcelain.BlameLine, error) {
-	root := e.Summary.Root
-	abs := filepath.Join(root, path)
-	rel, err := filepath.Rel(root, abs)
+	return e.blameLine(ctx, e.Summary.Root, rev, path, line)
+}
+
+// BlameLineIn blames path's line in the working tree of dir, a worktree of this repo (a task
+// branch's linked worktree). Same escape check as BlameLine, against dir.
+func (e *RepoEntry) BlameLineIn(ctx context.Context, dir, path string, line int) (porcelain.BlameLine, error) {
+	return e.blameLine(ctx, dir, "", path, line)
+}
+
+func (e *RepoEntry) blameLine(ctx context.Context, dir, rev, path string, line int) (porcelain.BlameLine, error) {
+	abs := filepath.Join(dir, path)
+	rel, err := filepath.Rel(dir, abs)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return porcelain.BlameLine{}, ErrPathEscapesRoot
 	}
-	raw, err := e.runOne(ctx, porcelain.BlameLineArgs(rev, rel, line))
+	raw, err := e.runOneInDir(ctx, dir, porcelain.BlameLineArgs(rev, rel, line))
 	if err != nil {
 		return porcelain.BlameLine{}, err
 	}

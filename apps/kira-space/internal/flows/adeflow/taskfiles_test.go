@@ -15,6 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/codeworkspace"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
@@ -144,6 +145,71 @@ func TestTaskFiles(t *testing.T) {
 	}
 	if app.W.AdeBoard.TaskFilesPeek(br.ID) != nil {
 		t.Fatal("file session survived the archive")
+	}
+}
+
+// Blame of one worktree line: committed lines match git, an edited line answers the all-zero sha, a
+// row without a worktree blames the main worktree. Contract ade-task-files: ade-v2-task-files.spec.ts
+// and ade-v2-review-working.spec.ts read these answers as their mock.
+func TestTaskFileBlame(t *testing.T) {
+	f, br := doneFixture(t, "feat/api-blame")
+	app, wt := f.app, br.Worktree
+	writeIn(t, wt, "b.txt", "l1\nl2\nl3\n")
+	gitOut(t, wt, "add", "-A")
+	gitOut(t, wt, "commit", "-q", "-m", "add b")
+	writeIn(t, wt, "b.txt", "l1\nEDIT\nl3\n")
+	writeIn(t, wt, "new.txt", "fresh\n")
+	blame := func(path string, line int) (porcelain.BlameLine, error) {
+		return app.W.AdeTask.TaskFileBlame(ctx, bridge.AdeTaskFileBlameArgs{BranchID: br.ID, Path: path, Line: line})
+	}
+
+	app.Contract(t, taskFilesScenario, "args:AdeTaskService.TaskFileBlame", bridge.AdeTaskFileBlameArgs{BranchID: br.ID, Path: "b.txt", Line: 1})
+	committed, err := blame("b.txt", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wantSha, wantSummary string
+	for i, l := range strings.Split(gitOut(t, wt, "blame", "--line-porcelain", "-L", "1,1", "--", "b.txt"), "\n") {
+		if i == 0 {
+			wantSha = strings.Fields(l)[0]
+		} else if strings.HasPrefix(l, "summary ") {
+			wantSummary = strings.TrimPrefix(l, "summary ")
+		}
+	}
+	if committed.SHA != wantSha || committed.Summary != wantSummary || committed.AuthorTimeSeconds <= 0 {
+		t.Fatalf("line 1 = %+v, git blame: %s %q", committed, wantSha, wantSummary)
+	}
+	app.Contract(t, taskFilesScenario, "AdeTaskService.TaskFileBlame#committed", committed, flowharness.Mask("sha", "authorTimeSeconds"))
+
+	uncommitted, err := blame("b.txt", 2)
+	if err != nil || uncommitted.SHA != porcelain.UncommittedBlameSHA {
+		t.Fatalf("edited line = %+v, %v, want the all-zero sha", uncommitted, err)
+	}
+	app.Contract(t, taskFilesScenario, "AdeTaskService.TaskFileBlame#uncommitted", uncommitted, flowharness.Mask("authorTimeSeconds"))
+
+	if _, err := blame("new.txt", 1); err == nil {
+		t.Fatal("blame of an untracked path succeeded, want an error")
+	}
+	if _, err := blame("../x", 1); errCode(err) != "E_BAD_REQUEST" {
+		t.Fatalf("blame of ../x = %v, want E_BAD_REQUEST", err)
+	}
+	if _, err := blame("b.txt", 0); errCode(err) != "E_CONTRACT" {
+		t.Fatalf("blame of line 0 = %v, want E_CONTRACT", err)
+	}
+}
+
+// A row without a worktree blames its repo's main worktree.
+func TestTaskFileBlameMainWorktree(t *testing.T) {
+	f := newRunFixture(t, []fakeagent.Action{{Name: "done"}}, agentStep("one", ""))
+	app, dir := f.app, f.repo.Dir
+	br := branchOf(t, board(t, app), f.taskID, f.repoID)
+	if br.Worktree != "" {
+		t.Fatalf("branch = %+v, want no worktree", br)
+	}
+	commitIn(t, dir, "main.txt")
+	got, err := app.W.AdeTask.TaskFileBlame(ctx, bridge.AdeTaskFileBlameArgs{BranchID: br.ID, Path: "main.txt", Line: 1})
+	if err != nil || got.Summary != "add main.txt" {
+		t.Fatalf("main blame = %+v, %v, want summary %q", got, err, "add main.txt")
 	}
 }
 

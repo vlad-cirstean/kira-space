@@ -256,6 +256,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   adeTaskProofs: 'AdeTaskService.TaskProofs',
   adeTaskFiles: 'AdeTaskService.TaskFiles',
   adeTaskFileRead: 'AdeTaskService.TaskFileRead',
+  adeTaskFileBlame: 'AdeTaskService.TaskFileBlame',
   adeTaskFilesSearch: 'AdeTaskService.TaskFilesSearch',
   adeTaskFilesCancelSearch: 'AdeTaskService.TaskFilesCancelSearch',
   adeTaskFilesClose: 'AdeTaskService.TaskFilesClose',
