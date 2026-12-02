@@ -23,7 +23,7 @@ func TestReviewUncommittedOnly(t *testing.T) {
 		if _, err := app.W.AdeTask.Refresh(ctx, adewire.RefreshArgs{CodeRepoIDs: []string{br.CodeRepoID}}); err != nil {
 			t.Fatal(err)
 		}
-		return branchOf(t, board(t, app), f.taskID, f.repoID)
+		return settledBranch(t, app, f.taskID, f.repoID)
 	}
 
 	writeIn(t, wt, "wip.txt", "wip\n")

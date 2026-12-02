@@ -111,7 +111,8 @@ func (f *mergedFx) settle(t *testing.T, name string) adewire.Branch {
 	t.Helper()
 	f.refresh(t)
 	f.app.W.AdeBoard.WaitRefreshTails()
-	return f.named(t, name)
+	br := f.named(t, name)
+	return settledBranch(t, f.app, br.TaskID, br.CodeRepoID)
 }
 
 func (f *mergedFx) prMerged(number int, branch, headSha string) {

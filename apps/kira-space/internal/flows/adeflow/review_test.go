@@ -20,7 +20,7 @@ func TestReviewOpenFacts(t *testing.T) {
 		if _, err := app.W.AdeTask.Refresh(ctx, adewire.RefreshArgs{CodeRepoIDs: []string{br.CodeRepoID}}); err != nil {
 			t.Fatal(err)
 		}
-		return branchOf(t, board(t, app), f.taskID, f.repoID)
+		return settledBranch(t, app, f.taskID, f.repoID)
 	}
 
 	if err := os.WriteFile(filepath.Join(br.Worktree, "wip.txt"), []byte("wip\n"), 0o644); err != nil {
