@@ -81,9 +81,7 @@ const headerRows = computed(() => {
         :hover-source="kept.length ? keptHover(kept) : undefined"
         data-testid="api-approval-body-text"
       />
-      <ApprovalCode
-        v-else
-        data-testid="api-approval-body-text"
+      <ApprovalCode v-else data-testid="api-approval-body-text"
         ><HighlightedText v-if="hasMarks" :parts="bodyParts" :mark-class="KEPT_MARK_CLASS" />
         <template v-else>{{ body.text }}</template></ApprovalCode
       >

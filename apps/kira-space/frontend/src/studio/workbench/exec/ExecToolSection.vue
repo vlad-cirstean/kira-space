@@ -9,7 +9,7 @@ import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Badge } from '@theme/components/ui/badge';
 import { Button } from '@theme/components/ui/button';
 import { Card } from '@theme/components/ui/card';
-import { Field, FieldDescription, FieldLabel } from '@theme/components/ui/field';
+import { Field, FieldLabel } from '@theme/components/ui/field';
 import { type MessageKey, t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
 import { rowVariants } from '@theme/lib/rowVariants';

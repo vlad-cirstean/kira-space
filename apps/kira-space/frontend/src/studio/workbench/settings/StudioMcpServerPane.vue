@@ -167,8 +167,12 @@ const dbMcpFocusId = useId();
         @update:model-value="(v) => onToggleScripts(v === true)"
       />
       <FieldContent>
-        <FieldLabel :for="dbMcpScriptsId">{{ t('studio.settings.dbMcp.agentScripts.label') }}</FieldLabel>
-        <FieldDescription>{{ t('studio.settings.dbMcp.agentScripts.description') }}</FieldDescription>
+        <FieldLabel :for="dbMcpScriptsId">{{
+          t('studio.settings.dbMcp.agentScripts.label')
+        }}</FieldLabel>
+        <FieldDescription>{{
+          t('studio.settings.dbMcp.agentScripts.description')
+        }}</FieldDescription>
       </FieldContent>
     </Field>
 

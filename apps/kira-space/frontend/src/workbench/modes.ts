@@ -12,21 +12,10 @@ import ProjectPanel from '../studio/workbench/panels/ProjectPanel.vue';
 import StudioStart from '../studio/workbench/panels/StudioStart.vue';
 
 /** Modes whose project panel lists connections (database, API, Docker). */
-export const CONNECTION_PANEL_MODES: ReadonlySet<AppMode> = new Set([
-  'studio',
-  'api',
-  'docker',
-]);
+export const CONNECTION_PANEL_MODES: ReadonlySet<AppMode> = new Set(['studio', 'api', 'docker']);
 
 // Title-bar order: Space modules, the database, API and Docker modules, Git last.
-export const MODE_ORDER: AppMode[] = [
-  'ade',
-  'automations',
-  'studio',
-  'api',
-  'docker',
-  'git',
-];
+export const MODE_ORDER: AppMode[] = ['ade', 'automations', 'studio', 'api', 'docker', 'git'];
 
 export const MODES: ModeRegistry<AppMode> = {
   git: {

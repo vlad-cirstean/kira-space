@@ -61,9 +61,7 @@ function partsOf(tk: UrlToken) {
       >{{
         method
       }}</span
-    ><span
-      class="max-w-full break-all"
-      data-testid="api-approval-url-origin"
+    ><span class="max-w-full break-all" data-testid="api-approval-url-origin"
       ><span
         v-for="(tk, i) in tokens.origin"
         :key="i"

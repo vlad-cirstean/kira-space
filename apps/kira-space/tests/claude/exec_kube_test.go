@@ -22,7 +22,7 @@ const execTool = "mcp__" + dbServer + "__exec"
 // MCP config the agent connects with.
 func execApp(t *testing.T, sc fakeagent.Scenario, rules []execrules.Rule, review map[string]execcmd.ReviewClasses) (*realApp, string) {
 	t.Helper()
-	app := newRealAppWith(t, []flowharness.Opt{flowharness.WithoutKubeExposure()})
+	app := newRealApp(t)
 	app.Scenario(sc)
 	on := true
 	patch := &model.DbMcpPatch{ExecTool: &on, ExecRules: &rules}
