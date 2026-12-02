@@ -162,8 +162,10 @@ type Config struct {
 	PreviewResponses func() bool
 	// Ops backs operations; nil leaves it unregistered. Runs adds
 	// script runs to them; nil means none are listed or stoppable.
-	Ops  OpsControl
-	Runs ScriptRunControl
+	Ops OpsControl
+	// ExecOps adds the caller's running exec runs to operations; nil leaves them out.
+	ExecOps ExecOpsControl
+	Runs    ScriptRunControl
 	// Scripts backs the script tools; nil leaves them unregistered.
 	Scripts ScriptControl
 	// API backs exec's curl: the plan and send of a request. Nil leaves curl out.

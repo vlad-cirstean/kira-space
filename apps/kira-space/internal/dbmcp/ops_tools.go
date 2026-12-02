@@ -16,6 +16,19 @@ type OpsControl interface {
 	CancelRunning(ctx context.Context, opID string) (bool, error)
 }
 
+// ExecOp is a running exec run: a row in the Operations panel with a Stop.
+type ExecOp struct {
+	ID, Kind, Source, StartedAt string
+}
+
+// ExecOpsControl lists and stops the calling session's exec runs; nil leaves them out of operations.
+type ExecOpsControl interface {
+	// RunningExec lists the running, stoppable exec runs of taskID ("" for an external client).
+	RunningExec(taskID string) []ExecOp
+	// StopExec stops one of them; false when it is not running.
+	StopExec(id string) bool
+}
+
 // LiveRun is a running or waiting script run.
 type LiveRun struct {
 	ID, ScriptName, State string
@@ -75,10 +88,17 @@ func notFoundResult(opID string) (*mcp.CallToolResult, any, error) {
 	return errResult("no running operation with id \"" + opID + "\"; it may have finished. Call operations for current ids.")
 }
 
-func (s *Server) listOperations() (*mcp.CallToolResult, any, error) {
+func (s *Server) listOperations(ctx context.Context) (*mcp.CallToolResult, any, error) {
 	now := time.Now()
 	ex := s.newExposure()
 	out := make([]opEntry, 0)
+	for _, op := range s.runningExec(ctx) {
+		e := opEntry{OpID: op.ID, Type: "op", Kind: op.Kind, Source: op.Source, StartedAt: op.StartedAt}
+		if t, err := time.Parse(time.RFC3339Nano, op.StartedAt); err == nil {
+			e.ElapsedMs = now.Sub(t).Milliseconds()
+		}
+		out = append(out, e)
+	}
 	for _, op := range s.cfg.Ops.RunningOps() {
 		e := opEntry{OpID: op.OpID, Type: "op", Kind: op.Kind, Source: op.Source, StartedAt: op.StartedAt}
 		if t, err := time.Parse(time.RFC3339Nano, op.StartedAt); err == nil {
@@ -122,12 +142,26 @@ func (s *Server) liveRuns() ([]LiveRun, error) {
 // operations lists the running operations, or with cancel stops one by id.
 func (s *Server) operations(ctx context.Context, _ *mcp.CallToolRequest, a operationsArgs) (*mcp.CallToolResult, any, error) {
 	if a.Cancel == "" {
-		return s.listOperations()
+		return s.listOperations(ctx)
 	}
 	return s.cancelOperation(ctx, a.Cancel)
 }
 
+// runningExec is the calling session's own exec runs.
+func (s *Server) runningExec(ctx context.Context) []ExecOp {
+	if s.cfg.ExecOps == nil {
+		return nil
+	}
+	id, _ := SessionFrom(ctx)
+	return s.cfg.ExecOps.RunningExec(id.TaskID)
+}
+
 func (s *Server) cancelOperation(ctx context.Context, opID string) (*mcp.CallToolResult, any, error) {
+	for _, op := range s.runningExec(ctx) {
+		if op.ID == opID && s.cfg.ExecOps.StopExec(opID) {
+			return jsonResult(map[string]any{"opId": opID, "type": "op", "kind": op.Kind, "cancelled": true})
+		}
+	}
 	if id, ok := strings.CutPrefix(opID, scriptRunPrefix); ok {
 		return s.cancelScriptRun(opID, id)
 	}

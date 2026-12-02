@@ -62,9 +62,12 @@ func (s *Server) auditHook(ctx context.Context, c mcpcall.Call) (context.Context
 	origin := originFrom(ctx)
 	origin.CallID = callID
 	ctx = context.WithValue(ctx, originContextKey, origin)
+	ctx, stop := withCallStop(ctx)
 	return ctx, func(isError bool, text string, err error) {
 		end := AuditEnd{ID: callID, Ended: time.Now()}
 		switch {
+		case stop.stopped.Load():
+			end.Status = AuditCancelled
 		case err != nil && !errors.Is(err, context.Canceled):
 			end.Status, end.ErrText = AuditError, "internal error"
 		case errors.Is(ctx.Err(), context.Canceled):

@@ -8,6 +8,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/clisetup"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 )
@@ -107,3 +108,22 @@ func (r ExecRecorder) Record(ctx context.Context, note execcmd.OpNote, fn func(c
 	}
 	return err
 }
+
+// ExecOps lists and stops exec rows of the op log for the operations tool.
+type ExecOps struct {
+	Log *oplog.Log
+}
+
+// RunningExec implements dbmcp.ExecOpsControl.
+func (e ExecOps) RunningExec(taskID string) []dbmcp.ExecOp {
+	var out []dbmcp.ExecOp
+	for _, r := range e.Log.CancellableRunning(taskID) {
+		if r.Category == oplog.CategoryExec {
+			out = append(out, dbmcp.ExecOp{ID: r.ID, Kind: r.Kind, Source: r.Source, StartedAt: r.StartedAt})
+		}
+	}
+	return out
+}
+
+// StopExec implements dbmcp.ExecOpsControl.
+func (e ExecOps) StopExec(id string) bool { return e.Log.Cancel(id) }

@@ -75,6 +75,8 @@ type execOutput struct {
 	Stdout    string `json:"stdout"`
 	Stderr    string `json:"stderr,omitempty"`
 	Truncated bool   `json:"truncated,omitempty"`
+	// Stopped is "user" or "timeout" when the run ended early; Stdout is then what it printed so far.
+	Stopped string `json:"stopped,omitempty"`
 	// TempSet and TempNotSet report keep: what was stored (never a value) and what was refused.
 	TempSet    []keptSummary `json:"tempSet,omitempty"`
 	TempNotSet []keptFailure `json:"tempNotSet,omitempty"`
@@ -467,7 +469,8 @@ func (r execRun) outside() (*mcp.CallToolResult, any, error) {
 // spawn runs the one command under an op row and returns its capped output, held for review when asked.
 func (r execRun) spawn(bin string, env []string, requested bool) (*mcp.CallToolResult, any, error) {
 	var out execcmd.Output
-	err := r.s.cfg.Exec.Recorder.Record(r.ctx, r.note(), func(ctx context.Context) error {
+	note, started := r.note(), time.Now()
+	err := r.s.cfg.Exec.Recorder.Record(r.ctx, note, func(ctx context.Context) error {
 		var rerr error
 		if out, rerr = execcmd.Run(ctx, r.cmd, bin, r.dir(), env); rerr != nil {
 			return rerr
@@ -478,6 +481,9 @@ func (r execRun) spawn(bin string, env []string, requested bool) (*mcp.CallToolR
 		return nil
 	})
 	if err != nil && !errors.Is(err, errExecExit) {
+		if res, ok := r.stoppedResult(err, time.Since(started), note.Cap, r.stoppedOutput(out)); ok {
+			return res, nil, nil
+		}
 		return errResult("exec failed: " + err.Error())
 	}
 	if r.redact && out.ExitCode == 0 {
@@ -489,6 +495,7 @@ func (r execRun) spawn(bin string, env []string, requested bool) (*mcp.CallToolR
 	}
 	kr := keepResult{mask: noMask}
 	body, tailCut := agentapi.TailLines(out.Stdout, agentapi.MaxScriptBodyBytes)
+	tailCut = tailCut || out.Truncated
 	if r.keeps != nil {
 		kr = r.keep(body, argvText(r.cmd.Argv), "", out.ExitCode == 0, fmt.Sprintf("not kept: the command exited %d", out.ExitCode))
 	}
@@ -513,7 +520,7 @@ func (r execRun) spawn(bin string, env []string, requested bool) (*mcp.CallToolR
 				return selectResult(execSelected{SelectResult: *selected, ExitCode: &zero, Stderr: out.Stderr, TempSet: saved, TempNotSet: failed}, kr.mask)
 			}
 			text, cut := capUTF8(kr.mask(out.Stdout), execOutputMax)
-			return jsonResult(execOutput{ExitCode: out.ExitCode, Stdout: text, Stderr: kr.mask(out.Stderr), Truncated: cut, TempSet: saved, TempNotSet: failed})
+			return jsonResult(execOutput{ExitCode: out.ExitCode, Stdout: text, Stderr: kr.mask(out.Stderr), Truncated: cut || out.Truncated, TempSet: saved, TempNotSet: failed})
 		},
 	}
 	if !r.plan.Outside {
@@ -523,6 +530,16 @@ func (r execRun) spawn(bin string, env []string, requested bool) (*mcp.CallToolR
 		d.recheck = r.recheckExecHeld(d.held)
 	}
 	return r.deliver(d)
+}
+
+// stoppedOutput is what a stopped run printed, for the agent: the last execOutputMax bytes. A secret-bearing
+// run returns none, since a partial stream cannot be cleaned.
+func (r execRun) stoppedOutput(out execcmd.Output) execOutput {
+	if r.redact {
+		return execOutput{}
+	}
+	tail, cut := agentapi.TailLines(out.Stdout, execOutputMax)
+	return execOutput{Stdout: tail, Stderr: out.Stderr, Truncated: cut || out.Truncated}
 }
 
 // keepNames are the kept variable names this call stores, shown on the card.

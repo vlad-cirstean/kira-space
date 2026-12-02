@@ -147,6 +147,7 @@ func (s *DbMcpService) serverConfig(port int) dbmcp.Config {
 		Query:            s.Deps.Router,
 		Approvals:        s.Approvals,
 		Ops:              s.Deps.Router,
+		ExecOps:          ExecOps{Log: s.OpLog},
 		Runs:             s.Runs,
 		Scripts:          s.Scripts,
 		API:              s.API,

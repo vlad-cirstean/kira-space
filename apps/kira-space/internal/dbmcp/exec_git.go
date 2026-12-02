@@ -3,7 +3,9 @@ package dbmcp
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -116,9 +118,13 @@ func (r execRun) git() (*mcp.CallToolResult, any, error) {
 	}
 	var out GitOutcome
 	note := execcmd.OpNote{Binary: "git", Target: gp.Repo, Command: argvText(argv), Source: "MCP exec", TaskID: r.origin.TaskID, Cap: s.execCap(argv, false)}
+	started := time.Now()
 	err = e.Recorder.Record(r.ctx, note, func(ctx context.Context) error {
 		var rerr error
 		if out, rerr = e.Git.RunGit(ctx, r.origin, argv); rerr != nil {
+			if ctx.Err() != nil {
+				rerr = fmt.Errorf("%w: %v", context.Cause(ctx), rerr)
+			}
 			return rerr
 		}
 		if out.ExitCode != 0 {
@@ -127,6 +133,9 @@ func (r execRun) git() (*mcp.CallToolResult, any, error) {
 		return nil
 	})
 	if err != nil && !errors.Is(err, errExecExit) {
+		if res, ok := r.stoppedResult(err, time.Since(started), note.Cap, execOutput{Stdout: out.Stdout, Stderr: out.Stderr}); ok {
+			return res, nil, nil
+		}
 		return errResult("git failed: " + err.Error())
 	}
 	text, cut := capUTF8(out.Stdout, execOutputMax)
