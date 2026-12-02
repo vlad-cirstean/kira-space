@@ -47,6 +47,7 @@ func TestParseRefusals(t *testing.T) {
 		{"fd number", "ls 2>x", "redirect_kind"},
 		{"redirect outside", "ls > /etc/passwd", "redirect_outside"},
 		{"redirect dotdot", "ls > ../x", "redirect_outside"},
+		{"two redirects", "ls > a > b", "redirect_count"},
 		{"syntax", "ls 'unterminated", "syntax"},
 		{"negation", "! ls", "compound"},
 	}

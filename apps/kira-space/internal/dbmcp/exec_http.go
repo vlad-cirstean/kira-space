@@ -144,7 +144,19 @@ func (r execRun) curl() (*mcp.CallToolResult, any, error) {
 		if raw, serr = s.cfg.API.Send(ctx, in, &ap); serr != nil && ctx.Err() != nil {
 			serr = fmt.Errorf("%w: %v", context.Cause(ctx), serr)
 		}
-		return serr
+		if serr != nil || len(r.cmd.Redirects) == 0 {
+			return serr
+		}
+		// A `> FILE` takes the response body the same way every exec path does. A binary body is not text.
+		if raw.Binary {
+			return fmt.Errorf("the request was sent (HTTP %d), but its response is binary: %s is not written. Drop the redirect", raw.Status, r.cmd.Redirects[0].Path)
+		}
+		taken, werr := execcmd.ApplyRedirect(r.cmd, execcmd.Output{Stdout: raw.Body, Truncated: raw.Truncated})
+		if werr != nil {
+			return fmt.Errorf("the request was sent (HTTP %d), but its response was not written: %w", raw.Status, werr)
+		}
+		raw.Body = taken.Stdout
+		return nil
 	})
 	if err != nil {
 		// A cancelled request has no usable body, so a stop returns the sentence alone.

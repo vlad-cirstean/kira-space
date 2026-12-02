@@ -124,6 +124,9 @@ func (w *walker) call(c *syntax.CallExpr, redirs []*syntax.Redirect) (Cmd, error
 	if forbiddenCmds[cmd.Argv[0]] {
 		return Cmd{}, reduce("forbidden_cmd", "exec refused: %q runs other commands and is not allowed", cmd.Argv[0])
 	}
+	if len(redirs) > 1 {
+		return Cmd{}, reduce("redirect_count", "exec refused: only one > or >> redirect is allowed, since a command has one stdout. Keep one redirect")
+	}
 	for _, r := range redirs {
 		rd, err := w.redirect(r)
 		if err != nil {

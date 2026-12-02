@@ -25,6 +25,7 @@ func TestExecKube(t *testing.T) {
 	k.app.Scenario(fakeagent.Scenario{Kubectl: []fakeagent.KubectlRule{
 		{Match: "config get-contexts", Stdout: "kind-dev\nprod-eu\n"},
 		{Match: "api-resources", Stdout: "NAME SHORTNAMES APIVERSION NAMESPACED KIND\npods po v1 true Pod\n"},
+		{Match: "get secret db gone", Stdout: `{"apiVersion":"v1","kind":"List","items":[` + secretJSON + `]}`, Stderr: `Error from server (NotFound): secrets "gone" not found`, Exit: 1},
 		{Match: "get secret db", Stdout: secretJSON},
 		{Match: "get pods", Stdout: "NAME READY\nweb-1 1/1\n"},
 		{Match: "logs big", Stdout: strings.Repeat("log line\n", 400000)},
@@ -122,6 +123,32 @@ func TestExecKube(t *testing.T) {
 			t.Fatalf("redirect of a secret ran: error %v %q", res.IsError, text(res))
 		}
 		k.app.Contract(t, "dbmcp-exec-kube", "secretRedacted", map[string]string{"result": out})
+	})
+
+	// kubectl prints the Secrets it found and exits 1 for the missing name: the values stay redacted.
+	t.Run("secretRedactedOnFailure", func(t *testing.T) {
+		setRules(t, []execrules.Rule{{Action: execcmd.Allow, Tool: "kubectl", Verbs: anyOf, Targets: anyOf, Effects: anyOf}})
+		res := callTool(t, sess, "exec", execCall("kubectl get secret db gone -n default --context kind-dev -o json", "read", false))
+		if res.IsError {
+			t.Fatalf("get secret = %s", text(res))
+		}
+		out := decodeResult[struct {
+			ExitCode int    `json:"exitCode"`
+			Stdout   string `json:"stdout"`
+			Stderr   string `json:"stderr"`
+		}](t, res)
+		if out.ExitCode != 1 || !strings.Contains(out.Stderr, "NotFound") || strings.Contains(text(res), "c3VwZXI=") || !strings.Contains(out.Stdout, execcmd.Redacted) {
+			t.Fatalf("failed secret get = %s, want exit 1, the error and a redacted List", text(res))
+		}
+	})
+
+	t.Run("oneRedirectOnly", func(t *testing.T) {
+		inTask, release := k.studioSession(t, "exec-kube-two-redirects")
+		defer release()
+		res := callTool(t, inTask, "exec", execCall("kubectl get pods -n default --context kind-dev > a.txt > b.txt", "write", false))
+		if !res.IsError || !strings.Contains(text(res), "only one > or >> redirect is allowed") {
+			t.Fatalf("two redirects = error %v %q, want a refusal", res.IsError, text(res))
+		}
 	})
 
 	t.Run("longRedirectRefused", func(t *testing.T) {

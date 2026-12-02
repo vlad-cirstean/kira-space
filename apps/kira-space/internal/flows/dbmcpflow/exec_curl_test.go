@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -51,6 +53,39 @@ func TestExecCurl(t *testing.T) {
 		out := decodeResult[apiResult](t, call(sess, envID, curlCmd("GET", srv.URL+"/redirect?to="+srv.AltURL+"/echo", bearer)))
 		if out.Status < 300 || out.Status > 399 || len(srv.Requests()) != 2 {
 			t.Fatalf("no -L = %+v, requests %d, want the 3xx and one more request", out, len(srv.Requests()))
+		}
+	})
+
+	// `> FILE` takes the response body the way it takes kubectl's stdout, and a failed write is an error.
+	t.Run("redirectToFile", func(t *testing.T) {
+		f := newFixture(t)
+		srv, _, envID := f.execSetup(t, "127.0.0.1", false)
+		f.allowCurl(t)
+		sess, release := f.studioSession(t, "curl-redirect-file")
+		defer release()
+		// A redirect raises the effect to write.
+		toFile := func(target string) *mcp.CallToolResult {
+			args := execCurlArgs(envID, curlCmd("GET", srv.URL+"/echo", bearer)+" > "+target)
+			args["effect"] = "write"
+			return callTool(t, sess, "exec", args)
+		}
+		res := toFile("echo.json")
+		if res.IsError {
+			t.Fatalf("curl > file = %s", text(res))
+		}
+		got, err := os.ReadFile(filepath.Join(f.app.Work, "echo.json"))
+		if err != nil || !strings.Contains(string(got), "/echo") {
+			t.Fatalf("echo.json = %q (%v), want the response body", got, err)
+		}
+		if out := decodeResult[apiResult](t, res); out.Body != "" || out.Status != 200 {
+			t.Fatalf("result = %s, want status 200 and no body: the file took it", text(res))
+		}
+		if err := os.Mkdir(filepath.Join(f.app.Work, "taken"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		res = toFile("taken")
+		if !res.IsError || !strings.Contains(text(res), "was not written") {
+			t.Fatalf("curl > directory = error %v %q, want a visible write failure", res.IsError, text(res))
 		}
 	})
 

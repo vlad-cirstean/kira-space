@@ -232,6 +232,27 @@ func TestExecCLI(t *testing.T) {
 		}
 	})
 
+	// An approval never overrides a deny rule or the context check: the raw path judges the same target.
+	t.Run("outsideHonorsDenyRules", func(t *testing.T) {
+		const mount = " run -v /var/run/docker.sock:/s alpine true"
+		c.setRules(t, "", execRule("deny", "docker", anyOf, []string{"prod"}, anyOf))
+		before := c.ran("docker")
+		c.refused(t, "docker --context prod"+mount, "write", true, `denied by the exec rule "deny docker any verb on prod"`)
+		c.refused(t, "docker --context=prod"+mount, "write", true, "denied by the exec rule")
+		c.refused(t, "docker"+mount, "write", true, "the target of this raw command cannot be read")
+		c.refused(t, "docker --context nope"+mount, "write", true, `no docker context "nope"`)
+		if c.ran("docker") != before {
+			t.Fatalf("a refused raw command spawned docker %d times", c.ran("docker")-before)
+		}
+		// Another target is not denied: the raw card is raised as before.
+		ch := callToolAsync(c.sess, "exec", execCall("docker --context colima"+mount, "write", true))
+		p := c.pending(t)
+		c.answerItems(t, false, p.Item.ID)
+		if res := wait(t, ch); !res.IsError {
+			t.Fatalf("denied outside run = %s", text(res))
+		}
+	})
+
 	// An outside note carries the flag as written: -f for --force, so the card puts it on the -f line. (git has the
 	// only outside note with a short letter of its own, but a git session runs no outside command.)
 	t.Run("outsideShortFlag", func(t *testing.T) {

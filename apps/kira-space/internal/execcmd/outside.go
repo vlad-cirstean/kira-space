@@ -76,6 +76,66 @@ func outsideSub(r Renderer, verb, next string) bool {
 	return slices.ContainsFunc(r.Verbs, func(v Verb) bool { return slices.Contains(v.Names, verb) && slices.Contains(v.Subs, next) })
 }
 
+// outsideTargetFlags are the flags that name the rule target of a registered CLI, long and short spellings.
+var outsideTargetFlags = map[string][]string{
+	"kubectl": {"--context"},
+	"docker":  {"--context", "-c"},
+	"gh":      {"--repo", "-R"},
+}
+
+// OutsideProbe reads what an exec rule needs from a raw command lexically: the first table verb word and the
+// rule target. known is false unless one target flag appears, with one value, so a caller fails closed.
+func OutsideProbe(argv []string) (verb, target string, known bool) {
+	if len(argv) == 0 {
+		return "", "", false
+	}
+	ent, registered := Lookup(argv[0])
+	r := ent.Renderer
+	flags := outsideTargetFlags[argv[0]]
+	var targets []string
+	afterDD, wantsValue, targetValue := false, false, false
+	for _, e := range argv[1:] {
+		switch {
+		case afterDD:
+		case e == "--":
+			afterDD, wantsValue, targetValue = true, false, false
+		case len(e) > 1 && e[0] == '-':
+			name, val, attached := strings.Cut(e, "=")
+			if !attached || !strings.HasPrefix(e, "--") {
+				name, val, attached = e, "", false
+			}
+			switch {
+			case slices.Contains(flags, name):
+				if attached {
+					targets = append(targets, val)
+				}
+				wantsValue, targetValue = !attached, !attached
+			case argv[0] == "gh" && strings.HasPrefix(e, "-R") && len(e) > 2 && !strings.HasPrefix(e, "--"):
+				targets = append(targets, e[2:])
+				wantsValue, targetValue = false, false
+			default:
+				wantsValue, targetValue = !attached && !outsideBool(r, registered, name), false
+			}
+		case wantsValue:
+			if targetValue {
+				targets = append(targets, e)
+			}
+			wantsValue, targetValue = false, false
+		case registered && verb == "" && outsideVerb(r, e):
+			verb = e
+		}
+	}
+	if len(targets) == 0 {
+		return verb, "", false
+	}
+	for _, t := range targets[1:] {
+		if t != targets[0] {
+			return verb, "", false
+		}
+	}
+	return verb, targets[0], true
+}
+
 // --- outside notes ---
 
 // OutsideNotes finds consequence notes on an unclassified command by lexical match: `--long`, `--long=v`,

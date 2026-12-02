@@ -3,6 +3,7 @@ package dbmcp
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"time"
 
@@ -97,12 +98,12 @@ func (r execRun) git() (*mcp.CallToolResult, any, error) {
 	if d.Action == execcmd.Deny {
 		return errResult(execDenyText(res, r.plan.Effect, d))
 	}
-	if r.plan.Prompt || d.Action != execcmd.Allow {
+	if policyAsks := r.plan.Prompt || d.Action != execcmd.Allow; policyAsks || r.confirm != "" {
 		req := r.request(ApprovalRequest{
 			ConnectionName: gp.Repo, Kind: "git", Statement: argvText(res.Argv),
 			Exec: &ApprovalExec{Plan: r.plan, Declared: r.declared, Server: gp.Dir},
 		})
-		if _, out := r.ask(req, d.Action != execcmd.Allow, nil); out != nil {
+		if _, out := r.ask(req, policyAsks, nil); out != nil {
 			return out, nil, nil
 		}
 		// The wait can be long: a rule changed meanwhile wins.
@@ -127,6 +128,12 @@ func (r execRun) git() (*mcp.CallToolResult, any, error) {
 		if rerr != nil {
 			return rerr
 		}
+		// A `> FILE` takes stdout the same way every exec path does, whatever the exit code.
+		taken, rerr := execcmd.ApplyRedirect(r.cmd, execcmd.Output{Stdout: out.Stdout})
+		if rerr != nil {
+			return fmt.Errorf("git ran (exit %d), but its output was not written: %w", out.ExitCode, rerr)
+		}
+		out.Stdout = taken.Stdout
 		if out.ExitCode != 0 {
 			return errExecExit
 		}

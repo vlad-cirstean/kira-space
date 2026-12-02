@@ -159,6 +159,10 @@ func (c compiled) matches(r Request) bool {
 	if !c.anyEffect && !slices.Contains(c.rule.Effects, string(r.Effect)) {
 		return false
 	}
+	return c.matchesTarget(r)
+}
+
+func (c compiled) matchesTarget(r Request) bool {
 	if c.anyTarget {
 		return true
 	}
@@ -260,4 +264,29 @@ func (s Set) Decide(r Request) Decision {
 // HasRules reports whether any rule names tool.
 func (s Set) HasRules(tool string) bool {
 	return slices.ContainsFunc(s.rules, func(c compiled) bool { return c.rule.Tool == tool })
+}
+
+// DeniesOutside judges a raw command of a registered tool, whose verb and target were read lexically: it is
+// destructive, an empty verb matches any verb, and an unreadable target matches any target. Only a deny
+// counts; an allow or ask never turns a raw command silent, since the raw card always asks.
+func (s Set) DeniesOutside(tool, verb, target string, targetKnown bool) (Decision, bool) {
+	req := Request{Tool: tool, Verb: verb, Target: target, Effect: execcmd.Destructive}
+	for _, c := range s.rules {
+		switch {
+		case c.rule.Action != execcmd.Deny || c.rule.Tool != tool:
+		case verb != "" && !c.anyVerb && !slices.Contains(c.rule.Verbs, verb):
+		case !c.anyEffect && !slices.Contains(c.rule.Effects, string(execcmd.Destructive)):
+		case targetKnown && !c.matchesTarget(req):
+		default:
+			return Decision{Action: execcmd.Deny, Rule: c.String()}, true
+		}
+	}
+	if targetKnown {
+		d := s.Decide(req)
+		return d, d.Action == execcmd.Deny
+	}
+	if s.Levels(tool).Destructive == execcmd.Deny {
+		return Decision{Action: execcmd.Deny}, true
+	}
+	return Decision{}, false
 }

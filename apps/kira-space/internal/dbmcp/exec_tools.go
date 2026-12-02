@@ -225,6 +225,8 @@ func execArgFit(a execArgs, plan execcmd.Plan, filtered, isGit bool) *mcp.CallTo
 		return refusal("environmentId applies to curl only. " + execNothingRan)
 	case isGit && (filtered || a.EnvironmentID != ""):
 		return refusal("select, keep and environmentId do not apply to git. " + execNothingRan)
+	case !plan.Outside && !notCurl && filtered && writesFile(plan.Stages[0][0].Redirs):
+		return refusal("select and keep read the response, which a redirect takes. Drop the > or the filter. " + execNothingRan)
 	case len(a.Inputs) > 0 && notCurl:
 		return refusal("inputs apply to curl only. " + execNothingRan)
 	case !plan.Outside && plan.Stages[0][0].Secrets && writesFile(plan.Stages[0][0].Redirs):
@@ -434,14 +436,23 @@ func execList() string {
 	return strings.Join(names, ", ")
 }
 
-// decide judges one kubectl command against the current exec rules.
-func (r execRun) decide(res execcmd.Result) (execrules.Decision, error) {
+// ruleSet reads the current exec rules.
+func (r execRun) ruleSet() (execrules.Set, error) {
 	var set execrules.Set
 	if f := r.s.cfg.Exec.Rules; f != nil {
 		var err error
 		if set, err = f(); err != nil {
-			return execrules.Decision{}, errors.New("the exec rules in Settings could not be read; ask the user to replace them. " + execNothingRan)
+			return set, errors.New("the exec rules in Settings could not be read; ask the user to replace them. " + execNothingRan)
 		}
+	}
+	return set, nil
+}
+
+// decide judges one kubectl command against the current exec rules.
+func (r execRun) decide(res execcmd.Result) (execrules.Decision, error) {
+	set, err := r.ruleSet()
+	if err != nil {
+		return execrules.Decision{}, err
 	}
 	return set.Decide(execrules.Request{Tool: res.Binary, Verb: res.Verb, Target: res.RuleTarget(), Effect: r.plan.Effect}), nil
 }
@@ -457,10 +468,43 @@ func execDenyText(res execcmd.Result, e execcmd.Effect, d execrules.Decision) st
 	return fmt.Sprintf("%s %s on %s %s (%s) is denied by the exec rule %q. %s", res.Binary, res.Verb, label, res.RuleTarget(), e, d.Rule, execNothingRan)
 }
 
+// outsideGate applies the owner's deny rules and the docker context check to a raw command of a registered
+// binary: an approval never overrides either. The verb and target are read lexically; an unreadable target
+// counts as every target. It returns the refusal text, empty when the command may reach the card.
+func (r execRun) outsideGate() string {
+	tool := r.cmd.Argv[0]
+	if _, ok := execcmd.Lookup(tool); !ok {
+		return ""
+	}
+	set, err := r.ruleSet()
+	if err != nil {
+		return err.Error()
+	}
+	verb, target, known := execcmd.OutsideProbe(r.cmd.Argv)
+	if known && tool == "docker" {
+		if _, msg := r.dockerContext(execcmd.Result{Binary: tool, Context: target}); msg != "" {
+			return msg
+		}
+	}
+	d, denied := set.DeniesOutside(tool, verb, target, known)
+	switch {
+	case !denied:
+		return ""
+	case d.Rule == "":
+		return fmt.Sprintf("%s destructive commands are denied by default in Settings (Studio MCP, Exec); a raw command counts as destructive. %s", tool, execNothingRan)
+	case known:
+		return fmt.Sprintf("%s on %s is denied by the exec rule %q; a raw command is judged by the rules too. %s", tool, target, d.Rule, execNothingRan)
+	}
+	return fmt.Sprintf("%s is denied by the exec rule %q, and the target of this raw command cannot be read, so the rule cannot clear it. Resend it in the exec list form with its target flag. %s", tool, d.Rule, execNothingRan)
+}
+
 func (r execRun) outside() (*mcp.CallToolResult, any, error) {
 	s := r.s
 	if u := s.cfg.Exec.Unknown; u != nil && u() == "deny" {
 		return errResult("commands outside the exec list (" + execList() + ") are denied in Settings. " + execNothingRan)
+	}
+	if msg := r.outsideGate(); msg != "" {
+		return errResult(msg)
 	}
 	pathVar := os.Getenv("PATH")
 	bin, err := execcmd.LookPath(r.cmd.Argv[0], pathVar)
@@ -476,6 +520,10 @@ func (r execRun) outside() (*mcp.CallToolResult, any, error) {
 	}
 	if !s.execEnabled() {
 		return errResult(execOff + ". " + execNothingRan)
+	}
+	// The wait can be long: a rule or context changed meanwhile wins.
+	if msg := r.outsideGate(); msg != "" {
+		return errResult(msg)
 	}
 	return r.spawn(bin, execcmd.MinimalEnv(pathVar, ""), false)
 }
@@ -500,12 +548,17 @@ func (r execRun) spawn(bin string, env []string, requested bool) (*mcp.CallToolR
 		}
 		return errResult("exec failed: " + err.Error())
 	}
-	if r.redact && out.ExitCode == 0 {
+	if r.redact && strings.TrimSpace(out.Stdout) != "" {
+		// Every exit code: a partial failure still prints the Secrets it found.
 		red, rerr := execcmd.RedactSecrets(out.Stdout)
-		if rerr != nil {
+		switch {
+		case rerr == nil:
+			out.Stdout = red
+		case out.ExitCode != 0:
+			out.Stdout = ""
+		default:
 			return errResult("exec ran (exit 0), but its secret output could not be cleaned: " + rerr.Error() + ". Nothing is returned.")
 		}
-		out.Stdout = red
 	}
 	kr := keepResult{mask: noMask}
 	body, tailCut := agentapi.TailLines(out.Stdout, agentapi.MaxScriptBodyBytes)
