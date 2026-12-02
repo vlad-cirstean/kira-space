@@ -1,0 +1,39 @@
+# v0.3.29
+
+Chapter v0.3.29, branch `chapter/v0.3.29`, tag `v0.3.29`. First phase `P801` (highest phase: `P800`,
+chapter v0.3.28 close). Housekeeping chapter; starts from `chapter/v0.3.28` and rebases onto `main`
+before its PR opens, after the v0.3.28 PR merges.
+
+Owner request 2026-12-02. Phases run in table order unless the owner batches them. P803 starts only
+after v0.3.28 P799 (comment cleanup) has landed on the base, since both sweep comments.
+
+| # | Phase | Status |
+|---|-------|--------|
+| P801 | Tailwind sweep: find every place that styles with hand-written CSS (`<style>` blocks, `.css` files, inline `style` attributes, CSS-in-TS) where Tailwind utility classes can do the job, and convert it; AI habit is plain CSS. Keep CSS only for what Tailwind cannot express (keyframes the config lacks, third-party overrides such as Monaco, SlickGrid, Mermaid, selectors on generated markup), each remaining block with a one-line reason; visuals unchanged (visual suite is the guard, baselines recorded by PR CI) | Not started |
+| P802 | Dependency upgrade: every Go module and npm package to its latest release, runtimes excluded (Go toolchain, Bun, Node, Chromium, Playwright browsers), Wails v3 included; one library at a time within a group, tests between groups; breaking changes fixed in the same phase; licence of each changed package re-checked (fully open source only); bindings regenerated | Not started |
+| P803 | Comment concision sweep: over the longest comments and the files with the most comment lines (even when each comment is fine alone), make comments concise, clear and still true; delete what restates code or is stale, rewrite a real why to one or two lines; comments only, no code change (proof as in v0.3.28 P799) | Not started |
+| P804 | Chapter close | Not started |
+
+## P801
+
+Plan: `plans/P801.md` (Opus).
+
+Owner request 2026-12-02: check that Tailwind is used everywhere it can be instead of CSS. Plan measures first (count of `<style>` blocks, CSS files, inline styles per area; frontend, packages), classifies each (convertible, needs a Tailwind plugin or token, genuinely CSS), and splits into streams by directory.
+
+### Result
+
+## P802
+
+Plan: `plans/P802.md` (Opus).
+
+Owner request 2026-12-02: update dependencies to the latest versions, skip runtimes, upgrade Wails. Plan lists every manifest (`go.mod` files, root and workspace `package.json`, nested test modules, CI action pins, Docker image tags used by tests only if they are dependencies not runtimes), current against latest, breaking changes, upgrade order and the checks between groups.
+
+### Result
+
+## P803
+
+Plan: `plans/P803.md` (Opus).
+
+Owner request 2026-12-02: sweep comments for concision, clarity and relevance, at least the longer ones and the files with many comments. Runs after v0.3.28 P799. Plan re-measures on the then-current tree.
+
+### Result
