@@ -94,8 +94,11 @@ type Entry struct {
 	PassEnv []string
 	// SetEnv is fixed KEY=VALUE hygiene appended last.
 	SetEnv []string
-	// Timeout is the spawn deadline; 0 means the MCP call's own.
+	// Timeout is the spawn deadline; 0 takes the table's (caps.go).
 	Timeout time.Duration
+	// Follow matches a run that streams until stopped; it gets FollowTimeout instead of Timeout.
+	Follow        func(argv []string) bool
+	FollowTimeout time.Duration
 }
 
 // RuleVerbs is the verb vocabulary rules for this CLI name.
@@ -141,6 +144,7 @@ func Register(e Entry) {
 	if _, dup := entries[e.Binary]; dup {
 		panic(fmt.Sprintf("execcmd: binary %q registered twice", e.Binary))
 	}
+	applyCap(&e)
 	entries[e.Binary] = e
 }
 

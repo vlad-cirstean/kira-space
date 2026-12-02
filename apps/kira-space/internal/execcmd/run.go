@@ -18,7 +18,12 @@ type Output struct {
 	Stdout   string
 	Stderr   string
 	ExitCode int
+	// Truncated says Stdout is the last TailBytes of a longer stream.
+	Truncated bool
 }
+
+// TailBytes is how much stdout a run keeps: the last 2 MiB, so a long or endless stream still returns what it printed.
+const TailBytes = 2 << 20
 
 // MinimalEnv is the environment a spawned command gets: the caller's PATH, the kubeconfig list when
 // set, and the non-credential basics a CLI needs to find its own config. Nothing else is inherited.
@@ -54,7 +59,8 @@ func LookPath(name, path string) (string, error) {
 
 // Run spawns one command directly (never through a shell). Redirects are applied around the
 // process: `<` feeds its stdin, `>` and `>>` receive its stdout. Pipelines are not run: the caller
-// refuses more than one command. A non-zero exit is reported in Output, not as an error.
+// refuses more than one command. A non-zero exit is reported in Output, not as an error. A ctx that ends
+// the run returns the output so far with the ctx's cause (ErrStopped, ErrTimeCap or the parent's).
 func Run(ctx context.Context, c Cmd, bin, dir string, env []string) (Output, error) {
 	var stdin []byte
 	var outFile *Redirect
@@ -70,9 +76,15 @@ func Run(ctx context.Context, c Cmd, bin, dir string, env []string) (Output, err
 			outFile = &c.Redirects[i]
 		}
 	}
-	out, err := toolexec.RunIO(ctx, bin, c.Argv[1:], dir, env, stdin)
-	res := Output{Stdout: string(out)}
+	tail, err := toolexec.RunIOTail(ctx, bin, c.Argv[1:], dir, env, stdin, TailBytes)
+	res := Output{Stdout: string(tail.Stdout), Truncated: tail.Truncated}
 	var xe *toolexec.ExecError
+	if ctx.Err() != nil {
+		if errors.As(err, &xe) {
+			res.Stderr = xe.Stderr
+		}
+		return res, context.Cause(ctx)
+	}
 	if errors.As(err, &xe) {
 		res.ExitCode, res.Stderr = xe.ExitCode, xe.Stderr
 		err = nil
