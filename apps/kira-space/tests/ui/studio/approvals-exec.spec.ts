@@ -103,8 +103,8 @@ test('contract: a kubectl scale shows its replicas as a field and no note on a p
   await expect(field(page, 'namespace')).toHaveText('default');
   await expect(field(page, 'replicas')).toHaveText('3');
   await expect(field(page, 'replicas').locator('[data-token="number"]')).toHaveCount(1);
-  // Each row leads with exactly one icon; no flag or line continuation shows outside the raw view.
-  await expect(page.locator(`${t('exec-approval-fields')} dd > div > .codicon`)).toHaveCount(2);
+  // Each row leads with exactly one icon, in its key cell; no flag or line continuation shows outside the raw view.
+  await expect(page.locator(`${t('exec-approval-fields')} dt .codicon`)).toHaveCount(2);
   await expect(page.locator(t('exec-approval-fields'))).not.toContainText('\\');
   await expect(page.locator(t('exec-approval-fields'))).not.toContainText('--');
   await expect(page.locator(t('exec-approval-field-note'))).toHaveCount(0);
@@ -170,7 +170,7 @@ test('contract: an unsupported command shows its raw text and says Kira cannot c
   await expect(page.locator(t('exec-approval-declared'))).toContainText('read');
 });
 
-test('contract: an unsupported command lists the notes on its risky flags', async ({
+test('contract: an unsupported command shows each note on the line of its flag', async ({
   relaunch,
 }) => {
   const it = item('outsideNotes');
@@ -189,11 +189,18 @@ test('contract: an unsupported command lists the notes on its risky flags', asyn
   await expect
     .poll(() => lastClipboardWrite(page))
     .toBe('kubectl delete pod web-1 --grace-period=0 --force --context kind-dev');
-  const notes = page.locator(t('exec-approval-notes'));
-  await expect(notes).toContainText('--grace-period');
-  await expect(notes).toContainText('--force');
-  // Each flag note leads with a glyph in its tone: both are errors.
-  await expect(notes.locator('p[data-tone="error"] .codicon-error')).toHaveCount(2);
+  // Both notes attach to their raw lines (the payload names each flag as written), so no fallback row.
+  await expect(page.locator(t('exec-approval-notes'))).toHaveCount(0);
+  const line = (text: string) =>
+    page.locator(
+      `${t('exec-approval-raw-line')}:has-text("${text}") + ${t('exec-approval-field-note')}`,
+    );
+  for (const flag of ['--grace-period=0', '--force']) {
+    // Each note leads with a glyph in its tone: both are errors.
+    await expect(line(flag)).toHaveAttribute('data-tone', 'error');
+    await expect(line(flag).locator('.codicon-error')).toHaveCount(1);
+  }
+  await expect(page.locator(t('exec-approval-field-note'))).toHaveCount(2);
 });
 
 test('contract: a curl with a response filter shows the Return line', async ({ relaunch }) => {
