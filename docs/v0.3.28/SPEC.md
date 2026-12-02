@@ -3,7 +3,7 @@
 Chapter v0.3.28, branch `chapter/v0.3.28`, tag `v0.3.28`. First phase `P769` (highest phase: `P768`,
 in `docs/history/07-v0.3.15.md`, chapter v0.3.27).
 
-Code review: round 1 done after P777 (fixed). Owner decision 2026-12-02: no more review before the end. After P795: one non-UI full run, then 2 new review rounds (each over the full diff since base `4a9850e9f`, fixes of earlier rounds included), then close (P800).
+Code review: round 1 done after P777 (fixed; it covered only the middle of the chapter). Owner decision 2026-12-02: no more review before the end. After the last implementation phase (P799): one non-UI full run, then show the owner the exec tool screenshots (P795, P798) and wait for approval before starting any review. Then 2 new review rounds, each over the entire chapter: the full diff since base `4a9850e9f` (`origin/main`, v0.3.27; 322 commits), earlier rounds' fixes included, then close (P800).
 
 Batch (owner request): up to 3 phases run as concurrent streams, see `plans/batch.md`. Batch A: P770,
 P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow as streams free up.
