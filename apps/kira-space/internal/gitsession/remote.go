@@ -447,7 +447,8 @@ func (e *RepoEntry) runFetch(roCtx, spawnCtx context.Context, conn *Conn, deps R
 		r, rerr := e.runRemoteSpawn(spawnCtx, argv, env, onStderr)
 		res = r
 		return rerr
-	}); err != nil {
+	}); err != nil && spawnCtx.Err() == nil {
+		// A cancel landing before the spawn starts surfaces as a ctx error; it reports as Cancelled below.
 		return nil, nil, err
 	}
 

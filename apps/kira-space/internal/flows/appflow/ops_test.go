@@ -109,11 +109,15 @@ func TestOpsLogAndCancel(t *testing.T) {
 		slow := filepath.Join(app.Work, "slow-upload-pack")
 		writeExecutable(t, slow, "#!/bin/sh\nexec sleep 60\n")
 		repo.Git("config", "remote.origin.uploadpack", slow)
-		done := make(chan gitsession.RemoteOpResult, 1)
+		type fetchOutcome struct {
+			res gitsession.RemoteOpResult
+			err error
+		}
+		done := make(chan fetchOutcome, 1)
 		go func() {
-			var res gitsession.RemoteOpResult
-			gs.MustRequest("remote.run", gitrpc.RemoteRunParams{RepoID: id, RemoteOpParams: gitsession.RemoteOpParams{Kind: "fetch", Remote: "origin"}}, &res)
-			done <- res
+			var o fetchOutcome
+			o.err = gs.Request("remote.run", gitrpc.RemoteRunParams{RepoID: id, RemoteOpParams: gitsession.RemoteOpParams{Kind: "fetch", Remote: "origin"}}, &o.res)
+			done <- o
 		}()
 		var running oplog.Record
 		testx.WaitUntil(t, waitFor, func() bool {
@@ -131,8 +135,11 @@ func TestOpsLogAndCancel(t *testing.T) {
 		if err := app.W.Ops.Cancel(bridge.OpsCancelArgs{OpID: running.ID}); err != nil {
 			t.Fatal(err)
 		}
-		res := <-done
-		if res.OK {
+		out := <-done
+		if out.err != nil {
+			t.Fatalf("remote.run fetch: %v", out.err)
+		}
+		if res := out.res; res.OK {
 			t.Fatalf("cancelled fetch reports ok: %+v", res)
 		}
 		testx.WaitUntil(t, waitFor, func() bool { return foreground(recent(t, app))[0].Status == oplog.StatusCancelled })
