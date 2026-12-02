@@ -8,9 +8,8 @@ import { t } from '@theme/i18n';
 // `JSON.parse` never rounds a BSON integer through a lossy JS `number` the way it would for the SQL
 // cell editor's raw numeric literals (`beautify.ts`'s reason for a hand-written scanner there) —
 // plain `JSON.parse` is exact here.
+import type { BeautifyMode, BeautifyResult } from '../../../beautify';
 import {
-  type BeautifyMode,
-  type BeautifyResult,
   beautifyWith,
   type Cursor,
   type ParseResult,

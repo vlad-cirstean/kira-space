@@ -1,4 +1,4 @@
-import type { MessageKey } from '@theme/i18n';
+import type { BeautifyMode, BeautifyResult } from '../../../beautify';
 // beautify.ts's JSON scanner and ejson.ts's Mongo-shell-literal scanner each hand-
 // rolled the same object/array node shape, the same object/array parse loop (open bracket,
 // empty-container check, key/value/comma loop, close bracket) and the same indented/compact
@@ -223,23 +223,6 @@ export function tryParse<C extends Cursor, E extends Error & { offset: number }>
     if (err instanceof RangeError) return { ok: false, offset: c.i };
     throw err;
   }
-}
-
-export type BeautifyMode = 'indented' | 'compact';
-
-/** A failure message as catalog key plus params: text is resolved on the main thread, so a
- *  worker never loads the catalog runtime. */
-export interface CatalogReason {
-  key: MessageKey;
-  params?: Record<string, string | number>;
-}
-
-export interface BeautifyResult {
-  /** The reformatted text, or the input unchanged when `ok` is false. */
-  text: string;
-  ok: boolean;
-  /** Present only when `ok` is false ('Invalid JSON at offset 4021.'). Shown on the status line. */
-  reason?: CatalogReason;
 }
 
 /** Beautify/Minify for a `tryParse`-shaped scanner: parse, then reindent (`indented`) or flatten

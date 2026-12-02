@@ -410,7 +410,7 @@
         "reason": {
           "key": "studio.beautify.invalidJson.error",
           "params": {
-            "offset": 2
+            "offset": 0
           }
         }
       },
@@ -420,13 +420,13 @@
         "reason": {
           "key": "studio.beautify.invalidJson.error",
           "params": {
-            "offset": 2
+            "offset": 0
           }
         }
       },
       "scan": {
         "ok": false,
-        "offset": 2
+        "offset": 0
       }
     },
     "{\"a\":1} x": {
@@ -514,7 +514,7 @@
         "reason": {
           "key": "studio.beautify.invalidJson.error",
           "params": {
-            "offset": 6
+            "offset": 5
           }
         }
       },
@@ -524,13 +524,13 @@
         "reason": {
           "key": "studio.beautify.invalidJson.error",
           "params": {
-            "offset": 6
+            "offset": 5
           }
         }
       },
       "scan": {
         "ok": false,
-        "offset": 6
+        "offset": 5
       }
     },
     "[1,]": {
@@ -670,7 +670,7 @@
         "reason": {
           "key": "studio.beautify.invalidJson.error",
           "params": {
-            "offset": 6
+            "offset": 5
           }
         }
       },
@@ -680,13 +680,13 @@
         "reason": {
           "key": "studio.beautify.invalidJson.error",
           "params": {
-            "offset": 6
+            "offset": 5
           }
         }
       },
       "scan": {
         "ok": false,
-        "offset": 6
+        "offset": 5
       }
     },
     "[.5]": {
@@ -722,7 +722,7 @@
         "reason": {
           "key": "studio.beautify.invalidJson.error",
           "params": {
-            "offset": 2
+            "offset": 1
           }
         }
       },
@@ -732,13 +732,13 @@
         "reason": {
           "key": "studio.beautify.invalidJson.error",
           "params": {
-            "offset": 2
+            "offset": 1
           }
         }
       },
       "scan": {
         "ok": false,
-        "offset": 2
+        "offset": 1
       }
     },
     "tru": {

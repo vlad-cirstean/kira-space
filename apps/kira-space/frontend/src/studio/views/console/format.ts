@@ -3,8 +3,8 @@ import { MONGO_CONSOLE_METHODS } from '@shared/domain/console';
 import type { EditorLanguageId } from '@shared/domain/editor';
 import { type SqlStatement, splitSqlScript } from '@shared/domain/sqlSplit';
 import { errorText } from '@workbench/bridge/codedError';
+import type { CatalogReason } from '../../beautify';
 import { beautifyShellText } from '../shared/document/ejson';
-import type { CatalogReason } from '../shared/document/rawTree';
 import { hashCommentsFor, lexOptionsFor, sqlDialectFor } from '../shared/sqlIdent';
 import { findMatchingParen, MONGO_STATEMENT_RE, splitTopLevelArgs } from './mongoStatement';
 

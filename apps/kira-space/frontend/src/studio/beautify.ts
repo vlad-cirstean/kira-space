@@ -1,136 +1,111 @@
-import {
-  type BeautifyMode,
-  type BeautifyResult,
-  beautifyWith,
-  type CatalogReason,
-  type Cursor,
-  type ParseResult,
-  parseContainer,
-  type RawNode,
-  skipWs,
-  tryParse,
-} from './views/shared/document/rawTree';
+import type { MessageKey } from '@theme/i18n';
+import { createScanner, type FormattingOptions, format, visit } from 'jsonc-parser';
 
-// P115 H9: BeautifyMode/BeautifyResult moved to rawTree.ts (this app's own JSON scanner and
-// ejson.ts's shell-literal scanner both need them) — re-exported so every existing `from
-// './beautify'`/`from '../beautify'` import of either keeps working unchanged.
-export type { BeautifyMode, BeautifyResult };
+export type BeautifyMode = 'indented' | 'compact';
+
+/** A failure message as catalog key plus params: text is resolved on the main thread, so a
+ *  worker never loads the catalog runtime. */
+export interface CatalogReason {
+  key: MessageKey;
+  params?: Record<string, string | number>;
+}
+
+export interface BeautifyResult {
+  /** The reformatted text, or the input unchanged when `ok` is false. */
+  text: string;
+  ok: boolean;
+  /** Present only when `ok` is false ('Invalid JSON at offset 4021.'). Shown on the status line. */
+  reason?: CatalogReason;
+}
 
 // ---------------------------------------------------------------------------------------------
-// JSON — a lossless scanner. Never JSON.parse/JSON.stringify: a number is reproduced from
-// its exact raw slice, never round-tripped through a JS `number`, so a numeric(20,6)-shaped
-// literal survives byte-identical. Structural whitespace is the only thing that changes.
+// JSON — lossless through jsonc-parser: `format` edits only whitespace between tokens and compact
+// copies each token's source slice, so a number stays byte-identical (numeric(20,6) survives).
+// Never JSON.parse/JSON.stringify (U181). `format` accepts any text, so validation runs first; the
+// library's own `applyEdits` is quadratic, so edits are applied in one pass.
 // ---------------------------------------------------------------------------------------------
 
-class JsonScanError extends Error {
-  constructor(readonly offset: number) {
-    super(`invalid JSON at offset ${offset}`);
+const STRICT = { disallowComments: true, allowTrailingComma: false, allowEmptyContent: false };
+const INDENTED: FormattingOptions = {
+  tabSize: 2,
+  insertSpaces: true,
+  eol: '\n',
+  insertFinalNewline: false,
+  keepLines: false,
+};
+
+/** First syntax error offset, null when valid, 'deep' when nesting overflows the stack. */
+function firstError(text: string): number | null | 'deep' {
+  let offset: number | null = null;
+  try {
+    visit(
+      text,
+      {
+        onError: (_error, at) => {
+          offset ??= at;
+        },
+      },
+      STRICT,
+    );
+  } catch (err) {
+    if (err instanceof RangeError) return 'deep';
+    throw err;
   }
+  return offset;
 }
 
-const JSON_NUMBER_RE = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
-
-function parseJsonString(c: Cursor): string {
-  const start = c.i;
-  if (c.text[c.i] !== '"') throw new JsonScanError(c.i);
-  c.i++;
-  for (;;) {
-    const ch = c.text[c.i];
-    if (ch === undefined) throw new JsonScanError(c.i);
-    if (ch === '"') {
-      c.i++;
-      return c.text.slice(start, c.i);
-    }
-    if (ch === '\\') {
-      const esc = c.text[c.i + 1];
-      if (esc === undefined) throw new JsonScanError(c.i);
-      if (esc === 'u') {
-        for (let k = 0; k < 4; k++) {
-          const hex = c.text[c.i + 2 + k];
-          if (hex === undefined || !/[0-9a-fA-F]/.test(hex)) throw new JsonScanError(c.i);
-        }
-        c.i += 6;
-      } else if ('"\\/bfnrt'.includes(esc)) {
-        c.i += 2;
-      } else {
-        throw new JsonScanError(c.i);
-      }
-      continue;
-    }
-    // JSON forbids raw (unescaped) control characters inside a string.
-    if (ch.charCodeAt(0) <= 0x1f) throw new JsonScanError(c.i);
-    c.i++;
+function indented(text: string): string {
+  const parts: string[] = [];
+  let at = 0;
+  for (const edit of format(text, undefined, INDENTED)) {
+    parts.push(text.slice(at, edit.offset), edit.content);
+    at = edit.offset + edit.length;
   }
+  parts.push(text.slice(at));
+  return parts.join('');
 }
 
-function parseJsonNumber(c: Cursor): string {
-  JSON_NUMBER_RE.lastIndex = c.i;
-  const m = JSON_NUMBER_RE.exec(c.text);
-  if (!m || m.index !== c.i || m[0].length === 0) throw new JsonScanError(c.i);
-  c.i += m[0].length;
-  return m[0];
-}
+// jsonc-parser's `SyntaxKind` is an ambient const enum, unusable under verbatimModuleSyntax.
+const KIND_LINE_BREAK_TRIVIA = 14;
+const KIND_TRIVIA = 15;
+const KIND_EOF = 17;
 
-function parseJsonValue(c: Cursor): RawNode {
-  skipWs(c);
-  const ch = c.text[c.i];
-  if (ch === '{') return parseJsonObject(c);
-  if (ch === '[') return parseJsonArray(c);
-  if (ch === '"') return { kind: 'literal', raw: parseJsonString(c) };
-  if (ch === '-' || (ch >= '0' && ch <= '9')) return { kind: 'literal', raw: parseJsonNumber(c) };
-  if (c.text.startsWith('true', c.i)) {
-    c.i += 4;
-    return { kind: 'literal', raw: 'true' };
+function compact(text: string): string {
+  const scanner = createScanner(text, false);
+  const parts: string[] = [];
+  for (let kind = scanner.scan(); kind !== KIND_EOF; kind = scanner.scan()) {
+    if (kind === KIND_TRIVIA || kind === KIND_LINE_BREAK_TRIVIA) continue;
+    const start = scanner.getTokenOffset();
+    parts.push(text.slice(start, start + scanner.getTokenLength()));
   }
-  if (c.text.startsWith('false', c.i)) {
-    c.i += 5;
-    return { kind: 'literal', raw: 'false' };
-  }
-  if (c.text.startsWith('null', c.i)) {
-    c.i += 4;
-    return { kind: 'literal', raw: 'null' };
-  }
-  throw new JsonScanError(c.i);
+  return parts.join('');
 }
 
-function parseJsonObject(c: Cursor): RawNode {
-  return parseContainer(c, {
-    parseKey: (cur) => {
-      skipWs(cur);
-      if (cur.text[cur.i] !== '"') throw new JsonScanError(cur.i);
-      return parseJsonString(cur);
-    },
-    parseValue: parseJsonValue,
-    skipWs,
-    allowTrailingComma: false,
-    error: (offset) => new JsonScanError(offset),
-  });
-}
-
-function parseJsonArray(c: Cursor): RawNode {
-  return parseContainer(c, {
-    parseValue: parseJsonValue,
-    skipWs,
-    allowTrailingComma: false,
-    error: (offset) => new JsonScanError(offset),
-  });
-}
-
-function tryParseJson(text: string): ParseResult {
-  return tryParse(text, parseJsonValue, skipWs, JsonScanError);
-}
+const NESTED_TOO_DEEP: CatalogReason = { key: 'studio.beautify.nestedTooDeep.error' };
 
 /** Used by detect.ts's `json` gate (§5b) — the one definition of "is this JSON" in the app. */
 export function scanJson(text: string): { ok: boolean; offset?: number } {
-  const r = tryParseJson(text);
-  return r.ok ? { ok: true } : { ok: false, offset: r.offset };
+  const err = firstError(text);
+  if (err === null) return { ok: true };
+  return err === 'deep' ? { ok: false } : { ok: false, offset: err };
 }
 
-// JSON keys are already double-quoted raw slices — rendered verbatim, no normalization.
-const jsonKeyText = (raw: string): string => raw;
-
 export function beautifyJson(text: string, mode: BeautifyMode): BeautifyResult {
-  return beautifyWith(text, mode, tryParseJson, 'json', jsonKeyText);
+  const err = firstError(text);
+  if (err === 'deep') return { text, ok: false, reason: NESTED_TOO_DEEP };
+  if (err !== null) {
+    return {
+      text,
+      ok: false,
+      reason: { key: 'studio.beautify.invalidJson.error', params: { offset: err } },
+    };
+  }
+  try {
+    return { text: mode === 'indented' ? indented(text) : compact(text), ok: true };
+  } catch (e) {
+    if (e instanceof RangeError) return { text, ok: false, reason: NESTED_TOO_DEEP };
+    throw e;
+  }
 }
 
 /** JSON text re-indented with its values byte-identical, or null when it is not JSON. */

@@ -1,5 +1,5 @@
 import { t } from '@theme/i18n';
-import type { CatalogReason } from './document/rawTree';
+import type { CatalogReason } from '../../beautify';
 
 /** Resolves a worker-safe `{ key, params }` failure reason on the main thread. */
 export function reasonText(reason: CatalogReason): string {
