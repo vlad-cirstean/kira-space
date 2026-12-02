@@ -32,6 +32,7 @@ const origin = {
 
 const execDocker = () => contract<ApprovalItem>('dbmcp-exec-cli', 'dockerRunMount');
 const execGh = () => contract<ApprovalItem>('dbmcp-exec-cli', 'ghMerge');
+const execDockerRm = () => contract<ApprovalItem>('dbmcp-exec-cli', 'dockerRmForce');
 const execCurl = () => contract<ApprovalItem>('dbmcp-exec', 'curlWrite');
 
 // A kubectl card from the flow contract, its context and server rewritten for the story.
@@ -139,6 +140,8 @@ const cliCard = (base: ApprovalItem, id: string): ApprovalItem =>
   liveItem({ ...base, id: `exec.run:${id}`, origin } as ApprovalItem, 1800, CAPTURE_NOW);
 const dockerRun = (): ApprovalItem => cliCard(execDocker(), 'story-docker');
 const ghMerge = (): ApprovalItem => cliCard(execGh(), 'story-gh');
+// P795: a destructive docker rm -f, to show the error pills and hints.
+const dockerRm = (): ApprovalItem => cliCard(execDockerRm(), 'story-docker-rm');
 
 // P769 iter2: a curl write that returns only what its jq filter selects.
 const curlSelect = (): ApprovalItem => {
@@ -167,6 +170,7 @@ const CARDS: { id: string; item: () => ApprovalItem; contains: string; raw?: boo
   { id: 'exec-review-select', item: curlSelect, contains: 'Return' },
   { id: 'exec-review-keep', item: curlKeep, contains: 'Keeps' },
   { id: 'exec-review-docker-run', item: dockerRun, contains: 'Mounts' },
+  { id: 'exec-review-docker-rm-force', item: dockerRm, contains: 'Options' },
   { id: 'exec-review-gh-merge', item: ghMerge, contains: 'Merge method' },
   { id: 'exec-review-git-remove', item: gitRemove, contains: 'worktree remove' },
   {
