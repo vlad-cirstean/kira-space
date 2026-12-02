@@ -122,6 +122,22 @@ func TestParseRedirects(t *testing.T) {
 			t.Fatalf("%q: want redirect_outside, got %v", src, err)
 		}
 	}
+	// .git is the sandbox's own: the pointer file of a linked worktree, a checkout's git dir, and a link onto either.
+	if err := os.MkdirAll(filepath.Join(wt, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(wt, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("../.git", filepath.Join(wt, "sub", "alias")); err != nil {
+		t.Fatal(err)
+	}
+	for _, src := range []string{"ls > .git", "ls >> .git/config", "ls > sub/../.git/hooks/pre-commit", "ls > sub/alias", "ls > sub/.GIT/x"} {
+		var gr *Refusal
+		if _, err := Parse(src, wt); !errors.As(err, &gr) || gr.Code != "redirect_git" || gr.Escapable {
+			t.Fatalf("%q: want redirect_git, got %v", src, err)
+		}
+	}
 	var r *Refusal
 	if _, err := Parse("ls > out.txt", ""); !errors.As(err, &r) || r.Code != "redirect_outside" {
 		t.Fatalf("no worktree: got %v", err)

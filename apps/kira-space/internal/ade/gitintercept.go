@@ -58,6 +58,14 @@ func (g gitExec) PlanGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []str
 	return dbmcp.GitPlan{Repo: p.nick, Dir: p.dir}, nil
 }
 
+// ProtectedFiles implements dbmcp.GitExec: the Kira-owned files of the task folder, the same list the sandbox denies.
+func (g gitExec) ProtectedFiles(o dbmcp.ApprovalOrigin) []string {
+	if g.b.deps.FilesDir == "" || o.TaskID == "" {
+		return nil
+	}
+	return taskFolderDenyFiles(filepath.Join(g.b.deps.FilesDir, pathSegment(o.TaskID)))
+}
+
 // RunGit implements dbmcp.GitExec. It plans again under the repo lock: the first plan may be minutes old.
 func (g gitExec) RunGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []string) (dbmcp.GitOutcome, error) {
 	b := g.b
@@ -118,7 +126,7 @@ func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (dbmcp.GitOut
 	if err != nil {
 		return dbmcp.GitOutcome{}, err
 	}
-	return dbmcp.GitOutcome{Stdout: string(res.Stdout), Stderr: string(res.Stderr), ExitCode: res.ExitCode}, nil
+	return dbmcp.GitOutcome{Stdout: string(res.Stdout), Stderr: string(res.Stderr), ExitCode: res.ExitCode, Truncated: res.StdoutTruncated}, nil
 }
 
 // hooksOff is a core.hooksPath that holds no hooks.

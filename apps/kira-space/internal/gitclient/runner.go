@@ -65,6 +65,9 @@ type Spec struct {
 	// OKExits are exit codes the caller reads as an answer, not a failure (`merge-base
 	// --is-ancestor` exiting 1). The op log records them as ok.
 	OKExits []int
+	// StdoutTail, when above zero, keeps only the last StdoutTail bytes of stdout on the buffered Run path
+	// (Result.StdoutTruncated says earlier bytes were dropped). Zero keeps all of it.
+	StdoutTail int
 	// buffered is Run's own private signal to Start (unexported — never set by a caller of
 	// Run, which is the only place that sets it): give cmd.Stdout/cmd.Stderr a plain io.Writer
 	// directly rather than StdoutPipe()/StderrPipe(). Go's os/exec spins its own internal copy
@@ -83,6 +86,8 @@ type Result struct {
 	Stdout   []byte
 	Stderr   []byte
 	ExitCode int
+	// StdoutTruncated says Stdout is the last Spec.StdoutTail bytes of a longer stream.
+	StdoutTruncated bool
 }
 
 // gracefulStopDelay bounds every graceful-stop window this package uses: on
@@ -407,12 +412,47 @@ func startBuffered(cmd *exec.Cmd, spec Spec, stopEscalate func()) (Process, erro
 	var stdout bytes.Buffer
 	stderr := &boundedWriter{max: maxStderrBytes}
 	cmd.Stdout = &stdout
+	var tail *tailWriter
+	if spec.StdoutTail > 0 {
+		tail = &tailWriter{max: spec.StdoutTail}
+		cmd.Stdout = tail
+	}
 	cmd.Stderr = &stderrTee{onStderr: spec.OnStderr, dest: stderr}
 
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
-	return &bufferedExecProcess{cmd: cmd, stdout: &stdout, stderr: stderr, stopEscalate: stopEscalate}, nil
+	return &bufferedExecProcess{cmd: cmd, stdout: &stdout, tail: tail, stderr: stderr, stopEscalate: stopEscalate}, nil
+}
+
+// tailWriter keeps the last max bytes written. It compacts only when twice full, so a long stream copies
+// each byte a bounded number of times.
+type tailWriter struct {
+	buf       []byte
+	max       int
+	truncated bool
+}
+
+func (w *tailWriter) Write(p []byte) (int, error) {
+	n := len(p)
+	if len(p) > w.max {
+		p = p[len(p)-w.max:]
+		w.buf = w.buf[:0]
+		w.truncated = true
+	}
+	w.buf = append(w.buf, p...)
+	if len(w.buf) > 2*w.max {
+		w.buf = append(w.buf[:0], w.buf[len(w.buf)-w.max:]...)
+		w.truncated = true
+	}
+	return n, nil
+}
+
+func (w *tailWriter) bytes() ([]byte, bool) {
+	if len(w.buf) > w.max {
+		return w.buf[len(w.buf)-w.max:], true
+	}
+	return w.buf, w.truncated
 }
 
 // stderrTee is startBuffered's own cmd.Stderr: every Write is handed to onStderr (if set), then to
@@ -554,6 +594,7 @@ func (p *execProcess) Close() error {
 type bufferedExecProcess struct {
 	cmd          *exec.Cmd
 	stdout       *bytes.Buffer
+	tail         *tailWriter
 	stderr       *boundedWriter
 	stopEscalate func()
 
@@ -584,6 +625,9 @@ func (p *bufferedExecProcess) reap() {
 	// treating an ordinary non-zero git exit exactly as before.
 	if p.cmd.ProcessState != nil {
 		p.waitResult = Result{Stdout: p.stdout.Bytes(), Stderr: p.stderr.buf.Bytes(), ExitCode: p.cmd.ProcessState.ExitCode()}
+		if p.tail != nil {
+			p.waitResult.Stdout, p.waitResult.StdoutTruncated = p.tail.bytes()
+		}
 		return
 	}
 	// Could not even start, or a genuine reap failure — no exit code to report.

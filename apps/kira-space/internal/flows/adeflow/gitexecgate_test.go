@@ -206,7 +206,8 @@ func TestGitExecGate(t *testing.T) {
 
 	t.Run("reserved branches are never deleted from the remote", func(t *testing.T) {
 		setRepoFile(t, f.app, f.api, func(rf *repocfg.File) { rf.IntegrationBranches = []string{"develop"} })
-		for _, c := range []string{"push origin --delete main", "push origin --delete develop"} {
+		// A qualified name is the same branch: refs/heads/ and heads/ are read as git reads them.
+		for _, c := range []string{"push origin --delete main", "push origin --delete develop", "push origin --delete refs/heads/main", "push origin --delete heads/develop"} {
 			text, bad := f.git(t, "git -C "+wt1+" "+c)
 			if !bad || !strings.Contains(text, "belongs to the repo") || !strings.Contains(text, "Nothing ran") {
 				t.Fatalf("%s = %q (error %v), want the reserved-branch refusal", c, text, bad)
@@ -424,6 +425,12 @@ func TestGitExecRedirect(t *testing.T) {
 	}
 	if hash, _, _ := strings.Cut(string(got), " "); strings.Contains(out, hash) {
 		t.Fatalf("result = %q, want the file to take stdout", out)
+	}
+	// The git dir is git's: a redirect there would rewrite config or hooks outside the sandbox.
+	for _, target := range []string{".git/config", ".git/hooks/post-commit", "sub/../.git/HEAD"} {
+		if out, bad := redirect(target); !bad || !strings.Contains(out, "lands in .git") {
+			t.Fatalf("git > %s = %q (error %v), want the .git refusal", target, out, bad)
+		}
 	}
 	if err := os.Mkdir(filepath.Join(f.repo.Dir, "taken"), 0o755); err != nil {
 		t.Fatal(err)

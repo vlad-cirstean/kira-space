@@ -142,12 +142,46 @@ func TestExecKube(t *testing.T) {
 		}
 	})
 
+	// A raw command is judged by what it reaches: flags that move the target make it unreadable, and a flag the
+	// table does not know may swallow the verb, so a verb-specific deny still applies.
+	t.Run("outsideHonorsDenyRules", func(t *testing.T) {
+		setRules(t, []execrules.Rule{
+			{Action: execcmd.Deny, Tool: "kubectl", Verbs: anyOf, Targets: []string{"prod-*"}, Effects: anyOf},
+			{Action: execcmd.Deny, Tool: "kubectl", Verbs: []string{"delete"}, Targets: []string{"stage-1"}, Effects: anyOf},
+		})
+		for _, c := range []struct{ cmd, want string }{
+			{"kubectl --context dev --cluster prod-1 --user prod-1-admin delete pod web", "the target of this raw command cannot be read"},
+			{"kubectl --context dev --kubeconfig /tmp/prod.yaml delete pod web", "the target of this raw command cannot be read"},
+			{"kubectl --context stage-1 --insecure-skip-tls-verify delete pod get", `denied by the exec rule`},
+		} {
+			res := callTool(t, sess, "exec", execCall(c.cmd, "destructive", true))
+			if !res.IsError || !strings.Contains(text(res), c.want) || k.queueLen(t) != 0 {
+				t.Fatalf("%s = error %v %q (queue %d), want %q and no card", c.cmd, res.IsError, text(res), k.queueLen(t), c.want)
+			}
+		}
+	})
+
 	t.Run("oneRedirectOnly", func(t *testing.T) {
 		inTask, release := k.studioSession(t, "exec-kube-two-redirects")
 		defer release()
 		res := callTool(t, inTask, "exec", execCall("kubectl get pods -n default --context kind-dev > a.txt > b.txt", "write", false))
 		if !res.IsError || !strings.Contains(text(res), "only one > or >> redirect is allowed") {
 			t.Fatalf("two redirects = error %v %q, want a refusal", res.IsError, text(res))
+		}
+	})
+
+	// The file takes the output, so select has nothing to read: refused before the command runs.
+	t.Run("selectWithRedirectRefused", func(t *testing.T) {
+		inTask, release := k.studioSession(t, "exec-kube-select-redirect")
+		defer release()
+		call := execCall("kubectl get pods -n default --context kind-dev > pods.json", "write", false)
+		call["select"] = ".items"
+		res := callTool(t, inTask, "exec", call)
+		if !res.IsError || !strings.Contains(text(res), "select and keep read the response, which a redirect takes") {
+			t.Fatalf("select with a redirect = error %v %q, want a refusal", res.IsError, text(res))
+		}
+		if _, err := os.Stat(filepath.Join(k.app.Work, "pods.json")); err == nil {
+			t.Fatal("pods.json was written by a refused call")
 		}
 	})
 

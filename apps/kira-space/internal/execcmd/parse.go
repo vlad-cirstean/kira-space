@@ -6,6 +6,7 @@ package execcmd
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/internal/fileservice"
@@ -162,7 +163,24 @@ func (w *walker) redirect(r *syntax.Redirect) (Redirect, error) {
 	if ierr != nil {
 		return Redirect{}, reduce("redirect_outside", "exec refused: redirect %s %q: %v", op, p, ierr)
 	}
+	if inGitDir(w.worktree, abs) {
+		return Redirect{}, reduce("redirect_git", "exec refused: redirect %s %q lands in .git, which git and Kira own. Redirect to a file outside any .git folder", op, p)
+	}
 	return Redirect{Op: op, Path: abs, As: p}, nil
+}
+
+// inGitDir says abs, inside worktree, has a .git component: the pointer file of a linked worktree or a
+// checkout's git dir. A write there is a sandbox escape.
+func inGitDir(worktree, abs string) bool {
+	root, err := fileservice.Host().Resolve(worktree)
+	if err != nil {
+		return true
+	}
+	rel, err := filepath.Rel(root, abs)
+	if err != nil {
+		return true
+	}
+	return slices.ContainsFunc(strings.Split(filepath.ToSlash(rel), "/"), func(c string) bool { return strings.EqualFold(c, ".git") })
 }
 
 // InsideWorktree resolves p against worktree and returns the absolute, symlink-resolved path, or

@@ -102,7 +102,9 @@ type execDelivery struct {
 	keepSrc    keptvars.Source
 	keepOrigin string
 	recheck    func() string
-	api        *agentapi.Planned
+	// write puts the result in the command's redirect target; deliver calls it once the review lets the result go.
+	write func() error
+	api   *agentapi.Planned
 }
 
 // deliver holds the result for review when asked, then stores the staged keep values and returns it. The
@@ -113,6 +115,11 @@ func (r execRun) deliver(d execDelivery) (*mcp.CallToolResult, any, error) {
 	if d.review {
 		if refusal := r.hold(d, res, err); refusal != "" {
 			return errResult(refusal)
+		}
+	}
+	if d.write != nil {
+		if werr := d.write(); werr != nil {
+			return errResult("the command ran, but its output was not written: " + werr.Error())
 		}
 	}
 	if d.kept != nil && r.ctx.Err() == nil {

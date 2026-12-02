@@ -23,6 +23,8 @@ type GitOutcome struct {
 	Stdout, Stderr string
 	ExitCode       int
 	Notes          []string
+	// Truncated says Stdout is the last part of a longer stream.
+	Truncated bool
 }
 
 // GitExec runs git for task sessions; ade.TaskBoard implements it. dbmcp cannot import ade.
@@ -31,6 +33,9 @@ type GitExec interface {
 	PlanGit(ctx context.Context, o ApprovalOrigin, argv []string) (GitPlan, error)
 	// RunGit plans again under the repo lock, runs git, then reconciles the task's rows with the result.
 	RunGit(ctx context.Context, o ApprovalOrigin, argv []string) (GitOutcome, error)
+	// ProtectedFiles are the absolute paths of Kira-owned files of the session's task: the sandbox denies
+	// the agent writes there, so a redirect must not reach them either.
+	ProtectedFiles(o ApprovalOrigin) []string
 }
 
 // LateGit is a GitExec bound after the server exists: the task board is built after the DB MCP module.
@@ -73,6 +78,15 @@ func (l *LateGit) RunGit(ctx context.Context, o ApprovalOrigin, argv []string) (
 		return GitOutcome{}, err
 	}
 	return g.RunGit(ctx, o, argv)
+}
+
+// ProtectedFiles implements GitExec.
+func (l *LateGit) ProtectedFiles(o ApprovalOrigin) []string {
+	g, err := l.get()
+	if err != nil {
+		return nil
+	}
+	return g.ProtectedFiles(o)
 }
 
 // git runs one classified git command: Kira Space plans it against the task, the rules decide, and Kira
@@ -129,7 +143,7 @@ func (r execRun) git() (*mcp.CallToolResult, any, error) {
 			return rerr
 		}
 		// A `> FILE` takes stdout the same way every exec path does, whatever the exit code.
-		taken, rerr := execcmd.ApplyRedirect(r.cmd, execcmd.Output{Stdout: out.Stdout})
+		taken, rerr := execcmd.ApplyRedirect(r.cmd, execcmd.Output{Stdout: out.Stdout, Truncated: out.Truncated})
 		if rerr != nil {
 			return fmt.Errorf("git ran (exit %d), but its output was not written: %w", out.ExitCode, rerr)
 		}
@@ -146,5 +160,5 @@ func (r execRun) git() (*mcp.CallToolResult, any, error) {
 		return errResult("git failed: " + err.Error())
 	}
 	text, cut := capUTF8(out.Stdout, execOutputMax)
-	return jsonResult(execOutput{ExitCode: out.ExitCode, Stdout: text, Stderr: out.Stderr, Truncated: cut, Kira: out.Notes})
+	return jsonResult(execOutput{ExitCode: out.ExitCode, Stdout: text, Stderr: out.Stderr, Truncated: cut || out.Truncated, Kira: out.Notes})
 }

@@ -225,7 +225,7 @@ func execArgFit(a execArgs, plan execcmd.Plan, filtered, isGit bool) *mcp.CallTo
 		return refusal("environmentId applies to curl only. " + execNothingRan)
 	case isGit && (filtered || a.EnvironmentID != ""):
 		return refusal("select, keep and environmentId do not apply to git. " + execNothingRan)
-	case !plan.Outside && !notCurl && filtered && writesFile(plan.Stages[0][0].Redirs):
+	case !plan.Outside && filtered && writesFile(plan.Stages[0][0].Redirs):
 		return refusal("select and keep read the response, which a redirect takes. Drop the > or the filter. " + execNothingRan)
 	case len(a.Inputs) > 0 && notCurl:
 		return refusal("inputs apply to curl only. " + execNothingRan)
@@ -254,6 +254,11 @@ func (s *Server) prepareExec(ctx context.Context, a execArgs) (run execRun, isGi
 	script, err := execcmd.Parse(a.Command, origin.Cwd)
 	if err != nil {
 		return run, false, refusal(err.Error())
+	}
+	if len(script.Stages) > 0 && len(script.Stages[0]) > 0 {
+		if msg := s.redirectRefusal(origin, script.Stages[0][0]); msg != "" {
+			return run, false, refusal(msg)
+		}
 	}
 	isGit = len(script.Stages) > 0 && len(script.Stages[0]) > 0 && script.Stages[0][0].Argv[0] == "git"
 	switch {
@@ -495,7 +500,11 @@ func (r execRun) outsideGate() string {
 	case known:
 		return fmt.Sprintf("%s on %s is denied by the exec rule %q; a raw command is judged by the rules too. %s", tool, target, d.Rule, execNothingRan)
 	}
-	return fmt.Sprintf("%s is denied by the exec rule %q, and the target of this raw command cannot be read, so the rule cannot clear it. Resend it in the exec list form with its target flag. %s", tool, d.Rule, execNothingRan)
+	resend := "Resend it in the exec list form with its target flag."
+	if tool == "curl" {
+		resend = "Resend it in the exec list form."
+	}
+	return fmt.Sprintf("%s is denied by the exec rule %q, and the target of this raw command cannot be read, so the rule cannot clear it. %s %s", tool, d.Rule, resend, execNothingRan)
 }
 
 func (r execRun) outside() (*mcp.CallToolResult, any, error) {
@@ -537,6 +546,9 @@ func (r execRun) spawn(bin string, env []string, requested bool) (*mcp.CallToolR
 		if out, rerr = execcmd.Run(ctx, r.cmd, bin, r.dir(), env); rerr != nil {
 			return rerr
 		}
+		if rerr = execcmd.CheckRedirect(r.cmd, out); rerr != nil {
+			return fmt.Errorf("the command ran (exit %d), but its output was not written: %w", out.ExitCode, rerr)
+		}
 		if out.ExitCode != 0 {
 			return errExecExit
 		}
@@ -548,6 +560,13 @@ func (r execRun) spawn(bin string, env []string, requested bool) (*mcp.CallToolR
 		}
 		return errResult("exec failed: " + err.Error())
 	}
+	// A `> FILE` takes stdout, but only once the result may be delivered: a held or denied review never writes it.
+	var write func() error
+	if len(r.cmd.Redirects) > 0 {
+		taken := out
+		out.Stdout = ""
+		write = func() error { _, werr := execcmd.ApplyRedirect(r.cmd, taken); return werr }
+	}
 	if r.redact && strings.TrimSpace(out.Stdout) != "" {
 		// Every exit code: a partial failure still prints the Secrets it found.
 		red, rerr := execcmd.RedactSecrets(out.Stdout)
@@ -556,6 +575,7 @@ func (r execRun) spawn(bin string, env []string, requested bool) (*mcp.CallToolR
 			out.Stdout = red
 		case out.ExitCode != 0:
 			out.Stdout = ""
+			out.Stderr = strings.TrimSpace(out.Stderr + "\n[stdout withheld: it held secret values and could not be cleaned]")
 		default:
 			return errResult("exec ran (exit 0), but its secret output could not be cleaned: " + rerr.Error() + ". Nothing is returned.")
 		}
@@ -577,7 +597,7 @@ func (r execRun) spawn(bin string, env []string, requested bool) (*mcp.CallToolR
 	exit := out.ExitCode
 	d := execDelivery{
 		kept: kr.staged, failedKeeps: kr.failed, keepSrc: kr.src, keepOrigin: kr.origin,
-		meta: execReviewMeta{ExitCode: &exit},
+		meta: execReviewMeta{ExitCode: &exit}, write: write,
 		build: func(saved []keptSummary, failed []keptFailure) (*mcp.CallToolResult, any, error) {
 			switch {
 			case selErr != nil:

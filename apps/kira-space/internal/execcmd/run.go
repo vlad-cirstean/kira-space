@@ -57,8 +57,8 @@ func LookPath(name, path string) (string, error) {
 	return "", exec.ErrNotFound
 }
 
-// Run spawns one command directly (never through a shell). Redirects are applied around the
-// process: `>` and `>>` receive its stdout. Nothing feeds stdin and pipelines are not run. A non-zero exit is reported in Output, not as an error. A ctx that ends
+// Run spawns one command directly (never through a shell). Nothing feeds stdin and pipelines are not run.
+// A redirect is not applied here: the caller writes it with ApplyRedirect once the result may be delivered. A non-zero exit is reported in Output, not as an error. A ctx that ends
 // the run returns the output so far with the ctx's cause (ErrStopped, ErrTimeCap or the parent's).
 func Run(ctx context.Context, c Cmd, bin, dir string, env []string) (Output, error) {
 	tail, err := toolexec.RunIOTail(ctx, bin, c.Argv[1:], dir, env, nil, TailBytes)
@@ -77,7 +77,16 @@ func Run(ctx context.Context, c Cmd, bin, dir string, env []string) (Output, err
 	if err != nil {
 		return Output{}, err
 	}
-	return ApplyRedirect(c, res)
+	return res, nil
+}
+
+// CheckRedirect says whether res can fill the command's redirect target, before anything is written: a
+// truncated stream holds only its last part, so it is refused.
+func CheckRedirect(c Cmd, res Output) error {
+	if len(c.Redirects) > 0 && res.Truncated {
+		return fmt.Errorf("output is over %d MiB: %s is not written, since it would hold only the last part. Narrow the command or drop the redirect", TailBytes>>20, c.Redirects[0].Path)
+	}
+	return nil
 }
 
 // ApplyRedirect gives a finished run's stdout to the command's `>` or `>>` target, the one writer of a
@@ -88,8 +97,8 @@ func ApplyRedirect(c Cmd, res Output) (Output, error) {
 		return res, nil
 	}
 	target := c.Redirects[0]
-	if res.Truncated {
-		return res, fmt.Errorf("output is over %d MiB: %s is not written, since it would hold only the last part. Narrow the command or drop the redirect", TailBytes>>20, target.Path)
+	if err := CheckRedirect(c, res); err != nil {
+		return res, err
 	}
 	if err := writeRedirect(target, res.Stdout); err != nil {
 		return res, err

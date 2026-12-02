@@ -110,63 +110,82 @@ func OutsideProbe(argv []string) (verb, target string, known bool) {
 		return "", "", false
 	}
 	ent, registered := Lookup(argv[0])
-	r := ent.Renderer
-	flags := outsideTargetFlags[argv[0]]
-	var targets []string
-	afterDD, wantsValue, targetValue, overridden, uncertain := false, false, false, false, false
-	norm := func(t string) string {
-		if argv[0] == "gh" {
-			return ghTarget(t, "")
-		}
-		return t
-	}
+	p := &probe{bin: argv[0], r: ent.Renderer, registered: registered, flags: outsideTargetFlags[argv[0]]}
 	for _, e := range argv[1:] {
 		switch {
-		case afterDD:
+		case p.afterDD:
 		case e == "--":
-			afterDD, wantsValue, targetValue = true, false, false
+			p.afterDD, p.wantsValue, p.targetValue = true, false, false
 		case len(e) > 1 && e[0] == '-':
-			name, val, attached := strings.Cut(e, "=")
-			if !attached || !strings.HasPrefix(e, "--") {
-				name, val, attached = e, "", false
+			p.flag(e)
+		case p.wantsValue:
+			if p.targetValue {
+				p.targets = append(p.targets, p.norm(e))
 			}
-			switch {
-			case slices.Contains(flags, name) && !(argv[0] == "docker" && name == "-c" && verb != ""):
-				// After the verb docker's -c is another flag (run's --cpu-shares), not the context.
-				if attached {
-					targets = append(targets, norm(val))
-				}
-				wantsValue, targetValue = !attached, !attached
-			case argv[0] == "gh" && strings.HasPrefix(e, "-R") && len(e) > 2 && !strings.HasPrefix(e, "--"):
-				targets = append(targets, norm(e[2:]))
-				wantsValue, targetValue = false, false
-			case slices.Contains(outsideOverrideFlags[argv[0]], name) || outsideShortOverride(argv[0], e):
-				overridden = true
-				wantsValue, targetValue = !attached && slices.Contains(outsideOverrideFlags[argv[0]], e), false
-			default:
-				if !attached && !outsideKnownFlag(r, registered, name) && verb == "" {
-					uncertain = true
-				}
-				wantsValue, targetValue = !attached && !outsideBool(r, registered, name), false
-			}
-		case wantsValue:
-			if targetValue {
-				targets = append(targets, norm(e))
-			}
-			wantsValue, targetValue = false, false
-		case registered && verb == "" && !uncertain && outsideVerb(r, e):
-			verb = e
+			p.wantsValue, p.targetValue = false, false
+		case p.registered && p.verb == "" && !p.uncertain && outsideVerb(p.r, e):
+			p.verb = e
 		}
 	}
-	if len(targets) == 0 || overridden {
-		return verb, "", false
+	if len(p.targets) == 0 || p.overridden {
+		return p.verb, "", false
 	}
-	for _, t := range targets[1:] {
-		if t != targets[0] {
-			return verb, "", false
+	for _, t := range p.targets[1:] {
+		if t != p.targets[0] {
+			return p.verb, "", false
 		}
 	}
-	return verb, targets[0], true
+	return p.verb, p.targets[0], true
+}
+
+// probe is OutsideProbe's scan state.
+type probe struct {
+	bin        string
+	r          Renderer
+	registered bool
+	flags      []string
+	verb       string
+	targets    []string
+	// afterDD: past `--`. wantsValue: the last flag takes the next word; targetValue: that word is a target.
+	afterDD, wantsValue, targetValue bool
+	// overridden: a flag moves the command to another cluster or daemon. uncertain: a flag of unknown arity
+	// came before the verb.
+	overridden, uncertain bool
+}
+
+// norm is a target in the form the rules name: gh targets are HOST/OWNER/REPO.
+func (p *probe) norm(t string) string {
+	if p.bin == "gh" {
+		return ghTarget(t, "")
+	}
+	return t
+}
+
+// flag reads one dash word.
+func (p *probe) flag(e string) {
+	name, val, attached := strings.Cut(e, "=")
+	if !attached || !strings.HasPrefix(e, "--") {
+		name, val, attached = e, "", false
+	}
+	p.wantsValue, p.targetValue = false, false
+	switch {
+	// After the verb docker's -c is another flag (run's --cpu-shares), not the context.
+	case slices.Contains(p.flags, name) && !(p.bin == "docker" && name == "-c" && p.verb != ""):
+		if attached {
+			p.targets = append(p.targets, p.norm(val))
+		}
+		p.wantsValue, p.targetValue = !attached, !attached
+	case p.bin == "gh" && strings.HasPrefix(e, "-R") && len(e) > 2 && !strings.HasPrefix(e, "--"):
+		p.targets = append(p.targets, p.norm(e[2:]))
+	case slices.Contains(outsideOverrideFlags[p.bin], name) || outsideShortOverride(p.bin, e):
+		p.overridden = true
+		p.wantsValue = !attached && slices.Contains(outsideOverrideFlags[p.bin], e)
+	default:
+		if !attached && !outsideKnownFlag(p.r, p.registered, name) && p.verb == "" {
+			p.uncertain = true
+		}
+		p.wantsValue = !attached && !outsideBool(p.r, p.registered, name)
+	}
 }
 
 // --- outside notes ---

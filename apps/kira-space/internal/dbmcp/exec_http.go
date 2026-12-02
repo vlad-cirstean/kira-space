@@ -151,11 +151,9 @@ func (r execRun) curl() (*mcp.CallToolResult, any, error) {
 		if raw.Binary {
 			return fmt.Errorf("the request was sent (HTTP %d), but its response is binary: %s is not written. Drop the redirect", raw.Status, r.cmd.Redirects[0].Path)
 		}
-		taken, werr := execcmd.ApplyRedirect(r.cmd, execcmd.Output{Stdout: raw.Body, Truncated: raw.Truncated})
-		if werr != nil {
-			return fmt.Errorf("the request was sent (HTTP %d), but its response was not written: %w", raw.Status, werr)
+		if cerr := execcmd.CheckRedirect(r.cmd, execcmd.Output{Truncated: raw.Truncated}); cerr != nil {
+			return fmt.Errorf("the request was sent (HTTP %d), but its response was not written: %w", raw.Status, cerr)
 		}
-		raw.Body = taken.Stdout
 		return nil
 	})
 	if err != nil {
@@ -172,7 +170,15 @@ func (r execRun) curl() (*mcp.CallToolResult, any, error) {
 	if (r.sel != nil || r.keeps != nil) && raw.Binary {
 		return errResult(s.maskText(raw, fmt.Sprintf("select and keep need a text response; this one is binary. The request was sent (HTTP %d).", raw.Status)))
 	}
+	// A `> FILE` takes the response body, written only once the review lets the result go.
+	var write func() error
+	if len(r.cmd.Redirects) > 0 {
+		taken := execcmd.Output{Stdout: raw.Body, Truncated: raw.Truncated}
+		raw.Body = ""
+		write = func() error { _, werr := execcmd.ApplyRedirect(r.cmd, taken); return werr }
+	}
 	d := r.curlDelivery(ap, raw, statuses)
+	d.write = write
 	d.held = curlHeldCall(ap, r.plan.Effect)
 	d.review, d.reason = s.execReviewFor("curl", r.plan.Effect, ap.Env, requested)
 	d.recheck = r.recheckExecHeld(d.held)
