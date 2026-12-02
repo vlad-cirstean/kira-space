@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -56,8 +55,6 @@ var stateActions = []stateAction{
 	{"repo.declare", []stateField{{"repos", true, kindList}}, `"repos": ["api", "app"]`, llmprompts.HeadlessStateRepoDeclare, spaceOnly},
 	{"worktree.remove", []stateField{{"repo", false, kindString}, {"branch", false, kindString}, {"worktree", false, kindString}},
 		`"repo": "app", "branch": "feature/x"`, llmprompts.HeadlessStateWorktreeRemove, spaceOnly},
-	{"lease.acquire", []stateField{{"queue", true, kindString}}, `"queue": "deploy-staging"`, llmprompts.HeadlessStateLeaseAcquire, spaceOnly},
-	{"lease.release", []stateField{{"queue", false, kindString}}, `"queue": "deploy-staging"`, llmprompts.HeadlessStateLeaseRelease, spaceOnly},
 	{"operation.cancel", []stateField{{"opId", true, kindString}}, `"opId": "op-7"`, llmprompts.HeadlessStateOperationCancel, spaceOnly},
 	{"remote.fetch", []stateField{{"remote", false, kindString}}, `"remote": "origin"`, llmprompts.HeadlessStateRemoteFetch, func(ts toolSet) bool { return ts.sandbox }},
 	{"branch.push", []stateField{{"force", false, kindBool}}, `"force": false`, llmprompts.HeadlessStateBranchPush, func(ts toolSet) bool { return ts.sandbox && ts.push }},
@@ -296,7 +293,7 @@ func (s *Server) stateCall(ctx context.Context, req *mcp.CallToolRequest) (*mcp.
 	actions := stateActionsOf(ts)
 	d, bad := decodeState(req.Params.Arguments, actions)
 	if bad != nil {
-		return oneItem(Item{ID: "call", Status: StatusInvalid, Message: bad.msg, Fix: bad.fix}, "Fix the call and call state again.", nil).result(), nil
+		return oneItem(Item{ID: "call", Status: StatusInvalid, Message: bad.msg, Fix: bad.fix}, "Fix the call and call state again.").result(), nil
 	}
 	ctx, done := s.callCtx(ctx, req)
 	defer done()
@@ -308,8 +305,8 @@ func (s *Server) stateCall(ctx context.Context, req *mcp.CallToolRequest) (*mcp.
 	return out.reply.result(out.extra...), nil
 }
 
-func oneOut(it Item, next string, notices ...string) stateOutcome {
-	return stateOutcome{reply: oneItem(it, next, notices)}
+func oneOut(it Item, next string) stateOutcome {
+	return stateOutcome{reply: oneItem(it, next)}
 }
 
 func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant, d stateCallArgs) stateOutcome {
@@ -319,10 +316,6 @@ func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant
 		return s.stateRepoDeclare(ctx, call, d)
 	case "worktree.remove":
 		return s.stateWorktreeRemove(ctx, call, d)
-	case "lease.acquire":
-		return s.stateLeaseAcquire(ctx, call, d)
-	case "lease.release":
-		return s.stateLeaseRelease(ctx, call, d)
 	case "operation.cancel":
 		opID := d.str("opId")
 		res, err := s.space.CancelOperation(ctx, call.TaskID, opID)
@@ -378,38 +371,6 @@ func (s *Server) stateWorktreeRemove(ctx context.Context, call SpaceCall, d stat
 	return oneOut(removedItem(id, res.Outcome, res.Next), "")
 }
 
-func (s *Server) stateLeaseAcquire(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
-	queue := d.str("queue")
-	if queue == "" {
-		return oneOut(invalidItem(d.action, "queue is required."), "")
-	}
-	res, err := s.space.AcquireLease(ctx, call, AcquireLeaseArgs{Queue: queue})
-	if err != nil {
-		return oneOut(stateFail(d.action, queue, err), "")
-	}
-	it := Item{ID: queue, Status: StatusDone, Message: res.Next}
-	next := ""
-	if res.State == LeaseQueued {
-		it.Status = StatusWaiting
-		it.Message = notFinished(call, res.Waited, "leases", leaseWaitDetail(res))
-		next = "Do other work, or check leases in state.yaml."
-	}
-	return oneOut(it, next, res.Notices...)
-}
-
-func (s *Server) stateLeaseRelease(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
-	id := cmpNonEmpty(d.str("queue"), "leases")
-	res, err := s.space.ReleaseLease(ctx, call, ReleaseLeaseArgs{Queue: d.str("queue")})
-	if err != nil {
-		return oneOut(stateFail(d.action, id, err), "")
-	}
-	msg := "No lease was held."
-	if len(res.Released) > 0 {
-		msg = "Released: " + strings.Join(res.Released, ", ") + "."
-	}
-	return oneOut(Item{ID: id, Status: StatusDone, Message: msg}, "", res.Notices...)
-}
-
 func cmpNonEmpty(a, b string) string {
 	if a != "" {
 		return a
@@ -429,38 +390,6 @@ func declaredText(info TaskInfo) string {
 	return "Task repos: " + strings.Join(parts, ", ") + "."
 }
 
-// waitedText is the wait of a call in words: "10 minutes", "5 seconds".
-func waitedText(d time.Duration) string {
-	if d >= time.Minute {
-		return fmt.Sprintf("%d minutes", int(d/time.Minute))
-	}
-	return fmt.Sprintf("%d seconds", int(d/time.Second))
-}
-
-// notFinished is the message of a call that ended its wait with the work still open. fields names the
-// state.yaml fields that change when it finishes; detail says what is open.
-func notFinished(call SpaceCall, waited time.Duration, fields, detail string) string {
-	m := fmt.Sprintf("Not finished after %s", waitedText(waited))
-	if detail != "" {
-		m += ": " + detail
-	} else {
-		m += "."
-	}
-	m = strings.TrimSuffix(m, ".") + ". Check state.yaml in the task folder: " + fields + ". Do not act on it until it shows done."
-	if call.RunID == "" {
-		m += " Kira also tells you when it changes."
-	}
-	return m
-}
-
-func leaseWaitDetail(res AcquireLeaseResult) string {
-	d := fmt.Sprintf("queued at position %d", res.Position)
-	if res.HolderTask != "" {
-		d += " behind task " + res.HolderTask
-	}
-	return d
-}
-
 // removedItem is the item of a worktree.remove result.
 func removedItem(id, outcome, next string) Item {
 	switch outcome {
@@ -475,11 +404,11 @@ func removedItem(id, outcome, next string) Item {
 func (s *Server) sandboxState(ctx context.Context, req *mcp.CallToolRequest, d stateCallArgs, run func(context.Context, Grant) (RemoteResult, error)) stateOutcome {
 	g, ok := s.runGrant(req)
 	if !ok || s.sandbox == nil {
-		return stateOutcome{reply: oneItem(Item{ID: d.action, Status: StatusInvalid, Message: d.action + " is not available for this session."}, "", nil)}
+		return stateOutcome{reply: oneItem(Item{ID: d.action, Status: StatusInvalid, Message: d.action + " is not available for this session."}, "")}
 	}
 	res, err := run(ctx, g)
 	if err != nil {
-		return stateOutcome{reply: oneItem(stateFail(d.action, d.action, err), "", nil)}
+		return stateOutcome{reply: oneItem(stateFail(d.action, d.action, err), "")}
 	}
 	msg := fmt.Sprintf("%s %s.", map[string]string{"remote.fetch": "Fetched", "branch.push": "Pushed"}[d.action], res.Remote)
 	if res.Branch != "" && d.action == "branch.push" {
@@ -488,7 +417,7 @@ func (s *Server) sandboxState(ctx context.Context, req *mcp.CallToolRequest, d s
 	if out := trimRemoteOutput(res.Output); out != "" {
 		msg += "\n" + out
 	}
-	return stateOutcome{reply: oneItem(Item{ID: d.action, Status: StatusDone, Message: msg}, "", nil)}
+	return stateOutcome{reply: oneItem(Item{ID: d.action, Status: StatusDone, Message: msg}, "")}
 }
 
 func (s *Server) reviewState(g Grant, d stateCallArgs) Item {
@@ -517,7 +446,7 @@ func (s *Server) reviewState(g Grant, d stateCallArgs) Item {
 func (s *Server) finishState(ctx context.Context, req *mcp.CallToolRequest, g Grant, d stateCallArgs) stateOutcome {
 	args := finishArgs{Status: d.str("status"), Reason: d.raw("reason"), ConflictedFiles: d.list("conflictedFiles"), LastGitError: d.raw("lastGitError"), Tried: d.raw("tried")}
 	fail := func(msg string) stateOutcome {
-		return stateOutcome{reply: oneItem(Item{ID: "step", Status: StatusInvalid, Message: msg, Fix: exampleCall("step.finish")}, "", nil)}
+		return stateOutcome{reply: oneItem(Item{ID: "step", Status: StatusInvalid, Message: msg, Fix: exampleCall("step.finish")}, "")}
 	}
 	if g.RunID == "" {
 		if args.Status != finishStatusDone {
@@ -528,18 +457,18 @@ func (s *Server) finishState(ctx context.Context, req *mcp.CallToolRequest, g Gr
 		}
 		note, err := s.space.FinishSession(ctx, SpaceCall{TaskID: g.TaskID, StepID: g.StepID, SessionID: g.SessionID, Orchestrator: g.Orchestrator})
 		if err != nil {
-			return stateOutcome{reply: oneItem(stateFail("step.finish", "step", err), "", nil)}
+			return stateOutcome{reply: oneItem(stateFail("step.finish", "step", err), "")}
 		}
-		return stateOutcome{reply: oneItem(Item{ID: "step", Status: StatusDone, Message: note}, "", nil)}
+		return stateOutcome{reply: oneItem(Item{ID: "step", Status: StatusDone, Message: note}, "")}
 	}
 	ack, refuse, err := s.finishRun(ctx, req, g, args)
 	switch {
 	case err != nil:
-		return stateOutcome{reply: oneItem(stateFail("step.finish", "step", err), "", nil)}
+		return stateOutcome{reply: oneItem(stateFail("step.finish", "step", err), "")}
 	case refuse != "":
 		return fail(refuse)
 	}
-	return stateOutcome{reply: oneItem(Item{ID: "step", Status: StatusDone, Message: ack}, "", nil), extra: s.artifactBlocks(ctx, req, g)}
+	return stateOutcome{reply: oneItem(Item{ID: "step", Status: StatusDone, Message: ack}, ""), extra: s.artifactBlocks(ctx, req, g)}
 }
 
 func (s *Server) addStateTool(srv *mcp.Server, ts toolSet) {

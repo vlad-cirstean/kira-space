@@ -252,8 +252,6 @@ type PanelForwardVars struct {
 // ResumeVars fills the resume-after-restart message.
 type ResumeVars struct {
 	App string `json:"app" prompt:"required"`
-	// Leases adds the line about resource leases, which a restart drops.
-	Leases bool `json:"leases"`
 }
 
 // SendBackVars fills the send-back message.
@@ -390,8 +388,6 @@ func defineStateAction(name, text string) Prompt[NoVars] {
 var (
 	HeadlessStateRepoDeclare     = defineStateAction("repo.declare", `repo.declare: args {repos}: repos the work touches.`)
 	HeadlessStateWorktreeRemove  = defineStateAction("worktree.remove", `worktree.remove: args {repo, branch} or {worktree}: remove your branch's worktree; the branch stays in git. Refused while it has uncommitted changes or anything works in it.`)
-	HeadlessStateLeaseAcquire    = defineStateAction("lease.acquire", `lease.acquire: args {queue}: wait for the queue's lease.`)
-	HeadlessStateLeaseRelease    = defineStateAction("lease.release", `lease.release: args {queue?}: leave one queue, or every queue.`)
 	HeadlessStateOperationCancel = defineStateAction("operation.cancel", `operation.cancel: args {opId}: stop a running operation (state.yaml operations).`)
 	HeadlessStateRemoteFetch     = defineStateAction("remote.fetch", `remote.fetch: args {remote?}: fetch a remote of your repo.`)
 	HeadlessStateBranchPush      = defineStateAction("branch.push", `branch.push: args {force?}: push your worktree's branch.`)
@@ -747,8 +743,8 @@ var RunResumeLine = define(Entry{
 	TitleKey:   "llmPrompts.entry.runResumeLine.title",
 	PurposeKey: "llmPrompts.entry.runResumeLine.description",
 	UsedByKey:  "llmPrompts.entry.runResumeLine.usedBy.body",
-	Default:    `Kira {{.App}} closed while you worked; your last turn was cut off. A tool call marked interrupted has an unknown outcome: it may have run in part. Check that action's current state (files, git, running processes) before you redo or skip it.{{if .Leases}} Leases are lost on restart: re-acquire any you held.{{end}} Then continue the task.`,
-}, ResumeVars{App: "Space", Leases: true})
+	Default:    `Kira {{.App}} closed while you worked; your last turn was cut off. A tool call marked interrupted has an unknown outcome: it may have run in part. Check that action's current state (files, git, running processes) before you redo or skip it. Then continue the task.`,
+}, ResumeVars{App: "Space"})
 
 // RestoreContinueLine is sent at a resumed session's input when the user picked Continue after a restart.
 var RestoreContinueLine = define(Entry{

@@ -152,8 +152,6 @@ headless.tool.state.arg.action	37
 headless.tool.state.arg.args	34
 headless.tool.state.action.repo.declare	51
 headless.tool.state.action.worktree.remove	173
-headless.tool.state.action.lease.acquire	56
-headless.tool.state.action.lease.release	62
 headless.tool.state.action.operation.cancel	80
 headless.tool.state.action.remote.fetch	58
 headless.tool.state.action.branch.push	56

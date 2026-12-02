@@ -159,16 +159,6 @@ func (f *fakeSpace) RemoveWorktree(ctx context.Context, call SpaceCall, args Rem
 	return RemoveWorktreeResult{Repo: args.Repo, Branch: args.Branch, Outcome: BranchRemoved, Next: "Removed worktree."}, nil
 }
 
-func (f *fakeSpace) AcquireLease(_ context.Context, call SpaceCall, args AcquireLeaseArgs) (AcquireLeaseResult, error) {
-	f.rec("acquire|" + call.TaskID + "|" + call.SessionID + "|" + args.Queue)
-	return AcquireLeaseResult{Queue: args.Queue, State: LeaseHeld}, nil
-}
-
-func (f *fakeSpace) ReleaseLease(_ context.Context, call SpaceCall, args ReleaseLeaseArgs) (ReleaseLeaseResult, error) {
-	f.rec("release|" + call.TaskID + "|" + args.Queue)
-	return ReleaseLeaseResult{}, nil
-}
-
 func (f *fakeSpace) CancelOperation(_ context.Context, task, opID string) (CancelOperationResult, error) {
 	f.rec("cancelop|" + task + "|" + opID)
 	return CancelOperationResult{OpID: opID, Cancelled: true}, nil
@@ -303,8 +293,8 @@ func TestGrantScopes(t *testing.T) {
 	if res, reply := stateCall(t, both, "repo.declare", map[string]any{"repos": []any{"api"}}); res.IsError || firstItem(t, reply)["status"] != "done" {
 		t.Fatalf("repo.declare: %v", reply)
 	}
-	if res, reply := stateCall(t, sp, "lease.acquire", map[string]any{"queue": "q"}); res.IsError || firstItem(t, reply)["status"] != "done" {
-		t.Fatalf("lease.acquire: %v", reply)
+	if res, reply := stateCall(t, sp, "operation.cancel", map[string]any{"opId": "op-1"}); res.IsError || firstItem(t, reply)["status"] != "done" {
+		t.Fatalf("operation.cancel: %v", reply)
 	}
 	if res, reply := stateCall(t, sp, "worktree.remove", map[string]any{"repo": "api", "branch": "feat/x"}); res.IsError || firstItem(t, reply)["status"] != "done" {
 		t.Fatalf("worktree.remove: %v", reply)
@@ -318,7 +308,7 @@ func TestGrantScopes(t *testing.T) {
 	space.mu.Lock()
 	got := space.calls
 	space.mu.Unlock()
-	want := []string{"declare|task-2|api", "acquire|task-1||q", "remove|task-1|api/feat/x|", "remove|task-1|/|/w/x", "remove|task-2|gone/feat/x|"}
+	want := []string{"declare|task-2|api", "cancelop|task-1|op-1", "remove|task-1|api/feat/x|", "remove|task-1|/|/w/x", "remove|task-2|gone/feat/x|"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("calls = %v, want %v", got, want)
 	}
@@ -351,11 +341,11 @@ func TestStateInvalidCalls(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, raw := range map[string]map[string]any{
-		"flat":           {"action": "lease.acquire", "queue": "q"},
-		"stray field":    {"action": "lease.acquire", "args": map[string]any{"queue": "q", "color": "red"}},
-		"missing field":  {"action": "lease.acquire", "args": map[string]any{}},
-		"args string":    {"action": "lease.acquire", "args": `{"queue": "q"}`},
-		"wrong type":     {"action": "lease.acquire", "args": map[string]any{"queue": 7}},
+		"flat":           {"action": "operation.cancel", "opId": "op-1"},
+		"stray field":    {"action": "operation.cancel", "args": map[string]any{"opId": "op-1", "color": "red"}},
+		"missing field":  {"action": "operation.cancel", "args": map[string]any{}},
+		"args string":    {"action": "operation.cancel", "args": `{"opId": "op-1"}`},
+		"wrong type":     {"action": "operation.cancel", "args": map[string]any{"opId": 7}},
 		"remove blank":   {"action": "worktree.remove", "args": map[string]any{"repo": "", "branch": "x"}},
 		"remove nothing": {"action": "worktree.remove", "args": map[string]any{"repo": "", "branch": ""}},
 	} {
@@ -382,11 +372,11 @@ func TestToolSchemaBudget(t *testing.T) {
 		grant  Grant
 		budget int
 	}{
-		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 390},
-		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 390},
-		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Orchestrator: true}, 800},
+		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 345},
+		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 345},
+		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Orchestrator: true}, 765},
 		{"review", Grant{RunID: "r", TaskID: "t", Review: review}, 420},
-		{"push", Grant{RunID: "r", TaskID: "t", Space: true, Sandbox: &SandboxGrant{Push: true}}, 430},
+		{"push", Grant{RunID: "r", TaskID: "t", Space: true, Sandbox: &SandboxGrant{Push: true}}, 385},
 	} {
 		g := c.grant
 		g.Agent = claude.New()

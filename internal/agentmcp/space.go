@@ -107,10 +107,8 @@ type SubmitFinish struct {
 }
 
 // SpaceTools is what the state tool calls; *ade.TaskBoard implements it. Every method acts
-// on one task only. AcquireLease blocks until the user
-// answers or the call wait ends; ctx ends when the caller is gone.
+// on one task only.
 type SpaceTools interface {
-	LeaseTools
 	DeclareRepos(ctx context.Context, taskID string, repos []string) (TaskInfo, error)
 	// SubmitForFinish is a run's step.finish flush of the task files; an ok finish with no draft is refused
 	// while its result's route continues, except for a smart step.
