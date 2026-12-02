@@ -342,7 +342,7 @@ trackpad momentum.** `enableMouseWheelScrollHandler` (default `true`) quantizes 
 tick to `deltaY * rowHeight` in JS instead of letting the native `scroll` listener (already bound,
 already sufficient — see the plan's F3 addendum) and WebKit's own momentum physics drive `scrollTop`
 directly. That's what read on macOS as "that fluid velocity sensitive mac scroll is gone." Fixed by
-`enableMouseWheelScrollHandler: false` in `SlickGridHost.vue`'s grid options; frozen-pane sync and
+`enableMouseWheelScrollHandler: false` in `SlickGridHost.vue`'s grid options; header and gutter sync and
 this app's own velocity/runway logic are unaffected, since both already run off native `scroll`, not
 off SlickGrid's wheel-specific internals.
 
