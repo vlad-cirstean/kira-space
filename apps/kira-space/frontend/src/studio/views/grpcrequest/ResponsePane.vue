@@ -36,8 +36,8 @@ import CallHistoryList from './CallHistoryList.vue';
 import { useGrpcCallHistoryStore, useGrpcHistoryList, useGrpcHistoryViewing } from './history';
 import { useGrpcRequestViewStore } from './state';
 
-// D14: three segments — Messages · Metadata · History — and deliberately no Raw, no Timeline (D14
-// answers P9 OQ-9/P10 OQ-8: absent, not a degraded pane — the message list and this status line
+// D14: three segments — Messages · Metadata · History — and deliberately no Raw (D14
+// answers P9 OQ-9: absent, not a degraded pane — the message list and this status line
 // already are the honest view for this protocol, F7).
 const props = defineProps<{ tab: GrpcRequestTabRecord }>();
 const grpcRequestViewStore = useGrpcRequestViewStore();

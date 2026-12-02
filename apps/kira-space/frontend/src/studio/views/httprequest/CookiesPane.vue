@@ -114,7 +114,7 @@ function onEditGlobalDefaults(): void {
 
 const sentCookies = computed(() => props.response?.sentCookies ?? []);
 const receivedCookies = computed(() => props.response?.receivedCookies ?? []);
-const showHopIndex = computed(() => (props.response?.timeline?.hops.length ?? 0) > 1);
+const showHopIndex = computed(() => (props.response?.redirects.length ?? 0) > 0);
 </script>
 
 <template>

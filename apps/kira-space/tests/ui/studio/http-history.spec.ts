@@ -127,8 +127,8 @@ test('Http history — browse a request’s past responses', async ({ relaunch }
   await expect(status).toContainText('404');
   await expect(status).toHaveClass(/err/);
   // P28 D1 reverses D1/F1's "the hint stays an inline line": the standing caption is gone and the
-  // meaning is the chip's own tooltip, the same way ResponseHistoryList/ResponseDiffDialog/
-  // TimelinePane have always shown it.
+  // meaning is the chip's own tooltip, the same way ResponseHistoryList/ResponseDiffDialog
+  // have always shown it.
   await status.hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
     /no resource at this URL/,

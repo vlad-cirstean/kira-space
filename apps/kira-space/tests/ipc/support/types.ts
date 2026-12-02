@@ -24,8 +24,8 @@ export interface ControlSnapshot<T = unknown> {
    *  one, which never reaches the wire) takes. Mutually exclusive with `response` — a snapshot
    *  answers as one or the other, never both. No `tests/ipc/**` fixture sets this; the backend
    *  capture/replay half has no concept of it. `details` is ipcerr.Error's optional
-   *  `json.RawMessage` field, so far only ever set by HttpService.Send's own failed-send timeline;
-   *  every other seeded error leaves it unset. */
+   *  `json.RawMessage` field, set only by producers with structured failure context;
+   *  most seeded errors leave it unset. */
   error?: { code: string; message: string; details?: unknown };
   /** tests/ui/-only (P108 Part 12 F4): holds this call's reply until the spec calls
    *  `control.release(channel)` — see `@workbench/testing/ui/mockRuntime`'s own doc comment on

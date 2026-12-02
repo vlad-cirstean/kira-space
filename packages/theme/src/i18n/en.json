@@ -14129,9 +14129,6 @@
         "redirects": {
           "status": "{count} redirect to {url} | {count} redirects to {url}"
         },
-        "timeTooltip": {
-          "tooltip": "See where the time went"
-        },
         "truncated": {
           "description": "Response truncated at {size}. The server sent more than that."
         },
@@ -14191,88 +14188,6 @@
       },
       "sslOff": {
         "tooltip": "Certificate verification is off for this request"
-      },
-      "timeline": {
-        "attempts": {
-          "hint": "{count} connection attempts. The first pooled connection was no longer usable."
-        },
-        "failed": {
-          "empty": "This request failed before any timeline was captured"
-        },
-        "failedConnect": {
-          "description": "The request failed while connecting to the server. The steps below are what completed before it did."
-        },
-        "failedDownload": {
-          "description": "The request failed during the download. The steps below are what completed before it did."
-        },
-        "failedTls": {
-          "description": "The request failed during the TLS handshake. The steps below are what completed before it did."
-        },
-        "failedWait": {
-          "description": "The request failed while waiting for a response. The steps below are what completed before it did."
-        },
-        "headersElided": {
-          "hint": "Some response headers for this hop are not shown."
-        },
-        "info1xx": {
-          "hint": "The server sent {codes} before the final response. The wait figure ends at the first of those."
-        },
-        "noConnect": {
-          "tooltip": "No connect step because the connection was reused"
-        },
-        "noDnsIp": {
-          "tooltip": "No DNS lookup because the URL names an IP address"
-        },
-        "noDnsReused": {
-          "tooltip": "No DNS lookup because the connection was reused"
-        },
-        "noDownload": {
-          "tooltip": "No download because no response bytes ever arrived"
-        },
-        "none": {
-          "empty": "No timeline for this response"
-        },
-        "noTlsPlain": {
-          "tooltip": "No TLS handshake because the request used plain HTTP"
-        },
-        "noTlsReused": {
-          "tooltip": "No TLS handshake because the connection was reused"
-        },
-        "noWait": {
-          "tooltip": "The server began responding before the request was fully sent, so there is no wait interval to report"
-        },
-        "phase": {
-          "dns": {
-            "label": "DNS"
-          },
-          "wait": {
-            "label": "Wait"
-          }
-        },
-        "recorded": {
-          "description": "This timeline was recorded when the response was received."
-        },
-        "residue": {
-          "hint": "{duration} of this hop is not attributed to a phase. For a request through an HTTP proxy this is the tunnel setup, which isn’t reported separately."
-        },
-        "responseHeaders": {
-          "label": "Response headers"
-        },
-        "reused": {
-          "hint": "Reused an existing connection. No DNS lookup, connect step or TLS handshake was needed."
-        },
-        "reusedIdle": {
-          "hint": "Reused an existing connection (idle {idle}). No DNS lookup, connect step or TLS handshake was needed."
-        },
-        "summary": {
-          "status": "{count} hop · {total} total | {count} hops · {total} total"
-        },
-        "summaryReused": {
-          "status": "{count} hop · {total} total · connection reused | {count} hops · {total} total · connection reused"
-        },
-        "unattributed": {
-          "label": "Unattributed"
-        }
       },
       "url": {
         "example": "https://api.example.com/users",
