@@ -15,10 +15,11 @@ import {
   resetCallFactory,
   setCallFactory,
 } from '@workbench/testing/unit/wailsRuntime';
-import type { ResultOf, Transport } from '../../../../packages/git-ipc/src/index.ts';
+import type { ResultOf } from '../../../../packages/git-ipc/src/index.ts';
 import type { BlameLineControllerDeps } from '../../frontend/src/views/repo/blameLine';
 
 const { createBlameLineController } = await import('../../frontend/src/views/repo/blameLine');
+const { blameSourceFor } = await import('../../frontend/src/views/repo/blameSource');
 
 afterEach(resetCallFactory);
 
@@ -75,9 +76,8 @@ interface PendingCall {
 
 /** Answers the bound `RepoOpen`/`RepoClose` immediately and `BlameLine` per call, left to the test
  *  to resolve/reject. `repo.changed` is a real Wails event so the controller's own subscription can
- *  be driven directly. The transport is only the controller's host-local handle (`graph.revealCommit`). */
-function fakeTransport(): {
-  transport: Transport;
+ *  be driven directly. */
+function fakeBlameCalls(): {
   calls: PendingCall[];
   emitRepoChanged: (repoId: string) => void;
 } {
@@ -110,7 +110,6 @@ function fakeTransport(): {
     return promise;
   });
   return {
-    transport: {} as Transport,
     calls,
     emitRepoChanged: (repoId: string) => {
       emitWailsEvent('kira:git:repo.changed', { repoId, kind: 'refsChanged' });
@@ -124,12 +123,10 @@ function result(sha: string): BlameResult {
 
 describe('blameLine.ts createBlameLineController', () => {
   test('a same-line cursor move while a request is in flight: one call, still resolves', async () => {
-    const { transport, calls } = fakeTransport();
+    const { calls } = fakeBlameCalls();
     const cursor = fakeCursor();
     const controller = createBlameLineController({
-      transport,
-      gitRepoId: 'repo-a',
-      path: 'a.ts',
+      source: blameSourceFor({ kind: 'git', gitRepoId: 'repo-a', path: 'a.ts' }),
       cursor: cursor.source,
     });
 
@@ -147,12 +144,10 @@ describe('blameLine.ts createBlameLineController', () => {
   });
 
   test('a later line supersedes an earlier one: the earlier late response never becomes state', async () => {
-    const { transport, calls } = fakeTransport();
+    const { calls } = fakeBlameCalls();
     const cursor = fakeCursor();
     const controller = createBlameLineController({
-      transport,
-      gitRepoId: 'repo-b',
-      path: 'a.ts',
+      source: blameSourceFor({ kind: 'git', gitRepoId: 'repo-b', path: 'a.ts' }),
       cursor: cursor.source,
     });
 
@@ -175,12 +170,10 @@ describe('blameLine.ts createBlameLineController', () => {
   });
 
   test('an aborted request is not cached: revisiting the line issues a new request', async () => {
-    const { transport, calls } = fakeTransport();
+    const { calls } = fakeBlameCalls();
     const cursor = fakeCursor();
     const controller = createBlameLineController({
-      transport,
-      gitRepoId: 'repo-c',
-      path: 'a.ts',
+      source: blameSourceFor({ kind: 'git', gitRepoId: 'repo-c', path: 'a.ts' }),
       cursor: cursor.source,
     });
 
@@ -210,12 +203,10 @@ describe('blameLine.ts createBlameLineController', () => {
   });
 
   test('a genuine RPC failure is cached as a miss: revisiting issues none, state is none', async () => {
-    const { transport, calls } = fakeTransport();
+    const { calls } = fakeBlameCalls();
     const cursor = fakeCursor();
     const controller = createBlameLineController({
-      transport,
-      gitRepoId: 'repo-d',
-      path: 'a.ts',
+      source: blameSourceFor({ kind: 'git', gitRepoId: 'repo-d', path: 'a.ts' }),
       cursor: cursor.source,
     });
 
@@ -237,12 +228,10 @@ describe('blameLine.ts createBlameLineController', () => {
   });
 
   test('repo.changed for this repo clears and re-resolves; for another repo is a no-op', async () => {
-    const { transport, calls, emitRepoChanged } = fakeTransport();
+    const { calls, emitRepoChanged } = fakeBlameCalls();
     const cursor = fakeCursor();
     const controller = createBlameLineController({
-      transport,
-      gitRepoId: 'repo-e',
-      path: 'a.ts',
+      source: blameSourceFor({ kind: 'git', gitRepoId: 'repo-e', path: 'a.ts' }),
       cursor: cursor.source,
     });
 
@@ -268,12 +257,10 @@ describe('blameLine.ts createBlameLineController', () => {
   });
 
   test('the all-zero sha resolves to uncommitted, never resolved', async () => {
-    const { transport, calls } = fakeTransport();
+    const { calls } = fakeBlameCalls();
     const cursor = fakeCursor();
     const controller = createBlameLineController({
-      transport,
-      gitRepoId: 'repo-f',
-      path: 'a.ts',
+      source: blameSourceFor({ kind: 'git', gitRepoId: 'repo-f', path: 'a.ts' }),
       cursor: cursor.source,
     });
 

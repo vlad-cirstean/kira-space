@@ -149,14 +149,11 @@ async function mount(): Promise<void> {
   // record for the repository at all (`gitRepoIdFor`'s own "never guessed" contract): a silent
   // no-op either way. Read live so toggling the setting takes effect on the open tab immediately.
   const gitRepoId = gitRepoIdFor(repoId);
-  // `blame.line` always blames the working tree; a revision-pinned tab shows different bytes, so
-  // its line numbers do not correspond.
-  const blameable = gitRepoId !== undefined && rev === null;
-  if (blameable && gitRepoId) {
+  // A revision-pinned tab blames that revision's blob, so its line numbers correspond.
+  if (gitRepoId) {
     blameParams = {
-      gitRepoId,
-      workspaceRepoId: repoId,
-      path: props.tab.path,
+      source: { kind: 'git', gitRepoId, path: props.tab.path, rev: rev ?? undefined },
+      reveal: { gitRepoId, workspaceRepoId: repoId },
       editor,
       mod,
     };
