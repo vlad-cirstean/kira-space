@@ -145,18 +145,6 @@ export function graphChunks(repoId: string, n: number) {
   return { chunks, tip: sha(0) };
 }
 
-/** Opens a fresh terminal tab through the new-tab menu; returns its tab id. */
-export async function newTerminal(page: Page): Promise<string> {
-  await page.locator('[data-testid="tab-strip-new"]').click();
-  await page.locator('[data-testid="menu-item-new-terminal"]').click();
-  await expect(page.locator('.xterm-rows').first()).toBeVisible();
-  const id = await page
-    .locator('[data-testid="tab-strip-wrapper"] [data-testid="tab"][data-active="true"]')
-    .getAttribute('data-tab-id');
-  if (!id) throw new Error('terminal tab has no id');
-  return id;
-}
-
 /** The stream id of the most recent `LogsOpen` call. */
 export function lastStreamId(calls: readonly { args?: unknown }[]): string {
   const last = calls[calls.length - 1];

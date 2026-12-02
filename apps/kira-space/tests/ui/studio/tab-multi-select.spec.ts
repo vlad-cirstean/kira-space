@@ -255,7 +255,6 @@ const TERMINAL_OPEN: ControlSnapshot = {
 async function openTerminal(page: Page): Promise<string> {
   const before = await ids(page);
   await page.locator('[data-testid="tab-strip-new"]').click();
-  await page.locator('[data-testid="menu-item-new-terminal"]').click();
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(before.length + 1);
   const now = await ids(page);
   const id = now.find((x) => !before.includes(x));

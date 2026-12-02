@@ -257,7 +257,6 @@ test('tab strip: Alt+ArrowRight moves the focused tab one place', async ({ relau
   await modeTab(page, 'automations').click();
   for (let i = 0; i < 2; i++) {
     await page.locator('[data-testid="tab-strip-new"]').click();
-    await page.locator('[data-testid="menu-item-new-terminal"]').click();
   }
   const chips = page.locator('[data-testid="tab-strip-row"] [data-testid="tab"]');
   await expect(chips).toHaveCount(2);

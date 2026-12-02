@@ -142,7 +142,7 @@ export function useAutomationsModule(): AutomationsModuleContext {
   return ctx;
 }
 
-/** The one `cwd === ''` guard AutomationsStart.vue and the tab strip's own "+" menu both used —
+/** The one `cwd === ''` guard AutomationsStart.vue and the tab strip's own "+" both use —
  *  disabled while the resolved default cwd (§7.2) isn't known yet. */
 export function useNewTerminal(): { canOpen: ComputedRef<boolean>; open(): void } {
   const ctx = useAutomationsModule();

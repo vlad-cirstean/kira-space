@@ -821,6 +821,7 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - A script's command and folder are Go-authoritative: terminal.Open with a scriptId loads the stored command and folder and ignores the renderer's cwd/command, so a forged argument cannot run another command.
 - createCustomScriptsStore in packages/workbench/src/automations is the shared store factory over each app's control; both apps' state/customScripts.ts are one-liners.
 - The panel header + (New script, New smart script) is the only add control; it writes a small valid `<id>.yaml` and opens it in RunFileDialog.vue. The empty state has none.
+- The tab strip "+" opens an unscoped terminal at the resolved home folder in one click, no menu; disabled while that folder is unknown (`useNewTerminal`, P779).
 - A multiline script command runs as-is in the user's login shell with shell -c.
 - Search shows a collection when its name or one of its scripts matches. Ungrouped runs list first, then collections in their stored order; collapse state is in localStorage key kira.automations.collapsedCollections by collection name.
 - AutomationsPanel.vue, AutomationsStart.vue, AutomationsNewTab.vue, RunFileDialog.vue, TerminalTabView.vue and TerminalHostView.vue are the same six files in both apps, imported lazily via defineAsyncComponent so a git-only session never pays for the terminal launch chunk.

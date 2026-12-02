@@ -241,7 +241,6 @@ test('tab strip menu offers Close, Close others, Close to the right, Close all',
   await openAutomations(page);
 
   await tid(page, 'tab-strip-new').click();
-  await tid(page, 'menu-item-new-terminal').click();
   const tab = page.locator('[data-testid="tab-strip-wrapper"] [data-testid="tab"]');
   await expect(tab).toHaveCount(1);
 

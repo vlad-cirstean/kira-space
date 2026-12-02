@@ -65,7 +65,6 @@ import {
   lastStreamId,
   menuOpen,
   modeTab,
-  newTerminal,
   openTerminalTab,
   pinClock,
   pssAfter,
@@ -722,10 +721,10 @@ studioTest.describe('Studio worlds', () => {
       },
       open: async (i) => {
         if (i === 0) {
-          const id = await newTerminal(page);
+          const id = await openTerminalTab(page);
           await feedTerminal(page, IPC.terminal, id, 10_000);
         } else {
-          const id = await newTerminal(page);
+          const id = await openTerminalTab(page);
           await feedTerminal(page, IPC.terminal, id, 10_000);
         }
       },
