@@ -10,7 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -22,10 +21,6 @@ const archivedBranch = "feat/api-keep"
 
 func TestArchivedTaskKeepsData(t *testing.T) {
 	forge := fakehost.New()
-	forge.AddChangeRequest(githost.ChangeRequest{
-		Number: 7, Title: "Fix login", State: "open", HeadRef: archivedBranch, HeadOwner: "acme", BaseRef: "main",
-		URL: "https://forge.test/acme/api/-/merge_requests/7",
-	})
 	f := newRunFixtureWith(t, []fakeagent.Action{{Name: "done", Sh: rvImplement}}, agentStep("one", ""),
 		flowharness.WithGitHost(forge), flowharness.WithoutGh())
 	app := f.app
@@ -100,37 +95,20 @@ func TestArchivedTaskKeepsData(t *testing.T) {
 		wt.StatusID != before.StatusID || wt.Title != before.Title {
 		t.Fatalf("archived task = %+v, want the pre-archive notes, jira, link, estimate and status of %+v", wt, before)
 	}
-	if len(got.Branches) != 1 || len(got.Statuses) == 0 || len(got.Repos) != 1 {
-		t.Fatalf("archived branches %d, statuses %d, repos %d", len(got.Branches), len(got.Statuses), len(got.Repos))
+	if len(got.Branches) != 1 {
+		t.Fatalf("archived branches = %d, want 1", len(got.Branches))
 	}
-	ab := got.Branches[0]
-	if ab.Name != archivedBranch || ab.Removed || ab.ChangeRequest == nil || ab.ChangeRequest.Number != 7 || ab.ChangeRequest.Title != "Fix login" ||
-		ab.PRSource != "live" || len(ab.Comments) != 1 || ab.Comments[0].Body != "rename this" || ab.Comments[0].Path != "r.txt" {
-		t.Fatalf("archived branch = %+v, want the named branch, live PR #7 and the review comment", ab)
+	if ab := got.Branches[0]; ab.Name != archivedBranch || ab.Removed || ab.CodeRepoID != f.repoID {
+		t.Fatalf("archived branch = %+v, want the named, attached row of repo %s", ab, f.repoID)
 	}
 	if len(wt.Runs) != 1 || wt.Runs[0].ID != run.ID {
 		t.Fatalf("archived runs = %+v, want %s", wt.Runs, run.ID)
 	}
-	app.Contract(t, "ade-archived", "AdeTaskService.ArchivedTask#live", got, flowharness.Mask(
+	app.Contract(t, "ade-archived", "AdeTaskService.ArchivedTask", got, flowharness.Mask(
 		"id", "taskId", "branchId", "codeRepoId", "runId", "sessionId", "createdAt", "addedAt", "archivedAt", "startedAt", "finishedAt",
-		"exitCode", "since", "color", "mergedAt"))
+		"exitCode", "since", "color"))
 
-	// The host stops answering after a restart (cold caches): the snapshot taken at archive serves.
-	app.Restart()
-	forge.SetOffline(true)
-	snap, err := app.W.AdeTask.ArchivedTask(ctx, args)
-	if err != nil {
-		t.Fatalf("ArchivedTask offline: %v", err)
-	}
-	sb := snap.Branches[0]
-	if sb.ChangeRequest == nil || sb.ChangeRequest.Number != 7 || sb.PRSource != "archived" || len(sb.Comments) != 1 {
-		t.Fatalf("offline archived branch = %+v, want the archive-time PR #7 and the comment", sb)
-	}
-	app.Contract(t, "ade-archived", "AdeTaskService.ArchivedTask#snapshot", snap, flowharness.Mask(
-		"id", "taskId", "branchId", "codeRepoId", "runId", "sessionId", "createdAt", "addedAt", "archivedAt", "startedAt", "finishedAt",
-		"exitCode", "since", "color", "mergedAt"))
-
-	// Nothing is purged with time: run log and review comments stay.
+	// Nothing is purged with time: the run log stays.
 	if again := logText(t, app, "run", run.ID); again != runLog {
 		t.Fatalf("run log after archive = %q, want %q", again, runLog)
 	}
@@ -164,12 +142,9 @@ func TestArchivedTaskKeepsData(t *testing.T) {
 	if _, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: archivedBranch, Existing: true}); err != nil {
 		t.Fatalf("SetTaskBranch: %v", err)
 	}
-	// The other task reuses the name: it starts a fresh session and the archived view keeps its own comment.
+	// The other task reuses the name: it starts a fresh session.
 	if n := liveComments(); n != 0 {
 		t.Fatalf("live comments on the reused name = %d, want 0", n)
-	}
-	if again, err := app.W.AdeTask.ArchivedTask(ctx, args); err != nil || len(again.Branches[0].Comments) != 1 {
-		t.Fatalf("archived comments after reuse = %+v, %v, want the 1 snapshot", again.Branches, err)
 	}
 	_, err = app.W.AdeTask.RestoreTask(ctx, args)
 	if errCode(err) != "E_BAD_REQUEST" || !strings.Contains(err.Error(), archivedBranch) {

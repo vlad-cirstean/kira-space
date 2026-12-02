@@ -138,28 +138,18 @@ function firstWorkflow(): unknown {
   return adeFixture<{ workflows: unknown[] }>('workflows').workflows[0];
 }
 
-/** `ade-archived` contract answer of `ArchivedTask` ('live' = host answered, 'snapshot' = stored PR),
- *  placed on the board's archived task `taskId`/`codeRepoId` and given real ids and times. */
-export function archivedTaskFx(
-  taskId = 'H_1',
-  source: 'live' | 'snapshot' = 'live',
-  codeRepoId = 'repo-api',
-): ContractJson {
-  const fx = contract<ContractJson>('ade-archived', `AdeTaskService.ArchivedTask#${source}`);
+/** `ade-archived` contract answer of `ArchivedTask`, placed on the board's archived task
+ *  `taskId`/`codeRepoId` and given real ids and times. */
+export function archivedTaskFx(taskId = 'H_1', codeRepoId = 'repo-api'): ContractJson {
+  const fx = contract<ContractJson>('ade-archived', 'AdeTaskService.ArchivedTask');
   fx.task.id = taskId;
   fx.task.createdAt = FIXED_NOW - 864e5;
   fx.archivedAt = FIXED_NOW - 36e5;
-  fx.statuses = fx.statuses.map((s: ContractJson, i: number) => ({
-    ...s,
-    id: ['todo', 'in-progress', 'in-review', 'done'][i],
-  }));
-  fx.repos = fx.repos.map((r: ContractJson) => ({ ...r, codeRepoId }));
   fx.branches = fx.branches.map((b: ContractJson, i: number) => ({
     ...b,
     id: `${taskId}_b${i}`,
     codeRepoId,
     addedAt: FIXED_NOW - 864e5,
-    archivedAt: FIXED_NOW - 36e5,
   }));
   fx.task.branchIds = fx.branches.map((b: ContractJson) => b.id);
   return fx;
