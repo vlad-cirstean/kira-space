@@ -68,22 +68,6 @@
                     ]
                   }
                 ]
-              },
-              {
-                "field": "directory",
-                "group": "target",
-                "label": "Directory",
-                "shape": "path",
-                "values": [
-                  {
-                    "parts": [
-                      {
-                        "kind": "path",
-                        "text": "<work>/api"
-                      }
-                    ]
-                  }
-                ]
               }
             ],
             "raw": "git -C <work>/api worktree remove <home>/kira-space-wts/api/<wt>",
@@ -114,7 +98,8 @@
               }
             ]
           }
-        }
+        },
+        "view": null
       },
       "reason": "permission",
       "target": {

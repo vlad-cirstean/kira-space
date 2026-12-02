@@ -179,6 +179,485 @@
       }
     }
   },
+  "cardOrderCurl": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "read",
+      "tone": "neutral"
+    },
+    "origin": {
+      "client": "Claude Code 2.1.318",
+      "cwd": "",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "declared": "read",
+      "effect": "read",
+      "facts": [],
+      "notes": [],
+      "outside": false,
+      "raw": "",
+      "request": {
+        "auth": null,
+        "body": null,
+        "credentials": [],
+        "environment": null,
+        "followRedirects": true,
+        "headers": [],
+        "host": "127.0.0.1",
+        "inputs": [],
+        "method": "GET",
+        "query": [],
+        "reviewOffered": false,
+        "reviewResult": false,
+        "timeoutSeconds": 5,
+        "url": "<http>/echo",
+        "variables": []
+      },
+      "reviewOffered": true,
+      "reviewResult": false,
+      "server": "",
+      "stage": {
+        "binary": "curl",
+        "raw": "curl -L --max-time 5 <http>/echo",
+        "view": {
+          "fields": [
+            {
+              "field": "maxTime",
+              "group": "environment",
+              "label": "Time limit (s)",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "number",
+                      "text": "5"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "followRedirects",
+              "group": "misc",
+              "label": "Follow redirects",
+              "values": [
+                {
+                  "note": "Each hop is checked against the rules.",
+                  "parts": []
+                }
+              ]
+            }
+          ],
+          "raw": "curl -L --max-time 5 <http>/echo",
+          "tokens": [
+            {
+              "kind": "bin",
+              "text": "curl"
+            },
+            {
+              "kind": "flag",
+              "text": "-L",
+              "wrap": true
+            },
+            {
+              "kind": "flag",
+              "text": "--max-time",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "5"
+            },
+            {
+              "kind": "arg",
+              "text": "<http>/echo",
+              "wrap": true
+            }
+          ]
+        }
+      },
+      "view": null
+    },
+    "reason": "permission",
+    "target": {
+      "color": "none",
+      "kind": "http",
+      "location": "No environment",
+      "name": "127.0.0.1",
+      "readOnly": false
+    }
+  },
+  "cardOrderKubectlExec": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "write",
+      "tone": "caution"
+    },
+    "origin": {
+      "client": "Claude Code 2.1.318",
+      "cwd": "",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "declared": "write",
+      "effect": "write",
+      "facts": [],
+      "notes": [],
+      "outside": false,
+      "raw": "",
+      "request": null,
+      "reviewOffered": true,
+      "reviewResult": false,
+      "server": "",
+      "stage": {
+        "binary": "kubectl",
+        "raw": "kubectl exec -c app web-1 -n default --context kind-dev -- ls /",
+        "view": {
+          "fields": [
+            {
+              "field": "action",
+              "group": "action",
+              "label": "Action",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "verb",
+                      "text": "exec"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "pod",
+              "group": "subject",
+              "label": "Pod",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "arg",
+                      "text": "web-1"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "namespace",
+              "group": "target",
+              "label": "Namespace",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "default"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "container",
+              "group": "target",
+              "label": "Container",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "app"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "command",
+              "group": "input",
+              "label": "Command",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "cmd",
+                      "text": "ls"
+                    },
+                    {
+                      "kind": "cmd",
+                      "text": "/"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "raw": "kubectl exec -c app web-1 -n default --context kind-dev -- ls /",
+          "tokens": [
+            {
+              "kind": "bin",
+              "text": "kubectl"
+            },
+            {
+              "kind": "verb",
+              "text": "exec"
+            },
+            {
+              "kind": "flag",
+              "text": "-c",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "app"
+            },
+            {
+              "kind": "arg",
+              "text": "web-1",
+              "wrap": true
+            },
+            {
+              "kind": "flag",
+              "text": "-n",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "default"
+            },
+            {
+              "kind": "flag",
+              "text": "--context",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "kind-dev"
+            },
+            {
+              "kind": "sep",
+              "text": "--",
+              "wrap": true
+            },
+            {
+              "kind": "cmd",
+              "text": "ls"
+            },
+            {
+              "kind": "cmd",
+              "text": "/"
+            }
+          ]
+        }
+      },
+      "view": null
+    },
+    "reason": "permission",
+    "target": {
+      "color": "",
+      "kind": "kubernetes",
+      "location": "",
+      "name": "kind-dev",
+      "readOnly": false
+    }
+  },
+  "cardOrderKubectlGet": {
+    "agentNote": "show the card",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "read",
+      "tone": "neutral"
+    },
+    "origin": {
+      "client": "Claude Code 2.1.318",
+      "cwd": "",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "declared": "read",
+      "effect": "read",
+      "facts": [],
+      "notes": [],
+      "outside": false,
+      "raw": "",
+      "request": null,
+      "reviewOffered": true,
+      "reviewResult": false,
+      "server": "",
+      "stage": {
+        "binary": "kubectl",
+        "raw": "kubectl get pods --show-labels -o wide -A -l app=web --context kind-dev",
+        "view": {
+          "fields": [
+            {
+              "field": "action",
+              "group": "action",
+              "label": "Action",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "verb",
+                      "text": "get"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "kind",
+              "group": "subject",
+              "label": "Kind",
+              "shape": "kind",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "pods"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "selector",
+              "group": "target",
+              "label": "Selector",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "app=web"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "allNamespaces",
+              "group": "target",
+              "label": "All namespaces",
+              "values": [
+                {
+                  "note": "Every namespace the context can reach, not one.",
+                  "parts": [],
+                  "tone": "warn"
+                }
+              ]
+            },
+            {
+              "field": "output",
+              "group": "output",
+              "label": "Output",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "wide"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "showLabels",
+              "group": "output",
+              "label": "Show labels",
+              "values": [
+                {
+                  "parts": []
+                }
+              ]
+            }
+          ],
+          "raw": "kubectl get pods --show-labels -o wide -A -l app=web --context kind-dev",
+          "tokens": [
+            {
+              "kind": "bin",
+              "text": "kubectl"
+            },
+            {
+              "kind": "verb",
+              "text": "get"
+            },
+            {
+              "kind": "arg",
+              "text": "pods"
+            },
+            {
+              "kind": "flag",
+              "text": "--show-labels",
+              "wrap": true
+            },
+            {
+              "kind": "flag",
+              "text": "-o",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "wide"
+            },
+            {
+              "kind": "flag",
+              "text": "-A",
+              "wrap": true
+            },
+            {
+              "kind": "flag",
+              "text": "-l",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "app=web"
+            },
+            {
+              "kind": "flag",
+              "text": "--context",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "kind-dev"
+            }
+          ]
+        }
+      },
+      "view": null
+    },
+    "reason": "confirm",
+    "target": {
+      "color": "",
+      "kind": "kubernetes",
+      "location": "",
+      "name": "kind-dev",
+      "readOnly": false
+    }
+  },
   "cliList": {
     "tools": [
       {
@@ -430,7 +909,8 @@
             }
           ]
         }
-      }
+      },
+      "view": null
     },
     "reason": "permission",
     "target": {
@@ -587,7 +1067,8 @@
             }
           ]
         }
-      }
+      },
+      "view": null
     },
     "reason": "permission",
     "target": {
@@ -717,7 +1198,8 @@
             }
           ]
         }
-      }
+      },
+      "view": null
     },
     "reason": "permission",
     "target": {
@@ -884,7 +1366,8 @@
             }
           ]
         }
-      }
+      },
+      "view": null
     },
     "reason": "permission",
     "target": {
@@ -1031,7 +1514,8 @@
             }
           ]
         }
-      }
+      },
+      "view": null
     },
     "reason": "permission",
     "target": {
@@ -1130,7 +1614,8 @@
             }
           ]
         }
-      }
+      },
+      "view": null
     },
     "reason": "permission",
     "target": {
@@ -1212,7 +1697,7 @@
             },
             {
               "field": "file",
-              "group": "behaviour",
+              "group": "input",
               "label": "File",
               "shape": "path",
               "values": [
@@ -1228,7 +1713,7 @@
             },
             {
               "field": "writesTo",
-              "group": "redirect",
+              "group": "storage",
               "label": "Writes output to",
               "shape": "path",
               "values": [
@@ -1291,7 +1776,8 @@
             }
           ]
         }
-      }
+      },
+      "view": null
     },
     "reason": "permission",
     "target": {
@@ -1330,7 +1816,39 @@
       "reviewOffered": false,
       "reviewResult": false,
       "server": "",
-      "stage": null
+      "stage": null,
+      "view": {
+        "fields": [],
+        "raw": "kubectl get pods --bogus --context kind-dev",
+        "tokens": [
+          {
+            "kind": "bin",
+            "text": "kubectl"
+          },
+          {
+            "kind": "verb",
+            "text": "get"
+          },
+          {
+            "kind": "arg",
+            "text": "pods"
+          },
+          {
+            "kind": "flag",
+            "text": "--bogus",
+            "wrap": true
+          },
+          {
+            "kind": "flag",
+            "text": "--context",
+            "wrap": true
+          },
+          {
+            "kind": "value",
+            "text": "kind-dev"
+          }
+        ]
+      }
     },
     "reason": "permission",
     "target": {
@@ -1380,7 +1898,58 @@
       "reviewOffered": false,
       "reviewResult": false,
       "server": "",
-      "stage": null
+      "stage": null,
+      "view": {
+        "fields": [],
+        "raw": "kubectl delete pod web-1 --grace-period=0 --force --context kind-dev",
+        "tokens": [
+          {
+            "kind": "bin",
+            "text": "kubectl"
+          },
+          {
+            "kind": "verb",
+            "text": "delete"
+          },
+          {
+            "kind": "arg",
+            "text": "pod"
+          },
+          {
+            "kind": "arg",
+            "text": "web-1"
+          },
+          {
+            "kind": "flag",
+            "text": "--grace-period",
+            "wrap": true
+          },
+          {
+            "join": true,
+            "kind": "sep",
+            "text": "="
+          },
+          {
+            "join": true,
+            "kind": "number",
+            "text": "0"
+          },
+          {
+            "kind": "flag",
+            "text": "--force",
+            "wrap": true
+          },
+          {
+            "kind": "flag",
+            "text": "--context",
+            "wrap": true
+          },
+          {
+            "kind": "value",
+            "text": "kind-dev"
+          }
+        ]
+      }
     },
     "reason": "permission",
     "target": {
@@ -1509,7 +2078,8 @@
             }
           ]
         }
-      }
+      },
+      "view": null
     },
     "reason": "confirm",
     "target": {
@@ -1621,7 +2191,7 @@
             },
             {
               "field": "replicas",
-              "group": "behaviour",
+              "group": "input",
               "label": "Replicas",
               "values": [
                 {
@@ -1678,7 +2248,8 @@
             }
           ]
         }
-      }
+      },
+      "view": null
     },
     "reason": "permission",
     "target": {
@@ -1766,7 +2337,8 @@
             }
           ]
         }
-      }
+      },
+      "view": null
     },
     "reason": "permission",
     "target": {
@@ -1867,7 +2439,8 @@
             }
           ]
         }
-      }
+      },
+      "view": null
     },
     "reason": "permission",
     "target": {
@@ -1959,7 +2532,8 @@
             }
           ]
         }
-      }
+      },
+      "view": null
     },
     "reason": "permission",
     "target": {

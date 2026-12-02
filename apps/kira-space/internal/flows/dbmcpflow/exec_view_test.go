@@ -15,6 +15,7 @@ type viewStage struct {
 
 type viewPayload struct {
 	Raw   string         `json:"raw"`
+	View  *execcmd.View  `json:"view"`
 	Notes []execcmd.Note `json:"notes"`
 	Stage *viewStage     `json:"stage"`
 }
@@ -137,4 +138,13 @@ func hasPart(v *execcmd.View, kind execcmd.TokenKind, text string) bool {
 		}
 	}
 	return false
+}
+
+// fieldOrder is the view's field ids in card order, joined by a space.
+func fieldOrder(v *execcmd.View) string {
+	ids := make([]string, len(v.Fields))
+	for i, f := range v.Fields {
+		ids[i] = f.ID
+	}
+	return strings.Join(ids, " ")
 }

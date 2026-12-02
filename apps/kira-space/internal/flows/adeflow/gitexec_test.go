@@ -118,7 +118,8 @@ func (f *gitFixture) ask(t *testing.T, command, key string, approve bool) (strin
 	return resultText(res), res.IsError
 }
 
-// checkRemoveView asserts the card names the worktree as the path, the directory it runs in, and the action.
+// checkRemoveView asserts the card names the action and the worktree path first, then the force flag, and
+// shows the directory only in the header (no directory field).
 func checkRemoveView(t *testing.T, payload []byte, command string) {
 	t.Helper()
 	var p struct {
@@ -131,11 +132,18 @@ func checkRemoveView(t *testing.T, payload []byte, command string) {
 		t.Fatalf("payload has no view: %v %s", err, payload)
 	}
 	words := strings.Fields(command)
-	if lines := rawLines(p.Stage.View); len(lines) != 1 || lines[0] != command {
-		t.Fatalf("raw lines = %q, want the whole command on its head line", lines)
+	head := strings.Join(words[:5], " ")
+	if lines := rawLines(p.Stage.View); len(lines) != 3 || lines[0] != head || lines[1] != "--force" || lines[2] != words[len(words)-1] {
+		t.Fatalf("raw lines = %q, want %q, --force and the path", lines, head)
+	}
+	if got := fieldOrder(p.Stage.View); got != "action path force" {
+		t.Fatalf("card order = %q, want action path force", got)
 	}
 	got := map[string]string{}
 	for _, f := range p.Stage.View.Fields {
+		if f.ID == "directory" {
+			t.Fatalf("directory field %v: the header shows the folder", f)
+		}
 		if f.ID == "path" && f.Group != "subject" {
 			t.Fatalf("path group = %q, want subject", f.Group)
 		}
@@ -152,8 +160,8 @@ func checkRemoveView(t *testing.T, payload []byte, command string) {
 		}
 		got[f.ID] = strings.Join(vals, "|")
 	}
-	if got["action"] != "worktree remove" || got["directory"] != words[2] || got["path"] != words[len(words)-1] {
-		t.Fatalf("fields = %v, want action worktree remove, directory %s, path %s", got, words[2], words[len(words)-1])
+	if got["action"] != "worktree remove" || got["path"] != words[len(words)-1] {
+		t.Fatalf("fields = %v, want action worktree remove and path %s", got, words[len(words)-1])
 	}
 }
 
@@ -234,7 +242,7 @@ func TestGitExec(t *testing.T) {
 	})
 
 	t.Run("worktree remove and branch delete detach the row", func(t *testing.T) {
-		if out, bad := f.ask(t, "git -C "+f.repo.Dir+" worktree remove "+wt, "ApprovalsService.List#worktreeRemove", true); bad {
+		if out, bad := f.ask(t, "git -C "+f.repo.Dir+" worktree remove --force "+wt, "ApprovalsService.List#worktreeRemove", true); bad {
 			t.Fatalf("worktree remove = %s", out)
 		}
 		if out, bad := f.ask(t, "git -C "+f.repo.Dir+" branch -D feat/login-3", "", true); bad {
@@ -342,4 +350,13 @@ func rawLines(v *execcmd.View) []string {
 		cur.WriteString(tk.Text)
 	}
 	return append(out, cur.String())
+}
+
+// fieldOrder is the view's field ids in card order, joined by a space.
+func fieldOrder(v *execcmd.View) string {
+	ids := make([]string, len(v.Fields))
+	for i, f := range v.Fields {
+		ids[i] = f.ID
+	}
+	return strings.Join(ids, " ")
 }

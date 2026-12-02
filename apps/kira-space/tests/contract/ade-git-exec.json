@@ -185,7 +185,7 @@
       "server": "<work>/api",
       "stage": {
         "binary": "git",
-        "raw": "git -C <work>/api worktree remove <home>/kira-space-wts/api/<wt>",
+        "raw": "git -C <work>/api worktree remove --force <home>/kira-space-wts/api/<wt>",
         "view": {
           "fields": [
             {
@@ -224,23 +224,19 @@
               ]
             },
             {
-              "field": "directory",
-              "group": "target",
-              "label": "Directory",
-              "shape": "path",
+              "field": "force",
+              "group": "effect",
+              "label": "Force",
               "values": [
                 {
-                  "parts": [
-                    {
-                      "kind": "path",
-                      "text": "<work>/api"
-                    }
-                  ]
+                  "note": "Discards uncommitted changes in that worktree.",
+                  "parts": [],
+                  "tone": "error"
                 }
               ]
             }
           ],
-          "raw": "git -C <work>/api worktree remove <home>/kira-space-wts/api/<wt>",
+          "raw": "git -C <work>/api worktree remove --force <home>/kira-space-wts/api/<wt>",
           "tokens": [
             {
               "kind": "bin",
@@ -263,12 +259,19 @@
               "text": "remove"
             },
             {
+              "kind": "flag",
+              "text": "--force",
+              "wrap": true
+            },
+            {
               "kind": "path",
-              "text": "<home>/kira-space-wts/api/<wt>"
+              "text": "<home>/kira-space-wts/api/<wt>",
+              "wrap": true
             }
           ]
         }
-      }
+      },
+      "view": null
     },
     "reason": "permission",
     "target": {

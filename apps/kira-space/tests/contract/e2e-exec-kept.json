@@ -153,7 +153,8 @@
               }
             ]
           }
-        }
+        },
+        "view": null
       },
       "reason": "permission",
       "target": {

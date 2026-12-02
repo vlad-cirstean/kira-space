@@ -84,7 +84,8 @@
               }
             ]
           }
-        }
+        },
+        "view": null
       },
       "reason": "permission",
       "target": {
@@ -181,7 +182,8 @@
               }
             ]
           }
-        }
+        },
+        "view": null
       },
       "reason": "permission",
       "target": {
@@ -283,7 +285,8 @@
               }
             ]
           }
-        }
+        },
+        "view": null
       },
       "reason": "permission",
       "target": {
@@ -452,7 +455,8 @@
               }
             ]
           }
-        }
+        },
+        "view": null
       },
       "reason": "permission",
       "target": {

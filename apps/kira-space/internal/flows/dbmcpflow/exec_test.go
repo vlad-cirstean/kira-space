@@ -138,6 +138,9 @@ func TestExecTool(t *testing.T) {
 		if f := field(t, st.View, "replicas"); fieldText(f) != "3" || fieldNote(f) != "" {
 			t.Fatalf("--replicas 3 = %+v, want the value 3 without a note", f)
 		}
+		if got := fieldOrder(st.View); got != "action resource namespace replicas" {
+			t.Fatalf("card order = %q", got)
+		}
 		if got := strings.Join(rawLines(st.View), "\n"); got != "kubectl scale deployment/orders-api\n--replicas 3\n-n default\n--context kind-dev" {
 			t.Fatalf("raw lines = %q", got)
 		}
@@ -160,6 +163,45 @@ func TestExecTool(t *testing.T) {
 		if res := wait(t, ch); !res.IsError {
 			t.Fatalf("denied scale ran: %s", text(res))
 		}
+	})
+
+	// cardOrder raises a confirm card for a command whose flags are in an order unlike the card's, checks the
+	// field ids in card order and the groups named in groups ("id=group" pairs), and denies it.
+	cardOrder := func(t *testing.T, key, cmd, effect, want string, groups map[string]string, opts ...flowharness.ContractOption) {
+		t.Helper()
+		call := execCall(cmd, effect, false)
+		call["confirm"] = "show the card"
+		ch := callToolAsync(sess, "exec", call)
+		p := k.pending(t)
+		st := firstStage(t, p.Item.Payload)
+		if st.View == nil || fieldOrder(st.View) != want {
+			t.Fatalf("%s card order = %q, want %q", cmd, fieldOrder(st.View), want)
+		}
+		for id, g := range groups {
+			if got := field(t, st.View, id).Group; got != g {
+				t.Fatalf("%s: field %s group %q, want %q", cmd, id, got, g)
+			}
+		}
+		k.contractExec(t, key, p.Item, opts...)
+		k.answerItems(t, false, p.Item.ID)
+		if res := wait(t, ch); !res.IsError {
+			t.Fatalf("denied %s ran: %s", cmd, text(res))
+		}
+	}
+
+	t.Run("cardOrderKubectlGet", func(t *testing.T) {
+		cardOrder(t, "cardOrderKubectlGet", "kubectl get pods --show-labels -o wide -A -l app=web --context kind-dev", "read",
+			"action kind selector allNamespaces output showLabels", map[string]string{"selector": "target", "allNamespaces": "target", "output": "output"})
+	})
+
+	t.Run("cardOrderKubectlExec", func(t *testing.T) {
+		cardOrder(t, "cardOrderKubectlExec", "kubectl exec -c app web-1 -n default --context kind-dev -- ls /", "write",
+			"action pod namespace container command", nil)
+	})
+
+	t.Run("cardOrderCurl", func(t *testing.T) {
+		cardOrder(t, "cardOrderCurl", "curl -L --max-time 5 "+srv.URL+"/echo", "read", "maxTime followRedirects", nil,
+			flowharness.Replace(srv.URL, "<http>"), flowharness.Replace(srv.Addr, "<addr>"))
 	})
 
 	t.Run("curlWrite", func(t *testing.T) {
@@ -514,6 +556,14 @@ func TestExecTool(t *testing.T) {
 		}
 		if strings.Join(flags, ",") != "--grace-period,--force" {
 			t.Fatalf("notes = %v, want --grace-period and --force", flags)
+		}
+		var op viewPayload
+		if err := json.Unmarshal(p.Item.Payload, &op); err != nil || op.View == nil {
+			t.Fatalf("outside payload has no view: %v %s", err, p.Item.Payload)
+		}
+		const cmd = "kubectl delete pod web-1 --grace-period=0 --force --context kind-dev"
+		if got := strings.Join(rawLines(op.View), "\n"); got != "kubectl delete pod web-1\n--grace-period=0\n--force\n--context kind-dev" || op.Raw != cmd {
+			t.Fatalf("outside view lines %q raw %q, want the formatted view and the verbatim command", got, op.Raw)
 		}
 		k.contractExec(t, "outsideNotes", p.Item)
 		k.answerItems(t, false, p.Item.ID)

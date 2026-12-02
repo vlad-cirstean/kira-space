@@ -172,8 +172,12 @@ func TestExecCLI(t *testing.T) {
 			t.Fatalf("no view: %s", pl)
 		}
 		mounts := field(t, st.View, "mounts")
-		if !strings.Contains(fieldNote(mounts), "read-only") || !strings.Contains(fieldNote(field(t, st.View, "autoRemove")), "deleted on exit") {
-			t.Fatalf("mounts %+v, want a read-only note and an --rm note", mounts)
+		if got := fieldOrder(st.View); got != "action image command ports env mounts autoRemove" {
+			t.Fatalf("card order = %q", got)
+		}
+		if mounts.Values[0].Note != "" || !strings.Contains(mounts.Values[1].Note, "host files") || strings.Contains(mounts.Values[1].Note, "read-write") ||
+			!strings.Contains(fieldNote(field(t, st.View, "autoRemove")), "filesystem is lost") {
+			t.Fatalf("mounts %+v, want no note on the read-only mount, a host files note on the other, an --rm note", mounts)
 		}
 		if got := partKinds(mounts.Values[0]); got != "path sep path sep value" {
 			t.Fatalf("mount parts = %v", got)
@@ -185,7 +189,7 @@ func TestExecCLI(t *testing.T) {
 		if ports.Shape != execcmd.ShapePort || partKinds(ports.Values[0]) != "number sep number" {
 			t.Fatalf("ports = %+v, want a port shape of host and container numbers", ports)
 		}
-		if got := fieldGroup(mounts) + " " + fieldGroup(field(t, st.View, "env")) + " " + fieldGroup(field(t, st.View, "image")); got != "behaviour/mount behaviour/kv subject/" {
+		if got := fieldGroup(mounts) + " " + fieldGroup(field(t, st.View, "env")) + " " + fieldGroup(field(t, st.View, "image")); got != "storage/mount environment/kv subject/" {
 			t.Fatalf("groups = %q", got)
 		}
 		if valueTone(field(t, st.View, "autoRemove"), 0) != execcmd.ToneWarn {
@@ -239,7 +243,8 @@ func TestExecCLI(t *testing.T) {
 			t.Fatalf("item = %+v payload %s", p.Item, p.Item.Payload)
 		}
 		st := firstStage(t, p.Item.Payload)
-		if st.View == nil || !strings.Contains(fieldNote(field(t, st.View, "force")), "without stopping") {
+		if st.View == nil || fieldOrder(st.View) != "action container force" || !strings.Contains(fieldNote(field(t, st.View, "force")), "without stopping") ||
+			strings.Contains(strings.ToLower(fieldNote(field(t, st.View, "force"))), "force") {
 			t.Fatalf("-f stage = %+v, want the force note (-f is force on rm, not filter)", st)
 		}
 		if valueTone(field(t, st.View, "force"), 0) != execcmd.ToneError {
@@ -251,6 +256,45 @@ func TestExecCLI(t *testing.T) {
 		if res := wait(t, ch); !res.IsError || c.ran("docker") != before {
 			t.Fatalf("denied rm = error %v, spawned %d", res.IsError, c.ran("docker")-before)
 		}
+	})
+
+	// cardOrder runs a command whose flags are in an order unlike the card's, denies the approval and checks
+	// the field ids in card order. Reads need confirm to raise a card.
+	cardOrder := func(t *testing.T, key, cmd, effect string, want string) {
+		t.Helper()
+		call := execCall(cmd, effect, false)
+		if effect == "read" {
+			call["confirm"] = "show the card"
+		}
+		ch := callToolAsync(c.sess, "exec", call)
+		p := c.pending(t)
+		st := firstStage(t, p.Item.Payload)
+		if st.View == nil || fieldOrder(st.View) != want {
+			t.Fatalf("%s card order = %q, want %q", cmd, fieldOrder(st.View), want)
+		}
+		c.contract(t, key, p.Item, flowharness.Replace(c.app.Work, "<work>"))
+		c.answerItems(t, false, p.Item.ID)
+		wait(t, ch)
+	}
+
+	t.Run("cardOrderDockerExec", func(t *testing.T) {
+		cardOrder(t, "cardOrderDockerExec", "docker --context colima exec -u app -e A=1 -w /srv web ls /", "write",
+			"action container command env workdir user")
+	})
+
+	t.Run("cardOrderDockerLogs", func(t *testing.T) {
+		cardOrder(t, "cardOrderDockerLogs", "docker --context colima logs -t --since 5m --tail 50 web", "read",
+			"action container tail since timestamps")
+	})
+
+	t.Run("cardOrderGhAPI", func(t *testing.T) {
+		cardOrder(t, "cardOrderGhAPI", "gh api repos/acme/api/issues --paginate -f state=open -X GET", "read",
+			"action endpoint method fields paginate")
+	})
+
+	t.Run("cardOrderGhList", func(t *testing.T) {
+		cardOrder(t, "cardOrderGhList", "gh pr list --json number --limit 5 --author @me --state open -R acme/api", "read",
+			"action state author limit json")
 	})
 
 	t.Run("dockerPruneDenyRule", func(t *testing.T) {
@@ -295,7 +339,7 @@ func TestExecCLI(t *testing.T) {
 	})
 
 	t.Run("ghMerge", func(t *testing.T) {
-		ch := callToolAsync(c.sess, "exec", execCall("gh pr merge 12 --squash --delete-branch -R acme/api", "destructive", false))
+		ch := callToolAsync(c.sess, "exec", execCall("gh pr merge 12 --auto --delete-branch --squash -R acme/api", "destructive", false))
 		p := c.pending(t)
 		if p.Item.Kind != approvals.KindExecRun || p.Class != "destructive" || p.Item.Target.Name != "acme/api" || p.Item.Target.Kind != "github" || p.Item.Target.Location != "github.com" {
 			t.Fatalf("item = %+v", p.Item)
@@ -304,6 +348,9 @@ func TestExecCLI(t *testing.T) {
 		if st.View == nil || fieldText(field(t, st.View, "action")) != "pr merge" || fieldText(field(t, st.View, "pullRequest")) != "12" ||
 			hasField(st.View, "repo") || fieldText(field(t, st.View, "mergeMethod")) != "squash" || !strings.Contains(fieldNote(field(t, st.View, "mergeMethod")), "one commit") {
 			t.Fatalf("gh merge stage = %+v", st)
+		}
+		if got := fieldOrder(st.View); got != "action pullRequest mergeMethod deleteBranch autoMerge" {
+			t.Fatalf("card order = %q", got)
 		}
 		if valueTone(field(t, st.View, "deleteBranch"), 0) != execcmd.ToneWarn || valueTone(field(t, st.View, "mergeMethod"), 0) != "" {
 			t.Fatalf("tones = delete-branch %q, squash %q, want warn and neutral", valueTone(field(t, st.View, "deleteBranch"), 0), valueTone(field(t, st.View, "mergeMethod"), 0))
