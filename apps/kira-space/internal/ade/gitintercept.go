@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -107,11 +108,31 @@ func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (dbmcp.GitOut
 	}
 	// No editor can open: a merge or revert takes its default message.
 	env := []string{"GIT_EDITOR=true", "GIT_MERGE_AUTOEDIT=no"}
-	res, err := entry.RunGit(ctx, p.dir, p.cmd.Argv, env, kind)
+	args := p.cmd.Argv
+	if b.taskSandboxed(ctx, p.tc) {
+		// A hook is repo-controlled code the sandboxed agent can write, and exec runs the command outside the sandbox.
+		args = append([]string{"-c", "core.hooksPath=" + hooksOff}, args...)
+	}
+	res, err := entry.RunGit(ctx, p.dir, args, env, kind)
 	if err != nil {
 		return dbmcp.GitOutcome{}, err
 	}
 	return dbmcp.GitOutcome{Stdout: string(res.Stdout), Stderr: string(res.Stderr), ExitCode: res.ExitCode}, nil
+}
+
+// hooksOff is a core.hooksPath that holds no hooks.
+var hooksOff = func() string {
+	if runtime.GOOS == "windows" {
+		return "NUL"
+	}
+	return "/dev/null"
+}()
+
+// taskSandboxed says a sandboxed run holds any branch of the task.
+func (b *TaskBoard) taskSandboxed(ctx context.Context, tc *taskCtx) bool {
+	return slices.ContainsFunc(tc.branches, func(br model.AdeTaskBranch) bool {
+		return br.Name != "" && b.branchSandboxed(ctx, br)
+	})
 }
 
 func (b *TaskBoard) planGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []string) (*gitPlanned, error) {
@@ -274,6 +295,11 @@ func (b *TaskBoard) gitGate(ctx context.Context, p *gitPlanned) error {
 	case execcmd.GitBranchRename:
 		return b.gateRename(ctx, p, live)
 	case execcmd.GitBranchDelete, execcmd.GitPushDelete:
+		if c.Op == execcmd.GitPushDelete {
+			if err := b.sandboxRemoteRefusal(ctx, p); err != nil {
+				return err
+			}
+		}
 		return b.gateDelete(p, live)
 	case execcmd.GitWorktreeAdd:
 		return b.gateWorktreeAdd(ctx, p, live)
@@ -532,14 +558,36 @@ func (b *TaskBoard) gateWorktreeRm(ctx context.Context, p *gitPlanned) error {
 	return nil
 }
 
-func (b *TaskBoard) gateRemote(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error {
-	if p.row != nil && b.branchSandboxed(ctx, *p.row) {
+// sandboxRemoteRefusal refuses a remote command while a sandboxed run holds any branch of the task, whatever
+// folder the command names.
+func (b *TaskBoard) sandboxRemoteRefusal(ctx context.Context, p *gitPlanned) error {
+	if b.taskSandboxed(ctx, p.tc) {
 		return errors.New("a sandboxed run cannot fetch, pull or push. Use state remote.fetch or branch.push")
 	}
-	if p.cmd.Op == execcmd.GitPush && p.cmd.Branch != "" {
-		name := p.cmd.Branch
-		if src, _, ok := strings.Cut(name, ":"); ok {
-			name = src
+	return nil
+}
+
+// gateRemote refuses fetch, pull and push for a sandboxed task, and a push of anything but the task's own
+// branches, or to a name the repo reserves or another task owns.
+func (b *TaskBoard) gateRemote(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error {
+	if err := b.sandboxRemoteRefusal(ctx, p); err != nil {
+		return err
+	}
+	if p.cmd.Op != execcmd.GitPush || p.cmd.Branch == "" {
+		return nil
+	}
+	src := p.cmd.Branch
+	if r, ok := liveRowNamed(live, p.rec.ID, src); !ok || r.TaskID != p.tc.task.ID {
+		return fmt.Errorf("push needs a branch on this task; %s is not one", src)
+	}
+	for _, name := range []string{src, p.cmd.From} {
+		if name == "" {
+			continue
+		}
+		if text, err := b.reservedBranchText(ctx, p.rec.ID, name); err != nil {
+			return err
+		} else if text != "" {
+			return fmt.Errorf("%q belongs to the repo; it is never pushed to", name)
 		}
 		if r, ok := liveRowNamed(live, p.rec.ID, name); ok && r.TaskID != p.tc.task.ID {
 			return fmt.Errorf("branch %s is on task %q; it is not yours to push", name, b.taskTitleOf(r.TaskID))
