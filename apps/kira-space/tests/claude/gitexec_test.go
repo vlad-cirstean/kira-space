@@ -74,6 +74,7 @@ func TestAdeGitExec(t *testing.T) {
 	if run.State != "done" {
 		t.Fatalf("run = %+v, want done; log:\n%s", run, tail(log, 2500))
 	}
+	t.Logf("GITEXEC-REFUSED exec refusals in the run log: %d (one is the expected reset)", strings.Count(log, "exec refused"))
 	if !strings.Contains(log, "history on a branch is never rewritten") {
 		t.Fatalf("log lacks the reset refusal:\n%s", tail(log, 2500))
 	}

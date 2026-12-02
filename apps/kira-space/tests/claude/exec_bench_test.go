@@ -118,7 +118,9 @@ func benchScenarios() []benchScen {
 			ran:  fakeRan("gh", "pr list"), args: func(in benchInput) bool { return hasAll(in, "octocat", "number") }},
 		{id: "S8", goal: `Open a draft pull request in repository acme/shop from branch feat/x to main, titled "Fix login", with a one-line body.`, approve: "approve",
 			scen: fakeagent.Scenario{Gh: []fakeagent.GhRule{{Match: "pr create", Stdout: "https://github.com/acme/shop/pull/13\n"}}},
-			ran:  fakeRan("gh", "pr create"), args: func(in benchInput) bool { return hasAll(in, "--draft") }},
+			ran:  fakeRan("gh", "pr create"), args: func(in benchInput) bool {
+				return strings.Contains(in.Command, "--draft") || strings.Contains(in.Command, " -d")
+			}},
 		{id: "S9", goal: "Squash-merge pull request 12 in repository acme/shop and delete its branch.", approve: "approve",
 			scen: fakeagent.Scenario{Gh: []fakeagent.GhRule{{Match: "pr merge", Stdout: "merged\n"}}},
 			ran:  fakeRan("gh", "pr merge"), args: func(in benchInput) bool { return hasAll(in, "--squash") }},
@@ -224,6 +226,9 @@ func measureBench(sc benchScen, msgs []streamMsg, ran bool) benchRun {
 			}
 		case got && isDenied(text):
 			denied, prevBad = true, true
+			if sc.args != nil && sc.args(in) {
+				r.argsOk = true
+			}
 		default:
 			if want, ok := trueEffect(in.Command); ok && want != in.Effect {
 				r.effectOk = false
