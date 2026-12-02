@@ -126,16 +126,6 @@ const FIELD_ICON: Readonly<Record<string, string>> = {
   draft: 'edit',
 };
 
-// Fields whose value names itself (a command, a method chip, a URL): no visible caption, the icon's tooltip
-// names the field. Every other valued field shows its caption, since its value alone is ambiguous
-// (`default`, `3`, `app=web`).
-const SELF_EVIDENT = ['command', 'method', 'endpoint', 'args', 'image', 'url'];
-const SELF_EVIDENT_SHAPES = ['port', 'mount', 'kv', 'kind', 'body'];
-
-/** Whether a valued field shows its caption beside the icon. */
-export const captioned = (id: string, shape: string): boolean =>
-  !SELF_EVIDENT.includes(id) && !SELF_EVIDENT_SHAPES.includes(shape);
-
 const SHAPE_ICON: Readonly<Record<string, string>> = {
   path: 'file',
   kv: 'symbol-key',
