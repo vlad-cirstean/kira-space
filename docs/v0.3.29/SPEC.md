@@ -1,25 +1,24 @@
 # v0.3.29
 
-Chapter v0.3.29, branch `chapter/v0.3.29`, tag `v0.3.29`. First phase `P801` (highest phase: `P800`,
+Chapter v0.3.29, branch `chapter/v0.3.29`, tag `v0.3.29`. First phase `P800` (highest phase: `P799`,
 chapter v0.3.28 close). Housekeeping chapter; starts from `chapter/v0.3.28` and rebases onto `main`
 before its PR opens, after the v0.3.28 PR merges.
 
-Owner request 2026-12-02. Phases run in table order unless the owner batches them. P803 supersedes the dropped v0.3.28 P799 (changelog-style comment bloat): it also strips that. Its prior
-plan is kept as input: `plans/P803-prior-v0.3.28-P799.md`. Renumbering: v0.3.28 now ends at `P799`, so
-this chapter's phases shift down by one (P801 becomes P800, etc.) once the running implementers land.
+Owner request 2026-12-02. Phases run in table order unless the owner batches them. P802 supersedes the dropped v0.3.28 P799 (changelog-style comment bloat): it also strips that. Its prior
+plan is kept as input: `plans/P802-prior-v0.3.28-P799.md`.
 
 | # | Phase | Status |
 |---|-------|--------|
-| P801 | Tailwind sweep: find every place that styles with hand-written CSS (`<style>` blocks, `.css` files, inline `style` attributes, CSS-in-TS) where Tailwind utility classes can do the job, and convert it; AI habit is plain CSS. Keep CSS only for what Tailwind cannot express (keyframes the config lacks, third-party overrides such as Monaco, SlickGrid, Mermaid, selectors on generated markup), each remaining block with a one-line reason; visuals unchanged (visual suite is the guard, baselines recorded by PR CI) | Done |
-| P802 Part 1 | Dependency upgrade (all but SlickGrid 6): every Go module and npm package to its latest release, runtimes excluded (Go toolchain, Bun, Node, Chromium, Playwright browsers), Wails v3 included (now a stable release, no longer beta: move from the pre-release pin to the stable tag, drop alpha/beta-only workarounds and docs wording); one library at a time within a group, tests between groups; breaking changes fixed in the same phase; licence of each changed package re-checked (fully open source only); bindings regenerated | Done |
-| P802 Part 2 | SlickGrid 6 upgrade: v6 removes frozen panes, so the `kiraSlickGrid.ts` subclass, grid CSS, scroll rendering and row-clone test helpers need a rewrite; own Opus plan `plans/P802-part2.md` after discovery against v6 source; visual and timing risk | Done |
-| P803 | Comment concision sweep: over the longest comments and the files with the most comment lines (even when each comment is fine alone), goal is much shorter comments: keep only the essential, useful part (non-obvious why, constraint, workaround) in concise terse language (repo style: no filler, fragments fine); success is far fewer comment lines: measure total comment lines and tokens before and after, plan sets a numeric line-cut target, Result reports it; delete what restates code or is stale, rewrite a real why to one or two lines; drop all historical narrative that is not needed to understand the code today (what it used to do, why it changed, phase/chapter/P-number references, "now"/"no longer"/"previously"/"was" wording, removed-feature mentions); comments only, no code change (proof as in v0.3.28 P799) | Not started |
-| P804 | Unify MCP tools on jq: the SQL tools (`run_query`, kept scripts, approvals; `dbmcp/jsscript.go`, `query_script.go`, `kept_script.go`, `internal/jsengine`) are the last tools still taking JS scripts; every other tool already uses jq. Move them to the same jq model so all tools behave alike (same input shape, same result shaping, same approval and card display); then remove what JS scripts leave unused (goja engine, script cards, `js-beautify` and `approvals/formatScript.ts` if nothing else needs them). Opus plan decides the exact scope after discovery | Done |
-| P805 | Chapter close | Not started |
+| P800 | Tailwind sweep: find every place that styles with hand-written CSS (`<style>` blocks, `.css` files, inline `style` attributes, CSS-in-TS) where Tailwind utility classes can do the job, and convert it; AI habit is plain CSS. Keep CSS only for what Tailwind cannot express (keyframes the config lacks, third-party overrides such as Monaco, SlickGrid, Mermaid, selectors on generated markup), each remaining block with a one-line reason; visuals unchanged (visual suite is the guard, baselines recorded by PR CI) | Done |
+| P801 Part 1 | Dependency upgrade (all but SlickGrid 6): every Go module and npm package to its latest release, runtimes excluded (Go toolchain, Bun, Node, Chromium, Playwright browsers), Wails v3 included (now a stable release, no longer beta: move from the pre-release pin to the stable tag, drop alpha/beta-only workarounds and docs wording); one library at a time within a group, tests between groups; breaking changes fixed in the same phase; licence of each changed package re-checked (fully open source only); bindings regenerated | Done |
+| P801 Part 2 | SlickGrid 6 upgrade: v6 removes frozen panes, so the `kiraSlickGrid.ts` subclass, grid CSS, scroll rendering and row-clone test helpers need a rewrite; own Opus plan `plans/P801-part2.md` after discovery against v6 source; visual and timing risk | Done |
+| P802 | Comment concision sweep: over the longest comments and the files with the most comment lines (even when each comment is fine alone), goal is much shorter comments: keep only the essential, useful part (non-obvious why, constraint, workaround) in concise terse language (repo style: no filler, fragments fine); success is far fewer comment lines: measure total comment lines and tokens before and after, plan sets a numeric line-cut target, Result reports it; delete what restates code or is stale, rewrite a real why to one or two lines; drop all historical narrative that is not needed to understand the code today (what it used to do, why it changed, phase/chapter/P-number references, "now"/"no longer"/"previously"/"was" wording, removed-feature mentions); comments only, no code change (proof as in v0.3.28 P799) | Not started |
+| P803 | Unify MCP tools on jq: the SQL tools (`run_query`, kept scripts, approvals; `dbmcp/jsscript.go`, `query_script.go`, `kept_script.go`, `internal/jsengine`) are the last tools still taking JS scripts; every other tool already uses jq. Move them to the same jq model so all tools behave alike (same input shape, same result shaping, same approval and card display); then remove what JS scripts leave unused (goja engine, script cards, `js-beautify` and `approvals/formatScript.ts` if nothing else needs them). Opus plan decides the exact scope after discovery | Done |
+| P804 | Chapter close | Not started |
 
-## P801
+## P800
 
-Plan: `plans/P801.md` (Opus).
+Plan: `plans/P800.md` (Opus).
 
 Owner request 2026-12-02: check that Tailwind is used everywhere it can be instead of CSS. Plan measures first (count of `<style>` blocks, CSS files, inline styles per area; frontend, packages), classifies each (convertible, needs a Tailwind plugin or token, genuinely CSS), and splits into streams by directory.
 
@@ -68,9 +67,9 @@ Verification: `bun run typecheck`, `bun run lint` (N20 included), `bun test scri
 packages/git-ui/src/graph/rowSvg.spec.ts` (66 pass) clean. Visual baselines untouched; full `visual` and
 `ui` suites run in PR CI.
 
-## P802 Part 1
+## P801 Part 1
 
-Plan: `plans/P802.md` (Opus). SlickGrid 6 is held for Part 2.
+Plan: `plans/P801.md` (Opus). SlickGrid 6 is held for Part 2.
 
 Owner request 2026-12-02: update dependencies to the latest versions, skip runtimes, upgrade Wails. Plan checks the Wails v3 stable release notes for API and CLI changes first, then lists every manifest (`go.mod` files, root and workspace `package.json`, nested test modules, CI action pins, Docker image tags used by tests only if they are dependencies not runtimes), current against latest, breaking changes, upgrade order and the checks between groups.
 
@@ -85,14 +84,14 @@ Done. Order G1 to G5, one library or family per commit; fast checks per commit r
 - G4: vue + compiler-core/sfc 3.5.46, vue-router 5.6.1 (no data loaders used), vueuse 15.1.0, reka-ui 2.12.0, tanstack vue-query 5.108.4 / vue-virtual 3.13.57, vue-i18n + message-compiler 11.4.25, vite 8.4.1 + plugin-vue 6.1.1, tailwindcss + @tailwindcss/vite 4.3.5, tailwind-merge 3.7.3, tiptap 3.35.1, monaco-editor 0.58.0, mermaid 12.4.1, dompurify 3.5.1 (monaco keeps its own pinned dompurify 3.4.17 copy), lucide 1.86.0, simple-icons 16.39.0, sql-formatter 15.10.0, dagre 3.1.4, shlex 3.0.1, nanoid 6.0.2 (no API change), astro 7.4.14, starlight 0.43.2, markdown-remark 7.3.10, sharp 0.35.6. Checks: typecheck, lint, lint:dead, test:unit, build, build:test, test:ipc:fe green; `site:build` needs `KIRA_SITE_SHOTS=placeholder` locally (screenshots come from CI) and passes with it. UI specs run (`--project=ui`, 201 passed): ade-v2-notes, ade-v2-details-files, ade-v2-handover, ade-v2-panel (Tiptap); studio console, console-format, console-script, ade-v2-review, cell-editor (Monaco); studio proof-markdown (mermaid); ade-v2-dialogs, dialog-surface, ade-v2-task-menu, ade-v2-sessions-menu, repo-refs-popover (reka-ui, navigation).
 - G5: biome 2.6.9 (+ `biome.json` `$schema`; new formatter rule reformatted 3 inline `style` attributes: `UncommittedChangesStrip.vue`, `Hero.astro`, `build.astro`), knip 6.50.0 (3 redundant `site` entries dropped from `knip.json`), jscpd 5.4.3, @babel/parser 8.1.5, @types/node 26.6.11, testcontainers npm family 12.2.2, mariadb 3.5.5. lint:all, typecheck, test:unit, dedup:ts green.
 - Docs: `ARCHITECTURE.md` TS pin facts (TS 7.0.2 stable, no stable API; vue-tsc 3.3.14), go-sdk v1.9.0, backoff v5, goldmark v2.1.16, monaco 0.58.0 (glyphMargin default mismatch, no expand-one-line API, view-zones order, no `@` Monarch rule re-checked), mermaid 12.4.1 / dompurify 3.5.1.
-- Held: slickgrid 5.20.2 (P802 Part 2); typescript 6.0.3 (7.0.2 has no stable compiler API for vue-tsc and `scripts/uiaudit`); `@playwright/test` 1.64.1 (bump replaces excluded browsers and moves visual baselines; owner decision pending); `bun-types` 1.4.4 (matches pinned Bun); creack/pty v1.1.24 (`pty/v2` v2.0.1 is older, v1 is the maintained line); Docker test images (service targets, not dependencies). flatc: Go runtime `google/flatbuffers` reached v25.12.19 through the `-u all` sweep, generated wire code stays from flatc 25.9.23 (compatible, Go tests green); the `FLATC_VERSION` 25.12.19 bump, its three SHA-256 values and `generate:wire` regeneration were not done because the release assets could not be downloaded in this session (fetch denied by the permission classifier). npm `flatbuffers` stays 25.9.23 (latest). Follow-up: bump `FLATC_VERSION` plus SHA-256s and regenerate, or pin the Go runtime back to 25.9.23.
+- Held: slickgrid 5.20.2 (P801 Part 2); typescript 6.0.3 (7.0.2 has no stable compiler API for vue-tsc and `scripts/uiaudit`); `@playwright/test` 1.64.1 (bump replaces excluded browsers and moves visual baselines; owner decision pending); `bun-types` 1.4.4 (matches pinned Bun); creack/pty v1.1.24 (`pty/v2` v2.0.1 is older, v1 is the maintained line); Docker test images (service targets, not dependencies). flatc: Go runtime `google/flatbuffers` reached v25.12.19 through the `-u all` sweep, generated wire code stays from flatc 25.9.23 (compatible, Go tests green); the `FLATC_VERSION` 25.12.19 bump, its three SHA-256 values and `generate:wire` regeneration were not done because the release assets could not be downloaded in this session (fetch denied by the permission classifier). npm `flatbuffers` stays 25.9.23 (latest). Follow-up: bump `FLATC_VERSION` plus SHA-256s and regenerate, or pin the Go runtime back to 25.9.23.
 - New names, all open source: Go `cenkalti/backoff/v5` MIT, `yuin/goldmark/v2` MIT, `software.sslmate.com/src/go-pkcs12` BSD-3; npm `@vscode/diff` MIT, `@standard-schema/spec` MIT, `@astrojs/runtime` MIT, `@astrojs/vite-plugin-astro` MIT, `@bruits/satteri-*` MIT, `@rolldown/binding-wasm32-wasi` MIT, `napi-windows-process-start-time` MIT, `globster` ISC, `mri` MIT, `parse-standard-args` MIT. No package changed licence.
 - Counts: `go list -m -u all` 166 to 76; `bun outdated` leaves 4 packages, all held (playwright, bun-types, slickgrid, typescript).
 - Env notes: root disk filled during G1 (Go build cache 35 GB, trimmed); `adeflow` needs `-timeout` above 10 min under load and `TestExecStop/time_cap` fails on the base commit too (180 ms cap vs load), both unrelated to the bumps.
 
-## P802 Part 2
+## P801 Part 2
 
-Plan: `plans/P802-part2.md` (Opus), written when Part 1 lands.
+Plan: `plans/P801-part2.md` (Opus), written when Part 1 lands.
 
 ### Result
 
@@ -106,23 +105,23 @@ Done. slickgrid 5.20.2 to 6.0.0 (MIT, no runtime deps; `sortablejs` left the loc
 - Grep proof: no `grid-canvas-left/right`, `slick-pane`, `frozenColumn`, `ui-state-default`, `ui-widget-content`, `rowTopOffsetRenderType`, `getViewports(`, `getCanvases(` under `apps/` or `packages/`. `.slick-viewport-top.slick-viewport-left` stays (v6 viewport carries both classes).
 - Owner: Q2 keep v6 F2 opens editor. Q3 real-Mac horizontal and diagonal fling check (header and gutter locked to data) after merge; lag becomes its own phase.
 
-## P803
+## P802
 
-Plan: `plans/P803.md` (Opus).
+Plan: `plans/P802.md` (Opus).
 
 Owner request 2026-12-02: sweep comments for concision, clarity and relevance, at least the longer ones and the files with many comments. Also removes changelog-style comment bloat (comments narrating phase history, fixes or moves; replaces dropped v0.3.28 P799, see its prior plan). Plan re-measures on the tree and sets a cut target for the longest comments (multi-line blocks to one or two lines) and comment-dense files.
 
 ### Result
 
-## P804
+## P803
 
-Plan: `plans/P804.md` (Opus).
+Plan: `plans/P803.md` (Opus).
 
 Owner request 2026-12-02: all tools should use jq like the others; the SQL tools are the only ones still on JS scripts. Point is one uniform tool behaviour; removing `js-beautify` is a likely consequence, not the goal. Plan inventories every MCP tool by input/result model, lists behaviour the JS scripts offer that jq cannot (and the replacement), migration of kept scripts and saved approvals (patch bump: migration allowed only from the previous minor's last patch), tests on both halves of the IPC boundary, and the docs/prompt text changes (exec tool grammar, budgets).
 
 ### Result
 
-Done. Plan `plans/P804.md`, owner questions answered with the plan defaults.
+Done. Plan `plans/P803.md`, owner questions answered with the plan defaults.
 
 - `run_query` takes jq `select` and `keep` (gojq in `execcmd`), the same as `exec`; JS `script`, `internal/jsengine`, goja, the `dbMcp.scripts` setting (migration 0122), `jsPrepare`/`jsTransform` op kinds, `JsScriptBlock.vue`, `formatScript.ts`, `js-beautify` removed.
 - Approval cards show select and keeps through the new `FilterBox.vue`; held-result review also applies to exempted filtered runs; exemptions bind `filterHashOf`.

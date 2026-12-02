@@ -572,8 +572,8 @@ sys.exit(1 if odd else 0)
      `testdata`, `*.fixture.ts` captures, `components/ui`). Reuse the script's existing walk and
      `SKIP_DIR`. Update its header (`N1-N7 and N8-N19` to `N8-N20`), the `Rule` union and the
      closing `(N1-N19)` message.
-   - `scripts/check-conventions.spec.ts`: one `describe('N20 …')` with three asserts (hits `// P801:
-     x`, ignores `// P256 curve`, ignores a non-comment line holding `'P801'`), matching the file's
+   - `scripts/check-conventions.spec.ts`: one `describe('N20 …')` with three asserts (hits `// P800:
+     x`, ignores `// P256 curve`, ignores a non-comment line holding `'P800'`), matching the file's
      one-block-per-rule pattern; the exclusion list is the part worth pinning.
    - Cost: one pass over ~5,000 files' text, regex per line, under a second in `lint:rules`. Noise:
      zero hits on the landed tree (step 2 target), so it only fires on a new phase id. No new

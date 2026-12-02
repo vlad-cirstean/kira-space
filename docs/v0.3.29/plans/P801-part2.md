@@ -1,6 +1,6 @@
-# P802 Part 2 plan: SlickGrid 6 upgrade
+# P801 Part 2 plan: SlickGrid 6 upgrade
 
-Opus plan. Base: `8ccdbd834` (`chapter/v0.3.29`, P802 Part 1 Result). Target: `slickgrid` 5.20.2 to
+Opus plan. Base: `8ccdbd834` (`chapter/v0.3.29`, P801 Part 1 Result). Target: `slickgrid` 5.20.2 to
 6.0.0 (npm latest, published 2026-11-10, no newer 6.x at plan time; re-run `npm view slickgrid
 versions` at implementation start and take a newer 6.0.x patch if one landed, record it in Result).
 
@@ -269,7 +269,7 @@ API).
   write, gutter pinned and hit-testable at `scrollLeft = 300`, keyboard past right edge keeps
   active cell clear of gutter, gutter click while scrolled) in WebKit with selectors updated just
   for these four. Fail: stop, write the failure (which assertion, computed styles) to
-  `docs/v0.3.29/plans/P802-part2-gate.md`, commit it, report back (Q1). Do not switch to D1d.
+  `docs/v0.3.29/plans/P801-part2-gate.md`, commit it, report back (Q1). Do not switch to D1d.
 - C3 Hosts (D3 Studio part, D4) and the teardown listener check (D2).
 - C4 Tests: `rtk bypass grep -rnE "grid-canvas-(right|left)|slick-viewport-right|slick-pane|
   frozenColumn|ui-state-|ui-widget|kira-scroll-body|kira-sticky-gutter|getViewports\(\)\[1\]|
