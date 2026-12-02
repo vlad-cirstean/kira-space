@@ -51,22 +51,6 @@
       }
     ]
   },
-  "ProofService.Step#diagram": {
-    "bytes": 91,
-    "data": {
-      "source": "flowchart TD\n  Form --> Check\n  Check --> Saved",
-      "type": "flowchart"
-    },
-    "description": "Login checks flow",
-    "diff": "added",
-    "id": "<masked>",
-    "language": "text",
-    "ordinal": 1,
-    "originOrdinal": null,
-    "query": "",
-    "source": "mermaid",
-    "view": "diagram"
-  },
   "ProofService.Step#markdown": {
     "bytes": 112,
     "data": {
