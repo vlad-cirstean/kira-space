@@ -397,12 +397,16 @@ function execVerdict(item: ApprovalItem): ApprovalVerdict {
 }
 
 // The CLI chip (the body names no binary), then the docker endpoint or gh host; the request host for curl. The
-// target name in the header already says the context or repository.
+// target name in the header already says the context or repository, so a part equal to it is dropped (curl's
+// target is its host).
 function execWhere(item: ApprovalItem): ApprovalWherePart[] {
   const p = execPayloadSchema.parse(item.payload);
-  if (p.request) return [{ text: p.request.host, label: 'host', data: true }];
+  if (p.request) return notTarget(item, [{ text: p.request.host, label: 'host', data: true }]);
   return execTool(p.stage?.binary, p.server);
 }
+
+const notTarget = (item: ApprovalItem, parts: ApprovalWherePart[]): ApprovalWherePart[] =>
+  parts.filter((part) => part.text !== item.target.name);
 
 function execTool(binary: string | undefined, server: string): ApprovalWherePart[] {
   const out: ApprovalWherePart[] = [];
@@ -496,7 +500,9 @@ export function studioApprovalKinds(): ApprovalKinds {
         ),
       where: (item) => {
         const p = execResponsePayloadSchema.parse(item.payload);
-        if (p.response) return [{ text: p.response.host, label: 'host', data: true }];
+        if (p.response) {
+          return notTarget(item, [{ text: p.response.host, label: 'host', data: true }]);
+        }
         return execTool(p.tool, p.server);
       },
       targetData: true,
