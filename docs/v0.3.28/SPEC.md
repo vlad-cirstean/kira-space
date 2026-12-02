@@ -20,8 +20,8 @@ P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow a
 | P776 | `exec` commands in the ops panel with a working Stop | Done |
 | P777 | Remove the lease tool and its queues | Done |
 | P778 | Exec approval card readability: docker, kubectl, gh (git, curl raw text) cards show the command tokenised, syntax-highlighted and wrapped one flag per line (flags grouped target/behaviour/output) like the SQL and API cards, plus labelled facts (effect, target, key parameters) and engineer-level notes on consequential flags (`--force`, `--privileged`, `--rm`, `-v`, `--squash`, `--grace-period=0`); raw command collapsed by default behind a disclosure on every exec card with a complete structured view, curl included (`outsideSubset` raw cards stay expanded); owner screenshots before and after | Not started |
-| P779 | Runs module: plus opens a terminal directly | Not started |
-| P780 | Drop faker outside the API module: remove faker (fake-data generation: the library/dependency and every feature built on it) from the Studio module and every other place it is used, except the API module (HTTP request client), where it stays for now; the plan inventories every use (frontend and Go, settings, i18n, docs, tests), removes dependencies that become unused, keeps API-module behaviour intact (with its tests), and drops stored data/settings for removed features only where a migration is needed (minor-bump rule: no legacy code) | Not started |
+| P779 | Runs module: plus opens a terminal directly | Done |
+| P780 | Drop faker outside the API module: remove faker (fake-data generation: the library/dependency and every feature built on it) from the Studio module and every other place it is used, except the API module (HTTP request client), where it stays for now; the plan inventories every use (frontend and Go, settings, i18n, docs, tests), removes dependencies that become unused, keeps API-module behaviour intact (with its tests), and drops stored data/settings for removed features only where a migration is needed (minor-bump rule: no legacy code) | Done |
 | P781 | Chapter close | Not started |
 
 ## P769
@@ -249,6 +249,8 @@ button).
 
 ### Result
 
+Runs plus opens a new terminal directly; picker removed, tooltip "New terminal".
+
 ## P780
 
 Plan: `plans/P780.md` (Opus).
@@ -261,3 +263,5 @@ behaviour intact (with its tests), and drops stored data/settings for removed fe
 migration is needed (minor-bump rule: no legacy code).
 
 ### Result
+
+Studio "Generate data" removed (toolbar wand, chord, dialog, `fakeData/`, store, specs) with the root `@faker-js/faker` dependency. About 2k lines. Faker stays in `packages/api-core` (dynamic values) only; no migration needed. Cell-editor Generate menu kept. Two orphan i18n keys dropped (`common.skip.label`, `studio.grid.previewCommand.title`).
