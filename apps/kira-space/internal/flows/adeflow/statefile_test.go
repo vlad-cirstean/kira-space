@@ -1,10 +1,10 @@
 package adeflow_test
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
 func revOf(doc map[string]any) int {
@@ -12,38 +12,27 @@ func revOf(doc map[string]any) int {
 	return n
 }
 
-// P643 Part 5: state.yaml follows the board. A pending rename, then its approval
-// reaches the file with the status words; a rewrite with no change keeps rev; an agent's edit is
-// restored from Kira's bytes.
+// P643 Part 5: state.yaml follows the board. A branch made with git through exec reaches the file
+// with its setup status; a rewrite with no change keeps rev; an agent's edit is restored from Kira's bytes.
 func TestDetailsStateFile(t *testing.T) {
-	gate := filepath.Join(t.TempDir(), "gate")
-	t.Cleanup(func() { _ = os.WriteFile(gate, nil, 0o644) })
-	f, _, _ := newHeldRenameFixture(t, renameCall("feat/old", "feat/state", false), noSandbox, gate)
-	req := f.answerCreate(t, nil)
-
-	pending := stateYAML(t, f.app, f.task.ID, func(d map[string]any) bool {
-		p, _ := d["pending"].([]any)
-		return len(p) == 1
-	})
-	if p := pending["pending"].([]any)[0].(map[string]any); p["kind"] != "branch.rename" {
-		t.Fatalf("pending item = %v, want a branch.rename", p)
-	}
+	f := newRemoveFixture(t, []fakeagent.Action{{Name: "done"}})
+	pending := stateYAML(t, f.app, f.task.ID, nil)
 	task, _ := pending["task"].(map[string]any)
 	if task["id"] != f.task.ID {
 		t.Fatalf("state.yaml task = %v, want %s", task, f.task.ID)
 	}
 
-	if _, err := approveBR(f.app, req.ID, []string{req.Items[0].ID}, nil); err != nil {
-		t.Fatal(err)
-	}
+	f.agentCreate(t, "api", "feat/state")
 	ready := stateYAML(t, f.app, f.task.ID, func(d map[string]any) bool {
 		repos, _ := d["repos"].([]any)
-		if len(repos) != 1 {
-			return false
+		for _, r := range repos {
+			row, _ := r.(map[string]any)
+			setup, _ := row["setup"].(map[string]any)
+			if row["branch"] == "feat/state" && setup["status"] == "done" {
+				return true
+			}
 		}
-		row, _ := repos[0].(map[string]any)
-		setup, _ := row["setup"].(map[string]any)
-		return row["branch"] == "feat/state" && setup["status"] == "done"
+		return false
 	})
 	if revOf(ready) <= revOf(pending) {
 		t.Fatalf("rev %d after the changes, was %d: want it to grow", revOf(ready), revOf(pending))
@@ -63,6 +52,4 @@ func TestDetailsStateFile(t *testing.T) {
 	if got := dfRead(t, folder, "state.yaml"); strings.Contains(got, "hacked") || got != before {
 		t.Fatalf("state.yaml after an agent edit and submit:\n%s\nwant Kira's bytes back", got)
 	}
-	_ = os.WriteFile(gate, nil, 0o644)
-	waitRun(t, f.app, f.task.ID, "two", "done")
 }

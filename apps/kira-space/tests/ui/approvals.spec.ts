@@ -9,24 +9,23 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// Contract approvals-space. Backend half: flows/adeflow TestBranchRequestMerge. Concurrent calls of one
-// task that need the user (two renames and an adopt) arrive as one approvals item with a group per
-// call; the person picks per item.
+// Contract approvals-space. Backend half: flows/adeflow TestGitExecApprovalItem. A git call that needs
+// the owner arrives as one exec.run item; Approve answers it by id.
 
 const SCENARIO = 'approvals-space';
 const t = (id: string) => `[data-testid="${id}"]`;
 
-function merged(): ApprovalItem {
+function pending(): ApprovalItem {
   const [it] = contract<ApprovalItem[]>(SCENARIO, 'ApprovalsService.List');
   if (!it) throw new Error('contract has no item');
   return liveItem(it, 1800, FIXED_NOW);
 }
 
-test('contract: three calls show as three groups and Approve sends the picked items', async ({
+test('contract: a git exec item names the repository and Approve sends its id', async ({
   relaunch,
 }) => {
-  const it = merged();
-  const answer = contract<{ ids: string[]; options: Record<string, unknown> }>(
+  const it = pending();
+  const answer = contract<{ ids: string[]; approve: boolean }>(
     SCENARIO,
     'args:ApprovalsService.Answer',
   );
@@ -36,26 +35,22 @@ test('contract: three calls show as three groups and Approve sends the picked it
   ]);
   const dialog = page.locator(t('approvals-dialog'));
   await expect(dialog.locator(t('approvals-position'))).toHaveCount(0);
-  await expect(dialog.locator('[data-testid^="ade-branch-request-call-"]')).toHaveCount(3);
-
-  // Items sort by branch: c0 adopts feat/held, c1 renames feat/new, c2 renames feat/w-new. Drop
-  // the c2 rename and also rename the remote of the c1 rename.
-  await dialog.locator(t('ade-branch-request-item-c2i0')).getByRole('checkbox').click();
-  await dialog.locator(t('ade-branch-request-remote-c1i0')).click();
+  await expect(dialog.locator(t('approval-target-name'))).toContainText('api');
   await dialog.locator(t(`approval-approve-${it.id}`)).click();
   await expect.poll(() => calls(control, IPC.approvalsAnswer)).toHaveLength(1);
-  expect(calls(control, IPC.approvalsAnswer)[0]?.args).toEqual({ ...answer });
+  expect(calls(control, IPC.approvalsAnswer)[0]?.args).toMatchObject({
+    ids: answer.ids,
+    approve: true,
+  });
 });
 
-test('a push that joins a call keeps the person’s choices on the item', async ({ relaunch }) => {
-  const it = merged();
+test('a push that extends the item keeps it open', async ({ relaunch }) => {
+  const it = pending();
   const { window: page } = await openPlan(relaunch, seedApprovals([it]));
   const dialog = page.locator(t('approvals-dialog'));
-  const box = dialog.locator(t('ade-branch-request-item-c2i0')).getByRole('checkbox');
-  await box.click();
-  await expect(box).not.toBeChecked();
+  await expect(dialog.locator(t(`approval-approve-${it.id}`))).toBeVisible();
   await pushApprovals(page, [{ ...it, expiresAt: it.expiresAt + 60_000 }]);
-  await expect(box).not.toBeChecked();
+  await expect(dialog.locator(t(`approval-approve-${it.id}`))).toBeVisible();
 });
 
 studioTest.describe('databases module', () => {

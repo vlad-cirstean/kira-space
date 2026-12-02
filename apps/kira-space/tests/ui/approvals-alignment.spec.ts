@@ -635,62 +635,22 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
 test.describe('approval dialog alignment (Space)', () => {
   test.use({ viewport: { width: 1400, height: 900 } });
 
-  test('branch and task requests line up', async ({ relaunch }) => {
-    const [adopt] = contract<ApprovalItem[]>('ade-branch-adopt', 'ApprovalsService.List#adopt');
+  test('task requests line up', async ({ relaunch }) => {
     const [create] = contract<ApprovalItem[]>(
       'ade-orchestrator',
       'ApprovalsService.List#taskCreate',
     );
-    if (!adopt || !create) throw new Error('contracts have no items');
-    const payload = adopt.payload as { items: Record<string, unknown>[] };
-    const row = payload.items[0] as Record<string, unknown>;
-    const branch: ApprovalItem = {
-      ...adopt,
-      payload: {
-        ...payload,
-        items: [
-          { ...row, dirty: 3 },
-          {
-            ...row,
-            id: 'c0i1',
-            kind: 'rename',
-            from: 'feat/login',
-            repo: 'kira-web',
-            branch: 'feat/login-redirect',
-            holder: undefined,
-            dirty: undefined,
-          },
-        ],
-      },
-    };
-    const items = [liveItem(branch, 300, FIXED_NOW), liveItem(create, 570, FIXED_NOW)];
+    if (!create) throw new Error('contracts have no items');
+    const items = [liveItem(create, 570, FIXED_NOW)];
     const { window: page } = await openPlan(relaunch, seedApprovals(items));
     const dialog = page.locator(t('approvals-dialog'));
     await expect(dialog).toBeVisible();
     await checkItems(page, items);
-    await show(page, liveItem(branch, 300, FIXED_NOW));
+    await show(page, liveItem(create, 570, FIXED_NOW));
 
     const titleX = await left(dialog.locator('[data-slot="dialog-title"]'));
     const indent = titleX + 13;
-    // A10: one grid for every row
-    const boxes = dialog.locator(`${t(`approval-item-${branch.id}`)} [role="checkbox"]`);
-    near(await left(boxes.first()), indent, 'branch checkbox x');
-    const rows = dialog.locator('[data-testid^="ade-branch-request-item-"]');
-    const reposX: number[] = [];
-    const branchX: number[] = [];
-    const tagX: number[] = [];
-    for (let i = 0; i < (await rows.count()); i++) {
-      const cells = rows.nth(i).locator(':scope > *');
-      reposX.push(await left(cells.nth(1)));
-      branchX.push(await left(cells.nth(2)));
-      tagX.push(await left(cells.nth(3)));
-      near(await midY(cells.nth(0)), await midY(cells.nth(1)), `row ${i} checkbox centre`);
-    }
-    for (const xs of [reposX, branchX, tagX])
-      for (const x of xs) near(x, xs[0] ?? 0, 'branch grid column x');
-
     // A2: brief text starts at the content indent
-    await show(page, liveItem(create, 570, FIXED_NOW));
     const brief = dialog.locator(`${t('ade-task-create-brief')} p`).first();
     near(await left(brief), indent, 'brief x');
   });

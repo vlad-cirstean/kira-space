@@ -93,8 +93,6 @@ export interface PlanCard {
   sessionViews: SessionView[];
   run: PhoneRunLine | null;
   jira: string;
-  /** An agent waits on a branch request for this task. */
-  branchRequest: boolean;
   branches: PhoneBranch[];
 }
 
@@ -229,7 +227,6 @@ export const useAgentsModel = createSharedComposable(() => {
         sessionViews: ownSessions.map((s) => sessionView(s, lookup)),
         run: runLine(task.runs),
         jira: task.jira?.key ?? '',
-        branchRequest: task.branchRequestId !== '',
         branches: branches.map((br) => {
           const tag = branchTag({
             branch: br,

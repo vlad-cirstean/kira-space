@@ -96,12 +96,16 @@ func TestOpsAde(t *testing.T) {
 	})
 
 	t.Run("mcp state", func(t *testing.T) {
-		f := newBRFixture(t, []fakeagent.Action{{MCP: []fakeagent.MCPCall{requestCall([2]string{"api", "feat/ops"})}, Name: "done"}}, onceStepYML, false)
+		f := newRemoveFixture(t, []fakeagent.Action{{Name: "done"}})
+		f.agentCreate(t, "api", "feat/one")
+		two := f.agentCreate(t, "api", "feat/two")
+		// The path is known only now: register the run's actions again.
+		claude(f.app, map[string][]fakeagent.Action{"*": {{MCP: []fakeagent.MCPCall{stateCall("worktree.remove", map[string]any{"worktree": two.Worktree})}, Name: "done"}}})
 		f.startRun(t)
 		waitRun(t, f.app, f.task.ID, "one", "done")
 		var call oplog.Record
 		testx.WaitUntil(t, waitFor, func() bool {
-			r, ok := findOp(opsNow(t, f.app), oplog.CategoryMCP, "branch.request")
+			r, ok := findOp(opsNow(t, f.app), oplog.CategoryMCP, "worktree.remove")
 			call = r
 			return ok && r.Status == oplog.StatusOK
 		})
@@ -117,8 +121,8 @@ func TestOpsAde(t *testing.T) {
 		if child.ID == "" {
 			t.Fatal("no git op is a child of the MCP call")
 		}
-		if child.Kind != "worktreeAdd" || child.Module != oplog.ModuleADE || len(child.Steps) == 0 || child.Command == nil {
-			t.Fatalf("child op = %+v, want an ade worktreeAdd with steps", child)
+		if child.Module != oplog.ModuleADE || len(child.Steps) == 0 || child.Command == nil {
+			t.Fatalf("child op = %+v, want an ade git op with steps", child)
 		}
 		folder := regexp.MustCompile(`/kira-space-wts/api/(\w+)`).FindStringSubmatch(*child.Command)
 		if folder == nil {

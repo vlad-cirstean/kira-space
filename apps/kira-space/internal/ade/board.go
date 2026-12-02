@@ -265,9 +265,8 @@ type TaskBoard struct {
 	stepMsgs         map[string]string          // task|step -> the Run dialog's edited message
 	agent            *agentmcp.Server
 	lease            *leaseState    // resource leases (leases.go)
-	branchReqs       branchRequests // open agent branch requests (P408)
 	taskReqs         taskRequests   // open orchestrator create_task requests (P571)
-	stateFiles       stateFiles     // state.yaml writers and late answers (P643)
+	stateFiles       stateFiles     // state.yaml writers (P643)
 	runNotes         runNotes       // run notes held while an MCP call waits on the user
 	wg               sync.WaitGroup // background setups and runs; Close waits
 	closeMu          sync.Mutex     // orders goTracked's wg.Add before Close's wg.Wait
@@ -295,7 +294,6 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 		taskMus: map[string]*sync.Mutex{}, archiving: map[string]int{}, finishes: map[string]agentmcp.Finish{}, claims: map[string]string{}, stepMsgs: map[string]string{},
 	}
 	if deps.Approvals != nil {
-		deps.Approvals.Register(approvals.KindBranchRequest, branchOwner{b})
 		deps.Approvals.Register(approvals.KindTaskCreate, taskCreateOwner{b})
 		deps.Approvals.Register(approvals.KindDetailsEdit, detailsOwner{b})
 	}
@@ -352,7 +350,6 @@ func (b *TaskBoard) Close() {
 	b.closeMu.Lock()
 	b.closed = true
 	b.closeMu.Unlock()
-	b.abandonAllBranchRequests()
 	b.abandonAllTaskRequests()
 	// Stop the MCP server first: a late finish_step must not start work after wg.Wait returns.
 	if err := b.agent.Close(); err != nil {
@@ -730,7 +727,7 @@ func (b *TaskBoard) toWireTask(t model.AdeTask, branchIDs []string, runs []model
 		EntryStepID: t.EntryStepID, Since: map[string]int{}, Est: t.Est, Color: t.Color, CreatedAt: t.CreatedAt,
 		StatusID: t.StatusID, StatusBy: t.StatusBy, StatusStep: t.StatusStep, ParentID: t.ParentID,
 		BranchIDs: make([]string, 0, len(branchIDs)), Runs: make([]adewire.Run, 0, len(runs)),
-		HandoverDrafts: []adewire.Handover{}, BranchRequestID: b.branchRequestOf(t.ID),
+		HandoverDrafts: []adewire.Handover{},
 	}
 	out.BranchIDs = append(out.BranchIDs, branchIDs...)
 	if t.JiraKey != "" || t.JiraURL != "" {

@@ -1,5 +1,4 @@
 import type { Page } from '@playwright/test';
-import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem } from '@workbench/testing/ui/approvals';
 import type { ControlSnapshot } from '../ipc/support/types';
 import {
@@ -15,8 +14,7 @@ import { gutterCell } from './studio/support/grid';
 import { openSettings } from './studio/support/settings';
 import { connectionRow, expandRow, findRow, openRowMenu } from './studio/support/tree';
 import { bandOfTask, FIXED_NOW, openPlan } from './support/adeV2';
-import { seedApprovals } from './support/approvals';
-import { contract } from './support/contract';
+import { detailsEditItem, seedApprovals } from './support/approvals';
 import { IPC } from './support/ipcChannels';
 
 // P764: a selected plan card holds its hover band and a 1.5px neutral ring.
@@ -217,8 +215,7 @@ test('a keyboard-focused checked switch rings 2px outside its edge', async ({ re
 });
 
 test('an unchecked checkbox keeps a dim edge on the field fill', async ({ relaunch }) => {
-  const [it] = contract<ApprovalItem[]>('ade-branch-adopt', 'ApprovalsService.List#adopt');
-  if (!it) throw new Error('contract has no item');
+  const it = detailsEditItem('ade-details-files');
   const { window: page } = await openPlan(relaunch, seedApprovals([liveItem(it, 1800, FIXED_NOW)]));
   const box = page.locator('[data-testid="approvals-dialog"]').getByRole('checkbox').first();
   await expect(box).toHaveAttribute('aria-checked', 'true');

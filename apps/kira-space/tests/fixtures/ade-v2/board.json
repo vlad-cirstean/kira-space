@@ -139,7 +139,6 @@
       "statusBy": "auto",
       "statusStep": "release",
       "handoverIn": null,
-      "branchRequestId": "",
       "handoverDrafts": []
     },
     {
@@ -260,7 +259,6 @@
       "statusBy": "auto",
       "statusStep": "plan",
       "handoverIn": null,
-      "branchRequestId": "",
       "handoverDrafts": []
     },
     {
@@ -570,7 +568,6 @@
       "statusBy": "auto",
       "statusStep": "review",
       "handoverIn": null,
-      "branchRequestId": "",
       "handoverDrafts": []
     },
     {
@@ -796,7 +793,6 @@
       "statusBy": "auto",
       "statusStep": "plan",
       "handoverIn": null,
-      "branchRequestId": "",
       "handoverDrafts": []
     },
     {
@@ -959,7 +955,6 @@
       "statusBy": "auto",
       "statusStep": "plan",
       "handoverIn": null,
-      "branchRequestId": "",
       "handoverDrafts": []
     },
     {
@@ -1028,7 +1023,6 @@
       "statusBy": "auto",
       "statusStep": "repro",
       "handoverIn": null,
-      "branchRequestId": "",
       "handoverDrafts": []
     },
     {
@@ -1097,7 +1091,6 @@
       "statusBy": "auto",
       "statusStep": "update",
       "handoverIn": null,
-      "branchRequestId": "",
       "handoverDrafts": []
     },
     {
@@ -1239,7 +1232,6 @@
       "statusBy": "auto",
       "statusStep": "plan",
       "handoverIn": null,
-      "branchRequestId": "",
       "handoverDrafts": []
     },
     {
@@ -1275,7 +1267,6 @@
       "statusBy": "auto",
       "statusStep": "spec",
       "handoverIn": null,
-      "branchRequestId": "",
       "handoverDrafts": []
     },
     {
@@ -1311,7 +1302,6 @@
       "statusBy": "auto",
       "statusStep": "",
       "handoverIn": null,
-      "branchRequestId": "",
       "handoverDrafts": []
     },
     {
@@ -1337,7 +1327,6 @@
       "statusBy": "auto",
       "statusStep": "",
       "handoverIn": null,
-      "branchRequestId": "",
       "handoverDrafts": []
     },
     {
@@ -1363,7 +1352,6 @@
       "statusBy": "auto",
       "statusStep": "",
       "handoverIn": null,
-      "branchRequestId": "",
       "handoverDrafts": []
     },
     {
@@ -1389,7 +1377,6 @@
       "statusBy": "auto",
       "statusStep": "",
       "handoverIn": null,
-      "branchRequestId": "",
       "handoverDrafts": []
     }
   ],

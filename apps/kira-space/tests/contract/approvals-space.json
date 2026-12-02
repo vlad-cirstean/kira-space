@@ -1,81 +1,71 @@
 {
   "ApprovalsService.List": [
     {
+      "agentNote": "x",
       "createdAt": 0,
       "expiresAt": 0,
-      "id": "branch.request:<id:1>",
-      "kind": "branch.request",
+      "id": "<masked>",
+      "kind": "exec.run",
       "operation": {
-        "class": "request",
-        "tone": "caution"
+        "class": "destructive",
+        "tone": "danger"
       },
       "origin": {
-        "client": "",
-        "cwd": "",
-        "source": "run",
-        "step": "two",
-        "task": "Fix login"
+        "client": "Go-http-client 1.1",
+        "cwd": "<work>/api",
+        "session": "git-session",
+        "source": "",
+        "step": "",
+        "task": "<id:1>"
       },
       "payload": {
-        "items": [
-          {
-            "base": "",
-            "branch": "feat/held",
-            "codeRepoId": "<masked>",
-            "from": "",
-            "holder": {
-              "branchId": "<id:2>",
-              "kind": "task",
-              "taskId": "<masked>",
-              "worktree": "<home>/kira-space-wts/lib/<wt>"
-            },
-            "id": "c0i0",
-            "kind": "adopt",
-            "repo": "lib",
-            "session": "",
-            "source": "run",
-            "stacked": [],
-            "stepName": "two",
-            "upstream": ""
-          },
-          {
-            "base": "",
-            "branch": "feat/new",
-            "codeRepoId": "<masked>",
-            "from": "feat/old",
-            "id": "c1i0",
-            "kind": "rename",
-            "repo": "api",
-            "session": "",
-            "source": "run",
-            "stacked": [],
-            "stepName": "two",
-            "upstream": "origin/feat/old"
-          },
-          {
-            "base": "",
-            "branch": "feat/w-new",
-            "codeRepoId": "<masked>",
-            "from": "feat/w-old",
-            "id": "c2i0",
-            "kind": "rename",
-            "repo": "web",
-            "session": "",
-            "source": "run",
-            "stacked": [],
-            "stepName": "two",
-            "upstream": ""
-          }
+        "context": "",
+        "declared": "destructive",
+        "effect": "destructive",
+        "outside": false,
+        "raw": "",
+        "repo": "api",
+        "request": null,
+        "server": "<work>/api",
+        "stages": [
+          [
+            {
+              "argv": [
+                "git",
+                "-C",
+                "<work>/api",
+                "worktree",
+                "remove",
+                "<home>/kira-space-wts/api/<wt>"
+              ],
+              "binary": "git",
+              "details": [
+                {
+                  "label": "Repository",
+                  "value": "api"
+                },
+                {
+                  "label": "Folder",
+                  "value": "<work>/api"
+                },
+                {
+                  "label": "Path",
+                  "value": "<home>/kira-space-wts/api/<wt>"
+                }
+              ],
+              "effect": "destructive",
+              "summary": "Remove worktree <home>/kira-space-wts/api/<wt>"
+            }
+          ]
         ],
-        "taskId": "<masked>",
-        "taskTitle": "Fix login"
+        "summary": "Remove worktree <home>/kira-space-wts/api/<wt>"
       },
-      "reason": "request",
+      "reason": "permission",
       "target": {
         "color": "",
-        "kind": "task",
-        "location": "",
-        "name": "Fix login",
+        "kind": "git",
+        "location": "<work>/api",
+        "name": "api",
         "readOnly": false
       }
     }
@@ -83,23 +73,8 @@
   "args:ApprovalsService.Answer": {
     "approve": true,
     "ids": [
-      "branch.request:<id:1>"
+      "exec.run:<id:2>"
     ],
-    "options": {
-      "branch.request:<id:1>": {
-        "itemIds": [
-          "c0i0",
-          "c1i0"
-        ],
-        "remoteItemIds": [
-          "c1i0"
-        ],
-        "shownItemIds": [
-          "c0i0",
-          "c1i0",
-          "c2i0"
-        ]
-      }
-    }
+    "options": null
   }
 }

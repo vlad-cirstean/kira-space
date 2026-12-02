@@ -103,3 +103,55 @@ test('contract: a git worktree remove card is destructive and names the reposito
   await expect(page.locator(t('exec-approval-argv'))).toContainText('worktree remove');
   await expect(page.locator(t('approval-target-name'))).toContainText('api');
 });
+
+// One branch on two tasks: each row shows the shared glyph naming the other task.
+const OTHER_TASK = 'T_search';
+const OTHER_ROW = 'b_search';
+
+function sharedBoard() {
+  const pair = contract<Fx[]>('ade-git-exec', 'AdeTaskService.Board#shared');
+  const [fx] = pair;
+  if (!fx || pair.length !== 2) throw new Error('contract has no shared pair');
+  return adeBoard((b) => {
+    const patch = (id: string, peer: { taskId: string; branchId: string }) => {
+      const at = b.branches.findIndex((x) => x.id === id);
+      const cur = b.branches[at];
+      if (!cur) throw new Error(`${id} missing`);
+      b.branches[at] = { ...cur, name: fx.name, shared: [{ ...peer, attached: false }] };
+    };
+    patch(ROW, { taskId: OTHER_TASK, branchId: OTHER_ROW });
+    patch(OTHER_ROW, { taskId: TASK, branchId: ROW });
+  });
+}
+
+test('contract: a branch on two tasks shows the shared glyph with the other task', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: sharedBoard() },
+  ]);
+  const row = page.locator(`${t('ade-branch-row')}[data-branch-id="${ROW}"]`);
+  await expect(row.locator(t('ade-branch-name'))).toHaveText('feat/shared');
+  const glyph = row.locator(t('ade-branch-shared'));
+  await expect(glyph).toBeVisible();
+  await expect(glyph).toHaveAttribute('aria-label', /Search v2/);
+  await expect(row.locator(t('ade-branch-detached'))).toHaveCount(0);
+});
+
+test('the task panel Main tab shows the same shared glyph', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: sharedBoard() },
+  ]);
+  await openTask(page, TASK);
+  await expect(
+    page
+      .locator(`${t('ade-task-branch')}[data-branch-id="${ROW}"]`)
+      .locator(t('ade-branch-shared')),
+  ).toBeVisible();
+  await openTask(page, OTHER_TASK);
+  await expect(
+    page
+      .locator(`${t('ade-task-branch')}[data-branch-id="${OTHER_ROW}"]`)
+      .locator(t('ade-branch-shared')),
+  ).toBeVisible();
+});

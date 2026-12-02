@@ -31,7 +31,6 @@
   },
   "AdeTaskService.UpdateTask#moved": {
     "branchIds": [],
-    "branchRequestId": "",
     "color": 0,
     "createdAt": 0,
     "entryStepId": "implement",

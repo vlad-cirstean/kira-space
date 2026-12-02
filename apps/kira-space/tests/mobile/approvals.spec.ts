@@ -14,12 +14,6 @@ const taskItem = (): ApprovalItem => {
   if (!it) throw new Error('contract has no task.create item');
   return it;
 };
-const branchItem = (): ApprovalItem => {
-  const it = pending().find((i) => i.kind === 'branch.request');
-  if (!it) throw new Error('contract has no branch.request item');
-  return it;
-};
-
 const detailsItem = (): ApprovalItem => {
   const [it] = contract<ApprovalItem[]>('mobile-approvals', 'http:GET /api/approvals#detailsEdit');
   if (!it) throw new Error('contract has no details.edit item');
@@ -78,7 +72,7 @@ test('contract: Approve sends the answer once with a key, then the push removes 
 }) => {
   pair(server);
   const it = taskItem();
-  const kept = branchItem();
+  const kept = detailsItem();
   server.state.replies.approvals = [it, kept];
   await app();
   await expect(page.locator(t('phone-approval'))).toHaveCount(2);
@@ -177,27 +171,6 @@ test('contract: an expired device returns to the pairing screen on Approve', asy
   await page.locator(t(`approval-approve-${it.id}`)).click();
   await expect(page.locator(t('pair-screen'))).toBeVisible();
   await expect(page.locator(t('pair-notice'))).toContainText('expired');
-});
-
-test('contract: a branch request shows the holder without a path and answers with its options', async ({
-  app,
-  page,
-  server,
-}) => {
-  pair(server);
-  const it = branchItem();
-  server.state.replies.approvals = [it];
-  await app();
-  const holder = page.locator(t('ade-branch-request-holder-c1i1'));
-  await expect(holder).toContainText('feat-x');
-  await expect(page.locator(t(`approval-item-${it.id}`))).not.toContainText('wt/');
-  await page.locator(t(`approval-approve-${it.id}`)).click();
-  await expect.poll(() => answers(server).length).toBe(1);
-  expect(JSON.parse(answers(server)[0]?.body ?? '{}')).toEqual({
-    ids: [it.id],
-    approve: true,
-    options: { [it.id]: { itemIds: ['c1i1'], remoteItemIds: [], shownItemIds: ['c1i1'] } },
-  });
 });
 
 test('contract: a details edit shows its cause and files and answers with the paths', async ({

@@ -345,7 +345,12 @@ func TestGitExecApprovalItem(t *testing.T) {
 	if it.Target.Kind != "git" || it.Target.Name != "api" {
 		t.Fatalf("target = %+v, want git api", it.Target)
 	}
-	answerItem(t, f.app, it, false)
+	// Contract approvals-space: tests/ui/approvals.spec.ts, network-offline.spec.ts and toast-placement.spec.ts
+	// render the item and answer it.
+	mask := flowharness.Mask("id", "requestId", "expiresAtMs", "createdAt", "expiresAt", "startedAt", "durationMs")
+	f.app.Contract(t, "approvals-space", "ApprovalsService.List", []approvals.Item{it}, mask)
+	f.app.Contract(t, "approvals-space", "args:ApprovalsService.Answer", approvals.AnswerArgs{IDs: []string{it.ID}, Approve: true}, mask)
+	answerItem(t, f.app, it, true)
 	await(t, ch)
 }
 

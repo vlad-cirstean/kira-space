@@ -275,7 +275,6 @@
   },
   "AdeTaskService.Task#created": {
     "branchIds": [],
-    "branchRequestId": "",
     "color": 0,
     "createdAt": 0,
     "entryStepId": "spec",
@@ -301,7 +300,6 @@
   },
   "AdeTaskService.Task#done": {
     "branchIds": [],
-    "branchRequestId": "",
     "color": 0,
     "createdAt": 0,
     "entryStepId": "done",
@@ -618,7 +616,6 @@
   },
   "AdeTaskService.Task#manual": {
     "branchIds": [],
-    "branchRequestId": "",
     "color": 0,
     "createdAt": 0,
     "entryStepId": "spec",
@@ -820,7 +817,6 @@
   },
   "AdeTaskService.Task#moved": {
     "branchIds": [],
-    "branchRequestId": "",
     "color": 0,
     "createdAt": 0,
     "entryStepId": "implement",
@@ -1103,7 +1099,6 @@
   },
   "AdeTaskService.Task#return": {
     "branchIds": [],
-    "branchRequestId": "",
     "color": 0,
     "createdAt": 0,
     "entryStepId": "implement",

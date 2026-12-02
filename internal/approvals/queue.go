@@ -15,19 +15,18 @@ import (
 
 // Kinds known to the apps.
 const (
-	KindDbQuery       = "db.query"
-	KindDbResponse    = "db.response"
-	KindDbExemption   = "db.exemption"
-	KindKubeRead      = "kube.read"
-	KindKubeResponse  = "kube.response"
-	KindProofReview   = "proof.review"
-	KindBranchRequest = "branch.request"
-	KindTaskCreate    = "task.create"
-	KindDetailsEdit   = "details.edit"
-	KindScriptRun     = "script.run"
-	KindAPIRequest    = "api.request"
-	KindAPIResponse   = "api.response"
-	KindExecRun       = "exec.run"
+	KindDbQuery      = "db.query"
+	KindDbResponse   = "db.response"
+	KindDbExemption  = "db.exemption"
+	KindKubeRead     = "kube.read"
+	KindKubeResponse = "kube.response"
+	KindProofReview  = "proof.review"
+	KindTaskCreate   = "task.create"
+	KindDetailsEdit  = "details.edit"
+	KindScriptRun    = "script.run"
+	KindAPIRequest   = "api.request"
+	KindAPIResponse  = "api.response"
+	KindExecRun      = "exec.run"
 )
 
 // Item is one pending approval as the window renders it. Payload is per kind, validated by the client.

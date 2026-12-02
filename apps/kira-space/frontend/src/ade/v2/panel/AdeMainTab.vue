@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import CodiconIcon from '@theme/CodiconIcon.vue';
 import InlineState from '@theme/components/InlineState.vue';
 import SectionHeading from '@theme/components/SectionHeading.vue';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Badge } from '@theme/components/ui/badge';
-import { Button } from '@theme/components/ui/button';
 import { Field, FieldLabel } from '@theme/components/ui/field';
 import { Switch } from '@theme/components/ui/switch';
 import { TooltipDisabledTrigger } from '@theme/components/ui/tooltip';
@@ -13,7 +11,6 @@ import { t } from '@theme/i18n';
 import { rowMeta } from '@theme/lib/rowVariants';
 import { useTaskAction } from '@workbench/behaviour/asyncAction';
 import { useKeptScroll } from '@workbench/behaviour/viewState';
-import { useApprovalsStore } from '@workbench/state/approvals';
 import { computed, useTemplateRef } from 'vue';
 import AdeParentChip from '../AdeParentChip.vue';
 import { orchestratorToggle } from '../board/kind';
@@ -33,7 +30,6 @@ import { useEstimateWrite } from './useEstimateWrite';
 // Main tab: the editable fields, the branches, then the workflow.
 const props = defineProps<{ card: CardModel }>();
 
-const approvalsStore = useApprovalsStore();
 const update = useUpdateTask();
 const boardUi = useAdeBoardUiStore();
 
@@ -86,25 +82,6 @@ useKeptScroll(() => `ade:task:${props.card.task.id}:main`, bodyEl);
             :error="est.error.value"
             @save="est.save"
           />
-        </div>
-      </Field>
-      <Field
-        v-if="task.branchRequestId"
-        orientation="responsive"
-        data-testid="ade-task-branch-request-row"
-      >
-        <FieldLabel>{{ t('space.ade.taskTab.branchRequest.label') }}</FieldLabel>
-        <div class="flex min-w-0 items-center gap-1.5">
-          <span>{{ t('space.ade.taskTab.branchRequest.status') }}</span>
-          <Button
-            variant="toolbar"
-            size="kira"
-            class="ml-auto"
-            data-testid="ade-task-branch-request-open"
-            @click="approvalsStore.open(`branch.request:${task.branchRequestId}`)"
-            ><CodiconIcon name="git-compare" :size="13" />
-            {{ t('space.ade.board.branchTag.review.label') }}</Button
-          >
         </div>
       </Field>
       <Field v-if="card.parent" orientation="responsive" data-testid="ade-task-parent-row">

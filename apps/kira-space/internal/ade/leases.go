@@ -375,7 +375,6 @@ func (b *TaskBoard) endLeases(key leases.Key) {
 	b.lease.markEnded(key)
 	b.lease.mu.Unlock()
 	b.lease.book.ReleaseSession(key)
-	b.withdrawOwnerBranchCalls(string(key)) // detached approvals die with their owner
 }
 
 // --- agent tools ---------------------------------------------------------------------------------

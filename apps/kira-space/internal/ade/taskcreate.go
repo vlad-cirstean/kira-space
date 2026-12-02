@@ -213,7 +213,7 @@ func (b *TaskBoard) SpawnTask(ctx context.Context, call agentmcp.SpaceCall, args
 	case <-ctx.Done():
 		verdict = b.finishWait(req, taskAbandoned)
 	}
-	finishApprovalOp(op, verdictDecision(verdict))
+	finishApprovalOp(op, verdict)
 	if noted {
 		b.releaseRunNote(call.TaskID, call.RunID)
 	}

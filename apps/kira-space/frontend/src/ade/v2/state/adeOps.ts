@@ -30,9 +30,6 @@ export type AdeOpKind =
   | 'leaseRelease'
   // Backend ops mirrored from the op log (`adeOpMirror.ts`).
   | 'agentApproval'
-  | 'agentBranches'
-  | 'agentRename'
-  | 'agentChange'
   | 'agentWorktreeRemove'
   | 'agentFetch'
   | 'agentPush'
@@ -93,12 +90,6 @@ export function opLoadingText(kind: AdeOpKind): string {
       return t('space.ade.ops.leaseRelease.loading');
     case 'agentApproval':
       return t('space.ade.ops.agentApproval.loading');
-    case 'agentBranches':
-      return t('space.ade.ops.agentBranches.loading');
-    case 'agentRename':
-      return t('space.ade.ops.agentRename.loading');
-    case 'agentChange':
-      return t('space.ade.ops.agentChange.loading');
     case 'agentWorktreeRemove':
       return t('space.ade.ops.agentWorktreeRemove.loading');
     case 'agentFetch':

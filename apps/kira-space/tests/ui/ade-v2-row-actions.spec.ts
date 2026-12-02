@@ -1,8 +1,5 @@
-import type { ApprovalItem } from '@shared/domain/approvals';
-import { liveItem } from '@workbench/testing/ui/approvals';
 import { expect, test } from './fixtures';
-import { adeBoard, adeFixture, FIXED_NOW, openPlan, revealHead } from './support/adeV2';
-import { seedApprovals } from './support/approvals';
+import { adeBoard, adeFixture, openPlan, revealHead } from './support/adeV2';
 import { pick } from './support/branchMenu';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -178,29 +175,6 @@ test('the card menu switches the workflow; a refusal opens the confirm and Yes r
     confirmedRuns: runs,
     confirmedLogs: logs,
   });
-});
-
-// Backend half: adeflow branchrename_test.go (contract ade-branch-rename): a rename still asks the user.
-test('the branch request chip on the card reopens the approvals item', async ({ relaunch }) => {
-  const [it] = contract<ApprovalItem[]>('ade-branch-rename', 'ApprovalsService.List#branch');
-  if (!it) throw new Error('contract has no item');
-  const live = liveItem(it, 1800, FIXED_NOW);
-  const { window: page } = await openPlan(relaunch, [
-    ...seedApprovals([live]),
-    {
-      channel: IPC.adeTaskBoard,
-      response: adeBoard((b) => {
-        const task = b.tasks.find((x) => x.id === 'T_alerts');
-        if (!task) throw new Error('T_alerts missing');
-        task.branchRequestId = live.id.slice('branch.request:'.length);
-      }),
-    },
-  ]);
-  await expect(page.locator(t('approvals-dialog'))).toBeVisible();
-  await page.keyboard.press('Shift+Escape');
-  await expect(page.locator(t('approvals-dialog'))).toHaveCount(0);
-  await page.locator(`${card('T_alerts')} ${t('ade-card-branch-request')}`).click();
-  await expect(page.locator(t('approvals-dialog'))).toBeVisible();
 });
 
 // Backend half: adeflow trackedupdates_test.go (seen). Opening the link in the browser has its own flow.

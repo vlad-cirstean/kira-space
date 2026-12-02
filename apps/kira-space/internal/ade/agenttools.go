@@ -130,14 +130,6 @@ func (b *TaskBoard) taskCandidates(tc *taskCtx, cfgs []model.AdeRepoConfig) []re
 	return out
 }
 
-func (b *TaskBoard) setupInfo(sb model.AdeTaskBranch, worktree string) agentmcp.SetupInfo {
-	row, err := b.deps.Tasks.GetSetup(sb.ID)
-	if err != nil {
-		row = nil
-	}
-	return setupInfoFrom(row, worktree)
-}
-
 // setupInfoFrom is setupInfo over a row the caller already read; nil means no setup row.
 func setupInfoFrom(row *model.AdeWorktreeSetup, worktree string) agentmcp.SetupInfo {
 	if row == nil {
@@ -323,80 +315,12 @@ func (b *TaskBoard) reservedBranchText(ctx context.Context, codeRepoID, name str
 	return "", nil
 }
 
-// createBranch makes one branch under the agent's name and its worktree. A ToolError is a failure
-// of this branch alone.
-func (b *TaskBoard) createBranch(ctx context.Context, sb model.AdeTaskBranch, nick, wanted string) (agentmcp.RequestedBranch, error) {
-	if sb.Kind != model.AdeBranchKindMine {
-		return agentmcp.RequestedBranch{}, agentmcp.ToolError(fmt.Sprintf("The branch of %s on this task is not yours to create.", nick))
-	}
-	rec, err := b.deps.CodeRepos.Get(sb.CodeRepoID)
-	if err != nil {
-		return agentmcp.RequestedBranch{}, err
-	}
-	if rec == nil {
-		return agentmcp.RequestedBranch{}, agentmcp.ToolError(fmt.Sprintf("Repo %s is no longer registered.", nick))
-	}
-	fresh := sb.Name == ""
-	res, err := b.ensureWorktree(ctx, *rec, sb, newBranchName{wanted: wanted})
-	if err != nil {
-		return agentmcp.RequestedBranch{}, toolErr(err)
-	}
-	if fresh {
-		if err := b.deps.Tasks.SetBranchOrigin(sb.ID, model.AdeBranchOriginAgent); err != nil {
-			return agentmcp.RequestedBranch{}, err
-		}
-		sb.Name = res.Name
-	}
-	if res.Fresh {
-		if err := b.startSetup(*rec, sb, res.Name, res.Path, b.onSetupReady); err != nil {
-			return agentmcp.RequestedBranch{}, err
-		}
-	}
-	outcome := agentmcp.BranchExisting
-	if res.Fresh {
-		outcome = agentmcp.BranchCreated
-	}
-	return agentmcp.RequestedBranch{BranchInfo: b.branchInfo(sb, nick, res.Path), Outcome: outcome}, nil
-}
-
 // checkedOutName names what a row's own folder holds: its branch, or "HEAD" for a detached commit.
 func checkedOutName(head string) string {
 	if head == "" {
 		return "HEAD"
 	}
 	return head
-}
-
-// switchedNext is the next-step hint for a row whose own folder holds another branch or a detached
-// commit. "" when the folder is attached or missing.
-func switchedNext(sb model.AdeTaskBranch, at attachment) string {
-	if !at.detached {
-		return ""
-	}
-	if at.head == "" {
-		return "The task folder " + at.own + " is on a detached commit, not " + sb.Name + ". Run git switch " + sb.Name + " there, or git switch -c NEW there: the task row follows the folder."
-	}
-	return "The task folder " + at.own + " holds " + at.head + ", not " + sb.Name + ". Run git switch " + sb.Name + " there to go back; Kira Space moves the task row to " + at.head + " when you leave it."
-}
-
-func (b *TaskBoard) branchInfo(sb model.AdeTaskBranch, nick, worktree string) agentmcp.BranchInfo {
-	info := agentmcp.BranchInfo{Repo: nick, Branch: sb.Name, Base: sb.Base, Worktree: worktree, Setup: b.setupInfo(sb, worktree)}
-	switch info.Setup.State {
-	case model.AdeSetupRunning:
-		info.Next = "The worktree is still preparing: its setup is in repos[].setup of state.yaml. Edit in " + worktree + " only when it shows done."
-	case model.AdeSetupFailed:
-		info.Next = "The worktree setup failed. Tell the user; do not edit until it is fixed."
-		if info.Setup.Note != "" {
-			info.Next += " Reason: " + info.Setup.Note
-		}
-	default:
-		if worktree == "" {
-			info.Next = "No worktree. Add one with git through exec: git worktree add <nextWorktree of state.yaml> " + sb.Name + "."
-		} else {
-			info.Next = "Ready. Work in " + worktree + "."
-		}
-	}
-	return info
 }
 
 // setupDone returns the channel that closes when the branch's live setup run has recorded its
@@ -408,28 +332,6 @@ func (b *TaskBoard) setupDone(branchID string) <-chan struct{} {
 		return lr.done
 	}
 	return nil
-}
-
-// taskBranch resolves repo and branch to the task's live branch row.
-func (b *TaskBoard) taskBranch(taskID, repo, branch string) (br model.AdeTaskBranch, nick string, err error) {
-	tc, err := b.spaceCtx(taskID)
-	if err != nil {
-		return br, "", err
-	}
-	_, cfgs, err := b.registeredCandidates()
-	if err != nil {
-		return br, "", err
-	}
-	id, err := resolveRepoRef(repo, b.taskCandidates(tc, cfgs), "task")
-	if err != nil {
-		return br, "", err
-	}
-	for _, br := range tc.branches {
-		if br.CodeRepoID == id && br.Name == branch {
-			return br, tc.nick[id], nil
-		}
-	}
-	return br, "", agentmcp.ToolError(fmt.Sprintf("Branch %q is not on this task in that repo. Add it with git worktree add through exec.", branch))
 }
 
 // taskRow resolves an agent's row selector: worktree when given, else repo and branch. repo and branch

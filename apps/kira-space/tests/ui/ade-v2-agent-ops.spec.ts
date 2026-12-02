@@ -4,9 +4,9 @@ import { openPlan } from './support/adeV2';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// Agent ops the backend records (branch requests, approval wait, remote tools) show on the task card
+// Agent ops the backend records (worktree remove, approval wait, remote tools) show on the task card
 // as a chip while running; only a failure past 2 s toasts. Backend half: adeflow
-// TestAgentBranchRequest and the agentmcp op records.
+// TestAgentWorktreeRemove and the agentmcp op records.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const card = (page: Page) => page.locator('[data-testid="ade-card"][data-task-id="T_cart"]');
@@ -18,9 +18,9 @@ function opRecord(overrides: Record<string, unknown>): Record<string, unknown> {
     id: 'op-1',
     startedAt: new Date().toISOString(),
     durationMs: null,
-    kind: 'agentBranches',
+    kind: 'agentWorktreeRemove',
     status: 'running',
-    command: 'api, web',
+    command: 'api/feat/x',
     error: null,
     category: 'agent',
     module: 'ade',
@@ -48,12 +48,12 @@ async function open(relaunch: Parameters<typeof openPlan>[0]) {
   return page;
 }
 
-test('a running branch request shows a chip on the card until it finishes', async ({
+test('a running worktree remove shows a chip on the card until it finishes', async ({
   relaunch,
 }) => {
   const page = await open(relaunch);
   await push(page, opRecord({}));
-  await expect(chip(page)).toHaveAttribute('data-op', 'agentBranches');
+  await expect(chip(page)).toHaveAttribute('data-op', 'agentWorktreeRemove');
   await push(page, opRecord({ status: 'ok', durationMs: 400 }));
   await expect(chip(page)).toHaveCount(0);
   await expect(toast(page)).toHaveCount(0);
@@ -89,17 +89,17 @@ test('a finish past 2 s does not toast; a slow failure toasts the error', async 
   await push(page, opRecord({ status: 'ok', durationMs: 3000 }));
   await expect(chip(page)).toHaveCount(0);
   await expect(toast(page)).toHaveCount(0);
-  await push(page, opRecord({ id: 'op-2', kind: 'agentRename' }));
+  await push(page, opRecord({ id: 'op-2', kind: 'agentReconcile' }));
   await push(
     page,
     opRecord({
       id: 'op-2',
-      kind: 'agentRename',
+      kind: 'agentReconcile',
       status: 'error',
-      error: 'remote refused the rename',
+      error: 'git refused the change',
       durationMs: 3000,
     }),
   );
-  await expect(toast(page).filter({ hasText: 'remote refused the rename' })).toBeVisible();
+  await expect(toast(page).filter({ hasText: 'git refused the change' })).toBeVisible();
   await expect(chip(page)).toHaveCount(0);
 });

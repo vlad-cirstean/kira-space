@@ -1052,7 +1052,7 @@ func finishStatus(tool string, args map[string]any) (string, bool) {
 }
 
 // recordMCPResult keeps what a scripted tool call returned, as <dir>/mcp-<tool>-<n>.json. A state call
-// is named by its action, mcp-branch.request-<n>.json, so each action counts on its own.
+// is named by its action, mcp-lease.acquire-<n>.json, so each action counts on its own.
 func recordMCPResult(dir, tool string, args map[string]any, res *mcp.CallToolResult) {
 	if action, _ := args["action"].(string); tool == "state" && action != "" {
 		tool = action

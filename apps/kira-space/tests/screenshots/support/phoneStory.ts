@@ -112,27 +112,17 @@ export async function routePhoneReads(page: Page): Promise<void> {
 
 export const phoneReplies = () => ({ board: phoneBoard(), sessions: phoneSessions() });
 
-/** An agent's request to rename the branches of the story task. */
-export function phoneBranchRequest(): ApprovalItem {
+/** An orchestrator's request for a child task of the story task. */
+export function phoneTaskRequest(): ApprovalItem {
   const [base] = contract<ApprovalItem[]>(
     'mobile-approvals',
     'http:GET /api/approvals#pending',
-  ).filter((i) => i.kind === 'branch.request');
-  if (!base) throw new Error('contract has no branch.request item');
-  const item = (id: string, repoId: string, repo: string, from: string) => ({
-    ...((base.payload as { items: Rec[] }).items[0] as Rec),
-    id,
-    kind: 'rename',
-    codeRepoId: repoId,
-    repo,
-    branch: STORY.branch,
-    from,
-    holder: undefined,
-  });
+  ).filter((i) => i.kind === 'task.create');
+  if (!base) throw new Error('contract has no task.create item');
   return liveItem(
     {
       ...base,
-      id: 'branch.request:story-rename',
+      id: 'task.create:story-child',
       origin: {
         client: 'Claude Code 2.1.318',
         cwd: '',
@@ -141,14 +131,10 @@ export function phoneBranchRequest(): ApprovalItem {
         task: STORY.taskTitle,
       },
       payload: {
-        taskId: STORY.taskId,
-        taskTitle: STORY.taskTitle,
-        items: [
-          item('c1i1', 'repo-api', 'acme-api', 'orders-csv'),
-          item('c1i2', 'repo-web-app', 'acme-web', 'orders-csv'),
-        ],
+        ...(base.payload as Rec),
+        parentTaskId: STORY.taskId,
+        parentTitle: STORY.taskTitle,
       },
-      target: { color: '', kind: '', location: '', name: STORY.taskTitle, readOnly: false },
     } as ApprovalItem,
     1800,
     CAPTURE_NOW,

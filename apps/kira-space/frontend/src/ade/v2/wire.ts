@@ -511,8 +511,6 @@ export interface Task {
   handoverIn: Handover | null;
   /** Open drafts sessions wrote; they become handed on the next stage move. */
   handoverDrafts: Handover[];
-  /** The open request an agent waits on for this task; '' when none. */
-  branchRequestId: string;
   /** The orchestrator that spawned the task; the parent may be archived, so it need not be on the board. */
   parentId?: string;
   parentTitle?: string;

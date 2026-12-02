@@ -162,7 +162,7 @@ func liveWork(repositories *repos.Repos, registry *terminal.Registry, scriptsLiv
 func wireAdeTask(
 	repositories *repos.Repos, events *bridge.Events, git gitWired, tracker *ade.Tracker, closeTerminal func(string) error,
 	closeWindow func(key string) bool, credentials *gitcred.Relay, keepAwake *bridge.KeepAwakeService,
-	notifier *agentnotify.Notifier, usage *agentusage.Service, rebaseTimeout, branchRequestWait, callWait, leaseTTL time.Duration, leaseNow func() time.Time, leaseElapsed func() time.Duration, updates ade.UpdatesConfig, runs *scriptruns.Service,
+	notifier *agentnotify.Notifier, usage *agentusage.Service, rebaseTimeout, taskRequestWait, callWait, leaseTTL time.Duration, leaseNow func() time.Time, leaseElapsed func() time.Duration, updates ade.UpdatesConfig, runs *scriptruns.Service,
 	agents harness.Selector, promptSink prompts.Sink, approvalQueue *approvals.Queue, repoFiles *repocfg.Store,
 	proofs ade.ProofLinks, dbMcp ade.DbMcpSessions, onReposChanged func(),
 ) *ade.TaskBoard {
@@ -255,7 +255,7 @@ func wireAdeTask(
 		HomeDir:          userHome,
 		RebaseTimeout:    rebaseTimeout,
 		CallWait:         callWait,
-		TaskRequestWait:  branchRequestWait,
+		TaskRequestWait:  taskRequestWait,
 		Now:              time.Now,
 		LeaseTTL:         leaseTTL,
 		LeaseNow:         leaseNow,

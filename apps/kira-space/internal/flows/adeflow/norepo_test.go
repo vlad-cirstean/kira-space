@@ -6,9 +6,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/shell"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -57,10 +59,15 @@ func TestRepolessWorkflow(t *testing.T) {
 		// The agent holds its MCP calls until the "started" snapshot is taken, else repo.declare races it.
 		hold := filepath.Join(t.TempDir(), "hold")
 		t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-		f := newNRFixture(t, map[string][]fakeagent.Action{
-			"tasks": {{WaitBefore: hold, MCP: []fakeagent.MCPCall{pick, requestCall([2]string{"api", "feat/agent"})}, Name: "done"}},
+		f := newNRFixture(t, nil, outsideOneYML+agentStep("two", ""))
+		// The agent makes the branch with git through exec, naming the declared repo with -C.
+		wt := filepath.Join(ade.WorktreesBase(f.app.Home), "api", ids.New(ids.Worktree))
+		add := fakeagent.MCPCall{Server: dbSrvName, Tool: "exec", Tolerate: true, Args: map[string]any{
+			"command": "git -C " + filepath.Join(f.app.Work, "api") + " worktree add " + wt + " -b feat/agent", "intent": "flow test", "effect": "write"}}
+		claude(f.app, map[string][]fakeagent.Action{
+			"tasks": {{WaitBefore: hold, MCP: []fakeagent.MCPCall{pick, add}, Name: "done"}},
 			"api":   {{Name: "done"}},
-		}, outsideOneYML+agentStep("two", ""))
+		})
 		if _, err := f.app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: f.task.ID, BranchNames: map[string]string{}}); err != nil {
 			t.Fatalf("StartRun: %v", err)
 		}

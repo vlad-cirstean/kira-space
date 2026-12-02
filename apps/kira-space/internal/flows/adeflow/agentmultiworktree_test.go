@@ -96,27 +96,6 @@ func TestAgentMultiWorktree(t *testing.T) {
 		}
 	})
 
-	t.Run("rename and change resolve in a two-branch repo", func(t *testing.T) {
-		f := newRemoveFixture(t, []fakeagent.Action{{Name: "done"}})
-		f.agentCreate(t, "api", "feat/one")
-		two := f.agentCreate(t, "api", "feat/two")
-		call := agentmcp.SpaceCall{TaskID: f.task.ID}
-		for _, args := range []agentmcp.RenameBranchArgs{
-			{Repo: "api", From: "feat/two", To: "main"},
-			{Worktree: two.Worktree, From: "feat/two", To: "main"},
-		} {
-			res, err := f.app.W.AdeBoard.RenameBranch(ctx, call, args)
-			if err != nil || res.Outcome != agentmcp.BranchFailed || strings.Contains(res.Next, "matches several repos") || !strings.Contains(res.Next, "main") {
-				t.Fatalf("RenameBranch %+v = %+v, %v; want the reserved-name refusal", args, res, err)
-			}
-		}
-		res, err := f.app.W.AdeBoard.ChangeBranch(ctx, call, agentmcp.ChangeBranchArgs{Worktree: two.Worktree, From: "feat/two", To: "no/such"})
-		if err != nil || res.Outcome != agentmcp.BranchFailed || !strings.Contains(res.Next, "does not exist locally") {
-			t.Fatalf("ChangeBranch = %+v, %v; want the missing-local-branch refusal", res, err)
-		}
-		f.noApproval(t)
-	})
-
 	t.Run("the tool path", func(t *testing.T) {
 		f := newRemoveFixture(t, []fakeagent.Action{{Name: "done"}})
 		f.agentCreate(t, "api", "feat/one")

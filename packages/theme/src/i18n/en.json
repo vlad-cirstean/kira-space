@@ -1570,9 +1570,6 @@
       }
     },
     "prompt": {
-      "branchRequest": {
-        "title": "Approve branches · {task}"
-      },
       "count": {
         "approval": {
           "title": "{count} things await your approval"
@@ -1693,9 +1690,6 @@
         },
         "branchOnTask": {
           "body": "That branch is already on a task."
-        },
-        "branchRequestGone": {
-          "body": "This branch request was already answered."
         },
         "draftInRepo": {
           "body": "This task already has a branch slot waiting for a name in that repository."
@@ -8156,50 +8150,6 @@
           "status": "Up to date"
         }
       },
-      "branchRequest": {
-        "op": {
-          "label": "Branches · {count}"
-        },
-        "renameRemote": {
-          "label": "Also rename {upstream} on the remote"
-        },
-        "risk": {
-          "detachesMain": {
-            "status": "Detaches main"
-          },
-          "dirty": {
-            "status": "Dirty worktree ({count})"
-          }
-        },
-        "source": {
-          "automation": {
-            "label": "Script run"
-          },
-          "run": {
-            "label": "Run · {step}"
-          },
-          "session": {
-            "label": "Session · {step}"
-          }
-        },
-        "tag": {
-          "change": {
-            "label": "Change from {from}"
-          },
-          "heldBy": {
-            "label": "Held by {task}"
-          },
-          "heldByMain": {
-            "label": "Held by main checkout"
-          },
-          "rename": {
-            "label": "Rename from {from}"
-          },
-          "stacked": {
-            "label": "Also renames {branches}"
-          }
-        }
-      },
       "context": {
         "applies": {
           "hint": "Agents started after you save get the new text. That covers new sessions, headless steps and smart scripts. Running sessions keep theirs."
@@ -8862,12 +8812,6 @@
         "agentApproval": {
           "loading": "Waiting for your approval…"
         },
-        "agentBranches": {
-          "loading": "Creating branches…"
-        },
-        "agentChange": {
-          "loading": "Applying branch change…"
-        },
         "agentFetch": {
           "loading": "Fetching remote…"
         },
@@ -8876,9 +8820,6 @@
         },
         "agentReconcile": {
           "loading": "Updating the task rows…"
-        },
-        "agentRename": {
-          "loading": "Renaming branch…"
         },
         "agentWorktreeRemove": {
           "loading": "Removing worktree…"
@@ -10291,10 +10232,6 @@
           "trigger": {
             "aria": "Change branch or repository"
           }
-        },
-        "branchRequest": {
-          "label": "Branch request",
-          "status": "An agent waits for your approval"
         },
         "issue": {
           "label": "Issue"

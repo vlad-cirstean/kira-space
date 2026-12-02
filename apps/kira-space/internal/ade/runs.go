@@ -423,7 +423,7 @@ func (b *TaskBoard) prepareStepWorktrees(ctx context.Context, tc *taskCtx, def s
 
 // prepareWorktrees makes every mine branch's worktree exist and starts a setup in each new one. When the
 // step is run by an agent, an unnamed branch the user did not name gets none: the run starts in the repo
-// root and the agent asks for the branch through state branch.request; Kira Space names it. Any other step
+// root and the agent creates the branch with git through exec. Any other step
 // cannot ask, so its unnamed branch takes a name derived from the task title.
 func (b *TaskBoard) prepareWorktrees(ctx context.Context, tc *taskCtx, names map[string]string, agentStep bool) (map[string]string, error) {
 	var (
@@ -482,7 +482,7 @@ func (b *TaskBoard) prepareWorktree(ctx context.Context, sb model.AdeTaskBranch,
 		return "", invalid("code repo %s not found", sb.CodeRepoID)
 	}
 	if agentStep && sb.Name == "" && names[sb.ID] == "" {
-		return rec.Root, nil // the agent creates the branch via state branch.request
+		return rec.Root, nil // the agent creates the branch with git through exec
 	}
 	res, err := b.ensureWorktree(ctx, *rec, sb, newBranchName{title: title, wanted: names[sb.ID]})
 	if err != nil {
