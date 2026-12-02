@@ -57,7 +57,7 @@ require (
 	github.com/twmb/franz-go/pkg/kmsg v1.15.2
 	github.com/vektah/gqlparser/v2 v2.5.64
 	github.com/wailsapp/wails/v3 v3.1.0
-	github.com/wasilibs/go-pgquery v0.0.0-20261027025405-3048dd293555
+	github.com/wasilibs/go-pgquery v0.0.0-20261201015026-6cf36888cb11
 	github.com/yuin/goldmark v1.8.7
 	go.mongodb.org/mongo-driver/v2 v2.10.1
 	go.yaml.in/yaml/v3 v3.0.6
