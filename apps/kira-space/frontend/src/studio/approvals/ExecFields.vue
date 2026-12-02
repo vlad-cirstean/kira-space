@@ -198,7 +198,7 @@ const toggleable = (f: ExecField): boolean => valueLines(f).length > FOLD_AFTER;
           </dd>
         </template>
         <template v-else>
-          <dt class="col-start-1 flex items-baseline justify-end gap-1.5">
+          <dt class="col-start-1 flex h-control-sm items-center justify-end gap-1.5 self-start">
             <span class="text-kira-sm text-muted-foreground" :data-testid="`${prefix}-caption`">{{
               pillLabel(b.group)
             }}</span>

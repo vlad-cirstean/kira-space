@@ -31,10 +31,11 @@ const noteGeometry = (page: Page): Promise<NoteGeometry[]> =>
       const value = note.parentElement?.firstElementChild;
       if (!value) throw new Error('note without a value');
       const n = note.getBoundingClientRect();
+      const glyph = note.firstElementChild?.getBoundingClientRect().left ?? n.left;
       const v = value.getBoundingClientRect();
       const centre = n.top + Math.min(8, n.height / 2); // the note's first line
       return {
-        left: n.left,
+        left: glyph,
         centreInside: centre > v.top && centre < v.bottom,
         line: value.textContent ?? '',
       };

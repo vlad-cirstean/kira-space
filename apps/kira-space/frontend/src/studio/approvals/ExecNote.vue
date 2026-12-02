@@ -16,7 +16,7 @@ const glyphTone = (tone: StatusTone): string =>
 
 <template>
   <span
-    class="col-start-2 flex min-w-0 items-start gap-1 pl-4 font-ui text-kira-sm text-muted-foreground @max-xl:hidden"
+    class="col-start-2 flex min-w-0 justify-self-stretch items-start gap-1 pl-4 font-ui text-kira-sm text-muted-foreground @max-xl:hidden"
     :data-testid="`${prefix}-field-note`"
     :data-tone="tone"
   >
