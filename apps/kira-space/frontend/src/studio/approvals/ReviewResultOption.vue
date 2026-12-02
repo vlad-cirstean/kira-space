@@ -13,17 +13,13 @@ import { computed, ref } from 'vue';
 const props = defineProps<{ item: ApprovalItem }>();
 const emit = defineEmits<{ options: [value: { reviewResult: boolean }] }>();
 
-// db.query, db.exemption, api.request, kube.read and exec.run carry the same two review fields; the db kinds add a mode.
+// db.query, db.exemption and exec.run carry the same two review fields; the db kinds add a mode.
 const payload = computed(() => reviewOptionPayloadSchema.parse(props.item.payload));
-const FAMILY: Record<string, 'api' | 'kube' | 'exec'> = {
-  'api.request': 'api',
-  'kube.read': 'kube',
+const FAMILY: Record<string, 'exec'> = {
   'exec.run': 'exec',
 };
 const family = computed(() => FAMILY[props.item.kind] ?? 'db');
 const TESTID = {
-  api: 'api-approval-review-result',
-  kube: 'kube-approval-review-result',
   exec: 'exec-approval-review-result',
   db: 'db-mcp-approval-review-result',
 } as const;
@@ -48,13 +44,9 @@ function onTick(v: boolean): void {
       </Label>
     </TooltipTrigger>
     <TooltipContent>{{
-      family === 'api'
-        ? t('studio.dbMcp.approval.api.reviewResultOn.body')
-        : family === 'kube'
-          ? t('studio.dbMcp.approval.kube.reviewResultOn.body')
-          : family === 'exec'
-            ? t('studio.dbMcp.approval.exec.reviewResultOn.body')
-            : t('studio.dbMcp.approval.reviewResultOn.body', { mode: payload.mode })
+      family === 'exec'
+        ? t('studio.dbMcp.approval.exec.reviewResultOn.body')
+        : t('studio.dbMcp.approval.reviewResultOn.body', { mode: payload.mode })
     }}</TooltipContent>
   </Tooltip>
 </template>

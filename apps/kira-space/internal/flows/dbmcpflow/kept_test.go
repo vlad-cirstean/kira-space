@@ -16,7 +16,7 @@ import (
 const externalScope = "external"
 
 var keptSource = keptvars.Source{
-	Kind: keptvars.SourceScript, MCP: "api", Tool: "api_request", Request: "GET {{base_url}}/users", Client: "claude-code",
+	Kind: keptvars.SourceScript, MCP: "exec", Tool: "exec", Request: "GET {{base_url}}/users", Client: "claude-code",
 }
 
 // keep stores a value as an earlier request would have.
@@ -45,7 +45,7 @@ func TestKeptVarsService(t *testing.T) {
 	word := f.keep(t, "session:abc", "word", `"hello"`)
 	sec, err := f.app.W.Kept.Put(keptvars.Put{
 		Scope: externalScope, Name: "token", Value: json.RawMessage(`"tok-plain"`), Secret: true,
-		Source: keptvars.Source{Kind: keptvars.SourceUser, MCP: "api", Tool: "api_request", Request: "input token", Client: "claude-code"},
+		Source: keptvars.Source{Kind: keptvars.SourceUser, MCP: "exec", Tool: "exec", Request: "input token", Client: "claude-code"},
 	})
 	if err != nil {
 		t.Fatal(err)

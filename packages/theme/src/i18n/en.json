@@ -5492,12 +5492,6 @@
         "renameBranch": {
           "error": "Couldn’t rename the branch."
         },
-        "restack": {
-          "error": "Couldn’t restack."
-        },
-        "setStackParent": {
-          "error": "Couldn’t set the stack parent."
-        },
         "stash": {
           "error": "Couldn’t stash."
         },
@@ -13068,9 +13062,6 @@
           "masked": {
             "status": "Secrets masked: {names}"
           },
-          "reviewResultOn": {
-            "body": "Already on by this environment’s settings or Kira’s."
-          },
           "scriptPrepare": {
             "label": "Prepare script"
           },
@@ -13157,11 +13148,6 @@
         },
         "formatted": {
           "option": "Formatted"
-        },
-        "kube": {
-          "reviewResultOn": {
-            "body": "Already on by this cluster’s settings or Kira’s."
-          }
         },
         "op": {
           "liftLimit": {
