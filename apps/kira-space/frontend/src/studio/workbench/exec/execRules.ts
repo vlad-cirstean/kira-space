@@ -11,7 +11,7 @@ const TARGET_NAME = /^[A-Za-z0-9@._:/*-]+$/;
  * Shape check for one host entry: `*`, `host`, `host:port`, `*.domain` or a bracketed IPv6 literal. Go
  * stays authoritative (it also normalizes IDN hosts); this only catches obvious typos before Save.
  */
-export function isHostPattern(entry: string): boolean {
+function isHostPattern(entry: string): boolean {
   if (entry === '*') return true;
   if (!HOST.test(entry)) return false;
   const port = /:(\d+)$/.exec(entry);
@@ -19,7 +19,7 @@ export function isHostPattern(entry: string): boolean {
 }
 
 /** Shape check for one name entry (a kubectl context): letters, digits and `@._:/-`, `*` as wildcard. */
-export function isNamePattern(entry: string): boolean {
+function isNamePattern(entry: string): boolean {
   return TARGET_NAME.test(entry);
 }
 
