@@ -18,7 +18,7 @@ require (
 	github.com/containerd/errdefs v1.0.0
 	github.com/creack/pty v1.1.24
 	github.com/dlclark/regexp2/v2 v2.11.0
-	github.com/docker/cli v29.9.2+incompatible
+	github.com/docker/cli v29.10.1+incompatible
 	github.com/docker/go-connections v0.8.2
 	github.com/dop251/goja v0.0.0-20261118204651-8dfece3d1e1d
 	github.com/elazarl/goproxy v1.9.2
