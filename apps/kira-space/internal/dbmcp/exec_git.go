@@ -3,7 +3,6 @@ package dbmcp
 import (
 	"context"
 	"errors"
-	"fmt"
 	"sync"
 	"time"
 
@@ -121,10 +120,12 @@ func (r execRun) git() (*mcp.CallToolResult, any, error) {
 	started := time.Now()
 	err = e.Recorder.Record(r.ctx, note, func(ctx context.Context) error {
 		var rerr error
-		if out, rerr = e.Git.RunGit(ctx, r.origin, argv); rerr != nil {
-			if ctx.Err() != nil {
-				rerr = fmt.Errorf("%w: %v", context.Cause(ctx), rerr)
-			}
+		out, rerr = e.Git.RunGit(ctx, r.origin, argv)
+		if ctx.Err() != nil {
+			// A killed git reports an exit code, not an error.
+			return context.Cause(ctx)
+		}
+		if rerr != nil {
 			return rerr
 		}
 		if out.ExitCode != 0 {

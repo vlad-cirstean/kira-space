@@ -72,8 +72,7 @@ func TestGitExecGate(t *testing.T) {
 		f.noApprovalItems(t)
 		testx.WaitUntil(t, waitFor, func() bool {
 			for _, r := range opsNow(t, f.app) {
-				// The spawn's own op row; the exec row waits for P773's exec op kind.
-				if r.Category == "git" && strings.Contains(deref(r.Command), "worktree add") {
+				if r.Category == "exec" && r.Kind == "git" && strings.Contains(deref(r.Command), "worktree add") {
 					return true
 				}
 			}
