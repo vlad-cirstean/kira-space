@@ -3,6 +3,7 @@ package execcmd
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -190,30 +191,56 @@ func ghShown(s string) string {
 	return string([]rune(s)[:ghBodyShown]) + "..."
 }
 
+// ghFixed maps verbs whose summary is a template over the noun, the subcommand and the first arg.
+var ghFixed = map[string]string{
+	"pr list": "List {noun}s", "issue list": "List {noun}s",
+	"pr view": "View {noun} {n}", "issue view": "View {noun} {n}", "run view": "View {noun} {n}",
+	"pr diff":       "Show diff of pull request {n}",
+	"pr checks":     "Show checks of pull request {n}",
+	"run list":      "List workflow runs",
+	"workflow list": "List workflows",
+	"release list":  "List releases",
+	"release view":  "View release {n}",
+	"repo view":     "View repository",
+	"pr comment":    "Comment on {noun} {n}", "issue comment": "Comment on {noun} {n}",
+	"pr ready": "Mark pull request {n} ready for review",
+	"pr close": "{Sub} {noun} {n}", "pr reopen": "{Sub} {noun} {n}", "issue close": "{Sub} {noun} {n}", "issue reopen": "{Sub} {noun} {n}",
+	"run cancel":   "Cancel workflow run {n}",
+	"issue delete": "Delete issue {n}",
+}
+
+// ghNeeds maps verbs to the flag they require.
+var ghNeeds = map[string]string{"pr comment": "body", "issue comment": "body", "issue delete": "yes"}
+
+// ghCtx is what one gh verb render shares between its helpers.
+type ghCtx struct {
+	r    Renderer
+	key  string
+	sub  string
+	noun string
+	n    string // first arg
+	p    Parsed
+	res  *Result
+}
+
+func (c ghCtx) add(label, value string) { c.res.Details = append(c.res.Details, Detail{label, value}) }
+
+func (c ghCtx) need(long string) error {
+	if !c.p.Has(long) {
+		return c.r.deny("%s needs --%s", c.key, long)
+	}
+	return nil
+}
+
 func renderGhVerb(r Renderer, key string, p Parsed, args []string, rc RenderCtx, res *Result) error {
 	word, sub, _ := strings.Cut(key, " ")
-	noun := ghNoun(word)
-	add := func(label, value string) { res.Details = append(res.Details, Detail{label, value}) }
-	var n string
+	c := ghCtx{r: r, key: key, sub: sub, noun: ghNoun(word), p: p, res: res}
 	if len(args) > 0 {
-		n = args[0]
+		c.n = args[0]
 	}
 	if len(args) == 1 && sub != "list" {
-		switch {
-		case word == "pr" && (sub == "view" || sub == "diff" || sub == "checks"):
-			if !reNum.MatchString(n) && !reGhBranch.MatchString(n) {
-				return r.deny("pull request %q is not accepted", n)
-			}
-		case word == "release":
-			if !reGhTag.MatchString(n) {
-				return r.deny("tag %q is not accepted", n)
-			}
-		case word == "workflow":
-			if !reGhWF.MatchString(n) {
-				return r.deny("workflow %q is not accepted", n)
-			}
-		case !reNum.MatchString(n):
-			return r.deny("%s needs a number, got %q", key, n)
+		if err := ghCheckArg(r, key, word, sub, c.n); err != nil {
+			return err
 		}
 	}
 	for _, f := range []struct{ flag, verbs string }{{"json", "view list"}, {"comments", "view"}, {"name-only", "diff"}} {
@@ -221,126 +248,143 @@ func renderGhVerb(r Renderer, key string, p Parsed, args []string, rc RenderCtx,
 			return r.deny("--%s is not allowed for %s", f.flag, key)
 		}
 	}
-	if v, ok := p.Get("body-file"); ok {
-		if _, err := worktreePath(r, "-F", v, rc); err != nil {
+	if err := c.addCommonDetails(rc); err != nil {
+		return err
+	}
+	return c.summarise()
+}
+
+// ghCheckArg validates the single positional arg of a verb.
+func ghCheckArg(r Renderer, key, word, sub, n string) error {
+	switch {
+	case word == "pr" && (sub == "view" || sub == "diff" || sub == "checks"):
+		if !reNum.MatchString(n) && !reGhBranch.MatchString(n) {
+			return r.deny("pull request %q is not accepted", n)
+		}
+	case word == "release":
+		if !reGhTag.MatchString(n) {
+			return r.deny("tag %q is not accepted", n)
+		}
+	case word == "workflow":
+		if !reGhWF.MatchString(n) {
+			return r.deny("workflow %q is not accepted", n)
+		}
+	case !reNum.MatchString(n):
+		return r.deny("%s needs a number, got %q", key, n)
+	}
+	return nil
+}
+
+// addCommonDetails adds the body, title and label details every writing verb can carry.
+func (c ghCtx) addCommonDetails(rc RenderCtx) error {
+	if v, ok := c.p.Get("body-file"); ok {
+		if _, err := worktreePath(c.r, "-F", v, rc); err != nil {
 			return err
 		}
-		add("Body file", v)
+		c.add("Body file", v)
 	}
-	if v, ok := p.Get("title"); ok {
-		add("Title", ghShown(v))
+	if v, ok := c.p.Get("title"); ok {
+		c.add("Title", ghShown(v))
 	}
-	if v, ok := p.Get("body"); ok {
-		add("Body", ghShown(v))
+	if v, ok := c.p.Get("body"); ok {
+		c.add("Body", ghShown(v))
 	}
 	for _, l := range []string{"add-label", "remove-label", "add-reviewer"} {
-		if v := p.All(l); len(v) > 0 {
-			add(capitalize(strings.ReplaceAll(l, "-", " ")), strings.Join(v, ", "))
+		if v := c.p.All(l); len(v) > 0 {
+			c.add(capitalize(strings.ReplaceAll(l, "-", " ")), strings.Join(v, ", "))
 		}
 	}
-	need := func(long string) error {
-		if !p.Has(long) {
-			return r.deny("%s needs --%s", key, long)
+	return nil
+}
+
+func (c ghCtx) summarise() error {
+	if tmpl, ok := ghFixed[c.key]; ok {
+		if f := ghNeeds[c.key]; f != "" {
+			if err := c.need(f); err != nil {
+				return err
+			}
 		}
+		c.res.Summary = strings.NewReplacer("{noun}", c.noun, "{n}", c.n, "{Sub}", capitalize(c.sub)).Replace(tmpl)
 		return nil
 	}
-	switch key {
-	case "pr list", "issue list":
-		res.Summary = "List " + noun + "s"
-	case "pr view", "issue view", "run view":
-		res.Summary = "View " + noun + " " + n
-	case "pr diff":
-		res.Summary = "Show diff of pull request " + n
-	case "pr checks":
-		res.Summary = "Show checks of pull request " + n
-	case "run list":
-		res.Summary = "List workflow runs"
-	case "workflow list":
-		res.Summary = "List workflows"
-	case "release list":
-		res.Summary = "List releases"
-	case "release view":
-		res.Summary = "View release " + n
-	case "repo view":
-		res.Summary = "View repository"
+	switch c.key {
 	case "pr create", "issue create":
-		if err := need("title"); err != nil {
-			return err
-		}
-		if !p.Has("body") && !p.Has("body-file") {
-			return r.deny("%s needs --body or --body-file", key)
-		}
-		t, _ := p.Get("title")
-		res.Summary = "Create " + noun + ": " + ghShown(t)
-	case "pr comment", "issue comment":
-		if err := need("body"); err != nil {
-			return err
-		}
-		res.Summary = "Comment on " + noun + " " + n
+		return c.create()
 	case "pr edit", "issue edit":
-		if !p.Has("title") && !p.Has("body") && !p.Has("add-label") && !p.Has("remove-label") && !p.Has("add-reviewer") {
-			return r.deny("%s needs something to change", key)
+		if !c.p.Has("title") && !c.p.Has("body") && !c.p.Has("add-label") && !c.p.Has("remove-label") && !c.p.Has("add-reviewer") {
+			return c.r.deny("%s needs something to change", c.key)
 		}
-		res.Summary = "Edit " + noun + " " + n
-	case "pr ready":
-		res.Summary = "Mark pull request " + n + " ready for review"
-	case "pr close", "pr reopen", "issue close", "issue reopen":
-		res.Summary = capitalize(sub) + " " + noun + " " + n
+		c.res.Summary = "Edit " + c.noun + " " + c.n
 	case "pr review":
-		kinds := 0
-		for _, k := range []string{"approve", "comment", "request-changes"} {
-			if p.Has(k) {
-				kinds++
-				add("Review", k)
-			}
-		}
-		if kinds != 1 {
-			return r.deny("pr review needs exactly one of --approve, --comment or --request-changes")
-		}
-		res.Summary = "Review pull request " + n
+		return c.review()
 	case "run rerun":
-		res.Summary = "Rerun workflow run " + n
-		if p.Has("failed") {
-			res.Summary = "Rerun failed jobs of workflow run " + n
+		c.res.Summary = "Rerun workflow run " + c.n
+		if c.p.Has("failed") {
+			c.res.Summary = "Rerun failed jobs of workflow run " + c.n
 		}
-	case "run cancel":
-		res.Summary = "Cancel workflow run " + n
 	case "workflow run":
-		res.Summary = "Run workflow " + n
-		if ref, ok := p.Get("ref"); ok {
-			add("Ref", ref)
+		c.res.Summary = "Run workflow " + c.n
+		if ref, ok := c.p.Get("ref"); ok {
+			c.add("Ref", ref)
 		}
-		if f := p.All("raw-field"); len(f) > 0 {
-			add("Inputs", strings.Join(envNames(f), ", "))
+		if f := c.p.All("raw-field"); len(f) > 0 {
+			c.add("Inputs", strings.Join(envNames(f), ", "))
 		}
 	case "pr merge":
-		how := ""
-		for _, k := range []string{"merge", "squash", "rebase"} {
-			if p.Has(k) {
-				if how != "" {
-					return r.deny("pr merge takes one of --merge, --squash or --rebase")
-				}
-				how = k
-			}
-		}
-		if how == "" {
-			return r.deny("pr merge needs --merge, --squash or --rebase")
-		}
-		res.Summary = fmt.Sprintf("Merge pull request %s (%s)", n, how)
-		add("Method", how)
-		if p.Has("delete-branch") {
-			add("Branch", "deleted after merge")
-		}
-		if p.Has("auto") {
-			add("Auto", "merges when checks pass")
-		}
-	case "issue delete":
-		if err := need("yes"); err != nil {
-			return err
-		}
-		res.Summary = "Delete issue " + n
+		return c.merge()
 	default:
-		return r.deny("subcommand %q is not supported", key)
+		return c.r.deny("subcommand %q is not supported", c.key)
+	}
+	return nil
+}
+
+func (c ghCtx) create() error {
+	if err := c.need("title"); err != nil {
+		return err
+	}
+	if !c.p.Has("body") && !c.p.Has("body-file") {
+		return c.r.deny("%s needs --body or --body-file", c.key)
+	}
+	t, _ := c.p.Get("title")
+	c.res.Summary = "Create " + c.noun + ": " + ghShown(t)
+	return nil
+}
+
+func (c ghCtx) review() error {
+	kinds := 0
+	for _, k := range []string{"approve", "comment", "request-changes"} {
+		if c.p.Has(k) {
+			kinds++
+			c.add("Review", k)
+		}
+	}
+	if kinds != 1 {
+		return c.r.deny("pr review needs exactly one of --approve, --comment or --request-changes")
+	}
+	c.res.Summary = "Review pull request " + c.n
+	return nil
+}
+
+func (c ghCtx) merge() error {
+	how := ""
+	for _, k := range []string{"merge", "squash", "rebase"} {
+		if c.p.Has(k) {
+			if how != "" {
+				return c.r.deny("pr merge takes one of --merge, --squash or --rebase")
+			}
+			how = k
+		}
+	}
+	if how == "" {
+		return c.r.deny("pr merge needs --merge, --squash or --rebase")
+	}
+	c.res.Summary = fmt.Sprintf("Merge pull request %s (%s)", c.n, how)
+	c.add("Method", how)
+	if c.p.Has("delete-branch") {
+		c.add("Branch", "deleted after merge")
+	}
+	if c.p.Has("auto") {
+		c.add("Auto", "merges when checks pass")
 	}
 	return nil
 }
@@ -367,16 +411,9 @@ func renderGhAPI(r Renderer, p Parsed, endpoint string, res *Result) error {
 	if strings.EqualFold(segs[0], "graphql") {
 		return r.deny("api graphql is not accepted")
 	}
-	fields := append(p.All("raw-field"), p.All("field")...)
-	for _, v := range p.All("field") {
-		if _, val, _ := strings.Cut(v, "="); strings.HasPrefix(val, "@") {
-			return r.deny("api -F values starting with @ read a file; not accepted")
-		}
-	}
-	for _, v := range fields {
-		if strings.ContainsAny(v, "{}") {
-			return r.deny("api field values with placeholders are not accepted")
-		}
+	fields, err := ghAPIFields(r, p)
+	if err != nil {
+		return err
 	}
 	method, ok := p.Get("method")
 	if !ok {
@@ -398,16 +435,8 @@ func renderGhAPI(r Renderer, p Parsed, endpoint string, res *Result) error {
 		res.Repo = host + "/" + segs[1] + "/" + segs[2]
 	}
 	if method != "GET" {
-		if !inRepo {
-			return r.deny("api %s is accepted only under repos/OWNER/REPO/", method)
-		}
-		if len(segs) == 3 {
-			return r.deny("api %s on the repository itself is not accepted", method)
-		}
-		for _, s := range segs[3:] {
-			if ghRepoSecrets[strings.ToLower(s)] {
-				return r.deny("api %s on %s is not accepted", method, s)
-			}
+		if err := ghAPIWriteGuard(r, method, inRepo, segs); err != nil {
+			return err
 		}
 	}
 	res.Effect = MethodEffect(method)
@@ -418,6 +447,38 @@ func renderGhAPI(r Renderer, p Parsed, endpoint string, res *Result) error {
 	}
 	if len(fields) > 0 {
 		res.Details = append(res.Details, Detail{"Fields", strings.Join(envNames(fields), ", ")})
+	}
+	return nil
+}
+
+// ghAPIFields returns the -f and -F field values after refusing file reads and placeholders.
+func ghAPIFields(r Renderer, p Parsed) ([]string, error) {
+	for _, v := range p.All("field") {
+		if _, val, _ := strings.Cut(v, "="); strings.HasPrefix(val, "@") {
+			return nil, r.deny("api -F values starting with @ read a file; not accepted")
+		}
+	}
+	fields := slices.Concat(p.All("raw-field"), p.All("field"))
+	for _, v := range fields {
+		if strings.ContainsAny(v, "{}") {
+			return nil, r.deny("api field values with placeholders are not accepted")
+		}
+	}
+	return fields, nil
+}
+
+// ghAPIWriteGuard limits a non-GET api call to repository sub-resources that grant no access.
+func ghAPIWriteGuard(r Renderer, method string, inRepo bool, segs []string) error {
+	if !inRepo {
+		return r.deny("api %s is accepted only under repos/OWNER/REPO/", method)
+	}
+	if len(segs) == 3 {
+		return r.deny("api %s on the repository itself is not accepted", method)
+	}
+	for _, s := range segs[3:] {
+		if ghRepoSecrets[strings.ToLower(s)] {
+			return r.deny("api %s on %s is not accepted", method, s)
+		}
 	}
 	return nil
 }
