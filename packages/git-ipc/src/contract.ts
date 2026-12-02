@@ -1117,13 +1117,10 @@ export type SearchRunResult =
       /** `false` ⇒ the host-side time box fired before git's own end (hard part 4). */
       readonly complete: boolean;
     }
-  /** Never thrown (probe 4): a pattern the UI would not send still comes back as data. */
-  | { readonly kind: 'invalidPattern'; readonly message: string }
-  /** The pattern is valid JavaScript (the client compiled it before sending) but uses
-   *  syntax the Go tail scan's RE2 engine cannot run — lookahead, lookbehind, or a backreference.
-   *  The loaded-commit half of the search is unaffected and still complete; only the not-yet-
-   *  walked tail (and therefore any body-only match) is missing. */
-  | { readonly kind: 'unsupportedPattern'; readonly message: string };
+  /** Never thrown (probe 4). Go's regexp2 rejected a pattern the client compiled (syntax newer
+   *  than regexp2 supports) or a raw client's bad pattern. The loaded-commit half is unaffected;
+   *  only the not-yet-walked tail (and any body-only match) is missing. */
+  | { readonly kind: 'invalidPattern'; readonly message: string };
 
 /** G10 D9: the host's route into an already-mounted git-ui — every mutating command that isn't a
  *  fresh host-side implementation of `OpsState`'s own logic funnels through this one event, so a

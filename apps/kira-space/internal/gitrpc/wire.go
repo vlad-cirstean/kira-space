@@ -83,10 +83,9 @@ type SearchHit struct {
 	Fields      []string `json:"fields"`
 }
 
-// SearchRunResult is search.run's result — @kira/git-ipc's own three-member SearchRunResult
+// SearchRunResult is search.run's result — @kira/git-ipc's own two-member SearchRunResult
 // union, flattened onto one struct the way RepoOpenResult already is (Kind selects which fields
-// are meaningful): "ok" | "invalidPattern" | "unsupportedPattern" (the new member this
-// phase adds, for a `regex`-mode pattern using syntax RE2 cannot express at all).
+// are meaningful): "ok" | "invalidPattern".
 type SearchRunResult struct {
 	Kind string `json:"kind"`
 
@@ -97,7 +96,7 @@ type SearchRunResult struct {
 	Scanned   int         `json:"scanned"`
 	Complete  bool        `json:"complete"`
 
-	// "invalidPattern" | "unsupportedPattern"
+	// "invalidPattern"
 	Message string `json:"message,omitempty"`
 }
 
