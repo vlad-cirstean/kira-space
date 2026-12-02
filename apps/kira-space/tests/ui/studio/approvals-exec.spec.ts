@@ -6,6 +6,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { expectOn } from '../support/toggleGroup';
+import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { execBase, openExecPane, settingsWith } from './support/execPane';
 
 // Contract dbmcp-exec. Backend half: dbmcpflow TestExecTool. An exec call that needs the owner parks as an
@@ -15,7 +16,7 @@ const item = (key: string) => contract<ApprovalItem>('dbmcp-exec', key);
 const t = (id: string) => `[data-testid="${id}"]`;
 const field = (page: Page, id: string) => page.locator(t(`exec-approval-field-${id}`));
 
-// The raw one-line command sits behind a closed disclosure: absent until opened.
+// The raw command sits behind a closed disclosure: absent until opened.
 async function openRaw(page: Page) {
   const toggle = page.locator(t('exec-approval-raw-toggle'));
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -36,23 +37,26 @@ test('contract: a destructive kubectl command shows its facts and Run answers by
   await expect(page.locator(t('approval-operation'))).toContainText('Destructive');
   await expect(page.locator(t('exec-approval-box-command'))).toBeVisible();
   // One labelled field per concern, action first; the context is in the header, not a field.
-  await expect(page.locator(`${t('exec-approval-fields')} dt`)).toHaveText([
-    'Action',
-    'Kind',
-    'Name',
-    'Namespace',
-  ]);
-  await expect(field(page, 'action')).toHaveText('delete');
-  await expect(field(page, 'action').locator('[data-token="verb"]')).toHaveClass(
-    /text-syntax-keyword/,
-  );
-  await expect(field(page, 'kind')).toHaveText('pod');
-  await expect(field(page, 'name')).toHaveText('web-1');
+  // The action and what it acts on are the headline; the other concerns are labelled rows.
+  const headline = page.locator(t('exec-approval-headline'));
+  await expect(page.locator(`${t('exec-approval-fields')} dt`)).toHaveText(['Namespace']);
+  await expect(field(page, 'action')).toContainText('delete');
+  // A destructive verb: the trash glyph in the error tone.
+  await expect(field(page, 'action').locator('.codicon-trash')).toHaveClass(/text-error/);
+  await expect(field(page, 'action').locator('[data-token="verb"]')).toHaveCount(0);
+  await expect(headline).toContainText('pod');
+  await expect(headline).toContainText('web-1');
+  await expect(field(page, 'kind').locator('.codicon-vm')).toHaveCount(1);
+  await expect(field(page, 'name')).toContainText('web-1');
   await expect(field(page, 'namespace')).toHaveText('default');
   await expect(page.locator(t('exec-approval-field-context'))).toHaveCount(0);
   await expect(page.locator(t('exec-approval-fields'))).not.toContainText('--context');
   const raw = await openRaw(page);
-  await expect(raw).toContainText('kubectl delete pod web-1 -n default --context kind-dev');
+  await expect(raw.locator(t('exec-approval-raw-line'))).toHaveText([
+    'kubectl delete pod web-1 \\',
+    '-n default \\',
+    '--context kind-dev',
+  ]);
   await expect(page.locator(t('exec-approval-outside'))).toHaveCount(0);
   await page.click(`[data-testid="approval-approve-${it.id}"]`);
   await expect
@@ -68,7 +72,7 @@ test('contract: an apply with a redirect is one typed view: command, out line an
   const { window: page } = await relaunch({});
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('exec-approval-box-command'))).toHaveCount(1);
-  await expect(field(page, 'action')).toHaveText('apply');
+  await expect(field(page, 'action')).toContainText('apply');
   await expect(field(page, 'file')).toHaveText('k.yaml');
   await expect(field(page, 'writesTo')).toContainText('out.txt');
   await expect(page.locator(t('exec-approval-fact'))).toContainText(
@@ -86,12 +90,36 @@ test('contract: a kubectl scale shows its replicas as a field and no note on a p
   const it = item('scale');
   const { window: page } = await relaunch({});
   await pushApprovals(page, [liveItem(it)]);
-  await expect(field(page, 'action')).toHaveText('scale');
-  await expect(field(page, 'resource')).toHaveText('deployment/orders-api');
+  await installClipboardSpy(page);
+  await expect(page.locator(t('exec-approval-headline'))).toContainText('scale');
+  // The resource is a kube kind badge with its glyph, then the name.
+  await expect(field(page, 'resource')).toContainText('deployment');
+  await expect(field(page, 'resource').locator('.codicon-layers')).toHaveCount(1);
+  await expect(field(page, 'resource')).toContainText('orders-api');
+  await expect(page.locator(`${t('exec-approval-fields')} dt`)).toHaveText([
+    'Namespace',
+    'Replicas',
+  ]);
   await expect(field(page, 'namespace')).toHaveText('default');
   await expect(field(page, 'replicas')).toHaveText('3');
   await expect(field(page, 'replicas').locator('[data-token="number"]')).toHaveCount(1);
+  // Each row leads with exactly one icon; no flag or line continuation shows outside the raw view.
+  await expect(page.locator(`${t('exec-approval-fields')} dd > div > .codicon`)).toHaveCount(2);
+  await expect(page.locator(t('exec-approval-fields'))).not.toContainText('\\');
+  await expect(page.locator(t('exec-approval-fields'))).not.toContainText('--');
   await expect(page.locator(t('exec-approval-field-note'))).toHaveCount(0);
+  const raw = await openRaw(page);
+  const lines = raw.locator(t('exec-approval-raw-line'));
+  await expect(lines).toHaveText([
+    'kubectl scale deployment/orders-api \\',
+    '--replicas 3 \\',
+    '-n default \\',
+    '--context kind-dev',
+  ]);
+  await page.locator(t('exec-approval-raw-copy')).click();
+  await expect
+    .poll(() => lastClipboardWrite(page))
+    .toBe('kubectl scale deployment/orders-api --replicas 3 -n default --context kind-dev');
 });
 
 test('contract: a curl write shows the masked request and no token', async ({ relaunch }) => {
@@ -128,6 +156,7 @@ test('contract: an unsupported command shows its raw text and says Kira cannot c
   await pushApprovals(page, [liveItem(it)]);
   // The raw text of an unclassified command is the only information: open, no disclosure, no highlighting.
   await expect(page.locator(t('exec-approval-raw'))).toContainText('kubectl get pods --bogus');
+  await expect(page.locator(t('exec-approval-raw-line'))).toHaveCount(0);
   await expect(page.locator(t('exec-approval-raw-toggle'))).toHaveCount(0);
   await expect(page.locator(t('exec-approval-notes'))).toHaveCount(0);
   await expect(page.locator(t('exec-approval-outside'))).toBeVisible();
@@ -145,6 +174,8 @@ test('contract: an unsupported command lists the notes on its risky flags', asyn
   const notes = page.locator(t('exec-approval-notes'));
   await expect(notes).toContainText('--grace-period');
   await expect(notes).toContainText('--force');
+  // Each flag note leads with a glyph in its tone: both are errors.
+  await expect(notes.locator('p[data-tone="error"] .codicon-error')).toHaveCount(2);
 });
 
 test('contract: a curl with a response filter shows the Return line', async ({ relaunch }) => {

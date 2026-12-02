@@ -66,7 +66,7 @@ const kinds = computed(() => {
   if (props.shape !== 'kind') return null;
   const slash = seps.indexOf('/');
   return {
-    words: (slash < 0 ? segs : segs.slice(0, slash)).map(text),
+    words: (slash < 0 ? segs : segs.slice(0, slash + 1)).map(text),
     name: slash < 0 ? undefined : segs[slash + 1],
   };
 });

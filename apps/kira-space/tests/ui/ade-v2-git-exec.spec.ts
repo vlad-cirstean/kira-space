@@ -99,13 +99,16 @@ test('contract: a git worktree remove card is destructive and names the reposito
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('approval-operation'))).toContainText('Destructive');
   // The action, the worktree path and the repository directory are fields; no flag shows.
-  await expect(page.locator(t('exec-approval-field-action'))).toHaveText('worktree remove');
+  const headline = page.locator(t('exec-approval-headline'));
+  await expect(headline).toContainText('worktree remove');
+  await expect(page.locator(t('exec-approval-field-action'))).toContainText('worktree remove');
   await expect(
-    page.locator(t('exec-approval-field-path')).locator('[data-token="path"]'),
+    headline.locator(t('exec-approval-field-path')).locator('[data-token="path"]'),
   ).toBeVisible();
   await expect(page.locator(t('exec-approval-field-directory'))).toBeVisible();
   await expect(page.locator(t('exec-approval-fields'))).not.toContainText('git -C');
   await page.locator(t('exec-approval-raw-toggle')).click();
-  await expect(page.locator(t('exec-approval-raw'))).toContainText('git -C');
+  await expect(page.locator(t('exec-approval-raw-line')).first()).toContainText('git -C');
+  await expect(page.locator(t('exec-approval-raw-line')).first()).toContainText('worktree remove');
   await expect(page.locator(t('approval-target-name'))).toContainText('api');
 });

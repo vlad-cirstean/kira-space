@@ -246,21 +246,25 @@ function studioItems(): ApprovalItem[] {
               {
                 field: 'action',
                 label: 'Action',
+                group: 'action',
                 values: [{ parts: [{ text: 'get', kind: 'verb' }] }],
               },
               {
                 field: 'kind',
                 label: 'Kind',
+                group: 'subject',
                 values: [{ parts: [{ text: 'pods', kind: 'arg' }] }],
               },
               {
                 field: 'namespace',
                 label: 'Namespace',
+                group: 'target',
                 values: [{ parts: [{ text: 'payments', kind: 'value' }] }],
               },
               {
                 field: 'selector',
                 label: 'Selector',
+                group: 'target',
                 values: [{ parts: [{ text: 'app=checkout', kind: 'value' }] }],
               },
             ],

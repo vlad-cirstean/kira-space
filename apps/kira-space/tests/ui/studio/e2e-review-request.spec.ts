@@ -53,6 +53,11 @@ for (const c of cases) {
     await expect(page.locator(`[data-testid="${c.prefix}-box-request-toggle"]`)).toHaveText(
       'Request',
     );
+    if (c.key === 'kubectl') {
+      await page.click(`[data-testid="${c.prefix}-box-request-toggle"]`);
+      await expect(page.locator('[data-testid="exec-review-headline"]')).toBeVisible();
+      await page.click(`[data-testid="${c.prefix}-box-request-toggle"]`);
+    }
     await expect(page.locator(`[data-testid="${c.prefix}-box-request-content"]`)).toBeHidden();
     const order = await page
       .locator(`[data-testid^="${c.prefix}-box-"]:not([data-testid*="-request-"])`)
