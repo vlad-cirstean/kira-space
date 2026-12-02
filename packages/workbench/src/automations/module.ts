@@ -1,3 +1,4 @@
+import type { PaletteColor } from '@shared/domain/color';
 import type {
   ScriptRun,
   ScriptRunArgs,
@@ -22,10 +23,9 @@ import type {
   SecretValues,
 } from '@shared/domain/scripts';
 import type { SecretStorageStatus } from '@shared/domain/secrets';
-import type { ScriptRunTabState } from '@shared/domain/tabs';
+import type { ScriptRunTabState, TerminalLaunchKind } from '@shared/domain/tabs';
 import { type ComputedRef, computed, type InjectionKey, inject } from 'vue';
 import type { FormEdit } from '../config/configForm';
-import type { TerminalLaunch } from '../state/createTerminalTabs';
 import type { TerminalHostDeps } from '../terminal/terminalHost';
 
 // The automations module's injected context: AutomationsPanel.vue/AutomationsStart.vue/
@@ -105,6 +105,23 @@ export interface ScriptRunsSeam {
     secrets: Record<string, string[]>,
   ): Promise<ScriptRunStarted>;
   confirmDecline(runId: string): Promise<void>;
+}
+
+/** What a non-plain launch (Claude Code, or a custom script) seeds a terminal tab with. `kind` is
+ *  the tab's own launchKind — always given explicitly by the one caller that constructs one, never
+ *  left to infer from `command`. */
+export interface TerminalLaunch {
+  command: string;
+  label: string;
+  color: PaletteColor;
+  kind: TerminalLaunchKind;
+  /** Set for a stored script: Go then runs the stored command in its resolved folder. */
+  scriptId?: string;
+  /** Single-use token of a parametrised script's launch (ScriptRuns Start), or of an agent launch's env (ScriptRuns ResumeCommand). */
+  launchToken?: string;
+  /** The ADE task and branch a script runs for; with `scriptId`, the tab's run key. */
+  taskId?: string;
+  branchId?: string;
 }
 
 export interface AutomationsModuleContext {

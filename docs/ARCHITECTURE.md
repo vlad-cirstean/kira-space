@@ -790,9 +790,8 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - useModeStore in state/mode.ts is a plain selection (setMode); activateTab, closeTab, closeOthers, closeToTheRight, closeAll and stepTab are scoped to the current workspace's slice of the shared tabs array.
 - dropTabs(ids) is the system-initiated close (deleted connection): no discard prompt, one saveNow.
 - Switching mode touches no TabRecord and schedules no save; it only reaches Go, debounced, to record which mode a window was last in so it reopens into the same one.
-- The mode store and its per-window persistence are shared factories (P128 §2.3/§2.6), not Kira Studio-only: createModeStore<M extends string, E>(control, defaultMode, extend) in packages/workbench/src/state/createModeStore.ts is the whole of useModeStore for both apps.
-- createModeStore provides state, hydrateMode (boot-time set, no write-back), setMode (user-facing selection that schedules a write), and debounced-then-flushed persistence.
-- Kira Studio's mode store passes activeTab through extend; Kira Space's mode store (new in P128) passes no extension.
+- The mode store and its per-window persistence live in the app's `state/mode.ts` (`useModeStore`).
+- It provides state, hydrateMode (boot-time set, no write-back), setMode (user-facing selection that schedules a write), and debounced-then-flushed persistence.
 - A mode click is never a synchronous write: setMode debounces windowsSetMode by 150 ms (useDebounceFn, MODE_WRITE_DEBOUNCE_MS).
 - A window closing inside the mode-write debounce period flushes the pending write immediately instead of losing it, via control.onFlushBeforeClose/onWindowFlushBeforeClose, the native about-to-close/quit signals Go already blocks the close on.
 - Window mode persistence is internal/appstorage.WindowModes{Default, Valid} (P128 §2.2), one per app, replacing Kira Studio's own validWindowModes/NormalizeMode.
@@ -888,7 +887,7 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - OpLogPanel owns the status column, time format, column fitting (`fitColumns`, `COMMAND_MIN_PX` 240), tree order (`orderOpTree`, `parentOf`), several open details measured by TanStack Virtual through `useVirtualRows`' `virtualizer`, row actions, loading/empty/no-match states and the facet dropdown. `OpLogDetail` renders the detail.
 - OpLogPanel.vue shows a live elapsed clock (op-elapsed, m:ss) for every running row, ticked by one shared VueUse interval paused while runningCount is 0; finished rows show the formatted durationMs.
 - opLogMenuItems supplies copy-command, copy-error, optional copy-details, a separator, then cancel; consumers find items by `id`.
-- toggleOperationsPanel/setOperationsHeight moved from Kira Studio's state/layout.ts into the shared createLayoutStore.ts core, used by both apps.
+- toggleOperationsPanel/setOperationsHeight live in the app's `state/layout.ts` store.
 - Script runs show in both apps' Operations panel as a projection of `script_runs` (`automationOp`, id `run:<id>`), never rows in `op_log`. Panel retention for them is `script_runs`: newest 500 finished kept, newest 200 loaded.
 - `useAutomationOps` merges them into each app's panel list. Cancel maps to Stop (running) or Decline (waiting); the menu adds Copy for agent, Open run, Resume and Run again. A waiting run shows its state in the command cell, not the status cell, so Cancel stays reachable.
 - `opLogMatches` is the one filter predicate for op rows and script run rows. Clear sets `clearedAt`; script runs started before it stay hidden in that window.
