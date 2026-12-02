@@ -224,7 +224,9 @@ type noGhLocator struct{}
 // noAzLocator finds no az anywhere.
 type noAzLocator struct{}
 
-func (noAzLocator) Locate() (string, []string, bool) { return "", []string{"az (on PATH)"}, false }
+func (noAzLocator) Locate(string) (string, []string, bool) {
+	return "", []string{"az (on PATH)"}, false
+}
 
 func (noGhLocator) Locate(string) (string, []string, bool) {
 	return "", []string{"gh (on PATH)"}, false
