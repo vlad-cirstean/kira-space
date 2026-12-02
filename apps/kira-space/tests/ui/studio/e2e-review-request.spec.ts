@@ -18,7 +18,7 @@ const held = (key: string) => contract<unknown>(SC, `DbMcpService.PendingRespons
 const cases = [
   { key: 'exec', prefix: 'exec-review', card: 'exec-approval-box-request', raw: null },
   { key: 'db', prefix: 'db-review', card: 'db-mcp-approval-body', raw: 'Before' },
-  { key: 'kubectl', prefix: 'exec-review', card: 'exec-approval-argv', raw: null },
+  { key: 'kubectl', prefix: 'exec-review', card: 'exec-approval-command', raw: null },
 ] as const;
 const flat = (s: string): string => s.replace(/\s+/g, '');
 const requestContent = (key: string) => (key === 'kubectl' ? 'exec-review-command' : null);

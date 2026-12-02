@@ -194,7 +194,7 @@ function studioItems(): ApprovalItem[] {
               effect: 'write',
               summary: 'POST api.staging.acme.dev',
               details: [],
-              argv: null,
+              raw: 'curl -X POST https://api.staging.acme.dev/x',
             },
           ],
         ],
@@ -248,7 +248,47 @@ function studioItems(): ApprovalItem[] {
               effect: 'read',
               summary: 'get pods',
               details: [],
-              argv: ['kubectl', 'get', 'pods', '-n', 'payments', '-l', 'app=checkout'],
+              raw: 'kubectl get pods -n payments -l app=checkout',
+              view: {
+                raw: 'kubectl get pods -n payments -l app=checkout',
+                tokens: [
+                  { text: 'kubectl', kind: 'bin', part: 'head' },
+                  { text: 'get', kind: 'verb', part: 'head' },
+                  { text: 'pods', kind: 'arg', part: 'head' },
+                  {
+                    text: '-n',
+                    kind: 'flag',
+                    part: 'flag',
+                    group: 1,
+                    role: 'target',
+                    flag: 'namespace',
+                  },
+                  {
+                    text: 'payments',
+                    kind: 'value',
+                    part: 'flag',
+                    group: 1,
+                    role: 'target',
+                    flag: 'namespace',
+                  },
+                  {
+                    text: '-l',
+                    kind: 'flag',
+                    part: 'flag',
+                    group: 2,
+                    role: 'target',
+                    flag: 'selector',
+                  },
+                  {
+                    text: 'app=checkout',
+                    kind: 'value',
+                    part: 'flag',
+                    group: 2,
+                    role: 'target',
+                    flag: 'selector',
+                  },
+                ],
+              },
             },
           ],
         ],
@@ -570,7 +610,7 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
     await show(page, byId('exec.run:6'));
     const kube = item('exec.run:6');
     near(
-      await left(kube.locator(t('exec-approval-argv'))),
+      await left(kube.locator(t('exec-approval-command'))),
       await left(kube.locator(t('exec-approval-summary'))),
       'kubectl argv x (details column)',
     );

@@ -13,6 +13,17 @@ import { execBase, openExecPane, settingsWith } from './support/execPane';
 
 const item = (key: string) => contract<ApprovalItem>('dbmcp-exec', key);
 const t = (id: string) => `[data-testid="${id}"]`;
+const flagRow = (page: Page) => page.locator(t('exec-approval-command-flag'));
+
+// The raw one-line command sits behind a closed disclosure: absent until opened.
+async function openRaw(page: Page) {
+  const toggle = page.locator(t('exec-approval-raw-toggle'));
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator(t('exec-approval-raw'))).toHaveCount(0);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  return page.locator(t('exec-approval-raw'));
+}
 
 test('contract: a destructive kubectl command shows its facts and Run answers by id', async ({
   relaunch,
@@ -24,12 +35,47 @@ test('contract: a destructive kubectl command shows its facts and Run answers by
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('approval-operation'))).toContainText('Destructive');
   await expect(page.locator(t('exec-approval-summary'))).toContainText('Delete pod web-1');
-  await expect(page.locator(t('exec-approval-argv'))).toContainText('kubectl delete pod web-1');
+  // Head line, then one line per flag, grouped by role; every line but the last continues.
+  await expect(page.locator(t('exec-approval-command-head'))).toHaveText(
+    /^kubectl delete pod web-1 \\$/,
+  );
+  await expect(flagRow(page)).toHaveCount(2);
+  await expect(flagRow(page).first()).toHaveAttribute('data-role', 'target');
+  await expect(flagRow(page).first()).toHaveText(/^-n default \\$/);
+  await expect(flagRow(page).last()).toHaveText(/^--context kind-dev$/);
+  const cmd = page.locator(t('exec-approval-command'));
+  await expect(cmd.locator('[data-token="verb"]').first()).toHaveClass(/text-syntax-keyword/);
+  await expect(flagRow(page).first().locator('[data-token="flag"]')).toHaveClass(
+    /text-syntax-property/,
+  );
+  await expect(flagRow(page).first().locator('[data-token="value"]')).toHaveClass(
+    /text-syntax-string/,
+  );
+  const raw = await openRaw(page);
+  await expect(raw).toContainText('kubectl delete pod web-1 -n default --context kind-dev');
   await expect(page.locator(t('exec-approval-outside'))).toHaveCount(0);
   await page.click(`[data-testid="approval-approve-${it.id}"]`);
   await expect
     .poll(() => control.log().find((e) => e.channel === IPC.approvalsAnswer)?.args)
     .toEqual({ ids: [it.id], approve: true, options: null });
+});
+
+test('contract: a kubectl scale shows its flags by role and no note on a plain count', async ({
+  relaunch,
+}) => {
+  const it = item('scale');
+  const { window: page } = await relaunch({});
+  await pushApprovals(page, [liveItem(it)]);
+  await expect(page.locator(t('exec-approval-command-head'))).toContainText(
+    'kubectl scale deployment/orders-api',
+  );
+  await expect(flagRow(page)).toHaveCount(3);
+  // Target flags come first whatever their place in the command; --replicas is behaviour.
+  await expect(flagRow(page).nth(0)).toHaveAttribute('data-role', 'target');
+  await expect(flagRow(page).nth(1)).toHaveAttribute('data-role', 'target');
+  await expect(flagRow(page).nth(2)).toHaveAttribute('data-role', 'behaviour');
+  await expect(flagRow(page).nth(2)).toHaveText(/^--replicas 3$/);
+  await expect(page.locator(t('exec-approval-command-note'))).toHaveCount(0);
 });
 
 test('contract: a curl write shows the masked request and no token', async ({ relaunch }) => {
@@ -38,8 +84,24 @@ test('contract: a curl write shows the masked request and no token', async ({ re
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('exec-approval-box-request'))).toContainText('POST');
   await expect(page.locator(t('exec-approval-box-request'))).toContainText('{{secret.tok}}');
-  await expect(page.locator(t('exec-approval-argv'))).toHaveCount(0);
+  // curl keeps its request box; the raw command sits behind the disclosure, the secret as a name.
+  await expect(page.locator(t('exec-approval-command'))).toHaveCount(0);
+  const raw = await openRaw(page);
+  await expect(raw).toContainText('{{secret.tok}}');
+  await expect(raw.locator('[data-token="var"]')).toHaveText('{{secret.tok}}');
   await expect(page.locator(t('approval-body'))).not.toContainText('tok-exec-secret');
+});
+
+test('contract: a curl header with a literal key shows it masked in the raw command', async ({
+  relaunch,
+}) => {
+  const it = item('curlLiteralKey');
+  const { window: page } = await relaunch({});
+  await pushApprovals(page, [liveItem(it)]);
+  const raw = await openRaw(page);
+  await expect(raw).toContainText('X-Api-Key: ••••');
+  await expect(raw).not.toContainText('sk-live123456');
+  await expect(raw.locator('[data-token="masked"]')).toHaveCount(1);
 });
 
 test('contract: an unsupported command shows its raw text and says Kira cannot classify it', async ({
@@ -48,9 +110,25 @@ test('contract: an unsupported command shows its raw text and says Kira cannot c
   const it = item('outside');
   const { window: page } = await relaunch({});
   await pushApprovals(page, [liveItem(it)]);
+  // The raw text of an unclassified command is the only information: open, no disclosure, no highlighting.
   await expect(page.locator(t('exec-approval-raw'))).toContainText('kubectl get pods --bogus');
+  await expect(page.locator(t('exec-approval-raw-toggle'))).toHaveCount(0);
+  await expect(page.locator(t('exec-approval-notes'))).toHaveCount(0);
   await expect(page.locator(t('exec-approval-outside'))).toBeVisible();
   await expect(page.locator(t('exec-approval-declared'))).toContainText('read');
+});
+
+test('contract: an unsupported command lists the notes on its risky flags', async ({
+  relaunch,
+}) => {
+  const it = item('outsideNotes');
+  const { window: page } = await relaunch({});
+  await pushApprovals(page, [liveItem(it)]);
+  await expect(page.locator(t('exec-approval-raw'))).toContainText('--grace-period=0 --force');
+  await expect(page.locator(t('exec-approval-raw-toggle'))).toHaveCount(0);
+  const notes = page.locator(t('exec-approval-notes'));
+  await expect(notes).toContainText('--grace-period');
+  await expect(notes).toContainText('--force');
 });
 
 test('contract: a curl with a response filter shows the Return line', async ({ relaunch }) => {
@@ -89,7 +167,8 @@ test('contract: curl bodies and methods show as the masked request', async ({ re
   await expect(box).toContainText('POST');
   await expect(box).toContainText('"tags"');
   await expect(box).toContainText('{{token}}');
-  await expect(page.locator(t('exec-approval-argv'))).toHaveCount(0);
+  await expect(page.locator(t('exec-approval-command'))).toHaveCount(0);
+  await expect(page.locator(t('exec-approval-raw-toggle'))).toBeVisible();
 });
 
 test('contract: curl form fields show as pairs', async ({ relaunch }) => {

@@ -57,7 +57,7 @@ export function execRequestItem(id: string, lines: number): ApprovalItem {
           effect: 'write',
           summary: 'POST api.staging.acme.dev',
           details: [],
-          argv: null,
+          raw: 'curl -X POST https://api.staging.acme.dev/x',
         },
       ],
     ],

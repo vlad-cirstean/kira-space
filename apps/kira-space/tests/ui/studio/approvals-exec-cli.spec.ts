@@ -26,8 +26,27 @@ test('contract: a docker run card shows the image, command, mounts, endpoint and
   const details = page.locator(t('exec-approval-detail'));
   await expect(details.filter({ hasText: /^alpine$/ })).toHaveCount(1);
   await expect(details.filter({ hasText: './data -> /data (ro)' })).toHaveCount(1);
-  await expect(page.locator(t('exec-approval-argv'))).toContainText(
-    'docker --context colima run --rm',
+  // The mount splits into path, separator, path, separator, mode; --rm and -v each carry a note.
+  const mount = page.locator(`${t('exec-approval-command-flag')}[data-flag="volume"]`);
+  await expect(mount).toContainText('-v ./data:/data:ro');
+  await expect(mount.locator('[data-token="path"]')).toHaveCount(2);
+  await expect(mount.locator('[data-token="path"]').first()).toHaveClass(/text-syntax-function/);
+  await expect(mount.locator(t('exec-approval-command-note'))).toContainText('read-only');
+  await expect(
+    page
+      .locator(`${t('exec-approval-command-flag')}[data-flag="rm"]`)
+      .locator(t('exec-approval-command-note')),
+  ).toContainText('deleted on exit');
+  // The image and the inner command close the command.
+  await expect(page.locator(t('exec-approval-command-tail'))).toHaveText('alpine ls /data');
+  await expect(
+    page.locator(t('exec-approval-command-tail')).locator('[data-token="cmd"]'),
+  ).toHaveCount(2);
+  const toggle = page.locator(t('exec-approval-raw-toggle'));
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  await expect(page.locator(t('exec-approval-raw'))).toContainText(
+    'docker --context colima run --rm -v ./data:/data:ro alpine ls /data',
   );
   await expect(part(page, 'server')).toContainText('unix:///tmp/colima.sock');
   await expect(part(page, 'context')).toContainText('colima');
@@ -43,7 +62,17 @@ test('contract: a gh merge card is destructive and names the repository and host
   await expect(page.locator(t('exec-approval-summary'))).toContainText(
     'Merge pull request 12 (squash)',
   );
-  await expect(page.locator(t('exec-approval-argv'))).toContainText(
+  await expect(page.locator(t('exec-approval-command-head'))).toHaveText(/^gh pr merge 12 \\$/);
+  await expect(
+    page.locator(`${t('exec-approval-command-flag')}[data-flag="repo"]`),
+  ).toHaveAttribute('data-role', 'target');
+  await expect(
+    page
+      .locator(`${t('exec-approval-command-flag')}[data-flag="squash"]`)
+      .locator(t('exec-approval-command-note')),
+  ).toContainText('one commit');
+  await page.locator(t('exec-approval-raw-toggle')).click();
+  await expect(page.locator(t('exec-approval-raw'))).toContainText(
     'gh pr merge 12 --squash -R acme/api',
   );
   await expect(page.locator(t('approval-target-name'))).toContainText('acme/api');
