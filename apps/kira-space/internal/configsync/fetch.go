@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/cenkalti/backoff/v4"
+	"github.com/cenkalti/backoff/v5"
 )
 
 // FetchNow fetches the repository and recomputes what a pull would change. Credential prompts go to
@@ -140,7 +140,7 @@ func (s *Service) tick() {
 		if s.bo == nil {
 			s.bo = backoff.NewExponentialBackOff()
 			s.bo.InitialInterval, s.bo.RandomizationFactor = interval, 0
-			s.bo.MaxInterval, s.bo.MaxElapsedTime = max(interval, backoffCap), 0
+			s.bo.MaxInterval = max(interval, backoffCap)
 			s.bo.Reset()
 		}
 		d := s.bo.NextBackOff()

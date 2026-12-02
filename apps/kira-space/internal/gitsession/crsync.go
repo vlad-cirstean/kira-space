@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/cenkalti/backoff/v4"
+	"github.com/cenkalti/backoff/v5"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
@@ -126,7 +126,7 @@ type crSyncer struct {
 func newCRSyncer(e *RepoEntry, store ChangeRequestStore, cfg CRSyncConfig, share *crShared) *crSyncer {
 	cfg = cfg.withDefaults()
 	bo := backoff.NewExponentialBackOff()
-	bo.InitialInterval, bo.MaxInterval, bo.MaxElapsedTime = cfg.BackoffInitial, cfg.BackoffMax, 0
+	bo.InitialInterval, bo.MaxInterval = cfg.BackoffInitial, cfg.BackoffMax
 	bo.Reset()
 	return &crSyncer{e: e, store: store, cfg: cfg, share: share, focused: true, bo: bo}
 }
