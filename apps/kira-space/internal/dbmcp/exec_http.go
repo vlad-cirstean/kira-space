@@ -105,6 +105,12 @@ func (r execRun) curlApprove(ap agentapi.Planned) (supplied SuppliedInputs, requ
 		off, _, _ := errResult(execOff + ". " + execNothingRan)
 		return supplied, requested, withNoValueKept(off, ap)
 	}
+	// A deny rule added while the card waited wins over the approval.
+	if _, perr := s.cfg.API.Plan(r.curlInput()); perr != nil {
+		ans.supplied.Wipe()
+		denied, _, _ := errResult(perr.Error())
+		return supplied, requested, withNoValueKept(denied, ap)
+	}
 	return ans.supplied, requested || ans.requested, nil
 }
 

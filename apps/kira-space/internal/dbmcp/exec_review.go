@@ -150,6 +150,12 @@ func (r execRun) hold(d execDelivery, res *mcp.CallToolResult, err error) string
 	} else {
 		req.Kind, req.Statement = "kubernetes", argvText(r.cmd.Argv)
 		req.ConnectionName = r.plan.Stages[0][0].Context
+		if res := r.plan.Stages[0][0]; !r.plan.Outside && res.Binary != "kubectl" {
+			req.Kind, req.ConnectionName = res.Binary, res.RuleTarget()
+			if req.ConnectionName == "" {
+				req.ConnectionName = res.Binary
+			}
+		}
 	}
 	return r.s.holdResult(r.ctx, req, held, d.held, d.recheck)
 }
@@ -161,9 +167,9 @@ func (r execRun) recheckExecHeld(c heldCall) func() string {
 		if !r.s.execEnabled() {
 			return c.suffix(fmt.Sprintf("the %s command ran, but %s while its output was in review, so it was withheld.", r.plan.Stages[0][0].Binary, execOff))
 		}
-		if res := r.plan.Stages[0][0]; res.Binary == "kubectl" {
+		if res := r.plan.Stages[0][0]; !r.plan.Outside && res.Binary != "curl" {
 			if d, err := r.decide(res); err != nil || d.Action == execcmd.Deny {
-				return c.suffix("the kubectl command ran, but an exec rule denied it while its output was in review, so it was withheld.")
+				return c.suffix("the " + res.Binary + " command ran, but an exec rule denied it while its output was in review, so it was withheld.")
 			}
 		}
 		return ""

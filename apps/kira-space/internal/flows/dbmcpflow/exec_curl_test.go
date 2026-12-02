@@ -165,6 +165,21 @@ func TestExecCurl(t *testing.T) {
 		}
 	})
 
+	t.Run("denyWhileWaiting", func(t *testing.T) {
+		f := newFixture(t)
+		srv, sess, envID := f.execSetup(t, "127.0.0.1", false)
+		pending := callToolAsync(sess, "exec", execCurlArgs(envID, curlCmd("GET", "{{base_url}}/echo")))
+		req := f.pending(t)
+		f.patchRules(t, []execrules.Rule{curlRule("deny", []string{"*"}, []string{"*"})})
+		f.answer(t, true, req.RequestID)
+		if out := wait(t, pending); !out.IsError {
+			t.Fatalf("approved after a deny rule = %q, want a refusal", text(out))
+		}
+		if len(srv.Requests()) != 0 {
+			t.Fatalf("server saw %d requests, want none", len(srv.Requests()))
+		}
+	})
+
 	t.Run("listEnvironments", func(t *testing.T) {
 		f := newFixture(t)
 		_, sess, envID := f.execSetup(t, "127.0.0.1", false)

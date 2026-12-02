@@ -543,7 +543,7 @@ func (r execRun) spawn(bin string, env []string, requested bool) (*mcp.CallToolR
 	if !r.plan.Outside {
 		res := r.plan.Stages[0][0]
 		d.held = execHeldCall(res, r.plan.Effect)
-		d.review, d.reason = r.s.execReviewFor("kubectl", r.plan.Effect, agentapi.EnvInfo{}, requested)
+		d.review, d.reason = r.s.execReviewFor(res.Binary, r.plan.Effect, agentapi.EnvInfo{}, requested)
 		d.recheck = r.recheckExecHeld(d.held)
 	}
 	return r.deliver(d)
