@@ -8,7 +8,7 @@
   "dependencies": {
     "@faker-js/faker": "10.6.0",
     "@kira/shared": "workspace:*",
-    "shlex": "3.0.0"
+    "shlex": "3.0.1"
   },
   "devDependencies": {
     "bun-types": "1.4.4"

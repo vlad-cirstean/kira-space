@@ -22,7 +22,7 @@
     "jsonc-parser": "3.3.1",
     "mermaid": "12.4.1",
     "modern-screenshot": "4.7.0",
-    "shlex": "3.0.0",
+    "shlex": "3.0.1",
     "vue": "3.5.46",
     "zod": "4.6.7"
   }
