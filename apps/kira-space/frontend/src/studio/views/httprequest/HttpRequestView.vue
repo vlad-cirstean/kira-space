@@ -27,8 +27,6 @@ import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
 import { methodTextClass } from '@theme/methodColor';
 import RunState from '@theme/RunState.vue';
-import { refDebounced } from '@vueuse/core';
-import { TIMING } from '@workbench/behaviour/timing';
 import AutocompleteField from '@workbench/components/AutocompleteField.vue';
 import ViewHead from '@workbench/components/ViewHead.vue';
 import ViewToolbar from '@workbench/components/ViewToolbar.vue';
@@ -54,8 +52,6 @@ import { unresolvedOf, unresolvedTooltipOf } from '../shared/request/unresolved'
 import { useRequestChrome } from '../shared/request/useRequestChrome';
 import { useRequestTabSave } from '../shared/request/useRequestTabSave';
 import { bodyTabItem } from './bodyTabItem';
-import CookiesPane from './CookiesPane.vue';
-import { useJarCookies } from './cookies';
 import QueryParamsTable from './QueryParamsTable.vue';
 import RequestBodyPane from './RequestBodyPane.vue';
 import RequestHeadersTable from './RequestHeadersTable.vue';
@@ -201,8 +197,6 @@ const settingsOverrideCount = computed(
   () => Object.values(props.tab.state.settings).filter((v) => v !== null).length,
 );
 
-const requestCookiesCount = computed(() => jarCookies.data.value?.length ?? 0);
-
 const countOrUndefined = (n: number): number | undefined => (n > 0 ? n : undefined);
 const REQUEST_PANE_OPTIONS = computed(() => [
   {
@@ -223,12 +217,6 @@ const REQUEST_PANE_OPTIONS = computed(() => [
     label: t('common.module.settings.label'),
     count: countOrUndefined(settingsOverrideCount.value),
     testid: 'http-request-pane-settings',
-  },
-  {
-    value: 'cookies' as const,
-    label: t('studio.http.pane.cookies.label'),
-    count: countOrUndefined(requestCookiesCount.value),
-    testid: 'http-request-pane-cookies',
   },
 ]);
 
@@ -256,12 +244,6 @@ const effectiveSslVerify = computed(
   () => props.tab.state.settings.sslVerify ?? settingsStore.api.sslVerify,
 );
 
-const effectiveDisableCookieJar = computed(
-  () => props.tab.state.settings.disableCookieJar ?? settingsStore.api.disableCookieJar,
-);
-const resolvedCookiesUrl = computed(() => resolvedTab.value.url);
-const cookiesUrl = refDebounced(resolvedCookiesUrl, TIMING.preview);
-const jarCookies = useJarCookies(cookiesUrl, () => !effectiveDisableCookieJar.value);
 function toggleFieldFilter(): void {
   const open = !fieldFilterOpen.value;
   httpRequestViewStore.setFieldFilter(props.tab.id, open, open ? fieldFilterQuery.value : '');
@@ -549,16 +531,6 @@ onUnmounted(() => {
           :show-descriptions="tab.state.fieldDescriptions"
         />
         <RequestSettingsPane v-else-if="tab.state.requestPane === 'settings'" :tab="tab" />
-        <CookiesPane
-          v-else-if="tab.state.requestPane === 'cookies'"
-          mode="request"
-          :tab-id="tab.id"
-          :url="cookiesUrl"
-          :cookies="jarCookies.data.value"
-          :error="jarCookies.error.value"
-          :disable-cookie-jar="effectiveDisableCookieJar"
-          @refresh="jarCookies.refetch()"
-        />
         <RequestBodyPane
           v-else
           ref="requestBodyRef"

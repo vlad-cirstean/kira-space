@@ -372,9 +372,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   filtersList: 'FiltersService.List',
   filtersReplace: 'FiltersService.Replace',
   httpSend: 'HttpService.Send',
-  // P90 item 2's three cookie bound calls.
-  httpCookies: 'HttpService.Cookies',
-  httpDeleteCookie: 'HttpService.DeleteCookie',
+  // The cookie jar's clear call.
   httpClearCookies: 'HttpService.ClearCookies',
   queriesList: 'QueriesService.List',
   queriesSave: 'QueriesService.Save',

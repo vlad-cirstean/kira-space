@@ -424,9 +424,7 @@ export const IPC = {
   filtersList: 'kira:filters:list',
   filtersReplace: 'kira:filters:replace',
   httpSend: 'kira:http:send',
-  // P90 item 2's three cookie bound calls.
-  httpCookies: 'kira:http:cookies',
-  httpDeleteCookie: 'kira:http:cookies:delete',
+  // The cookie jar's clear call.
   httpClearCookies: 'kira:http:cookies:clear',
   queriesList: 'kira:queries:list',
   queriesSave: 'kira:queries:save',

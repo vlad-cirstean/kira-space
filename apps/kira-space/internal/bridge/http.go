@@ -183,46 +183,13 @@ func orGlobal[T any](override *T, global T) *T {
 	return &global
 }
 
-// HttpCookiesArgs addresses the Cookies tab's request-mode listing (P90 item 2) — what the shared
-// jar would send to URL right now.
-type HttpCookiesArgs struct {
-	URL string `json:"url"`
-}
-
-// HttpCookieDeleteArgs names one jar entry by the domain, path and name HttpService.Cookies
-// reported; URL is only the list to return afterwards.
-type HttpCookieDeleteArgs struct {
-	URL    string `json:"url"`
-	Name   string `json:"name"`
-	Domain string `json:"domain"`
-	Path   string `json:"path"`
-}
-
-// Cookies/DeleteCookie/ClearCookies are P90 item 2's three thin bound methods. None of these go
-// through RunOp — they touch no connection, issue no network I/O, and have nothing to cancel or
-// log; SettingsService (above) is the precedent for a bound service that just reads.
-func (s *HttpService) Cookies(args HttpCookiesArgs) ([]httpclient.Cookie, error) {
-	cookies, err := httpclient.JarCookies(args.URL)
-	if err != nil {
-		return nil, mapHttpError(err)
-	}
-	return cookies, nil
-}
-
-func (s *HttpService) DeleteCookie(args HttpCookieDeleteArgs) ([]httpclient.Cookie, error) {
-	if args.Name == "" || args.Domain == "" || args.Path == "" {
-		return nil, ipcerr.Contract("cookie name, domain and path are required")
-	}
-	httpclient.DeleteJarCookie(args.Domain, args.Path, args.Name)
-	return s.Cookies(HttpCookiesArgs{URL: args.URL})
-}
-
+// ClearCookies is a thin bound method, no RunOp: it touches no connection and does no network I/O.
 func (s *HttpService) ClearCookies() error {
 	httpclient.ClearJar()
 	return nil
 }
 
-// maskSecrets masks the wire exchange, response headers, redirect and final URLs and cookies:
+// maskSecrets masks the wire exchange, response headers, redirect and final URLs:
 // resolved URLs reach kira.sqlite, so masking happens here, at the point the values are already
 // known, rather than inventing a second reveal gate. A no-op when no secret was substituted.
 func maskSecrets(resp *httpclient.Response, used []apivars.UsedSecret) {
@@ -251,15 +218,6 @@ func maskSecrets(resp *httpclient.Response, used []apivars.UsedSecret) {
 		resp.Redirects[i].URL = replacer.Replace(resp.Redirects[i].URL)
 	}
 	resp.FinalURL = replacer.Replace(resp.FinalURL)
-	// P90 §2.4b: a secret in a request is at least as likely to be a session token as a header
-	// value, and SentCookies/ReceivedCookies is a new copyable surface reaching kira.sqlite via
-	// ResponseHistory.Record.
-	for i := range resp.SentCookies {
-		resp.SentCookies[i].Value = replacer.Replace(resp.SentCookies[i].Value)
-	}
-	for i := range resp.ReceivedCookies {
-		resp.ReceivedCookies[i].Value = replacer.Replace(resp.ReceivedCookies[i].Value)
-	}
 }
 
 // maskSendErr masks herr.Message: classifySendErr's transport-error path (err.Error() wraps the

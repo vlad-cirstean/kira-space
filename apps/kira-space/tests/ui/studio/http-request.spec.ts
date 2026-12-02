@@ -1,9 +1,9 @@
 import type { Locator } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, apiTest as test } from '../fixtures';
-import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab, openHttpModeAndNewRequest } from './support/apiMode';
+import { acceptConfirm, cancelConfirm } from './support/dialogs';
 import { editorText } from './support/editorText';
 
 // Three tests, one httpSend snapshot each (a channel with more than one snapshot matches on args,
@@ -602,11 +602,11 @@ test('Http request — a Settings-segment override survives a tab restore', asyn
   await expect(page.locator('[data-testid="http-settings-followRedirects"]')).not.toBeChecked();
 });
 
-// P90 §6.3: sent/received cookies from a mocked response, grouped and rendering their attributes.
-test('Http request — the response Cookies tab renders sent and received cookies', async ({
-  relaunch,
-}) => {
-  const JSON_RESPONSE = {
+// J-HTTP-040 (backend half: httpflow TestCookieJar): the jar is opt-in. A request inherits the
+// global default (no disableCookieJar option on the wire); overriding it per request sends
+// disableCookieJar: false.
+test('Http request — the cookie jar is opt-in per request', async ({ relaunch }) => {
+  const RESPONSE = {
     status: 200,
     statusText: 'OK',
     proto: 'HTTP/1.1',
@@ -616,172 +616,45 @@ test('Http request — the response Cookies tab renders sent and received cookie
     bodyBytes: 0,
     bodyTruncated: false,
     elapsedMs: 5,
-    finalUrl: 'https://api.example.com/me',
+    finalUrl: 'https://h/me',
     redirects: [],
-    sentCookies: [
-      {
-        name: 'session',
-        value: 'abc123',
-        domain: '',
-        path: '',
-        expires: '',
-        maxAge: 0,
-        secure: false,
-        httpOnly: false,
-        sameSite: '',
-        hop: 0,
-      },
-    ],
-    receivedCookies: [
-      {
-        name: 'csrf',
-        value: 'xyz789',
-        domain: 'api.example.com',
-        path: '/',
-        expires: '',
-        maxAge: 0,
-        secure: true,
-        httpOnly: true,
-        sameSite: 'lax',
-        hop: 0,
-      },
-    ],
   };
-  const CONTROL: ControlSnapshot[] = [{ channel: IPC.httpSend, response: JSON_RESPONSE }];
-  const { window: page } = await relaunch({ control: CONTROL });
-
-  await openHttpModeAndNewRequest(page);
-  await page.fill('[data-testid="http-url"]', 'https://api.example.com/me');
-  await page.click('[data-testid="http-send"]');
-  await expect(page.locator('[data-testid="http-status"]')).toContainText('200');
-
-  await page.click('[data-testid="http-response-pane-cookies"]');
-  const cookies = page.locator('[data-testid="http-response-cookies"]');
-  await expect(cookies).toContainText('session');
-  await expect(cookies).toContainText('abc123');
-  await expect(cookies).toContainText('csrf');
-  await expect(cookies).toContainText('xyz789');
-  await expect(cookies).toContainText('HttpOnly');
-});
-
-// P90 §6.3: with disableCookieJar at its global default (true — the jar is off), the request
-// Cookies tab shows the jar-off empty state and never calls httpCookies.
-test('Http request — the request Cookies tab shows the jar-off state by default', async ({
-  relaunch,
-}) => {
-  const { window: page, control } = await relaunch({ control: [] });
-
-  await openHttpModeAndNewRequest(page);
-  await page.fill('[data-testid="http-url"]', 'https://api.example.com/ping');
-  await page.click('[data-testid="http-request-pane-cookies"]');
-
-  await expect(page.locator('[data-testid="http-cookies-jar-off"]')).toBeVisible();
-  expect(control.log().some((e) => e.channel === IPC.httpCookies)).toBe(false);
-});
-
-// J-HTTP-040, contract api-cookie-jar (backend half: httpflow TestCookieJar): the jar is opt-in. A login
-// response lists its received cookie, the next send shows no sent cookies and says why; with the jar
-// on for the request the sent cookie shows and the hint is gone.
-test('Http request — the cookie jar is opt-in and the empty sent list says why', async ({
-  relaunch,
-}) => {
-  const BASE = { headers: [], body: '', redirects: [], finalUrl: 'https://h/x' };
-  const reply = (key: string) => ({
-    ...BASE,
-    ...contract<object>('api-cookie-jar', key),
-  });
   const { window: page, control } = await relaunch({
-    control: [{ channel: IPC.httpSend, response: reply('login#jar-off') }],
+    control: [{ channel: IPC.httpSend, response: RESPONSE }],
   });
   await openHttpModeAndNewRequest(page);
-  await page.fill('[data-testid="http-url"]', 'https://h/login');
-  await page.click('[data-testid="http-send"]');
-  await expect(page.locator('[data-testid="http-status"]')).toContainText('200');
-  await page.click('[data-testid="http-response-pane-cookies"]');
-  const cookies = page.locator('[data-testid="http-response-cookies"]');
-  await expect(cookies).toContainText('Received');
-  await expect(cookies).toContainText('a');
-  await expect(page.locator('[data-testid="http-response-cookies-jar-off"]')).toBeVisible();
-
-  control.respond(IPC.httpSend, reply('me#jar-off'));
   await page.fill('[data-testid="http-url"]', 'https://h/me');
   await page.click('[data-testid="http-send"]');
-  await expect(page.locator('[data-testid="http-response-cookies-empty"]')).toBeVisible();
-  await expect(page.locator('[data-testid="http-response-cookies-jar-off"]')).toBeVisible();
+  await expect(page.locator('[data-testid="http-status"]')).toContainText('200');
 
   await page.click('[data-testid="http-request-pane-settings"]');
   await page.click('[data-testid="http-settings-disableCookieJar-inherit"]');
   await page.click('[data-testid="http-settings-disableCookieJar"]');
-  control.respond(IPC.httpSend, reply('me#jar-on'));
+  control.respond(IPC.httpSend, RESPONSE);
   await page.click('[data-testid="http-send"]');
-  await expect(cookies).toContainText('Sent');
-  await expect(page.locator('[data-testid="http-response-cookies-jar-off"]')).toHaveCount(0);
+  await expect.poll(() => control.log().filter((e) => e.channel === IPC.httpSend)).toHaveLength(2);
+
+  const [first, second] = control.log().filter((e) => e.channel === IPC.httpSend);
+  expect((first.args as { options: object }).options).not.toHaveProperty('disableCookieJar');
+  expect((second.args as { options: object }).options).toMatchObject({ disableCookieJar: false });
 });
 
-// P175 D2 (P168 F12): Remove deletes by the exact domain and path, so two same-name cookies on one
-// URL are removed independently.
-test('Http request — Remove sends the exact domain and path of the cookie', async ({
-  relaunch,
-}) => {
-  const RESTORED_TAB = {
-    id: 'tab-cookie-remove',
-    connectionId: null,
-    path: 'request',
-    kind: 'http-request',
-    order: 0,
-    active: true,
-    state: {
-      method: 'GET',
-      url: 'https://api.example.com/a/b',
-      headers: [],
-      bodyMode: 'none',
-      body: '',
-      requestPane: 'cookies',
-      responsePane: 'body',
-      responseView: 'pretty',
-      requestPaneHeight: 0,
-      settings: {
-        httpVersion: null,
-        requestTimeoutMs: null,
-        maxResponseMb: null,
-        sslVerify: null,
-        followRedirects: null,
-        maxRedirects: null,
-        disableCookieJar: false,
-      },
-    },
-  };
-  const cookie = (path: string, value: string) => ({
-    name: 'sid',
-    value,
-    domain: 'api.example.com',
-    path,
-    expires: '',
-    maxAge: 0,
-    secure: false,
-    httpOnly: false,
-    sameSite: '',
-    hop: 0,
+// Backend half: httpflow TestCookieJar "clear empties the jar".
+test('Http request — Clear cookie jar asks first and clears', async ({ relaunch }) => {
+  const { window: page, control } = await relaunch({
+    control: [{ channel: IPC.httpClearCookies, response: null }],
   });
-  const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.tabsList, response: [RESTORED_TAB] },
-    { channel: IPC.httpCookies, response: [cookie('/a', 'deep'), cookie('/', 'root')] },
-    { channel: IPC.httpDeleteCookie, response: [cookie('/', 'root')] },
-  ];
-  const { window: page, control } = await relaunch({ control: CONTROL });
+  await openHttpModeAndNewRequest(page);
+  await page.click('[data-testid="http-request-pane-settings"]');
+  const clears = () => control.log().filter((e) => e.channel === IPC.httpClearCookies);
 
-  await expect(
-    page.locator('[data-testid="http-cookies-remove-sid-api.example.com/a"]'),
-  ).toBeVisible();
-  await page.click('[data-testid="http-cookies-remove-sid-api.example.com/a"]');
+  await page.click('[data-testid="http-settings-clear-jar"]');
+  await cancelConfirm(page);
+  expect(clears()).toHaveLength(0);
 
-  const calls = control.log().filter((e) => e.channel === IPC.httpDeleteCookie);
-  expect(calls).toHaveLength(1);
-  expect(calls[0].args).toMatchObject({ name: 'sid', domain: 'api.example.com', path: '/a' });
-  await expect(page.locator('[data-testid^="http-cookies-remove-"]')).toHaveCount(1);
-  await expect(
-    page.locator('[data-testid="http-cookies-remove-sid-api.example.com/"]'),
-  ).toBeVisible();
+  await page.click('[data-testid="http-settings-clear-jar"]');
+  await acceptConfirm(page);
+  await expect.poll(() => clears().length).toBe(1);
 });
 
 // The overlay's own Range client rects give exact per-character line boundaries, with no font

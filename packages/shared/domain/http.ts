@@ -97,22 +97,6 @@ export interface HttpWireExchange {
   requestBodyElided: boolean;
 }
 
-// httpclient.Cookie — one cookie, sent or received (P90 item 2). expires is RFC3339 or '' for a
-// session cookie; sameSite is '', 'lax', 'strict' or 'none'. hop is the hop index this
-// cookie was sent on or received from: 0 the original request, n the n-th redirect.
-export interface HttpCookieWire {
-  name: string;
-  value: string;
-  domain: string;
-  path: string;
-  expires: string;
-  maxAge: number;
-  secure: boolean;
-  httpOnly: boolean;
-  sameSite: string;
-  hop: number;
-}
-
 // httpclient.Response — what comes back. `body`'s meaning depends on `bodyEncoding`: 'utf8' is the
 // text itself, 'base64' is the raw bytes so a binary response never gets corrupted round-tripping
 // through Go's `encoding/json` (D4).
@@ -131,11 +115,6 @@ export interface HttpResponseWire {
   /** P9 D2/D7: absent when the send failed before a response existed (D15), a dump error occurred
    *  (D2), or this response was read back out of P8's history store (D7 strips it before Record). */
   wire?: HttpWireExchange;
-  /** What went out per hop (sentCookies) and every hop's own Set-Cookie
-   *  (receivedCookies) — both `omitempty` on the wire, so absent (not `[]`) whenever a send carried
-   *  no cookies either way. Kept on a response read back out of the history store. */
-  sentCookies?: HttpCookieWire[];
-  receivedCookies?: HttpCookieWire[];
 }
 
 // D6: the tab's own persisted headers table — `enabled` has no wire counterpart (a disabled
@@ -231,31 +210,19 @@ export const httpBinaryFileSchema = /*#__PURE__*/ z
   .default(null);
 export type HttpBinaryFileState = z.infer<typeof httpBinaryFileSchema>;
 
-// P90 §2.6: 'settings' and 'cookies' are the sixth and seventh members — safe for the reason P8
-// D10/P9 D12/P10 D11 already verified three times over on the response enum below, and which
-// their own comments state: every previously-stored value is still a member.
+// Migrations 0119 and 0120 move stored timeline and cookies pane values, so no stored tab fails to
+// parse.
 export const httpRequestPaneSchema = /*#__PURE__*/ z.enum([
   'params',
   'headers',
   'body',
   'settings',
-  'cookies',
 ]);
 export type HttpRequestPane = z.infer<typeof httpRequestPaneSchema>;
 
-// 'history' is the third pane — widening this enum cannot break a restored
-// tab (every stored value is still a member). 'raw' is the fourth, verified safe by
-// the identical reasoning — the naming collision with responseView's own 'raw' value below is
-// resolved (the two are never rendered at once), not by renaming either.
-// 'cookies' is the fifth member, safe by the same reasoning as every widening above. 'timeline' is
-// gone: migration 0119 moves a stored 'timeline' to 'body', so no tab fails to parse.
-export const httpResponsePaneSchema = /*#__PURE__*/ z.enum([
-  'body',
-  'headers',
-  'history',
-  'raw',
-  'cookies',
-]);
+// 'raw' shares its name with responseView's own 'raw' value below; the two are never rendered at
+// once. Migrations 0119 and 0120 move stored timeline and cookies values to body.
+export const httpResponsePaneSchema = /*#__PURE__*/ z.enum(['body', 'headers', 'history', 'raw']);
 export type HttpResponsePane = z.infer<typeof httpResponsePaneSchema>;
 
 export const httpResponseViewSchema = /*#__PURE__*/ z.enum(['pretty', 'raw']);

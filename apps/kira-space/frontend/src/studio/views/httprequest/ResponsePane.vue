@@ -17,7 +17,6 @@ import type { RangeHighlight } from '@workbench/editor/ranges';
 import { registerCommand } from '@workbench/shortcuts/commands';
 import { tabViewKey } from '@workbench/state/viewState';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { useSettingsStore } from '../../../state/settings';
 import type { HttpRequestTabRecord } from '../../../state/tabDomain';
 import { patchHttpRequestTabState } from '../../api/tabs';
 import HttpStatusBadge from '../../components/HttpStatusBadge.vue';
@@ -27,7 +26,6 @@ import ResponseFindBar, {
   type FindBarHost,
   type FindBarTarget,
 } from '../shared/ResponseFindBar.vue';
-import CookiesPane from './CookiesPane.vue';
 import { useHttpHistoryList, useHttpHistoryStore, useHttpHistoryViewing } from './history';
 import RawExchangePane from './RawExchangePane.vue';
 import ResponseDiffDialog from './ResponseDiffDialog.vue';
@@ -36,10 +34,6 @@ import { useHttpRequestViewStore } from './state';
 import { useResponseBody } from './useResponseBody';
 
 const props = defineProps<{ tab: HttpRequestTabRecord }>();
-const settingsStore = useSettingsStore();
-const effectiveDisableCookieJar = computed(
-  () => props.tab.state.settings.disableCookieJar ?? settingsStore.api.disableCookieJar,
-);
 const httpRequestViewStore = useHttpRequestViewStore();
 const httpHistoryStore = useHttpHistoryStore();
 
@@ -68,11 +62,6 @@ const response = computed(() => viewing.value?.snapshot.response ?? rt.value?.re
 const hasHistory = computed(() => historyEntries.value.length > 0);
 const historyCount = computed(() => historyEntries.value.length);
 
-// P90 §3.2: sent + received, the Cookies segment's own count badge.
-const responseCookiesCount = computed(
-  () => (response.value?.sentCookies?.length ?? 0) + (response.value?.receivedCookies?.length ?? 0),
-);
-
 const RESPONSE_PANE_OPTIONS = computed(() => [
   { value: 'body' as const, label: t('common.body.label'), testid: 'http-response-pane-body' },
   {
@@ -88,18 +77,6 @@ const RESPONSE_PANE_OPTIONS = computed(() => [
   // P9 D12/F19: the fourth segment — never on screen at the same time as the body's own Pretty/Raw
   // toggle (gated on responsePane === 'body' below), so the shared "Raw" label never collides.
   { value: 'raw' as const, label: t('common.raw.label'), testid: 'http-response-pane-raw' },
-]);
-
-// P90 §3.2: the fifth segment, count-badged like REQUEST_PANE_OPTIONS's own Settings/Cookies
-// entries — a computed array since the count changes with the response.
-const RESPONSE_PANE_OPTIONS_WITH_COOKIES = computed(() => [
-  ...RESPONSE_PANE_OPTIONS.value,
-  {
-    value: 'cookies' as const,
-    label: t('studio.http.pane.cookies.label'),
-    count: responseCookiesCount.value > 0 ? responseCookiesCount.value : undefined,
-    testid: 'http-response-pane-cookies',
-  },
 ]);
 
 // P8 C1: HttpResponsePane, not an inline 'body' | 'headers' literal — the schema is the source of
@@ -310,7 +287,7 @@ onUnmounted(() => {
       />
       <SecondaryTabs
         :model-value="tab.state.responsePane"
-        :items="RESPONSE_PANE_OPTIONS_WITH_COOKIES"
+        :items="RESPONSE_PANE_OPTIONS"
         data-testid="http-response-pane-toggle"
         @update:model-value="(v) => setResponsePane(v as HttpResponsePane)"
       />
@@ -445,13 +422,6 @@ onUnmounted(() => {
       :tab="tab"
       :request-highlights="rawRequestHighlights"
       :response-highlights="rawResponseHighlights"
-    />
-    <CookiesPane
-      v-else-if="tab.state.responsePane === 'cookies'"
-      mode="response"
-      :tab-id="tab.id"
-      :response="response"
-      :disable-cookie-jar="effectiveDisableCookieJar"
     />
     <div v-else class="response-body flex flex-1 min-h-0 flex-col">
       <template v-if="response">

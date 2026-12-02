@@ -13,7 +13,6 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
-	"net/http/httptrace"
 	"net/http/httputil"
 	"net/url"
 	"sort"
@@ -75,13 +74,6 @@ type Response struct {
 	// (repos/response_history.go strips it to nil before marshalling, D7/F12) carries no "wire" key
 	// at all, not just a null one. Never fatal to compute: a dump error simply leaves this nil.
 	Wire *WireExchange `json:"wire,omitempty"`
-	// Sent is what went out per hop, captured
-	// from httptrace's WroteHeaderField (the jar injects Cookie inside net/http, after
-	// CheckRedirect, so there is nowhere else to read it). Received is every hop's Set-Cookie,
-	// parsed by the stdlib. Populated regardless of whether the cookie jar itself is on — these
-	// reflect the literal wire, not the jar's own retained state.
-	SentCookies     []Cookie `json:"sentCookies,omitempty"`
-	ReceivedCookies []Cookie `json:"receivedCookies,omitempty"`
 }
 
 // redirectHeaderNamesCtxKey carries the user-supplied header names through context, sibling to
@@ -278,16 +270,8 @@ func Send(ctx context.Context, req Request, opts Options) (Response, error) {
 		sendCtx, cancel = context.WithCancel(ctx)
 	}
 	defer cancel()
-	// One hop log, inherited across every redirect hop because net/http's redirect path
-	// builds each subsequent request with ctx: ireq.ctx; Response.Redirects below is a projection
-	// of it.
-	//
-	// The ClientTrace itself is deliberately NOT attached to sendCtx here — httputil.DumpRequestOut
-	// below clones httpReq and RoundTrips it through its own throwaway *http.Transport
-	// (a fake in-memory dumpConn) to capture the wire bytes, and that fake RoundTrip fires every
-	// hook on whatever ClientTrace the request's context carries. Attaching the trace only to
-	// httpReq's context right before the real sharedClient.Do call (below) is what keeps that fake
-	// connection from being recorded as a real one.
+	// One hop log, inherited across every redirect hop because net/http's redirect path builds each
+	// subsequent request with ctx: ireq.ctx; Response.Redirects below is a projection of it.
 	hl := newHopLog(u.String())
 	sendCtx = context.WithValue(sendCtx, hopLogCtxKey{}, hl)
 
@@ -317,10 +301,6 @@ func Send(ctx context.Context, req Request, opts Options) (Response, error) {
 	// a non-rewindable streaming body and body=true would buffer an entire file upload through
 	// httputil.drainBody. The body is composed separately, under the cap, once Do returns.
 	reqHead, dumpErr := httputil.DumpRequestOut(httpReq, false)
-
-	// The trace goes on httpReq's own context only now, after the dump above — see the comment
-	// where hl was created.
-	httpReq = httpReq.WithContext(httptrace.WithClientTrace(sendCtx, hl.trace()))
 
 	// One *http.Client per send, over a cached *http.Transport (transportFor) — an
 	// http.Client value is three fields, so building one per send costs nothing and is what lets
@@ -357,25 +337,19 @@ func Send(ctx context.Context, req Request, opts Options) (Response, error) {
 		finalURL = resp.Request.URL.String()
 	}
 
-	// finishFinal must run before sentCookies/receivedCookies below — it is what appends the final
-	// hop's own Set-Cookie headers to the hop log's accumulator (hops.go).
-	hl.finishFinal(resp)
-
 	return Response{
-		Status:          resp.StatusCode,
-		StatusText:      statusText(resp.Status),
-		Proto:           resp.Proto,
-		Headers:         flattenHeaders(resp.Header),
-		Body:            bodyStr,
-		BodyEncoding:    encoding,
-		BodyBytes:       len(data),
-		BodyTruncated:   truncated,
-		ElapsedMs:       int(elapsed.Milliseconds()),
-		FinalURL:        finalURL,
-		Redirects:       hl.redirectHops(),
-		Wire:            buildWireExchange(reqHead, dumpErr, httpReq, resp, req.Body, formBoundary, opts.WireMask),
-		SentCookies:     hl.sentCookies(),
-		ReceivedCookies: hl.receivedCookies(),
+		Status:        resp.StatusCode,
+		StatusText:    statusText(resp.Status),
+		Proto:         resp.Proto,
+		Headers:       flattenHeaders(resp.Header),
+		Body:          bodyStr,
+		BodyEncoding:  encoding,
+		BodyBytes:     len(data),
+		BodyTruncated: truncated,
+		ElapsedMs:     int(elapsed.Milliseconds()),
+		FinalURL:      finalURL,
+		Redirects:     hl.redirectHops(),
+		Wire:          buildWireExchange(reqHead, dumpErr, httpReq, resp, req.Body, formBoundary, opts.WireMask),
 	}, nil
 }
 

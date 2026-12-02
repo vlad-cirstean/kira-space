@@ -39,9 +39,6 @@ linters:
     rules:
       - path: _test\.go
         linters: [gocognit, gocyclo, prealloc]
-      # Vendored Go stdlib net/http/cookiejar, kept verbatim for resync (see cookiejar/jar.go).
-      - path: internal/httpclient/cookiejar/(jar|punycode|example_test)\.go
-        linters: [gocognit, gocyclo, gocritic, bodyclose]
       # gocritic reads cgo's rewritten `_Cgo_ptr(p) == _Cgo_ptr(p)` nil guards as identical operands.
       - path: (registry|processlist)_darwin\.go
         text: dupSubExpr

@@ -469,7 +469,7 @@ studioTest.describe('databases module', () => {
     await setPseudoLocale(page);
     await openHttpModeAndNewRequest(page);
     await expectCatalogText(loc(page, 'http-request-view'), { allow: ALLOW });
-    for (const pane of ['params', 'headers', 'body', 'settings', 'cookies']) {
+    for (const pane of ['params', 'headers', 'body', 'settings']) {
       await loc(page, `http-request-pane-${pane}`).click();
       await expectCatalogText(loc(page, 'http-request-view'), { allow: ALLOW });
     }

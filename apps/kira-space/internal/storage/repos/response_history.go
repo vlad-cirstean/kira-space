@@ -118,8 +118,6 @@ func (r *ResponseHistoryRepo) Record(rec model.ResponseHistoryRecord) error {
 			// Response-side header sets are the other unbounded part; drop them too so no row
 			// stays over the budget the sweep assumes.
 			snap.Response.Headers = nil
-			snap.Response.SentCookies = nil
-			snap.Response.ReceivedCookies = nil
 			return json.Marshal(snap)
 		},
 		func(tx *sql.Tx, id string, itemID *string, sentAt int64, environment string, storedBytes int, snapshotJSON []byte) error {

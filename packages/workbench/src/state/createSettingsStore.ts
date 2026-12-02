@@ -73,7 +73,7 @@ export function createSettingsStore<
       // section.
       const settingsSection = ref<S | null>(null);
 
-      /** Kira Studio's CookiesPane.vue/RequestSettingsPane.vue "Edit global defaults…" — opens
+      /** Kira Studio's RequestSettingsPane.vue "Edit global defaults…" — opens
        *  Settings already switched to `section`, api/menus.ts's own `Environments…` precedent
        *  restated for a section instead of a whole dialog. */
       function openSettingsAt(section: S): void {

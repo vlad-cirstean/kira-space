@@ -1,11 +1,15 @@
 <script setup lang="ts">
+import { useMutation } from '@tanstack/vue-query';
+import CodiconIcon from '@theme/CodiconIcon.vue';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
+import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
 import { Checkbox } from '@theme/components/ui/checkbox';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@theme/components/ui/field';
 import { Input } from '@theme/components/ui/input';
-import { t } from '@theme/i18n';
+import { joinSentences, t } from '@theme/i18n';
 import { formatBytes, formatDuration } from '@workbench/behaviour/format';
+import { useConfirmDialogStore } from '@workbench/state/confirmDialog';
 import { computed, useId } from 'vue';
 import { useSettingsStore } from '../../../state/settings';
 import {
@@ -16,6 +20,7 @@ import {
 } from '../../../state/settingsDomain';
 import type { HttpRequestTabRecord } from '../../../state/tabDomain';
 import { patchHttpRequestTabState } from '../../api/tabs';
+import { control } from '../../bridge/control';
 
 // One row per api settings leaf, in SPEC's own order — a control bound to
 // tab.state.settings.<leaf>, an "Inherit" checkbox (checked === the leaf is null), and helper text
@@ -101,6 +106,29 @@ function onDisableCookieJarInherit(inherit: boolean): void {
 const effectiveFollowRedirects = computed(
   () => settings.value.followRedirects ?? global.value.followRedirects,
 );
+
+const confirmDialogStore = useConfirmDialogStore();
+const clearJarMutation = useMutation({ mutationFn: () => control.httpClearCookies() });
+
+async function onClearJar(): Promise<void> {
+  // The jar is process-wide: this empties every host, not just this request's.
+  if (
+    !(await confirmDialogStore.confirm({
+      title: t('studio.http.settings.clearJar.confirm.title'),
+      message: joinSentences(
+        t('studio.http.settings.clearJar.confirm.body'),
+        t('common.confirm.irreversible.body'),
+      ),
+      confirmLabel: t('common.action.clear.label'),
+      tone: 'danger',
+    }))
+  )
+    return;
+  clearJarMutation.reset();
+  await clearJarMutation.mutateAsync().catch(() => {
+    // shown through clearJarMutation.error
+  });
+}
 
 function onEditGlobalDefaults(): void {
   useSettingsStore().openSettingsAt('Api');
@@ -372,6 +400,26 @@ const disableCookieJarInheritId = useId();
           : 'studio.http.settings.globalOn.status',
       )
     }}</FieldDescription>
+
+    <Button
+      variant="toolbar"
+      size="kira"
+      class="self-start"
+      :pending="clearJarMutation.isPending.value"
+      data-testid="http-settings-clear-jar"
+      @click="onClearJar"
+    >
+      <CodiconIcon name="clear-all" :size="13" />{{ t('studio.http.settings.clearJar.label') }}
+    </Button>
+    <Alert
+      v-if="clearJarMutation.error.value"
+      strip
+      variant="error"
+      data-testid="http-settings-clear-jar-error"
+    >
+      <AlertDescription>{{ clearJarMutation.error.value.message }}</AlertDescription>
+    </Alert>
+    <FieldDescription>{{ t('studio.http.settings.clearJar.description') }}</FieldDescription>
 
     <Button
       variant="link"

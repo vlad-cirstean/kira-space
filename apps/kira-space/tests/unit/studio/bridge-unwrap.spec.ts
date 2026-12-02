@@ -85,8 +85,6 @@ describe('apps/kira-space/frontend/src/studio/bridge/control.ts — unwrap (P57 
       'variablesRevealHistory',
       'historyList',
       'httpSend',
-      'httpCookies',
-      'httpDeleteCookie',
       'grpcCall',
       'grpcHistoryList',
       'opsCancel',

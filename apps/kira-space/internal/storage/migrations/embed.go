@@ -44,6 +44,7 @@ var names = []sqlitex.MigrationSource{
 	{Version: 117, Name: "p773_drop_kube_api", File: "0117_p773_drop_kube_api.sql"},
 	{Version: 118, Name: "p777_drop_lease_queues", File: "0118_p777_drop_lease_queues.sql"},
 	{Version: 119, Name: "p781_drop_timeline_pane", File: "0119_p781_drop_timeline_pane.sql"},
+	{Version: 120, Name: "p782_drop_cookies_pane", File: "0120_p782_drop_cookies_pane.sql"},
 }
 
 // All returns every migration in ascending version order.

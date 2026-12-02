@@ -141,7 +141,7 @@ const isDirty = computed(
 );
 
 // P85 §10.1: activeSection seeds from the app's own deep-link state (`initialSection`, e.g.
-// CookiesPane.vue's "Edit global defaults…" landing on the 'Api' section) — undefined (a plain
+// RequestSettingsPane.vue's "Edit global defaults…" landing on the 'Api' section) — undefined (a plain
 // open) falls back to the first section, G12 D9's own default (both apps' first entry is
 // "Appearance").
 const activeSection = ref<string>(props.initialSection ?? props.sections[0]);

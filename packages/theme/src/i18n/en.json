@@ -3895,9 +3895,6 @@
     "sendTest": {
       "label": "Send test notification"
     },
-    "sent": {
-      "status": "Sent"
-    },
     "skipped": {
       "status": "Skipped"
     },
@@ -13844,39 +13841,6 @@
           "tooltip": "URL-encoded form fields"
         }
       },
-      "cookies": {
-        "clearConfirm": {
-          "body": "Every cookie for every host is removed.",
-          "title": "Clear all cookies?"
-        },
-        "count": {
-          "status": "{shown} of {count} cookie | {shown} of {count} cookies"
-        },
-        "filter": {
-          "placeholder": "Filter cookies"
-        },
-        "hop": {
-          "label": "Hop {hop}"
-        },
-        "jarOff": {
-          "empty": "The cookie jar is off for this request"
-        },
-        "jarOffSent": {
-          "hint": "No cookies were sent. The cookie jar is off for this request."
-        },
-        "none": {
-          "empty": "No cookies for this request’s URL"
-        },
-        "noneReceived": {
-          "empty": "This response carries no cookies"
-        },
-        "received": {
-          "label": "Received"
-        },
-        "remove": {
-          "aria": "Remove cookie"
-        }
-      },
       "diff": {
         "after": {
           "label": "After"
@@ -13969,9 +13933,6 @@
         "bodyRaw": {
           "label": "Body (raw)"
         },
-        "cookies": {
-          "label": "Cookies"
-        },
         "headers": {
           "label": "Headers"
         },
@@ -14061,6 +14022,14 @@
         }
       },
       "settings": {
+        "clearJar": {
+          "confirm": {
+            "body": "Every cookie for every host is removed.",
+            "title": "Clear all cookies"
+          },
+          "description": "Removes every cookie the jar holds, for every host.",
+          "label": "Clear cookie jar"
+        },
         "disableJar": {
           "label": "Disable cookie jar"
         },

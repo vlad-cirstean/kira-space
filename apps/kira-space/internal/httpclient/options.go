@@ -163,9 +163,8 @@ func transportFor(k transportKey) *http.Transport {
 func checkRedirectFor(r resolved) func(*http.Request, []*http.Request) error {
 	return func(req *http.Request, via []*http.Request) error {
 		if !r.followRedirects {
-			// Before closeHop below: net/http returns the 3xx itself as the response when this
-			// error is returned, so this hop is the *final* hop and finishFinal (client.go) is
-			// what records it — closing it here too would record its Set-Cookie twice.
+			// Before closeHop below: net/http returns the 3xx itself as the response, so it is the
+			// final hop, not a redirect; closing it would list it in Redirects.
 			return http.ErrUseLastResponse
 		}
 		if len(via) > r.maxRedirects { // via[0] is the original request, not a redirect
