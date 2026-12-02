@@ -1882,11 +1882,13 @@
       "facts": [],
       "notes": [
         {
+          "arg": "--grace-period",
           "flag": "--grace-period",
           "text": "Pods are killed at once: no graceful shutdown.",
           "tone": "error"
         },
         {
+          "arg": "--force",
           "flag": "--force",
           "text": "Does not wait for the kubelet; the pod may keep running on its node.",
           "tone": "error"

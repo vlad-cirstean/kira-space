@@ -376,7 +376,15 @@ export const execPayloadSchema = /*#__PURE__*/ z.object({
   view: execViewSchema.nullish().transform((v) => v ?? null),
   // Consequence notes found on an outside command, by flag.
   notes: z
-    .array(z.object({ flag: z.string(), text: z.string(), tone: execToneSchema }))
+    .array(
+      z.object({
+        flag: z.string(),
+        text: z.string(),
+        tone: execToneSchema,
+        // The flag as written in argv, so the card can put the note on its raw line.
+        arg: z.string().optional(),
+      }),
+    )
     .default([]),
   // Consequences derived from the command's inputs, such as the kinds an apply creates.
   facts: z

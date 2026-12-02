@@ -1839,5 +1839,94 @@
   "ghRead": {
     "exitCode": 0,
     "stdout": "[{\"number\":12,\"title\":\"Fix it\"}]"
+  },
+  "outsideShortFlag": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "destructive",
+      "tone": "danger"
+    },
+    "origin": {
+      "client": "Go-http-client 1.1",
+      "cwd": "<work>",
+      "session": "exec-cli",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "declared": "destructive",
+      "effect": "destructive",
+      "facts": [],
+      "notes": [
+        {
+          "arg": "-f",
+          "flag": "--force",
+          "text": "Removes running containers without stopping them first.",
+          "tone": "error"
+        },
+        {
+          "arg": "--privileged",
+          "flag": "--privileged",
+          "text": "Full device and kernel access: the container can take over the host.",
+          "tone": "error"
+        }
+      ],
+      "outside": true,
+      "raw": "docker --context colima rm -f --privileged web",
+      "request": null,
+      "reviewOffered": false,
+      "reviewResult": false,
+      "server": "",
+      "stage": null,
+      "view": {
+        "fields": [],
+        "raw": "docker --context colima rm -f --privileged web",
+        "tokens": [
+          {
+            "kind": "bin",
+            "text": "docker"
+          },
+          {
+            "kind": "flag",
+            "text": "--context"
+          },
+          {
+            "kind": "value",
+            "text": "colima"
+          },
+          {
+            "kind": "verb",
+            "text": "rm"
+          },
+          {
+            "kind": "flag",
+            "text": "-f",
+            "wrap": true
+          },
+          {
+            "kind": "flag",
+            "text": "--privileged",
+            "wrap": true
+          },
+          {
+            "kind": "value",
+            "text": "web"
+          }
+        ]
+      }
+    },
+    "reason": "permission",
+    "target": {
+      "color": "",
+      "kind": "exec",
+      "location": "",
+      "name": "Unclassified command",
+      "readOnly": false
+    }
   }
 }

@@ -232,6 +232,27 @@ func TestExecCLI(t *testing.T) {
 		}
 	})
 
+	// An outside note carries the flag as written: -f for --force, so the card puts it on the -f line. (git has the
+	// only outside note with a short letter of its own, but a git session runs no outside command.)
+	t.Run("outsideShortFlag", func(t *testing.T) {
+		before := c.ran("docker")
+		ch := callToolAsync(c.sess, "exec", execCall("docker --context colima rm -f --privileged web", "destructive", true))
+		p := c.pending(t)
+		var flags []string
+		for _, n := range cardNotes(t, p.Item.Payload) {
+			flags = append(flags, n.Flag)
+		}
+		if strings.Join(flags, ",") != "--force,--privileged" {
+			t.Fatalf("notes = %v, want --force and --privileged", flags)
+		}
+		assertNoteArgs(t, p.Item.Payload, "-f", "--privileged")
+		c.contract(t, "outsideShortFlag", p.Item)
+		c.answerItems(t, false, p.Item.ID)
+		if res := wait(t, ch); !res.IsError || c.ran("docker") != before {
+			t.Fatalf("denied outside run = error %v, spawned %d", res.IsError, c.ran("docker")-before)
+		}
+	})
+
 	t.Run("dockerPrivileged", func(t *testing.T) {
 		c.refused(t, "docker --context colima run --privileged alpine true", "write", false, "unknown flag --privileged")
 	})

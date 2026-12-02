@@ -2,6 +2,7 @@ package dbmcpflow
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -42,6 +43,26 @@ func cardNotes(t *testing.T, payload []byte) []execcmd.Note {
 		t.Fatal(err)
 	}
 	return p.Notes
+}
+
+// assertNoteArgs checks each outside note carries the flag as written and the view holds a flag token with that text.
+func assertNoteArgs(t *testing.T, payload []byte, want ...string) {
+	t.Helper()
+	var p viewPayload
+	if err := json.Unmarshal(payload, &p); err != nil || p.View == nil {
+		t.Fatalf("outside payload has no view: %v", err)
+	}
+	if len(p.Notes) != len(want) {
+		t.Fatalf("notes = %v, want %d", p.Notes, len(want))
+	}
+	for i, n := range p.Notes {
+		if n.Arg != want[i] {
+			t.Errorf("note %s arg = %q, want %q", n.Flag, n.Arg, want[i])
+		}
+		if !slices.ContainsFunc(p.View.Tokens, func(tk execcmd.Token) bool { return tk.Kind == execcmd.KindFlag && tk.Text == n.Arg }) {
+			t.Errorf("note %s: the view has no flag token %q", n.Flag, n.Arg)
+		}
+	}
 }
 
 // textOf joins tokens as the card writes them: a space before every token that does not Join.

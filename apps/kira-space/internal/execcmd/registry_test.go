@@ -281,3 +281,30 @@ func TestGrammarBudget(t *testing.T) {
 	}
 	t.Logf("grammar: %d runes", utf8.RuneCountInString(Grammar()))
 }
+
+// A note rides on the value of the field its flag fills: a flag with no field would drop the note from the card.
+func TestNotesHaveField(t *testing.T) {
+	for _, e := range Entries() {
+		r := e.Renderer
+		for _, n := range r.Notes {
+			var ids []string
+			if f, ok := r.flag(n.Long); ok {
+				ids = append(ids, fieldID(f))
+			}
+			if r.Binary == "git" {
+				ids = nil
+				for _, v := range append([]string{""}, n.Verbs...) {
+					ids = append(ids, gitFieldID(v, n.Long))
+				}
+			}
+			if len(ids) == 0 {
+				t.Errorf("%s note on %q has no field", r.Binary, n.Long)
+			}
+			for _, id := range ids {
+				if id == FieldNone || id == "" {
+					t.Errorf("%s note on %q fills no field: the card would drop it", r.Binary, n.Long)
+				}
+			}
+		}
+	}
+}

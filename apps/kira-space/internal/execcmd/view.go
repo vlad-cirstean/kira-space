@@ -59,6 +59,8 @@ type Note struct {
 	Flag string `json:"flag"`
 	Text string `json:"text"`
 	Tone Tone   `json:"tone,omitempty"`
+	// Arg is the flag as written in argv, without an attached `=value`; set on outside notes only.
+	Arg string `json:"arg,omitempty"`
 }
 
 var shellSafe = regexp.MustCompile(`^[A-Za-z0-9_@%+=:,./-]+$`)

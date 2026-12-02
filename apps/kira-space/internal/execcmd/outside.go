@@ -92,17 +92,22 @@ func OutsideNotes(argv []string) []Note {
 	var out []Note
 	seen := map[string]bool{}
 	for _, n := range slices.Concat(r.Notes, r.OutsideNotes) {
-		if seen[n.Long] || n.Text == "" || !verbPresent(n.Verbs, argv) || !noteHits(r, n, argv) {
+		if seen[n.Long] || n.Text == "" || !verbPresent(n.Verbs, argv) {
+			continue
+		}
+		arg, hit := noteHits(r, n, argv)
+		if !hit {
 			continue
 		}
 		seen[n.Long] = true
-		out = append(out, Note{Flag: "--" + n.Long, Text: n.Text, Tone: n.Tone})
+		out = append(out, Note{Flag: "--" + n.Long, Text: n.Text, Tone: n.Tone, Arg: arg})
 	}
 	return out
 }
 
 // noteHits reports whether argv spells the note's flag (and, when the note has a value match, a matching value).
-func noteHits(r Renderer, n FlagNote, argv []string) bool {
+// arg is the spelling that matched, without an attached `=value`.
+func noteHits(r Renderer, n FlagNote, argv []string) (arg string, ok bool) {
 	short := n.Short
 	if short == "" {
 		if f, ok := r.flag(n.Long); ok {
@@ -112,7 +117,7 @@ func noteHits(r Renderer, n FlagNote, argv []string) bool {
 	for i := 1; i < len(argv); i++ {
 		e := argv[i]
 		if e == "--" {
-			return false
+			return "", false
 		}
 		var val string
 		switch {
@@ -122,14 +127,15 @@ func noteHits(r Renderer, n FlagNote, argv []string) bool {
 			}
 		case strings.HasPrefix(e, "--"+n.Long+"="):
 			val = e[len(n.Long)+3:]
+			e = "--" + n.Long
 		default:
 			continue
 		}
 		if n.Value == nil || n.Value.MatchString(val) {
-			return true
+			return e, true
 		}
 	}
-	return false
+	return "", false
 }
 
 // verbPresent reports whether every word of one of the verb keys occurs in argv (no keys: always).

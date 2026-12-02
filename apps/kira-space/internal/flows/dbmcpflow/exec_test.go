@@ -557,6 +557,7 @@ func TestExecTool(t *testing.T) {
 		if strings.Join(flags, ",") != "--grace-period,--force" {
 			t.Fatalf("notes = %v, want --grace-period and --force", flags)
 		}
+		assertNoteArgs(t, p.Item.Payload, "--grace-period", "--force")
 		var op viewPayload
 		if err := json.Unmarshal(p.Item.Payload, &op); err != nil || op.View == nil {
 			t.Fatalf("outside payload has no view: %v %s", err, p.Item.Payload)

@@ -352,16 +352,18 @@ func TestViewCurlMasks(t *testing.T) {
 func TestOutsideNotes(t *testing.T) {
 	for _, tc := range []struct {
 		argv []string
-		want []string
+		want []string // flag=arg: arg is the spelling as written
 	}{
-		{strings.Fields("kubectl delete pod web-1 --grace-period=0 --force --context kind-dev"), []string{"--grace-period", "--force"}},
-		{strings.Fields("docker run --privileged alpine"), []string{"--privileged"}},
+		{strings.Fields("kubectl delete pod web-1 --grace-period=0 --force --context kind-dev"), []string{"--grace-period=--grace-period", "--force=--force"}},
+		{strings.Fields("kubectl delete pod web-1 --grace-period 0"), []string{"--grace-period=--grace-period"}},
+		{strings.Fields("docker run --privileged alpine"), []string{"--privileged=--privileged"}},
 		{strings.Fields("kubectl delete pod web-1 --grace-period 30"), nil},
-		{strings.Fields("docker run --network host alpine"), []string{"--network"}},
+		{strings.Fields("docker run --network host alpine"), []string{"--network=--network"}},
+		{strings.Fields("git push -f origin main"), []string{"--force=-f"}},
 	} {
 		var got []string
 		for _, n := range OutsideNotes(tc.argv) {
-			got = append(got, n.Flag)
+			got = append(got, n.Flag+"="+n.Arg)
 		}
 		if strings.Join(got, ",") != strings.Join(tc.want, ",") {
 			t.Errorf("%v: notes %v, want %v", tc.argv, got, tc.want)
