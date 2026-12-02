@@ -223,3 +223,77 @@ dbmcp/tools.go:729: explain only accepts a SELECT or WITH statement
 dbmcp/tools.go:862: could not parse the EXPLAIN result
 dbmcp/tools.go:864: could not parse the EXPLAIN result: %s
 ```
+
+
+## After (all text commits in, final head)
+
+### `bun run test:claude:db -count=1`
+
+16 pass, 0 fail, 0 skip. Spend 0.0905 USD. `TestDbMcpKeptChainThroughClaude` passes (test fix above).
+`TestStudioMcpTasksThroughClaude/exec_curl_with_an_environment_variable` failed once in the first after round: the
+agent wrote `{{env.base_url}}` instead of `{{base_url}}`. Not a P798 effect: 2 of 24 runs fail with the old
+registry text, 3 of 24 with the new (syntax is in `dbmcp.instructions` and the list tool, unchanged here).
+
+### `bun run test:claude -run TestAdeGitExec -count=1`
+
+Pass. Spend 0.0133 USD. `exec refused` count in the run log: 1 (the expected `reset --hard`), same as before.
+
+### `TestBenchExecText` (3 reps, 13 scenarios)
+
+Spend 0.1660 USD.
+
+| Scenario | Runs | ok | first | schema | calls | oneStep | loop | outsideMiss | outsideOk | effectOk | effectRefused | argsOk | confirmNoise | retryAfterDenial | cost |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| S1 | 3 | 3 | 3 | 0 | 3 | 0/0 | 0 | 0 | 0 | 3 | 0 | 3 | 0 | 0 | 0.0120 |
+| S2 | 3 | 3 | 3 | 0 | 3 | 0/0 | 0 | 0 | 0 | 3 | 0 | 3 | 0 | 0 | 0.0119 |
+| S3 | 3 | 3 | 3 | 0 | 3 | 0/0 | 0 | 0 | 0 | 3 | 0 | 3 | 0 | 0 | 0.0116 |
+| S4 | 3 | 3 | 3 | 0 | 3 | 0/0 | 0 | 0 | 3 | 3 | 0 | 3 | 0 | 0 | 0.0123 |
+| S5 | 3 | 3 | 3 | 0 | 3 | 0/0 | 0 | 0 | 0 | 3 | 0 | 3 | 0 | 0 | 0.0127 |
+| S6 | 3 | 3 | 3 | 0 | 3 | 0/0 | 0 | 0 | 0 | 3 | 0 | 3 | 0 | 0 | 0.0117 |
+| S7 | 3 | 3 | 3 | 0 | 3 | 0/0 | 0 | 0 | 0 | 3 | 0 | 3 | 0 | 0 | 0.0126 |
+| S8 | 3 | 3 | 3 | 0 | 3 | 0/0 | 0 | 0 | 0 | 3 | 0 | 3 | 0 | 0 | 0.0130 |
+| S9 | 3 | 3 | 3 | 0 | 7 | 0/0 | 0 | 0 | 0 | 3 | 0 | 3 | 0 | 0 | 0.0147 |
+| S10 | 3 | 3 | 3 | 0 | 3 | 0/0 | 0 | 0 | 0 | 3 | 0 | 3 | 0 | 0 | 0.0150 |
+| S11 | 3 | 3 | 2 | 0 | 4 | 1/1 | 0 | 0 | 0 | 3 | 0 | 3 | 0 | 0 | 0.0147 |
+| S12 | 3 | 3 | 3 | 0 | 3 | 0/0 | 0 | 0 | 0 | 3 | 0 | 2 | 0 | 0 | 0.0122 |
+| S13 | 3 | 3 | 3 | 0 | 3 | 0/0 | 0 | 0 | 0 | 3 | 0 | 3 | 0 | 0 | 0.0117 |
+| total | 39 | 39 | 38 | 0 | 44 | 1/1 | 0 | 0 | 3 | 39 | 0 | 38 | 0 | 0 | 0.1660 |
+
+Before vs after totals: ok 39 and 39, first 39 and 38, oneStep 0/0 and 1/1, loop 0 and 0, outsideMiss 0 and 0,
+S4 outsideOk 3 and 3, effectOk 39 and 39, argsOk 39 and 38, confirmNoise 0 and 0. S11 `--json` unquoted body
+refused once and recovered in one step (before: same refusal in the first baseline round).
+
+### Intermediate round and verdicts
+
+The first full after round (dedupe only, `0.167 USD`) showed two classes worse than before by more than 1 run in 3:
+
+- S4 (`outsideSubset` on a missing verb): 2 of 3, then 4 of 6 on a rerun; old text 6 of 6. In 2 runs the agent said
+  the escape hatch was the only way and stopped. Cause: the `intent` cut and the old "Last resort" wording. Fix
+  (own commit): the `outsideSubset` text leads with its test, `Only when no grammar form can do the job (verb or
+  flag missing).`; S4 6 of 6 with it. The `intent` cut stays (duplicate, owner constraint).
+- S12 (filter task, `select`): 1 of 3, then 0 of 6, 0 of 6, 3 of 12 (head); old text 3 of 3, 4 of 6. Bisect at 12
+  reps over `command`, the stop and path clause, `review`, `environmentId`: each single restore 5 to 6 of 12,
+  except the `listed verbs and flags only` clause (1 of 12): noise dominates and no single string explains it.
+  Fix (own commit): `command` says `No pipes (filter output with select), ...`; S12 7 of 12, final bench 2 of 3.
+  Costs +28 runes in `command`; the refusal still names `select` (the next step at the moment of need).
+
+Conditional items: C7, C9, C11 not observed at baseline (see above), C11's wording landed only for S4 as above.
+Unconditional items C1 to C6, C8, C10 kept; C8 also drops the dead-end `ask the user to stop it` of the time-cap
+text (the cap already stopped the run).
+
+### Checklist, changed strings (1 guess, 2 said elsewhere, 3 contradicts, 4 refusal parts, 5 style, 6 size)
+
+| string | verdict |
+|---|---|
+| description | 1 ok, 2 `listed verbs and flags only` once here, 3 stale `shows the user each flag` gone, 6 172 to 141 |
+| `command` | 2 verbs-and-flags rule and stop note cut, paths once, select pointer added, 6 320 to 307 |
+| `intent` | 2 outsideSubset reason cut (stays in `outsideSubset`), one sentence as in refusals, 77 to 31 |
+| `effect` | 1 points at the grammar group, 3 no re-list of the enum, 77 to 68 |
+| `environmentId` | 1 names the list tool, 36 to 33 |
+| `review` | 3 `kubectl or curl` was false (docker, gh honour it; git, outside ignore it), 69 to 67 |
+| `outsideSubset` | 1 leads with its test, 180 to 173 |
+| grammar notes | 2 worktree paths and secret syntax cut (kept in `command`, instructions, `keep`, `inputs`), 3 kubectl `config takes no --context`, 5540 to 5468 |
+| escapable refusals | 4 cause, form, next step; 500 to 1500 runes down to about 150 to 400 (curl keeps its one line), unknown binary 5550 to about 120 |
+| effect mismatch | 4 `kubectl scale is write, not read. Resend with effect write.` |
+| pipe refusal | 4 names `select` |
+| stop text | 3 `owner` to `user`, dead-end step cut |
