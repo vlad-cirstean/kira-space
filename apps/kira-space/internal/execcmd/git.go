@@ -52,7 +52,8 @@ const (
 type GitCmd struct {
 	Dir  string // -C
 	Verb string
-	// Sub is "new" when switch -c or worktree add -b creates Branch; also the stash and remote sub-verbs.
+	// New is true when switch -c or worktree add -b creates Branch.
+	New     bool
 	Sub     string
 	Op      string
 	Effect  Effect
@@ -501,7 +502,7 @@ func gitSwitch(g *GitCmd, rest []string) error {
 		if len(a.pos) > 1 {
 			return gitRefuse("git %s %s takes one start point", v, flag)
 		}
-		g.Branch, g.Sub = newName, "new"
+		g.Branch, g.New = newName, true
 		g.set(GitSwitch, Write, "Create branch "+newName)
 		if len(a.pos) == 1 {
 			if err := gitRev(a.pos[0]); err != nil {
@@ -769,7 +770,7 @@ func gitWorktree(g *GitCmd, rest []string) error {
 			if err := gitName("branch", a.val("b")); err != nil {
 				return err
 			}
-			g.Branch, g.Sub = a.val("b"), "new"
+			g.Branch, g.New = a.val("b"), true
 		} else if g.From != "" {
 			g.Branch = g.From
 		}

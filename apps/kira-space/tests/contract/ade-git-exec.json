@@ -1,0 +1,143 @@
+{
+  "AdeTaskService.Board#adopted": [
+    {
+      "addedAt": 0,
+      "ahead": 0,
+      "base": "<masked>",
+      "baseBranchId": "",
+      "baseMissing": false,
+      "baseOwner": "",
+      "basePendingFrom": "",
+      "behind": 0,
+      "codeRepoId": "<masked>",
+      "conflictCheck": "checking",
+      "conflictCheckReason": "",
+      "conflictsIfRebased": [],
+      "deployments": [],
+      "dirty": [],
+      "dirtyToken": "",
+      "id": "<masked>",
+      "integration": [],
+      "kind": "mine",
+      "lastCommitAt": 1700000060000,
+      "mergedAt": null,
+      "mergedIntoMain": false,
+      "name": "feat/login",
+      "origin": "agent",
+      "owner": "",
+      "rebaseInProgress": false,
+      "setup": {},
+      "taskId": "<masked>",
+      "tip": "<masked>",
+      "upstream": "",
+      "upstreamAhead": 0,
+      "upstreamBehind": 0,
+      "worktree": "<masked>"
+    }
+  ],
+  "AdeTaskService.Board#followed": [
+    {
+      "addedAt": 0,
+      "ahead": 0,
+      "base": "<masked>",
+      "baseBranchId": "",
+      "baseMissing": false,
+      "baseOwner": "",
+      "basePendingFrom": "",
+      "behind": 0,
+      "codeRepoId": "<masked>",
+      "conflictCheck": "done",
+      "conflictCheckReason": "",
+      "conflictsIfRebased": [],
+      "deployments": [],
+      "dirty": [],
+      "dirtyToken": "",
+      "id": "<masked>",
+      "integration": [],
+      "kind": "mine",
+      "lastCommitAt": 1700000060000,
+      "mergedAt": null,
+      "mergedIntoMain": false,
+      "name": "feat/login-2",
+      "origin": "agent",
+      "owner": "",
+      "rebaseInProgress": false,
+      "setup": {},
+      "taskId": "<masked>",
+      "tip": "<masked>",
+      "upstream": "",
+      "upstreamAhead": 0,
+      "upstreamBehind": 0,
+      "worktree": "<masked>"
+    }
+  ],
+  "ApprovalsService.List#worktreeRemove": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "destructive",
+      "tone": "danger"
+    },
+    "origin": {
+      "client": "Go-http-client 1.1",
+      "cwd": "<work>/api",
+      "session": "git-session",
+      "source": "",
+      "step": "",
+      "task": "<id:1>"
+    },
+    "payload": {
+      "context": "",
+      "declared": "destructive",
+      "effect": "destructive",
+      "outside": false,
+      "raw": "",
+      "repo": "api",
+      "request": null,
+      "server": "<work>/api",
+      "stages": [
+        [
+          {
+            "argv": [
+              "git",
+              "-C",
+              "<work>/api",
+              "worktree",
+              "remove",
+              "<home>/kira-space-wts/api/<wt>"
+            ],
+            "binary": "git",
+            "details": [
+              {
+                "label": "Repository",
+                "value": "api"
+              },
+              {
+                "label": "Folder",
+                "value": "<work>/api"
+              },
+              {
+                "label": "Path",
+                "value": "<home>/kira-space-wts/api/<wt>"
+              }
+            ],
+            "effect": "destructive",
+            "summary": "Remove worktree <home>/kira-space-wts/api/<wt>"
+          }
+        ]
+      ],
+      "summary": "Remove worktree <home>/kira-space-wts/api/<wt>"
+    },
+    "reason": "permission",
+    "target": {
+      "color": "",
+      "kind": "git",
+      "location": "<work>/api",
+      "name": "api",
+      "readOnly": false
+    }
+  }
+}

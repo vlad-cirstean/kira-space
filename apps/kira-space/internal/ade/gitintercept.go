@@ -231,7 +231,12 @@ func (b *TaskBoard) gitGate(ctx context.Context, p *gitPlanned) error {
 	case siteMain:
 		switch c.Op {
 		case execcmd.GitBranchNew, execcmd.GitBranchConfig, execcmd.GitTagNew, execcmd.GitTagDelete,
-			execcmd.GitWorktreeAdd, execcmd.GitWorktreePrn, execcmd.GitFetch:
+			execcmd.GitWorktreeAdd, execcmd.GitWorktreeRm, execcmd.GitWorktreePrn, execcmd.GitFetch,
+			execcmd.GitBranchDelete, execcmd.GitPushDelete:
+		case execcmd.GitBranchRename:
+			if c.From == "" {
+				return errors.New("branch -m in the main checkout needs OLD NEW: it never renames the main branch")
+			}
 		case execcmd.GitPush:
 			if c.Branch == "" {
 				return errors.New("push from the main checkout needs REMOTE BRANCH of a branch on this task")
@@ -303,7 +308,7 @@ func (b *TaskBoard) gateSwitch(ctx context.Context, p *gitPlanned, live []model.
 	if sb.Kind != model.AdeBranchKindMine {
 		return fmt.Errorf("the branch %s of %s on this task is not yours to change", sb.Name, p.nick)
 	}
-	if c.Sub != "new" {
+	if !c.New {
 		if text, err := b.reservedBranchText(ctx, p.rec.ID, c.Branch); err != nil {
 			return err
 		} else if text != "" {
@@ -452,7 +457,7 @@ func (b *TaskBoard) gateWorktreeAdd(ctx context.Context, p *gitPlanned, live []m
 	if c.Branch == "" {
 		return errors.New("git worktree add needs -b NEW or an existing BRANCH: the task's branch is named by it")
 	}
-	if c.Sub == "new" {
+	if c.New {
 		if text, err := b.checkNewBranchName(ctx, p.rec, c.Branch); err != nil {
 			return err
 		} else if text != "" {
