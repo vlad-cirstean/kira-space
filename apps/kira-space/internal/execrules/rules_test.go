@@ -29,7 +29,7 @@ func TestDecidePrecedence(t *testing.T) {
 		req      Request
 		want     execcmd.Action
 	}{
-		{"built-in kubectl read allows", nil, nil, Request{Tool: "kubectl", Verb: "get", Target: "dev", Effect: execcmd.Read}, execcmd.Allow},
+		{"built-in kubectl read asks", nil, nil, Request{Tool: "kubectl", Verb: "get", Target: "dev", Effect: execcmd.Read}, execcmd.Ask},
 		{"built-in kubectl write asks", nil, nil, Request{Tool: "kubectl", Verb: "scale", Target: "dev", Effect: execcmd.Write}, execcmd.Ask},
 		{"stored default beats built-in", nil, map[string]execcmd.Levels{"kubectl": {Read: "allow", Write: "ask", Destructive: "deny"}},
 			Request{Tool: "kubectl", Verb: "delete", Target: "dev", Effect: execcmd.Destructive}, execcmd.Deny},
@@ -46,9 +46,9 @@ func TestDecidePrecedence(t *testing.T) {
 		{"name glob with slash", []Rule{kubeRule("deny", any, []string{"arn:aws:eks:*/prod-*"}, any)}, nil,
 			Request{Tool: "kubectl", Verb: "get", Target: "arn:aws:eks:eu/prod-1", Effect: execcmd.Read}, execcmd.Deny},
 		{"name glob mismatch", []Rule{kubeRule("deny", any, []string{"kind-*"}, any)}, nil,
-			Request{Tool: "kubectl", Verb: "get", Target: "prod", Effect: execcmd.Read}, execcmd.Allow},
+			Request{Tool: "kubectl", Verb: "get", Target: "prod", Effect: execcmd.Read}, execcmd.Ask},
 		{"tool isolation", []Rule{curlRule("deny", any, any)}, nil,
-			Request{Tool: "kubectl", Verb: "get", Target: "dev", Effect: execcmd.Read}, execcmd.Allow},
+			Request{Tool: "kubectl", Verb: "get", Target: "dev", Effect: execcmd.Read}, execcmd.Ask},
 		{"unknown tool denies", nil, nil, Request{Tool: "nope", Effect: execcmd.Read}, execcmd.Deny},
 		{"host port", []Rule{curlRule("allow", []string{"127.0.0.1:8080"}, any)}, curlDefaults("deny"),
 			Request{Tool: "curl", Verb: "GET", URL: mustURL("http://127.0.0.1:8080/"), Effect: execcmd.Read}, execcmd.Allow},

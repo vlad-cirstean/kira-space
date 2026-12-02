@@ -564,18 +564,6 @@ CREATE TABLE "git_host_sync_state" (
   backfill_cursor TEXT NOT NULL DEFAULT ''
 ) STRICT;
 
-CREATE TABLE "kube_clusters" (
-  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
-  sort_order INTEGER CHECK (sort_order IS NULL OR sort_order >= 0),
-  created_at INTEGER NOT NULL CHECK (created_at >= 0),
-  last_seen_at INTEGER NOT NULL CHECK (last_seen_at >= 0),
-  context TEXT NOT NULL,
-  server TEXT NOT NULL,
-  mcp_description TEXT NOT NULL DEFAULT '',
-  mcp_enabled INTEGER NOT NULL DEFAULT 0 CHECK (mcp_enabled IN (0, 1)), mcp_approval TEXT NOT NULL DEFAULT 'prompt' CHECK (mcp_approval IN ('prompt', 'allow')), mcp_review TEXT NOT NULL DEFAULT 'inherit' CHECK (mcp_review IN ('inherit', 'review', 'send')),
-  UNIQUE (context, server)
-) STRICT;
-
 CREATE TABLE "mobile_devices" (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
   label TEXT NOT NULL,

@@ -76,7 +76,7 @@ func init() {
 		VersionArgs: []string{"version", "--client"},
 		Target:      TargetName,
 		TargetLabel: "context",
-		Defaults:    Levels{Read: Allow, Write: Ask, Destructive: Ask},
+		Defaults:    Levels{Read: Ask, Write: Ask, Destructive: Ask},
 	})
 }
 
