@@ -215,14 +215,21 @@ export function noteRunwayVelocity(pxPerFrame: number): void {
   if (pxPerFrame > pendingRunwayVelocity) pendingRunwayVelocity = pxPerFrame;
 }
 
+// slickgrid 6 positions rows with `transform: translateY(Npx)` only; `offsetTop` ignores transforms.
+const ROW_TRANSLATE_Y = /translateY\((-?[\d.]+)px\)/;
+function rowTop(row: HTMLElement): number {
+  return Number(ROW_TRANSLATE_Y.exec(row.style.transform)?.[1] ?? 0);
+}
+
 function measureMountedBand(el: HTMLElement): { top: number; bottom: number; rows: number } {
   const rows = el.querySelectorAll<HTMLElement>(mountedRowSelector);
   if (rows.length === 0) return { top: 0, bottom: 0, rows: 0 };
   let top = Number.POSITIVE_INFINITY;
   let bottom = Number.NEGATIVE_INFINITY;
   for (const row of rows) {
-    if (row.offsetTop < top) top = row.offsetTop;
-    const end = row.offsetTop + row.offsetHeight;
+    const rowY = rowTop(row);
+    if (rowY < top) top = rowY;
+    const end = rowY + row.offsetHeight;
     if (end > bottom) bottom = end;
   }
   return { top, bottom, rows: rows.length };

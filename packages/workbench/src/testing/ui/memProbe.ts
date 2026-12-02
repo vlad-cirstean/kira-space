@@ -148,7 +148,7 @@ const SUSPECTS_FN = () => {
     monacoEditors: count('.monaco-editor'),
     monacoDiffEditors: count('.monaco-diff-editor'),
     xterms: count('.xterm'),
-    slickGrids: count('.slick-pane-top.slick-pane-right'),
+    slickGrids: count('.slick-viewport'),
     imgs: document.images.length,
     imgDecodedBytes: decoded,
     canvases: count('canvas'),

@@ -11,37 +11,12 @@
    Structural note: this app's own scroll/font vars line up with slick.grid.css's own `.slick-cell`
    sizing (padding, line-height) so the two never fight over box geometry — only colour. */
 
-/* P16 D3 — overscroll disabled on all four edges, replacing the P22-era `contain`. Restated
-   findings, still true: no code anywhere in this app (frontend or the Wails-level
-   `MacWebviewPreferences`/window options) sets `overscroll-behavior`, intercepts
-   `wheel`/`touchmove`, or enables any gesture recognizer; real-Mac trackpad physics (whether an
-   edge bounces at all) are unobservable in this sandbox, same limit P22's postscript §14.2 already
-   named for the fling-lag question.
-
-   What's new this round, and why it settles the question `contain` left open: SlickGridHost.vue
-   sets `frozenColumn: 0` (a frozen row-number gutter) with `hasFrozenRows` false, and SlickGrid's
-   own `updateViewportOverflow` then writes DIFFERENT overflow for the two panes at that exact
-   combination — the frozen gutter pane is `overflow-x: scroll` (a horizontal scrollport whose
-   canvas can never actually scroll — it's exactly as wide as the pane) and `overflow-y: hidden`,
-   while the data pane is `overflow-x: scroll; overflow-y: auto`. Those are two different scrollers
-   with two different scrollabilities living at what a user perceives as one grid edge — a genuine
-   in-DOM inconsistency `contain` does nothing about, since `contain` only decides whether an
-   exhausted gesture leaks to an ancestor, not whether the two panes agree with each other.
-
-   `overscroll-behavior` has exactly three values and all three are subtractive (`auto` chains,
-   `contain` stops the chain, `none` additionally suppresses the local overscroll affordance) — no
-   CSS property and no JS API *adds* an elastic bounce to an edge where the engine declines one. So
-   of "enabled everywhere" vs "disabled everywhere" from the SPEC's own either/or, only the second
-   is a change this repo can actually make: `none` produces "the four edges agree" by construction,
-   on every pane, with no dependency on trackpad physics this environment cannot observe. This
-   deliberately re-opens the earlier, reverted "disable overscroll entirely" instruction that
-   P22 §14.2 stated `contain` was chosen partly to avoid — done on purpose, scoped to
-   `.slick-viewport` only (not `html`/`body`, already `overflow: hidden` in base.css; not
-   CodeMirror, the trees, or any panel — the earlier instruction was global). If real hardware
-   still shows the asymmetry and the bounce is missed, the revert is one word: `none` -> `contain`.
-   Applied to every real SlickGrid viewport (`hasFrozenRows` is false here so only the two `-top-`
-   ones exist, but the selector covers all four for free). P182: the gutter canvas now sits in the
-   data viewport, so the left viewport is empty and hidden and only one scroller is user-visible. */
+/* P16 D3 — overscroll disabled (`none`), scoped to `.slick-viewport` only (not `html`/`body`,
+   already `overflow: hidden` in base.css; not CodeMirror, the trees, or any panel). No code in this
+   app sets `overscroll-behavior` elsewhere or intercepts `wheel`/`touchmove`; whether a real-Mac
+   trackpad edge bounces is unobservable in this sandbox. slickgrid 6 has one viewport, the only
+   scroller. If real hardware shows the bounce is missed, the revert is one word: `none` ->
+   `contain`. */
 .slick-grid-host .slick-viewport {
   @apply overscroll-none;
 }
@@ -54,7 +29,7 @@
 }
 
 /* Real-interaction fix (a later coordinator round, "a white bar/strip renders above the
-   headers") — stock's own `.slick-header.ui-state-default` rule (slick.grid.css) carries a
+   headers") — stock's own `.slick-header.slick-state-default` rule (slick.grid.css) carries a
    hardcoded `border-top: 1px solid #d3d3d3`, confirmed via a real computed-style dump
    (`rgb(211, 211, 211)`, exactly stock's own literal) sitting right at the very top of the grid —
    a light-grey hairline against this app's own dark `--kira-bg-elevated`, which reads on screen
@@ -63,46 +38,39 @@
    A dedicated rule, not folded into the `.slick-header, .slick-headerrow` one above: the same
    cascade-order tie the header-column fix's own comment explains (slick.grid.css loads *after*
    this file, SlickGridHost.vue's own import order, so a same-specificity override loses silently)
-   applies here too — `.slick-header.ui-state-default` needs the matching `.ui-state-default`
+   applies here too — `.slick-header.slick-state-default` needs the matching `.slick-state-default`
    suffix to actually outrank stock's rule, which `.slick-header, .slick-headerrow` (bare, two
    classes each) does not carry. Confirmed via the rendered DOM that every `.slick-header` node
-   carries `ui-state-default` (the same class list `onHeaderCellRendered`'s own siblings do). */
-.slick-grid-host .slick-header.ui-state-default {
+   carries `slick-state-default` (the same class list `onHeaderCellRendered`'s own siblings do). */
+.slick-grid-host .slick-header.slick-state-default {
   border-top: none;
 }
 
-/* P22 residual header-scroll flicker (postscript §14.2, "better but there is still some"),
-   root-caused with a real Chromium CDP `Tracing.start` capture (`disabled-by-default-devtools.
-   timeline`) across a 40-tick `page.mouse.wheel` horizontal fling — the "headers aren't
-   virtualized" guess turned out to be a proxy for the real, narrower mechanism: `scrollToX`
-   (slick.grid.ts) repositions `.slick-header-columns` purely via its *scroll parent*'s native
-   `scrollLeft` (`_headerScrollContainer.scrollLeft = x`), never a `transform`, and the browser
-   does not composite an `overflow: hidden` element's own scrolled content by default the way it
-   does a user-scrollable `overflow: auto` one — each tick synchronously repainted the WHOLE
-   61-column strip (measured: 511 header-node `Paint` events over 40 ticks, i.e. every column
-   individually plus the strip itself, ~12.8/tick) even though nothing about the header's own
-   content ever changes on a horizontal scroll, only its position (`onHeaderCellRendered` only
-   ever rebuilds this DOM on a `setColumns` call, confirmed unchanged by this fix). `will-change:
-   transform` hints the compositor to promote this element's scrolled content to its own layer, the
-   standard fix for exactly this "synchronize a secondly-scrolled strip with the primary scroll,
-   cheaply" case — re-measured after: 48 header-node paints over the same 40-tick trace (91% fewer),
-   with `.slick-header-columns` itself no longer individually repainted at all. Real-Mac WebKit
-   confirmation (docs/PERF.md §2.1c) is still the final word on the user-visible flicker, same
-   caveat as every other item in that postscript section — this is the concrete, measured mechanism
-   this sandbox's compositor can actually show, not a guess. P182: the header is no longer
-   `scrollLeft`-positioned (it scrolls natively with the viewport); the rule stays per P162 D2 and
-   the tooltips containing-block dependency. */
+/* P22 residual header-scroll flicker: `will-change: transform` promotes the header strip to its own
+   compositor layer (measured: 91% fewer header-node paints over a 40-tick horizontal fling). Kept per
+   P162 D2 and the tooltips containing-block dependency. */
 .slick-grid-host .slick-header-columns {
   @apply will-change-transform;
 }
 
-/* P182 — the scrolling header lives inside the scroll viewport (KiraSlickGrid.setScroller). */
-.slick-grid-host .slick-header.ui-state-default.kira-sticky-header {
+/* P182 — the scrolling header lives inside the scroll viewport (KiraSlickGrid.setScroller) and moves
+   with it natively. slickgrid's `scrollToX` also writes `translate3d(-x)` on the header columns on
+   every horizontal scroll, which would shift the strip twice; neutralized here, never per scroll. */
+.slick-grid-host .slick-header.slick-state-default.kira-sticky-header {
   @apply sticky top-0;
   z-index: 2; /* above the canvas stacking context (contain: paint) */
-  overflow: clip; /* not hidden: a scroll container here would be scrolled again by scrollToX */
+  overflow: clip; /* not hidden: a scroll container would capture the sticky gutter corner */
   width: var(--sg-scroll-canvas-w);
   @apply min-w-full;
+}
+.slick-grid-host .kira-sticky-header .slick-header-columns {
+  /* biome-ignore lint/complexity/noImportantStyles: SlickGrid writes the transform inline on every horizontal scroll */
+  transform: none !important;
+  overflow: clip; /* stock `hidden` is a scroll container: the sticky gutter corner would stick to it */
+}
+/* Gutter header corner: stays at the viewport's left edge above its sibling header cells. */
+.slick-grid-host .kira-sticky-gutter .slick-header-column.kira-gutter-header {
+  @apply sticky left-0 z-3;
 }
 .slick-grid-host .kira-scroll-pane {
   /* biome-ignore lint/complexity/noImportantStyles: SlickGrid writes inline top/height on every resizeCanvas */
@@ -126,15 +94,15 @@
    `--kira-t-sm`) rather than the body cell's; `.slick-column-name` below carries the incumbent's
    `.header-label`'s own full-`--kira-fg` override, its own ellipsis, and the `min-width: 0` a flex
    item needs before `overflow: hidden` can shrink it below its content's natural width at all.
-   The extra `.ui-state-default` on the selector isn't decorative: stock slick.grid.css's own
-   `.slick-header-column.ui-state-default{display:inline-block;...}` is the same two-class
+   The extra `.slick-state-default` on the selector isn't decorative: stock slick.grid.css's own
+   `.slick-header-column.slick-state-default{display:inline-block;...}` is the same two-class
    specificity as a bare `.slick-grid-host .slick-header-column` would be, and — cascade order,
    not specificity, breaking the tie — slick.grid.css is `@import`ed *after* this file
    (SlickGridHost.vue's own import order), so a same-specificity override here loses silently.
-   Every element below actually carries `ui-state-default` (`onHeaderCellRendered`'s own class
+   Every element below actually carries `slick-state-default` (`onHeaderCellRendered`'s own class
    list, confirmed by reading the rendered DOM), so this is a real, always-present selector, not a
    speculative escape hatch. */
-.slick-grid-host .slick-header-column.ui-state-default {
+.slick-grid-host .slick-header-column.slick-state-default {
   @apply flex items-center;
   gap: var(--kira-s-2);
   padding: 0 var(--kira-s-4);
@@ -142,7 +110,7 @@
   @apply text-muted-foreground;
   border-right: var(--kira-border-width) solid var(--kira-border);
   font-size: var(--kira-t-sm);
-  /* Real-interaction fix, not in the original port: stock's own `.slick-header-column.ui-state-
+  /* Real-interaction fix, not in the original port: stock's own `.slick-header-column.slick-state-
      default` carries `overflow: hidden` (its own pre-flex answer to a long column name, superseded
      the moment `.slick-column-name` below got its own `overflow: hidden` + ellipsis) — with it
      still in force, `.slick-resizable-handle`'s own `right: -2px` (F9's own note: intentionally
@@ -154,7 +122,7 @@
      before this fix. `.header-cell`'s own incumbent rule never had this property at all
      (`DataGrid.vue:2017-2031`) — `visible` here is the equivalent, not a new allowance. */
   @apply overflow-visible;
-  /* Real-interaction fix, not in the original port: stock's own `.slick-header-column.ui-state-
+  /* Real-interaction fix, not in the original port: stock's own `.slick-header-column.slick-state-
      default` also carries a fixed `height: 16px; line-height: 16px`, never retokenised — the
      incumbent's own `.header-cell` height instead tracks `rowHeight` (`DataGrid.vue`'s own
      `:style="{height: rowHeight+'px'}"` on `.header-row`, the same 28px/22px density toggle the
@@ -210,39 +178,6 @@
    on every row mount (bisect R2.3: ~30 ms per mutating frame). */
 .slick-grid-host .grid-canvas {
   contain: layout paint;
-}
-
-/* P182 stage 2 — KiraSlickGrid.setPaneFrozenClasses moves the gutter canvas into the scroll
-   viewport beside the data canvas, as one sticky column; the left pane is left empty and hidden. */
-.kira-sticky-gutter .kira-scroll-body {
-  @apply flex;
-  align-items: flex-start;
-  @apply w-max min-w-full;
-}
-.kira-sticky-gutter .kira-scroll-body > .grid-canvas {
-  @apply flex-none;
-}
-.slick-grid-host .kira-sticky-gutter .grid-canvas-left {
-  @apply sticky left-0;
-  z-index: 1; /* above the right canvas it overlaps when scrolled right */
-}
-.slick-grid-host .kira-sticky-gutter .slick-pane-top.slick-pane-left {
-  /* biome-ignore lint/complexity/noImportantStyles: SlickGrid re-shows it via inline style */
-  display: none !important;
-}
-.slick-grid-host .kira-sticky-gutter .slick-pane-top.slick-pane-right,
-.slick-grid-host .kira-sticky-gutter .slick-viewport-top.slick-viewport-right {
-  /* biome-ignore lint/complexity/noImportantStyles: inline left/width from updateCanvasWidth */
-  left: 0 !important;
-  /* biome-ignore lint/complexity/noImportantStyles: same */
-  width: 100% !important;
-}
-/* With stage 1's in-viewport header: offset it over the right canvas, keep the corner on top. */
-.slick-grid-host .kira-sticky-gutter .kira-sticky-header {
-  margin-left: var(--sg-pin-w);
-}
-.slick-grid-host .kira-sticky-gutter .slick-pane-header.slick-pane-left {
-  @apply z-3;
 }
 
 /* No zebra striping (GridRow.vue's own precedent) — only the hover state below. */
@@ -346,13 +281,26 @@
   @apply text-right justify-end;
   border-right: var(--kira-border-width) solid var(--kira-border);
 }
+/* Per-row sticky gutter (`alwaysRenderColumn` keeps it mounted). Rows are stacking contexts
+   (`contain: layout`), so the z-index stays inside the row. `.r0`'s `right` is dropped so the
+   explicit width wins. The sticky gutter is in flow, so every absolute data cell needs an explicit
+   `top`, or its static position falls below the gutter. */
+.slick-grid-host .kira-sticky-gutter .slick-cell {
+  top: 0;
+}
+.slick-grid-host .kira-sticky-gutter .slick-cell.kira-gutter {
+  top: auto;
+  @apply sticky left-0 z-2 box-border;
+  right: auto;
+  width: var(--sg-gutter-w);
+}
 
 /* P22 iter2-pacing D6 — the dirty/deleted-row rails dataSource.ts's own pendingRowClasses has
    emitted since Pass A, but which had no CSS anywhere in this file (a stale comment there claimed
    otherwise). Harmless while Pass A never stages an edit/delete, but Pass B depends on this.
    `kira-row-dirty`/`kira-row-deleted` land on `.slick-row` itself (SlickGrid's own
-   appendRowHtml folds getItemMetadata().cssClasses into the row's className, both panes), so the
-   rail is drawn on the frozen gutter cell inside that row — GridRow.vue's own
+   appendRowHtml folds getItemMetadata().cssClasses into the row's className), so the
+   rail is drawn on the gutter cell inside that row — GridRow.vue's own
    `.gutter-cell.dirty`/`.gutter-cell.deleted::before` rail, ported. */
 .slick-grid-host .slick-row.kira-row-dirty .kira-gutter::before {
   content: "";
@@ -701,7 +649,7 @@
 
 /* P748: the proof window draws stronger lines so rows and columns read apart. */
 .slick-grid-host.kira-grid--lined .slick-cell,
-.slick-grid-host.kira-grid--lined .slick-header-column.ui-state-default {
+.slick-grid-host.kira-grid--lined .slick-header-column.slick-state-default {
   border-color: var(--kira-grid-line);
 }
 .slick-grid-host.kira-grid--lined .slick-header,

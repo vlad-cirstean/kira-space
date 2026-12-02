@@ -20,7 +20,7 @@ export type Selection =
 // shape mapping.
 //
 // `Selection.col`/`.anchorCol` are *display* column indices; a `SlickRange`'s `cell` fields are
-// column *array* indices that include the gutter at 0 (`frozenColumn: 0`). The offset is exactly
+// column *array* indices that include the gutter at 0. The offset is exactly
 // `+1`, named once here in both directions.
 const GUTTER_OFFSET = 1;
 

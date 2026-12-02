@@ -47,8 +47,7 @@ export function createScrollVelocityTracker(
 
   // P22 iter2-onset D1 — sample at the point of consumption, not one listener too late (see
   // recordOffsetSample above). This adds one `scrollTop` read per render pass; it is inside the
-  // envelope getRenderedRange already works in, which does its own layout read
-  // (`getCanvasNode(1)?.clientWidth`) and is reached from `_handleScroll`, which has just read
+  // envelope getRenderedRange already works in; it is reached from `_handleScroll`, which has just read
   // scrollHeight/clientHeight/scrollWidth/clientWidth off the same element (dist/esm/index.js:10576)
   // — layout is already flushed at this point on the scroll path.
   function velocity(): { pxPerFrame: number; direction: 1 | -1 | 0 } {

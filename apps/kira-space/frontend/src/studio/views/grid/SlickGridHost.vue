@@ -28,7 +28,12 @@ import type {
   OnHeaderClickEventArgs,
   SlickEventData,
 } from 'slickgrid';
-import { SlickEventHandler, type SlickHybridSelectionModel, SlickRange } from 'slickgrid';
+import {
+  GridAutosizeColsMode,
+  SlickEventHandler,
+  type SlickHybridSelectionModel,
+  SlickRange,
+} from 'slickgrid';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useSettingsStore } from '../../../state/settings';
 import { useTabsStore } from '../../../state/tabs';
@@ -729,17 +734,8 @@ let gridRootEl: HTMLElement | null = null;
 let selectionModel: SlickHybridSelectionModel | null = null;
 // AttributeTooltip.vue's own `container` prop: a ref (not a plain let) since
 // AttributeTooltip's `useEventListener(computed(() => props.container), ...)` re-binds reactively
-// once this is set, after init()'s synchronous header build below. An ARRAY, not a
-// single element: SlickGrid always splits the header row into two sibling DOM panes — `_headerL`
-// (frozen columns) and `_headerR` (the rest) — appended directly under the grid's own root `el`,
-// with no narrower common ancestor than `el` itself wrapping both (confirmed reading
-// initialize() in slick.grid.js). A single `querySelector('.slick-header-columns')` only ever
-// grabs `_headerL` (first DOM match), so a table with any frozen column silently lost header
-// tooltips for every OTHER column — hovering `tenant_id` on a
-// composite-PK table produced zero pointermove events on the bound container even though the
-// browser's own `:hover` state was set (confirmed via CDP trace), because the pointer was over
-// `_headerR`, never bound. `useEventListener` accepts `Arrayable<HTMLElement>` natively, so both
-// panes get one real listener each — no widening to the whole grid body needed.
+// once this is set, after init()'s synchronous header build below. slickgrid 6 has one header
+// (`_headerL`); kept an array because `useEventListener` takes `Arrayable<HTMLElement>`.
 const headerRowEls = ref<HTMLElement[]>([]);
 // P22 postscript §14.2's "cell-editor dock panel is sometimes missing its header" investigation
 // (below, onMounted) surfaced a real, adjacent bug while chasing it: SlickGrid never self-observes
@@ -747,7 +743,7 @@ const headerRowEls = ref<HTMLElement[]>([]);
 // library; `resizeCanvas()` is the caller's job entirely). This app never called it when the
 // container's *own* size changed post-mount, only implicitly at construction — so opening/closing
 // the cell-editor dock (a sibling flex item that shrinks `.grid-area`, CellEditorDock.vue) left the
-// grid's internal `.slick-pane`/`.slick-viewport` elements at their stale, pre-shrink inline height,
+// grid's internal `.slick-content-root`/`.slick-viewport` elements at their stale, pre-shrink inline height,
 // genuinely overlapping the dock panel now painted below and intercepting its own clicks — the
 // concrete mechanism behind `cell-editor.spec.ts`'s pre-existing "Target page ... has been closed"
 // timeouts (a `.grid-canvas` element, still full-height, sat on top of the dock's own controls).
@@ -843,12 +839,7 @@ function tagRenderedRows(): void {
     const handle = dataSource.getItem(pos);
     el.dataset.row = String(handle.row);
     el.dataset.kiraRowTagged = '1';
-    // F4 — the row div is cloned per frozen pane; only the right (data) pane's clone gets
-    // `data-testid="grid-row"` (or `"grid-row-insert"`), so `[data-testid="grid-row"]` counts
-    // stay exactly what they were under the incumbent (one per rendered row, not two).
-    if (el.closest('.grid-canvas-right')) {
-      el.dataset.testid = handle.insertId !== undefined ? 'grid-row-insert' : 'grid-row';
-    }
+    el.dataset.testid = handle.insertId !== undefined ? 'grid-row-insert' : 'grid-row';
     if (handle.insertId !== undefined) {
       el.dataset.insertId = handle.insertId;
       // `cellAttrs` (buildColumns, D2) is a per-COLUMN constant — it cannot vary per row, so an
@@ -1045,7 +1036,7 @@ function placeNavButtonsForRenderedCells(): void {
   const root = rootRef.value;
   if (!root) return;
   const cells = root.querySelectorAll<HTMLElement>(
-    '.grid-canvas-right .slick-cell.has-nav:not([data-kira-nav-placed])',
+    '.grid-canvas .slick-cell.has-nav:not([data-kira-nav-placed])',
   );
   for (const cellEl of cells) {
     cellEl.dataset.kiraNavPlaced = '1';
@@ -1769,9 +1760,9 @@ function onHeaderContextMenuHandler(displayCol: number, e: MouseEvent): void {
 // currently being edited is deliberately swallowed by SlickGrid itself before this ever fires.
 function onGridContextMenu(e: SlickEventData): void {
   if (!grid || !dataSource) return;
-  e.preventDefault();
   const hit = grid.getCellFromEvent(e);
   if (!hit) return;
+  e.preventDefault();
   const pageRow = dataSource.getItem(hit.row).row;
   const nativeLike = e as unknown as MouseEvent;
   if (hit.cell === 0) onGutterContextMenu(pageRow, nativeLike);
@@ -2076,30 +2067,29 @@ onMounted(() => {
       multiColumnSort: false,
       numberedMultiColumnSort: true,
       sortColNumberInSeparateSpan: true,
-      // F7 — Sortable.js is never loaded or bundled; this app reorders columns via ColumnsMenu.vue,
-      // never by dragging a header, so the default (true, which hard-throws without a global
-      // `Sortable`) must be off.
+      // This app reorders columns via ColumnsMenu.vue, never by dragging a header (slickgrid 6
+      // has native header drag, no Sortable), so it stays off.
       enableColumnReorder: false,
       // F6 — cell text is untrusted database content; this removes the innerHTML branch entirely.
       enableHtmlRendering: false,
       // F1 — this app measures column widths itself (columns.ts's own canvas-based initialWidths);
       // leaving autosizeColumns() unused also keeps getCellValue off the render path entirely.
-      autosizeColsMode: 'LegacyOff',
+      autosizeColsMode: GridAutosizeColsMode.LegacyOff,
       // C4/§5 D4 — SlickGrid's own selection-highlight layer now IS the app's own selection
       // paint (replacing Pass A's '' — F2's O(area) hash cost is gated at C6, not avoided here).
       selectedCellCssClass: 'kira-cell-selected',
       // F1 — enables ctrl/shift disjoint *row* selection in SlickHybridSelectionModel's own row
       // branch (handleClick, :539-556) — the grid's own default, stated explicitly.
       multiSelect: true,
-      // §5 item 5 — the sticky row-number gutter: SlickGrid's frozen column, whose canvas
-      // KiraSlickGrid re-homes into the scroll viewport as one sticky column (P182) rather than one
-      // position:sticky box per mounted row (the per-frame cost P22-…-iter2-rendering.md F12 flagged).
-      frozenColumn: 0,
+      // slickgrid 6 renders large vertical jumps synchronously by default (0); keep v5's 10 ms
+      // throttle (budgets.spec.ts, debugHooks.ts far-jump behaviour). The sticky row-number gutter
+      // is a per-row `position: sticky` cell (gridHostShared.ts, slickTheme.css), not v6 pinning.
+      scrollRenderThrottling: 10,
       // SlickGrid's own wheel handler quantizes every wheel/trackpad tick to `deltaY * rowHeight`
       // in JS, discarding WebKit's native momentum physics; that's what read on macOS as the fluid
       // trackpad scroll going away. The viewport's already-native `overflow:auto` plus the
-      // already-bound native `scroll` listener are sufficient on their own — frozen-pane sync and
-      // this host's own velocity/runway logic both already run off native scroll,
+      // already-bound native `scroll` listener are sufficient on their own — this host's own
+      // velocity/runway logic runs off native scroll,
       // never off this handler.
       enableMouseWheelScrollHandler: false,
       // Safe, and only safe, now that kiraSlickGrid.ts's getRenderedRange bounds a single
@@ -2167,11 +2157,10 @@ onMounted(() => {
   // subscriptions above or the first (only) header set misses its badges and select zones.
   grid.init();
 
-  // P104 §6.4 — both `.slick-header-columns` panes exist in `el` once init ran — `querySelectorAll`
-  // (not `querySelector`), see `headerRowEls`' own comment above.
+  // P104 §6.4 — the one `.slick-header-columns` exists in `el` once init ran.
   headerRowEls.value = Array.from(el.querySelectorAll<HTMLElement>('.slick-header-columns'));
 
-  viewportEl = grid.getViewports()[1] ?? grid.getViewports()[0] ?? null;
+  viewportEl = grid.getViewportNode() ?? null;
   if (viewportEl && t) {
     viewportEl.scrollTop = t.state.scrollTop;
     viewportEl.scrollLeft = t.state.scrollLeft;
@@ -2199,7 +2188,7 @@ onMounted(() => {
   // specific hand-ordered position relative to resizeObserver/eventHandler/grid.destroy(). Declined,
   // named per CLAUDE.md's library rule — same reasoning as resizeObserver above.
   if (viewportEl) {
-    scrollTrace.registerGrid(viewportEl, '.grid-canvas-right .slick-row');
+    scrollTrace.registerGrid(viewportEl, '.grid-canvas .slick-row');
     viewportEl.addEventListener('scroll', onViewportScroll, { passive: true });
     viewportEl.addEventListener('scroll', onViewportScrollPersist, { passive: true });
   }

@@ -96,7 +96,6 @@ function ensureColumnRules(columnCount: number): void {
   const rules: string[] = [];
   if (columnRuleCapacity === 0) {
     rules.push(
-      '.kira-sg .slick-group-header-column,.kira-sg .slick-header-column{left:1000px}',
       '.kira-sg .slick-top-panel{height:var(--sg-top-panel-h)}',
       '.kira-sg .slick-preheader-panel{height:var(--sg-preheader-h)}',
       '.kira-sg .slick-topheader-panel{height:var(--sg-topheader-h)}',
@@ -136,12 +135,16 @@ function ensureColumnRules(columnCount: number): void {
  * `render()` still calls `this.getRenderedRange()` and that its return shape is still
  * `{ top, bottom, leftPx, rightPx }`** — F4's own citation, `dist/esm/index.mjs`'s `render()`.
  *
- * P182 stage 1: `setScroller` reparents the scrolling `.slick-header` into the scroll viewport as a
- * sticky strip, so header and rows share one native scroller. `getBoundingClientRect` on that
- * viewport reports only the rows band, the box SlickGrid's `Utils.height`/`Utils.offset` reads
- * assume. Re-check on a `slickgrid` bump: `setScroller` still picks `_headerScrollContainer` and
- * `_viewportScrollContainerY`; viewport measurements still go through `Utils.height`/`Utils.offset`
- * (`grep -n "_viewportScrollContainer[XY]" slick.grid.ts`).
+ * `setScroller` reparents the scrolling `.slick-header` into the one scroll viewport as a sticky
+ * strip, so header and rows share one native scroller (P182). The gutter (column 0, `alwaysRenderColumn`)
+ * is a per-row `position: sticky` cell (slickTheme.css). `getBoundingClientRect` on the viewport reports
+ * only the rows band, the box SlickGrid's `Utils.height`/`Utils.offset` reads assume.
+ *
+ * Re-check on a `slickgrid` bump: `setScroller` still picks `_headerScrollContainer` and
+ * `_viewportScrollContainerY`; viewport measurements still go through `Utils.height`/`Utils.offset`;
+ * `scrollToX` still writes `translate3d` on the header columns (neutralized in CSS, never per scroll);
+ * `_handleScroll`'s horizontal render threshold (0.8 viewport width) still needs the 20 px override
+ * below; `alwaysRenderColumn` still exempts a column from horizontal cell culling.
  */
 // Column<T>'s own `field` type is a recursive PathsToStringProps<T> derived from T's shape —
 // RowHandle's own fields (row/pos/insertId) are not what `field` needs to hold (the app's
@@ -314,57 +317,6 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
     });
   }
 
-  /** P22 Pass B postscript §14.2 — root-caused the "`_viewport.includes` uncaught exception from
-   *  `bindAncestorScrollEvents`" item, confirmed with a real browser (`removeEventListener` without
-   *  a matching `capture` flag is a documented no-op per spec, verified live via
-   *  `document.dispatchEvent(new Event('scroll'))` after the exact call shape below). Stock
-   *  `bindAncestorScrollEvents` (slick.grid.ts) does:
-   *    `this._bindingEventService.bind(document, "scroll", handler, true)`
-   *  — the trailing `true` is `useCapture`. `BindingEventService.unbind()` (called by `destroy()`'s
-   *  own `unbindAll()`, and by every other per-element unbind in `destroy()`) calls
-   *  `element.removeEventListener(eventName, listener)` with **no capture argument at all** —
-   *  `removeEventListener` only removes a listener registered with the *same* capture flag, so this
-   *  capture-phase, document-level listener is never actually removed by any destroy path in the
-   *  library. It survives the grid instance's own teardown, keeps firing on every scroll event
-   *  anywhere in the document (it was never scoped to this grid's own container), and dereferences
-   *  `this._viewport` — nulled by `destroyAllElements()` in the same `destroy(true)` call — on the
-   *  very next one. Not a call-order gap in this app's own code (`destroy()`/`unbindAll()` do run in
-   *  the order this file's own next comment already relies on) — a real bug in the vendored
-   *  library's own capture-flag handling. Fixed the same way `getRenderedRange`/`render` are
-   *  overridden: bind it ourselves, outside the buggy service, so it can be removed correctly.
-   *
-   *  P22 postscript follow-up: this field must NOT carry a `= null` initializer. `SlickGrid`'s own
-   *  constructor (`super()`) calls `initialize()` synchronously, which calls this class's own
-   *  `bindAncestorScrollEvents()` override *from inside* `super()` — before `super()` has returned
-   *  and therefore before this subclass's own field initializers run (standard JS: field
-   *  initializers run in declaration order immediately after `super()` returns, per spec, same
-   *  hazard `getRenderedRange`'s comment documents for `velocity`/`mountedColumnCount` below). A
-   *  `= null` initializer here doesn't just leave the field transiently unset for one read — it
-   *  unconditionally OVERWRITES the real handler `bindAncestorScrollEvents()` already wrote during
-   *  `super()`, back to `null`, every single time. `destroy()` then finds `null` and never calls
-   *  `removeEventListener`, leaking the capture-phase document listener (and everything its closure
-   *  retains) for the life of the process. `declare` tells TS to skip emitting any field
-   *  initialization for this property at all — construction-time assignment inside
-   *  `bindAncestorScrollEvents()` is the only writer, and it survives `super()` returning.
-   *  Confirmed empirically: without `declare`, `this.ancestorScrollHandler` is `null` immediately
-   *  after `super()` returns even though `bindAncestorScrollEvents()` just set it; with `declare`,
-   *  it holds the real handler. */
-  declare private ancestorScrollHandler: ((e: Event) => void) | null;
-
-  override bindAncestorScrollEvents(): void {
-    const handler = (e: Event): void => {
-      const target = e.target;
-      if (
-        this._viewport?.includes(target as HTMLDivElement) ||
-        (target instanceof Node && this._container && target.contains(this._container))
-      ) {
-        this.handleActiveCellPositionChange();
-      }
-    };
-    this.ancestorScrollHandler = handler;
-    document.addEventListener('scroll', handler, true);
-  }
-
   // Upstream keeps one <style> per grid and mutates its rules; see the block above ensureColumnRules.
   // `rtl` keeps upstream's sheet (no call site sets it).
   protected override createCssRules(): void {
@@ -376,6 +328,10 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
     const o = this._options;
     const box = this._container;
     box.classList.add('kira-sg');
+    // Column 0 is the sticky gutter (`alwaysRenderColumn`, gridHostShared.ts).
+    const gutter = this.columns[0]?.alwaysRenderColumn ? this.columns[0] : undefined;
+    box.classList.toggle('kira-sticky-gutter', gutter !== undefined);
+    box.style.setProperty('--sg-gutter-w', `${gutter?.width ?? 0}px`);
     box.style.setProperty('--sg-top-panel-h', `${o.topPanelHeight}px`);
     box.style.setProperty('--sg-preheader-h', `${o.preHeaderPanelHeight}px`);
     box.style.setProperty('--sg-topheader-h', `${o.topHeaderPanelHeight}px`);
@@ -423,84 +379,56 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
       super.applyColumnWidths();
       return;
     }
-    const frozen = this._options.frozenColumn;
     const style = this._container.style;
-    const hasFrozen = frozen !== undefined && frozen !== -1;
-    style.setProperty(
-      '--sg-scroll-canvas-w',
-      `${hasFrozen ? this.canvasWidthR : this.canvasWidth}px`,
-    );
-    let x = 0;
+    style.setProperty('--sg-scroll-canvas-w', `${this.canvasWidth}px`);
     for (let i = 0; i < this.columns.length; i++) {
       const column = this.columns[i];
-      if (!column?.hidden) {
-        const w = column?.width || 0;
-        const canvasWidth =
-          frozen !== undefined && frozen !== -1 && i > frozen
-            ? this.canvasWidthR
-            : this.canvasWidthL;
-        style.setProperty(`--sg-l${i}`, `${x}px`);
-        style.setProperty(`--sg-r${i}`, `${canvasWidth - x - w}px`);
-        if (frozen !== i) x += column?.width ?? 0;
-      }
-      if (frozen === i) x = 0;
-    }
-    if (frozen !== undefined && frozen !== -1) {
-      style.setProperty('--sg-pin-w', `${this.canvasWidthL}px`);
+      if (!column) continue;
+      const x = this.columnPosLeft[i] ?? 0;
+      const w = column.hidden ? 0 : column.width || 0;
+      style.setProperty(`--sg-l${i}`, `${x}px`);
+      style.setProperty(`--sg-r${i}`, `${this.canvasWidth - x - w}px`);
     }
   }
 
-  /** P182 stage 2 — with `frozenColumn: 0` (gutter = column 0), re-homes the gutter canvas
-   *  (`_canvasTopL`) into the scroll viewport beside the data canvas as one sticky column and hides
-   *  the emptied left pane. SlickGrid's frozen-column bookkeeping (row clones, `scrollCellIntoView`,
-   *  always-rendered gutter, range selector offsets) is untouched. Idempotent: `updateColumnsInternal`
-   *  calls this on every `setColumns`. Re-check on a `slickgrid` bump: it still runs from
-   *  `finishInitialization` and `updateColumnsInternal`; `internalScrollColumnIntoView`'s body is
-   *  unchanged. */
-  protected override setPaneFrozenClasses(): void {
-    super.setPaneFrozenClasses();
-    if (this._options.rtl || !this.hasFrozenColumns() || this.hasFrozenRows) return;
-    if (this._container.classList.contains('kira-sticky-gutter')) return;
-    const body = document.createElement('div');
-    body.className = 'kira-scroll-body';
-    this._canvasTopR.before(body);
-    body.append(this._canvasTopL, this._canvasTopR);
-    this._container.classList.add('kira-sticky-gutter');
-  }
-
-  /** P182 stage 2 — the sticky gutter hides the leftmost `canvasWidthL` px of the viewport, so the
-   *  visible data band is that much narrower than stock assumes. */
+  /** The sticky gutter hides the leftmost gutter-width px of the viewport, so the visible data band
+   *  is that much narrower than stock assumes. */
   protected override internalScrollColumnIntoView(left: number, right: number): void {
     if (!this._container.classList.contains('kira-sticky-gutter')) {
       super.internalScrollColumnIntoView(left, right);
       return;
     }
+    const gutterWidth = this.columns[0]?.width ?? 0;
+    if (right <= gutterWidth) return; // the gutter itself never scrolls out of view
     const viewport = this._viewportScrollContainerX;
-    const band = viewport.clientWidth - this.canvasWidthL;
-    if (left < this.scrollLeft) {
-      viewport.scrollLeft = left;
+    const dataLeft = left - gutterWidth;
+    const dataRight = right - gutterWidth;
+    const band = viewport.clientWidth - gutterWidth;
+    if (dataLeft < this.scrollLeft) {
+      viewport.scrollLeft = Math.max(0, dataLeft);
       this.handleScroll();
       this.render();
-    } else if (right > this.scrollLeft + band) {
-      viewport.scrollLeft = Math.min(left, right - band);
+    } else if (dataRight > this.scrollLeft + band) {
+      viewport.scrollLeft = Math.max(0, Math.min(dataLeft, dataRight - band));
       this.handleScroll();
       this.render();
     }
   }
 
-  /** SlickGrid's own `destroy()` never clears `this.initialized` and nulls
-   *  ~60 internal element references (dist/esm/index.js:7674-7700, :7723-7725), so a catch-up
-   *  render armed by `getRenderedRange` and still pending when the host unmounts would re-enter
-   *  `render()` against a torn-down grid, passing the `!this.initialized` guard because that flag
-   *  is still `true` and dereferencing a nulled element. Cancel the pending rAF (and stop it from
-   *  re-arming) before handing off to the real teardown. */
-  override destroy(shouldDestroyAllElements?: boolean): void {
-    // The fix above's other half — remove with the exact capture flag it was added with, before
-    // `super.destroy()` ever gets a chance to null `_viewport`/`_container` out from under it.
-    if (this.ancestorScrollHandler) {
-      document.removeEventListener('scroll', this.ancestorScrollHandler, true);
-      this.ancestorScrollHandler = null;
+  /** `slickgrid` renders horizontally only once the scroll moved 0.8 viewport widths, which assumes
+   *  its own full-viewport cell buffer per side. This grid clamps that buffer to `OVERSCAN_PX`, so
+   *  render from 20 px (the v5 trigger) on the same coalesced rAF path. */
+  protected override _handleScroll(eventType?: 'mousewheel' | 'scroll' | 'system'): boolean {
+    const moved = super._handleScroll(eventType);
+    if (moved && Math.abs(this.scrollLeft - this.lastRenderedScrollLeft) > 20) {
+      this.enqueueSingleViewportRender();
     }
+    return moved;
+  }
+
+  /** A catch-up render armed by `getRenderedRange` and still pending when the host unmounts would
+   *  re-enter `render()` against a torn-down grid; cancel it before the real teardown. */
+  override destroy(shouldDestroyAllElements?: boolean): void {
     if (this.shimmedViewport) Reflect.deleteProperty(this.shimmedViewport, 'getBoundingClientRect');
     this.shimmedViewport = null;
     if (this.chaseHandle) cancelAnimationFrame(this.chaseHandle);
@@ -651,18 +579,11 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
 
     // Step 9: the range actually returned this call — read by step 3 on the *next* call.
     this.lastRenderedRowBounds = { start, end };
-    // getCanvasNode() with no args resolves column 0 — this app's frozen gutter,
-    // whose own pane is a fixed GUTTER_WIDTH wide, not the scrollable data pane whose width this
-    // clamp needs. Column index 1 (the first data column) is always > frozenColumn (0), so it
-    // resolves the right/scrollable canvas instead — see `_getContainerElement`'s own
-    // `isRightSide = hasFrozenColumns() && idx > frozenColumn` test, read from source. It may not
-    // exist yet on that same first, pre-subclass-field render (no data column mounted yet).
-    const canvasWidth = this.getCanvasNode(1)?.clientWidth ?? 0;
     const { leftPx, rightPx } = clampColumnOverscan(
       range.leftPx,
       range.rightPx,
       OVERSCAN_PX,
-      canvasWidth,
+      this.canvasWidth,
     );
     // The row axis's own budget divisor, self-maintained rather than supplied by the host:
     // the deleted DataGrid.vue's own mountedColumnCount was read from a *separate* column

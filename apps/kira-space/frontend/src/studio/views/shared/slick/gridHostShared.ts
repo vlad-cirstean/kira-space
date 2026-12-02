@@ -38,6 +38,9 @@ export function gutterColumn(
     focusable: true,
     selectable: true,
     cssClass: 'kira-gutter',
+    headerCssClass: 'kira-gutter-header',
+    // Never culled horizontally: the per-row sticky gutter must stay mounted while scrolled right.
+    alwaysRenderColumn: true,
     formatter,
     cellAttrs: { 'data-testid': cellTestid },
     ...(headerCellAttrs ? { headerCellAttrs } : {}),

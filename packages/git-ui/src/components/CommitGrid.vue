@@ -571,8 +571,8 @@ const keyboardDeps: GridKeyboardDeps = {
  * focus sink *and* to the canvas every row lives in (so it also runs when a row itself — W14's own
  * roving-`tabindex` target — holds real DOM focus, not only the sink), intercepts `PageUp`/
  * `PageDown` unconditionally — `handled = true` regardless of `enableCellNavigation`
- * (`slick.grid.js`'s own `e.which === keyCode.PAGE_DOWN ? (this.navigatePageDown(), handled = !0)
- * : ...`) — and calls `stopPropagation()`, so those two keys never reach a listener on `host` at
+ * (`slick.grid.ts`'s own `e.key === 'PageDown'` branch calls `navigatePageDown()` and sets
+ * `handled = true`) — and calls `stopPropagation()`, so those two keys never reach a listener on `host` at
  * all; `enableCellNavigation: false` spares every *other* key SlickGrid's own switch would
  * otherwise claim, `Tab`/`Shift+Tab` included (`navigateNext`/`navigatePrev` both bottom out in
  * `navigate()`'s own `!this._options.enableCellNavigation` guard, an unconditional `false`).
@@ -870,13 +870,13 @@ onMounted(() => {
     rowHeight: compactRowHeightPx(tokenReader), // §6.1 — never a literal in this file
     enableVariableRowHeight: true,
     enableCellNavigation: false, // §6.6 navigates rows, not cells (see handleKeyDown's doc comment)
-    enableColumnReorder: false, // §6.2: resizable, not reorderable — no SortableJS in the loop
+    enableColumnReorder: false, // §6.2: resizable, not reorderable
     enableHtmlRendering: false, // formatters return elements; no innerHTML, nothing to sanitize
     showColumnHeader: false, // §6.1 — the workbench list this mirrors has no header row
     enableTextSelectionOnCells: true, // subjects/authors are meant to be selectable text
     explicitInitialization: false, // the constructor rendering immediately is what we want here
     minRowBuffer: 3, // render-ahead buffer above/below the viewport, not the whole history
-    rowTopOffsetRenderType: 'transform', // matches how --kira-graph-row-h drives row positioning
+    scrollRenderThrottling: 10, // slickgrid 6 defaults to 0 (synchronous); keep the v5 behaviour
   });
   grid = instance;
   // The vertical scrollbar appearing (history streaming past the viewport height) shrinks the

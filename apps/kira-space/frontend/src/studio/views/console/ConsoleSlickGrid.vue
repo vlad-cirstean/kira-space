@@ -14,7 +14,12 @@ import type {
   OnHeaderClickEventArgs,
   SlickEventData,
 } from 'slickgrid';
-import { SlickEventHandler, type SlickHybridSelectionModel, type SlickRange } from 'slickgrid';
+import {
+  GridAutosizeColsMode,
+  SlickEventHandler,
+  type SlickHybridSelectionModel,
+  type SlickRange,
+} from 'slickgrid';
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { useSettingsStore } from '../../../state/settings';
 import { useCellSelectionStore } from '../../state/cellSelection';
@@ -318,9 +323,7 @@ function tagRenderedRows(): void {
     const handle = dataSource.getItem(pos);
     el.dataset.row = String(handle.row);
     el.dataset.kiraRowTagged = '1';
-    if (el.closest('.grid-canvas-right')) {
-      el.dataset.testid = 'console-result-row';
-    }
+    el.dataset.testid = 'console-result-row';
   }
 }
 
@@ -552,9 +555,9 @@ function menuTarget(hitCell: number, pageRow: number): Selection {
 // D9: right-click opens the menu that matches the selection it acts on (see menuTarget).
 function onGridContextMenu(e: SlickEventData): void {
   if (!grid || !dataSource || !page) return;
-  e.preventDefault();
   const hit = grid.getCellFromEvent(e);
   if (!hit) return;
+  e.preventDefault();
   const nativeLike = e as unknown as MouseEvent;
   const pageRow = dataSource.getItem(hit.row).row;
   const field = hit.cell === 0 ? null : fieldAtCol(hit.cell);
@@ -690,16 +693,15 @@ onMounted(() => {
 
   grid = new KiraSlickGrid(el, dataSource as CustomDataView<RowHandle>, buildColumns(p), {
     rowHeight: rowHeight.value,
-    // F7 — Sortable.js is never loaded; this app never drags a header to reorder.
+    // This app never drags a header to reorder (slickgrid 6 has native drag, no Sortable).
     enableColumnReorder: false,
     // F6 — cell text is untrusted database content.
     enableHtmlRendering: false,
     // F1 — this app measures column widths itself (columns.ts's own canvas-based initialWidths).
-    autosizeColsMode: 'LegacyOff',
-    // §5 item 5 (SlickGridHost.vue) — the sticky row-number gutter: a frozen column whose canvas
-    // KiraSlickGrid re-homes into the scroll viewport as one sticky column (P182), F4's own fix for
-    // the incumbent VirtualList's row-number-scrolls-away defect.
-    frozenColumn: 0,
+    autosizeColsMode: GridAutosizeColsMode.LegacyOff,
+    // slickgrid 6's default is 0; keep v5's 10 ms throttle on large vertical jumps. The sticky
+    // row-number gutter is a per-row `position: sticky` cell (gridHostShared.ts, slickTheme.css).
+    scrollRenderThrottling: 10,
     // F3 addendum — the viewport's native `overflow:auto` plus its native `scroll` listener are
     // sufficient on their own; SlickGrid's own wheel handler would discard native momentum.
     enableMouseWheelScrollHandler: false,
@@ -745,7 +747,7 @@ onMounted(() => {
   // SlickGridHost.vue's own identical pair: registration order against SlickGrid's internal scroll
   // listener is load-bearing for the velocity sampler this mirrors, and onUnmounted below tears
   // these down in a specific hand-ordered position relative to eventHandler/grid.destroy().
-  viewportEl = grid.getViewports()[1] ?? grid.getViewports()[0] ?? null;
+  viewportEl = grid.getViewportNode() ?? null;
   if (viewportEl) {
     scrollVelocityTracker.seed(viewportEl.scrollTop, performance.now());
     viewportEl.addEventListener('scroll', onViewportScroll, { passive: true });
