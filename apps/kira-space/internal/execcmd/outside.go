@@ -83,8 +83,28 @@ var outsideTargetFlags = map[string][]string{
 	"gh":      {"--repo", "-R"},
 }
 
+// outsideOverrideFlags change which cluster or daemon a command reaches without being its rule target: a
+// command that carries one has an unreadable target.
+var outsideOverrideFlags = map[string][]string{
+	"kubectl": {"--cluster", "--user", "--server", "-s", "--kubeconfig"},
+	"docker":  {"--host", "-H"},
+}
+
+// outsideShortOverride reports a short override flag with its value attached: kubectl -sURL, docker -Hhost.
+func outsideShortOverride(bin, e string) bool {
+	return len(e) > 2 && e[0] == '-' && e[1] != '-' && (bin == "kubectl" && e[1] == 's' || bin == "docker" && e[1] == 'H')
+}
+
+// outsideKnownFlag reports whether the binary's table spells the flag, so its arity is certain.
+func outsideKnownFlag(r Renderer, registered bool, name string) bool {
+	return registered && slices.ContainsFunc(r.Flags, func(f Flag) bool { return name == "--"+f.Long || (f.Short != "" && name == "-"+f.Short) })
+}
+
 // OutsideProbe reads what an exec rule needs from a raw command lexically: the first table verb word and the
-// rule target. known is false unless one target flag appears, with one value, so a caller fails closed.
+// rule target. known is false unless one target flag appears, with one value, and no flag redirects the
+// command elsewhere, so a caller fails closed. verb is empty (every verb) when it cannot be told with
+// certainty: a flag of unknown arity before it may have swallowed the real verb. A gh target is HOST/OWNER/REPO,
+// the form its rules name.
 func OutsideProbe(argv []string) (verb, target string, known bool) {
 	if len(argv) == 0 {
 		return "", "", false
@@ -93,7 +113,13 @@ func OutsideProbe(argv []string) (verb, target string, known bool) {
 	r := ent.Renderer
 	flags := outsideTargetFlags[argv[0]]
 	var targets []string
-	afterDD, wantsValue, targetValue := false, false, false
+	afterDD, wantsValue, targetValue, overridden, uncertain := false, false, false, false, false
+	norm := func(t string) string {
+		if argv[0] == "gh" {
+			return ghTarget(t, "")
+		}
+		return t
+	}
 	for _, e := range argv[1:] {
 		switch {
 		case afterDD:
@@ -105,27 +131,34 @@ func OutsideProbe(argv []string) (verb, target string, known bool) {
 				name, val, attached = e, "", false
 			}
 			switch {
-			case slices.Contains(flags, name):
+			case slices.Contains(flags, name) && !(argv[0] == "docker" && name == "-c" && verb != ""):
+				// After the verb docker's -c is another flag (run's --cpu-shares), not the context.
 				if attached {
-					targets = append(targets, val)
+					targets = append(targets, norm(val))
 				}
 				wantsValue, targetValue = !attached, !attached
 			case argv[0] == "gh" && strings.HasPrefix(e, "-R") && len(e) > 2 && !strings.HasPrefix(e, "--"):
-				targets = append(targets, e[2:])
+				targets = append(targets, norm(e[2:]))
 				wantsValue, targetValue = false, false
+			case slices.Contains(outsideOverrideFlags[argv[0]], name) || outsideShortOverride(argv[0], e):
+				overridden = true
+				wantsValue, targetValue = !attached && slices.Contains(outsideOverrideFlags[argv[0]], e), false
 			default:
+				if !attached && !outsideKnownFlag(r, registered, name) && verb == "" {
+					uncertain = true
+				}
 				wantsValue, targetValue = !attached && !outsideBool(r, registered, name), false
 			}
 		case wantsValue:
 			if targetValue {
-				targets = append(targets, e)
+				targets = append(targets, norm(e))
 			}
 			wantsValue, targetValue = false, false
-		case registered && verb == "" && outsideVerb(r, e):
+		case registered && verb == "" && !uncertain && outsideVerb(r, e):
 			verb = e
 		}
 	}
-	if len(targets) == 0 {
+	if len(targets) == 0 || overridden {
 		return verb, "", false
 	}
 	for _, t := range targets[1:] {

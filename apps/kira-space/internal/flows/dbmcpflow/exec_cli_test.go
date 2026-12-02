@@ -241,6 +241,14 @@ func TestExecCLI(t *testing.T) {
 		c.refused(t, "docker --context=prod"+mount, "write", true, "denied by the exec rule")
 		c.refused(t, "docker"+mount, "write", true, "the target of this raw command cannot be read")
 		c.refused(t, "docker --context nope"+mount, "write", true, `no docker context "nope"`)
+		// -H names another daemon, so the context says nothing; after the verb -c is --cpu-shares, not a context.
+		c.refused(t, "docker --context colima -H tcp://prod:2375"+mount, "write", true, "the target of this raw command cannot be read")
+		ch0 := callToolAsync(c.sess, "exec", execCall("docker --context colima run -c 512 alpine true", "write", true))
+		p0 := c.pending(t)
+		c.answerItems(t, false, p0.Item.ID)
+		if res := wait(t, ch0); !res.IsError || strings.Contains(text(res), "no docker context") {
+			t.Fatalf("docker run -c 512 = %q, want the card, not a context refusal", text(res))
+		}
 		if c.ran("docker") != before {
 			t.Fatalf("a refused raw command spawned docker %d times", c.ran("docker")-before)
 		}
@@ -416,6 +424,17 @@ func TestExecCLI(t *testing.T) {
 		p := c.pending(t)
 		c.answerItems(t, false, p.Item.ID)
 		wait(t, ch)
+	})
+
+	// The probe reads -R as the table path does: HOST/OWNER/REPO, so a rule on github.com/acme/* denies the raw form too.
+	t.Run("ghOutsideHonorsDenyRules", func(t *testing.T) {
+		c.setRules(t, "", execRule("deny", "gh", anyOf, []string{"github.com/acme/*"}, anyOf))
+		before := c.ran("gh")
+		c.refused(t, "gh pr merge 7 -R acme/api --admin", "destructive", true, "denied by the exec rule")
+		c.refused(t, "gh pr merge 7 --repo=acme/api --admin", "destructive", true, "denied by the exec rule")
+		if c.ran("gh") != before {
+			t.Fatal("a denied raw gh command was spawned")
+		}
 	})
 
 	t.Run("ghApiDelete", func(t *testing.T) {
