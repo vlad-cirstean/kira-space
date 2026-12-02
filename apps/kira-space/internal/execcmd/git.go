@@ -3,6 +3,7 @@ package execcmd
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -104,6 +105,9 @@ type gitArgs struct {
 }
 
 func (a gitArgs) has(n string) bool { _, ok := a.f[n]; return ok }
+
+// hasAny reports whether any of names is set.
+func (a gitArgs) hasAny(names ...string) bool { return slices.ContainsFunc(names, a.has) }
 
 func (a gitArgs) val(n string) string {
 	if v := a.f[n]; len(v) > 0 {
@@ -383,7 +387,7 @@ func gitAdd(g *GitCmd, rest []string) error {
 	if err != nil {
 		return err
 	}
-	paths := append(a.pos, a.after...)
+	paths := slices.Concat(a.pos, a.after)
 	if len(paths) == 0 && !a.has("all") && !a.has("update") {
 		return gitRefuse("git add needs a path, -A or -u")
 	}
@@ -399,7 +403,7 @@ func gitRm(g *GitCmd, rest []string) error {
 	if err != nil {
 		return err
 	}
-	paths := append(a.pos, a.after...)
+	paths := slices.Concat(a.pos, a.after)
 	if len(paths) == 0 {
 		return gitRefuse("git rm needs a path")
 	}
@@ -412,7 +416,7 @@ func gitMv(g *GitCmd, rest []string) error {
 	if err != nil {
 		return err
 	}
-	paths := append(a.pos, a.after...)
+	paths := slices.Concat(a.pos, a.after)
 	if len(paths) < 2 {
 		return gitRefuse("git mv needs a source and a destination")
 	}
@@ -430,7 +434,7 @@ func gitRestore(g *GitCmd, rest []string) error {
 			return err
 		}
 	}
-	paths := append(a.pos, a.after...)
+	paths := slices.Concat(a.pos, a.after)
 	if len(paths) == 0 {
 		return gitRefuse("git restore needs a path")
 	}
@@ -440,8 +444,7 @@ func gitRestore(g *GitCmd, rest []string) error {
 
 func gitCommit(g *GitCmd, rest []string) error {
 	for _, r := range rest {
-		switch {
-		case r == "--amend" || strings.HasPrefix(r, "--fixup") || strings.HasPrefix(r, "--squash"):
+		if r == "--amend" || strings.HasPrefix(r, "--fixup") || strings.HasPrefix(r, "--squash") {
 			return gitHistory("commit " + strings.SplitN(r, "=", 2)[0])
 		}
 	}
@@ -589,8 +592,7 @@ func gitPick(g *GitCmd, rest []string) error {
 
 func gitBranch(g *GitCmd, rest []string) error {
 	for _, r := range rest {
-		switch {
-		case r == "-f" || r == "--force" || r == "-M" || r == "-C" || r == "-c" || r == "--copy":
+		if r == "-f" || r == "--force" || r == "-M" || r == "-C" || r == "-c" || r == "--copy" {
 			return gitHistory("branch " + r)
 		}
 	}
@@ -606,56 +608,84 @@ func gitBranch(g *GitCmd, rest []string) error {
 			}
 		}
 	}
-	pos := a.pos
 	switch {
 	case a.has("D") || a.has("delete"):
-		if len(pos) == 0 || a.has("move") {
-			return gitRefuse("git branch -d needs branch names")
-		}
-		for _, n := range pos {
-			if err := gitName("branch", n); err != nil {
-				return err
-			}
-		}
-		g.Names = pos
-		g.set(GitBranchDelete, Destructive, "Delete branch "+strings.Join(pos, ", "))
-		return nil
+		return gitBranchDelete(g, a)
 	case a.has("move"):
-		if len(pos) < 1 || len(pos) > 2 {
-			return gitRefuse("git branch -m takes [OLD] NEW")
-		}
-		for _, n := range pos {
-			if err := gitName("branch", n); err != nil {
-				return err
-			}
-		}
-		g.Branch = pos[len(pos)-1]
-		if len(pos) == 2 {
-			g.From = pos[0]
-		}
-		g.set(GitBranchRename, Write, "Rename branch "+cmpStr(g.From, "current")+" to "+g.Branch)
-		return nil
+		return gitBranchMove(g, a)
 	case a.has("set-upstream-to") || a.has("unset-upstream"):
-		if a.has("set-upstream-to") {
-			if err := gitRev(a.val("set-upstream-to")); err != nil {
-				return err
-			}
-		}
-		if len(pos) > 1 {
-			return gitRefuse("git branch -u takes at most one branch")
-		}
-		if len(pos) == 1 {
-			g.Branch = pos[0]
-		}
-		g.set(GitBranchConfig, Write, "Set the upstream of "+cmpStr(g.Branch, "the current branch"))
-		return nil
-	case len(pos) == 0 || a.has("list") || a.has("show-current") || a.has("all") || a.has("remotes") || a.has("contains") || a.has("merged") || a.has("no-merged") || a.has("points-at") || a.has("verbose") || a.has("vv"):
-		if len(pos) > 0 && !a.has("list") && !a.has("contains") && !a.has("merged") && !a.has("no-merged") && !a.has("points-at") {
-			return gitRefuse("git branch with a list flag takes no name")
-		}
-		g.set(GitRead, Read, "List branches")
-		return nil
+		return gitBranchUpstream(g, a)
+	case len(a.pos) == 0 || a.hasAny("list", "show-current", "all", "remotes", "contains", "merged", "no-merged", "points-at", "verbose", "vv"):
+		return gitBranchList(g, a)
 	}
+	return gitBranchNew(g, a)
+}
+
+// gitNames validates every name of kind.
+func gitNames(kind string, names []string) error {
+	for _, n := range names {
+		if err := gitName(kind, n); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func gitBranchDelete(g *GitCmd, a gitArgs) error {
+	pos := a.pos
+	if len(pos) == 0 || a.has("move") {
+		return gitRefuse("git branch -d needs branch names")
+	}
+	if err := gitNames("branch", pos); err != nil {
+		return err
+	}
+	g.Names = pos
+	g.set(GitBranchDelete, Destructive, "Delete branch "+strings.Join(pos, ", "))
+	return nil
+}
+
+func gitBranchMove(g *GitCmd, a gitArgs) error {
+	pos := a.pos
+	if len(pos) < 1 || len(pos) > 2 {
+		return gitRefuse("git branch -m takes [OLD] NEW")
+	}
+	if err := gitNames("branch", pos); err != nil {
+		return err
+	}
+	g.Branch = pos[len(pos)-1]
+	if len(pos) == 2 {
+		g.From = pos[0]
+	}
+	g.set(GitBranchRename, Write, "Rename branch "+cmpStr(g.From, "current")+" to "+g.Branch)
+	return nil
+}
+
+func gitBranchUpstream(g *GitCmd, a gitArgs) error {
+	if a.has("set-upstream-to") {
+		if err := gitRev(a.val("set-upstream-to")); err != nil {
+			return err
+		}
+	}
+	if len(a.pos) > 1 {
+		return gitRefuse("git branch -u takes at most one branch")
+	}
+	if len(a.pos) == 1 {
+		g.Branch = a.pos[0]
+	}
+	g.set(GitBranchConfig, Write, "Set the upstream of "+cmpStr(g.Branch, "the current branch"))
+	return nil
+}
+
+func gitBranchList(g *GitCmd, a gitArgs) error {
+	if len(a.pos) > 0 && !a.hasAny("list", "contains", "merged", "no-merged", "points-at") {
+		return gitRefuse("git branch with a list flag takes no name")
+	}
+	g.set(GitRead, Read, "List branches")
+	return nil
+}
+
+func gitBranchNew(g *GitCmd, a gitArgs) error {
+	pos := a.pos
 	if len(pos) > 2 {
 		return gitRefuse("git branch NEW takes at most a start point")
 	}
@@ -735,68 +765,80 @@ func gitWorktree(g *GitCmd, rest []string) error {
 		return gitRefuse("git worktree needs list, add, prune or remove")
 	}
 	g.Sub, rest = rest[0], rest[1:]
+	var err error
 	switch g.Sub {
 	case "list":
-		if _, err := gf("--porcelain --verbose/-v", "").parse("worktree list", rest, false); err != nil {
-			return err
+		if _, err = gf("--porcelain --verbose/-v", "").parse("worktree list", rest, false); err == nil {
+			g.set(GitRead, Read, "List worktrees")
 		}
-		g.set(GitRead, Read, "List worktrees")
 	case "prune":
-		if _, err := gf("--dry-run/-n --verbose/-v", "").parse("worktree prune", rest, false); err != nil {
-			return err
+		if _, err = gf("--dry-run/-n --verbose/-v", "").parse("worktree prune", rest, false); err == nil {
+			g.set(GitWorktreePrn, Write, "Prune worktree records")
 		}
-		g.set(GitWorktreePrn, Write, "Prune worktree records")
 	case "add":
-		for _, r := range rest {
-			if r == "-B" || r == "--force" || r == "-f" || r == "--detach" || r == "--orphan" {
-				return gitRefuse("git worktree add %s is not supported", r)
-			}
-		}
-		a, err := gf("--quiet/-q --track --no-track --checkout --no-checkout", "-b").parse("worktree add", rest, false)
-		if err != nil {
-			return err
-		}
-		if len(a.pos) < 1 || len(a.pos) > 2 || len(a.after) > 0 {
-			return gitRefuse("git worktree add takes PATH [-b NEW] [BRANCH|START]")
-		}
-		g.Path = a.pos[0]
-		if len(a.pos) == 2 {
-			if err := gitRev(a.pos[1]); err != nil {
-				return err
-			}
-			g.From = a.pos[1]
-		}
-		if a.has("b") {
-			if err := gitName("branch", a.val("b")); err != nil {
-				return err
-			}
-			g.Branch, g.New = a.val("b"), true
-		} else if g.From != "" {
-			g.Branch = g.From
-		}
-		g.set(GitWorktreeAdd, Write, "Add worktree "+g.Path)
-		if g.Branch != "" && a.has("b") {
-			g.Summary += " on new branch " + g.Branch
-		}
-		if g.From != "" {
-			g.Summary += " from " + g.From
-		}
-		g.detail("Path", g.Path)
+		err = gitWorktreeAdd(g, rest)
 	case "remove":
-		a, err := gf("--force/-f", "").parse("worktree remove", rest, false)
-		if err != nil {
-			return err
-		}
-		if len(a.pos) != 1 || len(a.after) > 0 {
-			return gitRefuse("git worktree remove takes one path")
-		}
-		g.Path = a.pos[0]
-		g.set(GitWorktreeRm, Destructive, "Remove worktree "+g.Path)
-		g.detail("Path", g.Path)
+		err = gitWorktreeRemove(g, rest)
 	default:
-		return gitRefuse("git worktree %s is not supported", g.Sub)
+		err = gitRefuse("git worktree %s is not supported", g.Sub)
+	}
+	if err != nil {
+		return err
 	}
 	g.Argv = append([]string{"worktree", g.Sub}, rest...)
+	return nil
+}
+
+func gitWorktreeAdd(g *GitCmd, rest []string) error {
+	for _, r := range rest {
+		if r == "-B" || r == "--force" || r == "-f" || r == "--detach" || r == "--orphan" {
+			return gitRefuse("git worktree add %s is not supported", r)
+		}
+	}
+	a, err := gf("--quiet/-q --track --no-track --checkout --no-checkout", "-b").parse("worktree add", rest, false)
+	if err != nil {
+		return err
+	}
+	if len(a.pos) < 1 || len(a.pos) > 2 || len(a.after) > 0 {
+		return gitRefuse("git worktree add takes PATH [-b NEW] [BRANCH|START]")
+	}
+	g.Path = a.pos[0]
+	if len(a.pos) == 2 {
+		if err := gitRev(a.pos[1]); err != nil {
+			return err
+		}
+		g.From = a.pos[1]
+	}
+	if a.has("b") {
+		if err := gitName("branch", a.val("b")); err != nil {
+			return err
+		}
+		g.Branch, g.New = a.val("b"), true
+	} else if g.From != "" {
+		g.Branch = g.From
+	}
+	g.set(GitWorktreeAdd, Write, "Add worktree "+g.Path)
+	if g.Branch != "" && a.has("b") {
+		g.Summary += " on new branch " + g.Branch
+	}
+	if g.From != "" {
+		g.Summary += " from " + g.From
+	}
+	g.detail("Path", g.Path)
+	return nil
+}
+
+func gitWorktreeRemove(g *GitCmd, rest []string) error {
+	a, err := gf("--force/-f", "").parse("worktree remove", rest, false)
+	if err != nil {
+		return err
+	}
+	if len(a.pos) != 1 || len(a.after) > 0 {
+		return gitRefuse("git worktree remove takes one path")
+	}
+	g.Path = a.pos[0]
+	g.set(GitWorktreeRm, Destructive, "Remove worktree "+g.Path)
+	g.detail("Path", g.Path)
 	return nil
 }
 
@@ -899,6 +941,27 @@ func gitClean(g *GitCmd, rest []string) error {
 
 func gitRemoteOp(g *GitCmd, rest []string) error {
 	v := g.Verb
+	if err := gitRemoteGuard(v, rest); err != nil {
+		return err
+	}
+	var err error
+	switch v {
+	case "fetch":
+		err = gitFetch(g, rest)
+	case "pull":
+		err = gitPull(g, rest)
+	case "push":
+		err = gitPush(g, rest)
+	}
+	if err != nil {
+		return err
+	}
+	g.detail("Remote", cmpStr(g.Remote, "default"))
+	return nil
+}
+
+// gitRemoteGuard refuses history-rewriting flags and refspecs before any parsing.
+func gitRemoteGuard(v string, rest []string) error {
 	for _, r := range rest {
 		switch {
 		case r == "-f" || r == "--force" || strings.HasPrefix(r, "--force-with-lease") || strings.HasPrefix(r, "--force-if-includes"):
@@ -914,82 +977,88 @@ func gitRemoteOp(g *GitCmd, rest []string) error {
 			return gitHistory("pull --rebase")
 		}
 	}
-	switch v {
-	case "fetch":
-		a, err := gf("--all --tags --prune/-p --quiet/-q --no-tags", "").parse(v, rest, false)
-		if err != nil {
-			return err
-		}
-		if len(a.pos) > 2 {
-			return gitRefuse("git fetch takes [REMOTE [REFSPEC]]")
-		}
-		for i, p := range a.pos {
-			if i == 0 {
-				if err := gitName("remote", p); err != nil {
-					return err
-				}
-				g.Remote = p
-			} else if !reGitPush.MatchString(p) {
-				return gitRefuse("refspec %q is not accepted", p)
-			}
-		}
-		g.set(GitFetch, Write, "Fetch "+cmpStr(g.Remote, "the default remote"))
-	case "pull":
-		a, err := gf("--ff-only --quiet/-q --no-rebase", "").parse(v, rest, false)
-		if err != nil {
-			return err
-		}
-		if !a.has("ff-only") {
-			return gitRefuse("git pull needs --ff-only")
-		}
-		if len(a.pos) > 2 {
-			return gitRefuse("git pull takes [REMOTE [BRANCH]]")
-		}
-		if len(a.pos) > 0 {
-			if err := gitName("remote", a.pos[0]); err != nil {
+	return nil
+}
+
+func gitFetch(g *GitCmd, rest []string) error {
+	a, err := gf("--all --tags --prune/-p --quiet/-q --no-tags", "").parse("fetch", rest, false)
+	if err != nil {
+		return err
+	}
+	if len(a.pos) > 2 {
+		return gitRefuse("git fetch takes [REMOTE [REFSPEC]]")
+	}
+	for i, p := range a.pos {
+		if i == 0 {
+			if err := gitName("remote", p); err != nil {
 				return err
 			}
-			g.Remote = a.pos[0]
+			g.Remote = p
+		} else if !reGitPush.MatchString(p) {
+			return gitRefuse("refspec %q is not accepted", p)
 		}
-		if len(a.pos) > 1 {
-			if err := gitName("branch", a.pos[1]); err != nil {
-				return err
-			}
-			g.Branch = a.pos[1]
-		}
-		g.set(GitPull, Write, "Pull "+cmpStr(g.Remote, "the upstream")+" (fast-forward only)")
-	case "push":
-		a, err := gf("--set-upstream/-u --delete/-d --quiet/-q --tags --no-verify", "").parse(v, rest, false)
-		if err != nil {
-			return err
-		}
-		if len(a.pos) != 2 || len(a.after) > 0 {
-			return gitRefuse("git push takes REMOTE BRANCH[:BRANCH], or --delete REMOTE NAME")
-		}
+	}
+	g.set(GitFetch, Write, "Fetch "+cmpStr(g.Remote, "the default remote"))
+	return nil
+}
+
+func gitPull(g *GitCmd, rest []string) error {
+	a, err := gf("--ff-only --quiet/-q --no-rebase", "").parse("pull", rest, false)
+	if err != nil {
+		return err
+	}
+	if !a.has("ff-only") {
+		return gitRefuse("git pull needs --ff-only")
+	}
+	if len(a.pos) > 2 {
+		return gitRefuse("git pull takes [REMOTE [BRANCH]]")
+	}
+	if len(a.pos) > 0 {
 		if err := gitName("remote", a.pos[0]); err != nil {
 			return err
 		}
 		g.Remote = a.pos[0]
-		ref := a.pos[1]
-		if !reGitPush.MatchString(ref) {
-			return gitRefuse("push refspec %q is not accepted (no +, no empty source: delete with --delete REMOTE NAME)", ref)
-		}
-		if a.has("delete") {
-			if strings.Contains(ref, ":") {
-				return gitRefuse("git push --delete takes a bare branch name")
-			}
-			g.Branch = ref
-			g.set(GitPushDelete, Destructive, "Delete "+ref+" on "+g.Remote)
-			break
-		}
-		src, dst, _ := strings.Cut(ref, ":")
-		g.Branch = src
-		g.From = cmpStr(dst, src)
-		g.set(GitPush, Destructive, "Push "+src+" to "+g.Remote)
-		if dst != "" && dst != src {
-			g.Summary += " as " + dst
-		}
 	}
-	g.detail("Remote", cmpStr(g.Remote, "default"))
+	if len(a.pos) > 1 {
+		if err := gitName("branch", a.pos[1]); err != nil {
+			return err
+		}
+		g.Branch = a.pos[1]
+	}
+	g.set(GitPull, Write, "Pull "+cmpStr(g.Remote, "the upstream")+" (fast-forward only)")
+	return nil
+}
+
+func gitPush(g *GitCmd, rest []string) error {
+	a, err := gf("--set-upstream/-u --delete/-d --quiet/-q --tags --no-verify", "").parse("push", rest, false)
+	if err != nil {
+		return err
+	}
+	if len(a.pos) != 2 || len(a.after) > 0 {
+		return gitRefuse("git push takes REMOTE BRANCH[:BRANCH], or --delete REMOTE NAME")
+	}
+	if err := gitName("remote", a.pos[0]); err != nil {
+		return err
+	}
+	g.Remote = a.pos[0]
+	ref := a.pos[1]
+	if !reGitPush.MatchString(ref) {
+		return gitRefuse("push refspec %q is not accepted (no +, no empty source: delete with --delete REMOTE NAME)", ref)
+	}
+	if a.has("delete") {
+		if strings.Contains(ref, ":") {
+			return gitRefuse("git push --delete takes a bare branch name")
+		}
+		g.Branch = ref
+		g.set(GitPushDelete, Destructive, "Delete "+ref+" on "+g.Remote)
+		return nil
+	}
+	src, dst, _ := strings.Cut(ref, ":")
+	g.Branch = src
+	g.From = cmpStr(dst, src)
+	g.set(GitPush, Destructive, "Push "+src+" to "+g.Remote)
+	if dst != "" && dst != src {
+		g.Summary += " as " + dst
+	}
 	return nil
 }
