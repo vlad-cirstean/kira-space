@@ -45,8 +45,7 @@ func (f *fakeRunner) Run(ctx context.Context, _ string, spec Spec) (Result, erro
 
 type fakeClock struct{ now time.Time }
 
-func (f *fakeClock) Now() time.Time          { return f.now }
-func (f *fakeClock) advance(d time.Duration) { f.now = f.now.Add(d) }
+func (f *fakeClock) Now() time.Time { return f.now }
 
 func okRunner() *fakeRunner {
 	return &fakeRunner{byFirstArg: map[string]Result{
