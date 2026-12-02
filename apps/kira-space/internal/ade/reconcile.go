@@ -35,6 +35,8 @@ type gitHint struct {
 	taskID string
 	dir    string
 	nick   string
+	// stopped says the command was stopped or timed out, so git may not have finished it.
+	stopped bool
 }
 
 // reconSched debounces the unhinted pass per repo.
@@ -106,8 +108,8 @@ func (b *TaskBoard) reconcileTask(ctx context.Context, taskID string) {
 	}
 }
 
-func (b *TaskBoard) reconcileAfterGit(ctx context.Context, p *gitPlanned) []string {
-	return b.reconcileRepo(ctx, p.rec, &gitHint{cmd: p.cmd, taskID: p.tc.task.ID, dir: p.dir, nick: p.nick})
+func (b *TaskBoard) reconcileAfterGit(ctx context.Context, p *gitPlanned, stopped bool) []string {
+	return b.reconcileRepo(ctx, p.rec, &gitHint{cmd: p.cmd, taskID: p.tc.task.ID, dir: p.dir, nick: p.nick, stopped: stopped})
 }
 
 // reconcileRepo adopts the worktree a hinted `worktree add` made, then moves every row whose folder git
@@ -118,7 +120,7 @@ func (b *TaskBoard) reconcileRepo(ctx context.Context, rec model.CodeRepo, h *gi
 		return nil
 	}
 	if h != nil && h.cmd.Op == execcmd.GitWorktreeAdd {
-		if inv, err := entry.BranchInventory(ctx); err == nil {
+		if inv, err := b.lockedInventory(ctx, entry, rec.ID); err == nil {
 			notes = append(notes, b.adoptWorktree(ctx, rec, h, entry, inv)...)
 		}
 	}
@@ -153,6 +155,15 @@ func (b *TaskBoard) reconcileBusy(row model.AdeTaskBranch) bool {
 	return b.setupRunning(row.ID)
 }
 
+// lockedInventory reads the inventory under the repo lock, so a git command mid-update is never read half done.
+// Callers hold no repo lock; the task lock may be held (that order is the board's everywhere).
+func (b *TaskBoard) lockedInventory(ctx context.Context, entry *gitsession.RepoEntry, repoID string) ([]porcelain.InventoryRef, error) {
+	mu := b.repoMutex(repoID)
+	mu.Lock()
+	defer mu.Unlock()
+	return entry.BranchInventory(ctx)
+}
+
 // reconcileRow applies reconcile rules 2, 3 and 5 to one row under its task lock and returns the note.
 func (b *TaskBoard) reconcileRow(ctx context.Context, rec model.CodeRepo, row model.AdeTaskBranch, h *gitHint) string {
 	mu := b.taskMu(row.TaskID)
@@ -170,7 +181,7 @@ func (b *TaskBoard) reconcileRow(ctx context.Context, rec model.CodeRepo, row mo
 	if err != nil {
 		return ""
 	}
-	inv, err := entry.BranchInventory(ctx)
+	inv, err := b.lockedInventory(ctx, entry, rec.ID)
 	if err != nil {
 		return ""
 	}
@@ -274,6 +285,10 @@ func (b *TaskBoard) adoptWorktree(ctx context.Context, rec model.CodeRepo, h *gi
 	}
 	path = filepath.Clean(path)
 	seg, name := filepath.Base(path), h.cmd.Branch
+	// A stopped git may be killed before it registers the worktree: adopt only what git holds.
+	if headIn(inv, path) != name && headIn(inv, evalDir(path)) != name {
+		return nil
+	}
 	mu := b.taskMu(h.taskID)
 	mu.Lock()
 	base := b.startBase(ctx, entry, inv, h.cmd.From, name)
@@ -290,6 +305,9 @@ func (b *TaskBoard) adoptWorktree(ctx context.Context, rec model.CodeRepo, h *gi
 		return []string{fmt.Sprintf("worktree %s is on the task; its setup could not start: %v", path, err)}
 	}
 	b.notifyBoard()
+	if h.stopped {
+		return []string{fmt.Sprintf("worktree %s is the task's folder of %s; its setup runs on (repos[].setup in state.yaml)", path, name)}
+	}
 	return []string{b.awaitRowSetup(ctx, sb, name, path)}
 }
 

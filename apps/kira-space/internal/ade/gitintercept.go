@@ -78,12 +78,12 @@ func (g gitExec) RunGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []stri
 	if err != nil {
 		// A stopped fetch or push may have moved refs; reconcile is idempotent.
 		if ctx.Err() != nil {
-			b.reconcileAfterGit(context.WithoutCancel(ctx), p)
+			b.reconcileAfterGit(context.WithoutCancel(ctx), p, true)
 		}
 		return out, err
 	}
 	if out.ExitCode == 0 {
-		out.Notes = b.reconcileAfterGit(ctx, p)
+		out.Notes = b.reconcileAfterGit(ctx, p, false)
 	}
 	b.markStateDirty(p.tc.task.ID, true) // an exec call is agent activity; its effect shows in state.yaml
 	return out, nil
