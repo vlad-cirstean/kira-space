@@ -3,7 +3,7 @@
 Chapter v0.3.28, branch `chapter/v0.3.28`, tag `v0.3.28`. First phase `P769` (highest phase: `P768`,
 in `docs/history/07-v0.3.15.md`, chapter v0.3.27).
 
-Code review: round 1 done after P777 (fixed). Owner decision 2026-12-02: no more review before the end. After P795: one non-UI full run, then 2 new review rounds (each over the full diff since base `4a9850e9f`, fixes of earlier rounds included), then close (P796).
+Code review: round 1 done after P777 (fixed). Owner decision 2026-12-02: no more review before the end. After P795: one non-UI full run, then 2 new review rounds (each over the full diff since base `4a9850e9f`, fixes of earlier rounds included), then close (P797).
 
 Batch (owner request): up to 3 phases run as concurrent streams, see `plans/batch.md`. Batch A: P770,
 P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow as streams free up.
@@ -37,7 +37,8 @@ P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow a
 | P793 | Exec card as typed fields: the approval shows the parsed command as labelled fields (action, resource, namespace, replicas, image, repo, method, URL, body...) like the SQL card, never flags, backslashes or shell syntax; the command text lives only behind the Raw command disclosure; outside-subset cards keep the verbatim command (owner feedback 2026-12-02 on P792 cards: "it's just the command parsed and highlighted") | Done |
 | P794 | Proof Markdown view: one new proof view where the agent writes Markdown (tables for data, ` ```mermaid ` blocks for diagrams and basic charts via `xychart-beta`/`pie`); replaces the chart view and its ECharts/vue-echarts dependencies; plan decides whether the diagram view folds into it (owner decision 2026-12-02: simplest way to show data, trust the agent, no invented syntax) | Not started |
 | P795 | Exec card graphics: the typed field list becomes more visual: icons per field and action (resource kind, namespace, image, ports, mounts, env, repo, PR, method, URL), chips and arrows where a value has parts (host to container ports and mounts, key and value env), effect and danger shown by icon and colour, and the Raw command disclosure shows the command formatted (one flag per line, indented) and highlighted, not one wrapped line (owner feedback 2026-12-02 on P793 cards: still a lot of text, hard to follow, wants graphics and icons) | Not started |
-| P796 | Chapter close | Not started |
+| P796 | Inline blame in review and local file views: the cursor-line git blame (today only in the repo file view) also shows in the review diff views (`RepoDiffView`, `RepoMultiDiffView`, modified side) and in the local file view where the file is tracked by a repo (owner request 2026-12-02) | Not started |
+| P797 | Chapter close | Not started |
 
 ## P769
 
@@ -426,5 +427,13 @@ Owner decision 2026-12-02: proof charts are a weak proof and heavy; the owner tr
 Plan: `plans/P795.md` (Opus).
 
 Owner feedback 2026-12-02 on the P793 cards: much better, but still a lot of text and hard to follow; make it graphical with icons. Also the Raw command disclosure should be formatted and highlighted, not one wrapped line. Plan decides the icon set (Codicons already in use), per-field visuals (value chips, arrows for host to container, key and value pills), danger and effect treatment, spacing and density, how it stays accessible (labels remain text for screen readers), the multi-line raw formatting rule per binary, tests and screenshots.
+
+### Result
+
+## P796
+
+Plan: `plans/P796.md` (Opus).
+
+Owner request 2026-12-02: inline blame is only in `RepoFileView`; add it where the owner reads code: review diff views and local file view. Same setting (Appearance, Inline blame), same hover, status bar item and reveal action. Plan decides which side of a diff carries blame (modified side; blame of the review target revision), behaviour for deleted or untracked files, local files outside a repo (no blame), reuse of `useInlineBlame`, tests.
 
 ### Result
