@@ -75,6 +75,10 @@ func (g gitExec) RunGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []stri
 	out, err := b.runPlanned(ctx, p)
 	mu.Unlock()
 	if err != nil {
+		// A stopped fetch or push may have moved refs; reconcile is idempotent.
+		if ctx.Err() != nil {
+			b.reconcileAfterGit(context.WithoutCancel(ctx), p)
+		}
 		return out, err
 	}
 	if out.ExitCode == 0 {
