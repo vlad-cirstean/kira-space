@@ -82,7 +82,8 @@ func (g gitExec) RunGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []stri
 		}
 		return out, err
 	}
-	if out.ExitCode == 0 {
+	// A read verb moves no ref, HEAD or worktree: the pass would only spend one inventory spawn per live row.
+	if out.ExitCode == 0 && p.cmd.Op != execcmd.GitRead {
 		out.Notes = b.reconcileAfterGit(ctx, p, false)
 	}
 	b.markStateDirty(p.tc.task.ID, true) // an exec call is agent activity; its effect shows in state.yaml
@@ -460,6 +461,11 @@ func (b *TaskBoard) gateDelete(p *gitPlanned, live []model.AdeTaskBranch) error 
 		}
 	}
 	if p.cmd.Op == execcmd.GitPushDelete && p.cmd.Branch != "" {
+		if text, err := b.reservedBranchText(context.Background(), p.rec.ID, p.cmd.Branch); err != nil {
+			return err
+		} else if text != "" {
+			return fmt.Errorf("%q belongs to the repo; it is never deleted", p.cmd.Branch)
+		}
 		if r, ok := liveRowNamed(live, p.rec.ID, p.cmd.Branch); ok && r.TaskID != p.tc.task.ID {
 			return fmt.Errorf("branch %s is on task %q; it is not yours to delete", p.cmd.Branch, b.taskTitleOf(r.TaskID))
 		}

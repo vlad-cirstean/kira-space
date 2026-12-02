@@ -10,6 +10,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -174,10 +175,41 @@ func TestGitExecGate(t *testing.T) {
 		if out.IsError {
 			t.Fatalf("other task worktree add = %s", resultText(out))
 		}
-		for _, c := range []string{"worktree add " + f.wtOf("api") + " feat/theirs", "branch -m feat/theirs feat/mine", "branch -D feat/theirs"} {
-			text, bad := f.git(t, "git -C "+f.repo.Dir+" "+c)
-			if !bad && !strings.Contains(text, `"exitCode":128`) && !strings.Contains(text, `"exitCode":1`) {
-				t.Fatalf("%s = %q, want a refusal", c, text)
+		// Kira's own gate refuses, before git runs: each text is one the gate writes, git never does.
+		for _, c := range []struct{ cmd, want string }{
+			{"worktree add " + f.wtOf("api") + " feat/theirs", `is already on task "Other"`},
+			{"branch -m feat/theirs feat/mine", `not yours to rename`},
+			{"branch -D feat/theirs", `not yours to delete`},
+			{"push origin --delete feat/theirs", `not yours to delete`},
+		} {
+			text, bad := f.git(t, "git -C "+f.repo.Dir+" "+c.cmd)
+			if !bad || !strings.Contains(text, c.want) || !strings.Contains(text, "Nothing ran") {
+				t.Fatalf("%s = %q (error %v), want the gate refusal %q", c.cmd, text, bad, c.want)
+			}
+		}
+	})
+
+	t.Run("a branch of another task that no worktree holds is still not yours", func(t *testing.T) {
+		// Git itself would delete this branch: only Kira's row check stands in the way.
+		other := createTask(t, f.app, "Idle owner", "flow", f.api)
+		sess := grantGit(t, f.app, "idle-session", other.ID, f.repo.Dir)
+		idleWT := f.wtOf("api")
+		if out := await(t, callTool(sess, "exec", map[string]any{"command": "git -C " + f.repo.Dir + " worktree add " + idleWT + " -b feat/idle", "intent": "x", "effect": "write"})); out.IsError {
+			t.Fatalf("idle worktree add = %s", resultText(out))
+		}
+		gitIn(t, idleWT, "switch", "--detach")
+		text, bad := f.git(t, "git -C "+f.repo.Dir+" branch -D feat/idle")
+		if !bad || !strings.Contains(text, `not yours to delete`) {
+			t.Fatalf("branch -D feat/idle = %q (error %v), want the gate refusal", text, bad)
+		}
+	})
+
+	t.Run("reserved branches are never deleted from the remote", func(t *testing.T) {
+		setRepoFile(t, f.app, f.api, func(rf *repocfg.File) { rf.IntegrationBranches = []string{"develop"} })
+		for _, c := range []string{"push origin --delete main", "push origin --delete develop"} {
+			text, bad := f.git(t, "git -C "+wt1+" "+c)
+			if !bad || !strings.Contains(text, "belongs to the repo") || !strings.Contains(text, "Nothing ran") {
+				t.Fatalf("%s = %q (error %v), want the reserved-branch refusal", c, text, bad)
 			}
 		}
 	})
@@ -351,6 +383,71 @@ func TestGitExecApprovalItem(t *testing.T) {
 	f.app.Contract(t, "approvals-space", "args:ApprovalsService.Answer", approvals.AnswerArgs{IDs: []string{it.ID}, Approve: true}, mask)
 	answerItem(t, f.app, it, true)
 	await(t, ch)
+}
+
+// A non-empty confirm raises the card on a git write the rules would allow, as on every other exec path.
+func TestGitExecConfirmAsks(t *testing.T) {
+	f := newGateFixture(t)
+	ch := callTool(f.sess, "exec", map[string]any{"command": "git -C " + f.repo.Dir + " branch feat/careful", "intent": "flow test", "effect": "write", "confirm": "adds a branch the team sees"})
+	var it approvals.Item
+	testx.WaitUntil(t, waitFor, func() bool {
+		items, _ := f.app.W.ApprovalsSvc.List()
+		for _, i := range items {
+			if i.Kind == approvals.KindExecRun {
+				it = i
+				return true
+			}
+		}
+		return false
+	})
+	answerItem(t, f.app, it, false)
+	if res := await(t, ch); !res.IsError {
+		t.Fatalf("denied confirm card still ran: %s", resultText(res))
+	}
+	if got := f.repo.Git("branch", "--list", "feat/careful"); strings.Contains(got, "feat/careful") {
+		t.Fatalf("branch exists after a denied card: %q", got)
+	}
+	f.mustGit(t, "git -C "+f.repo.Dir+" branch feat/careful")
+}
+
+// `> FILE` writes git's stdout the way every exec path does, and a failed write is an error.
+func TestGitExecRedirect(t *testing.T) {
+	f := newGateFixture(t)
+	redirect := func(target string) (string, bool) {
+		res := await(t, callTool(f.sess, "exec", map[string]any{"command": "git -C " + f.repo.Dir + " log --oneline > " + target, "intent": "flow test", "effect": "write"}))
+		return resultText(res), res.IsError
+	}
+	out, bad := redirect("log.txt")
+	got, err := os.ReadFile(filepath.Join(f.repo.Dir, "log.txt"))
+	if bad || err != nil || len(got) == 0 {
+		t.Fatalf("git > file = %q (error %v), file %q (%v), want the log in the file", out, bad, got, err)
+	}
+	if hash, _, _ := strings.Cut(string(got), " "); strings.Contains(out, hash) {
+		t.Fatalf("result = %q, want the file to take stdout", out)
+	}
+	if err := os.Mkdir(filepath.Join(f.repo.Dir, "taken"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if out, bad := redirect("taken"); !bad || !strings.Contains(out, "was not written") {
+		t.Fatalf("git > directory = %q (error %v), want a visible write failure", out, bad)
+	}
+}
+
+// A read verb moves no ref or worktree, so it runs no reconcile pass: a branch switched behind Kira's back
+// is followed after the next write, not after a read.
+func TestGitExecReadSkipsReconcile(t *testing.T) {
+	f := newGateFixture(t)
+	wt := f.newWorktree(t)
+	f.mustGit(t, "git -C "+f.repo.Dir+" worktree add "+wt+" -b feat/r0")
+	gitIn(t, wt, "switch", "-c", "feat/behind")
+	f.mustGit(t, "git -C "+wt+" status")
+	if rows := f.rows(t); rows["feat/r0"].ID == "" || rows["feat/behind"].ID != "" {
+		t.Fatalf("rows after a read = %v, want the row still on feat/r0", rows)
+	}
+	f.mustGit(t, "git -C "+wt+" branch feat/side")
+	if rows := f.rows(t); rows["feat/behind"].ID == "" {
+		t.Fatalf("rows after a write = %v, want the row on feat/behind", rows)
+	}
 }
 
 func deref(s *string) string {
