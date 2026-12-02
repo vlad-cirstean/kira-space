@@ -89,7 +89,6 @@ func (r execRun) git() (*mcp.CallToolResult, any, error) {
 	}
 	stage := &r.plan.Stages[0][0]
 	stage.Repo = gp.Repo
-	stage.Details = append([]execcmd.Detail{{Label: "Repository", Value: gp.Repo}, {Label: "Folder", Value: gp.Dir}}, stage.Details...)
 	res := *stage
 	d, err := r.decide(res)
 	if err != nil {

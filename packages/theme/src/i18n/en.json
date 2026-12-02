@@ -1597,10 +1597,10 @@
         "title": "Approve this query"
       },
       "dbMcpExec": {
-        "title": "{summary}"
+        "title": "{title}"
       },
       "dbMcpExecResponse": {
-        "title": "Result: {summary}"
+        "title": "Result: {title}"
       },
       "dbMcpExemption": {
         "title": "Lift a limit for one query · {name}"

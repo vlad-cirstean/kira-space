@@ -260,9 +260,6 @@ func (s *Server) prepareExec(ctx context.Context, a execArgs) (run execRun, isGi
 	case !isGit && !othersOn:
 		return run, isGit, refusal("exec in this session runs git only. " + execNothingRan)
 	}
-	if len(script.Stages) != 1 || len(script.Stages[0]) != 1 {
-		return run, isGit, refusal("exec refused: pipes and && are not supported yet; send one command per call. " + execNothingRan)
-	}
 	sel, keeps, refused := s.execFilters(a)
 	if refused != nil {
 		return run, isGit, refused
@@ -373,7 +370,7 @@ func (r execRun) ask(req ApprovalRequest, policyAsks bool, uses []agentapi.KeptU
 		res, _, _ := errResult(gone.Error())
 		return execAnswer{}, res
 	}
-	res, _, _ := approvalOutcomeError(outcome, "exec "+r.plan.Summary)
+	res, _, _ := approvalOutcomeError(outcome, "exec "+r.plan.Title())
 	return execAnswer{}, res
 }
 

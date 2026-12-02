@@ -290,9 +290,9 @@ func promptTitle(req ApprovalRequest) string {
 	response := req.Stage == ApprovalStageResponse
 	switch {
 	case req.Subject == approvals.KindExecRun && req.Exec != nil:
-		return i18n.T("backend.prompt.dbMcpExec.title", map[string]string{"summary": req.Exec.title()})
+		return i18n.T("backend.prompt.dbMcpExec.title", map[string]string{"title": req.Exec.title()})
 	case req.Subject == approvals.KindExecResponse && req.Exec != nil:
-		return i18n.T("backend.prompt.dbMcpExecResponse.title", map[string]string{"summary": req.Exec.title()})
+		return i18n.T("backend.prompt.dbMcpExecResponse.title", map[string]string{"title": req.Exec.title()})
 	case req.Subject == approvals.KindScriptRun:
 		return i18n.T("backend.prompt.dbMcpScript.title", map[string]string{"name": req.ConnectionName})
 	case req.Subject == approvals.KindDbExemption:
