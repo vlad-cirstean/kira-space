@@ -16,6 +16,8 @@ const FieldNone = "-"
 type Field struct {
 	ID     string       `json:"field"` // camelCase, stable; testids and specs key on it
 	Label  string       `json:"label"` // English, from fieldLabels
+	Group  string       `json:"group"`           // bucket name: layout role on the card
+	Shape  Shape        `json:"shape,omitempty"` // value structure of the first occurrence
 	Values []FieldValue `json:"values"`
 	head   bool         // action or positional before `--`: Result.Title reads these
 	bucket int
@@ -25,6 +27,7 @@ type Field struct {
 type FieldValue struct {
 	Parts []Token `json:"parts"`
 	Note  string  `json:"note,omitempty"`
+	Tone  Tone    `json:"tone,omitempty"` // of Note
 }
 
 // Field order buckets: action, positionals, flags by role, command or paths, redirects.
@@ -37,6 +40,9 @@ const (
 	bucketTail
 	bucketRedirect
 )
+
+// bucketNames is Field.Group by bucket; every positional field is the card's "subject".
+var bucketNames = [...]string{"action", "subject", "target", "behaviour", "output", "tail", "redirect"}
 
 func roleBucket(r Role) int {
 	switch r {
@@ -218,11 +224,14 @@ func (b *fieldBuilder) get(id string, bucket int, head bool) *Field {
 	return f
 }
 
-func (b *fieldBuilder) add(id string, bucket int, head bool, v FieldValue) {
+func (b *fieldBuilder) add(id string, bucket int, head bool, shape Shape, v FieldValue) {
 	if id == FieldNone || id == "" {
 		return
 	}
 	f := b.get(id, bucket, head)
+	if f.Shape == "" {
+		f.Shape = shape
+	}
 	f.Values = append(f.Values, v)
 }
 
@@ -244,28 +253,37 @@ func (b *fieldBuilder) positional(text string, kind TokenKind, head bool) {
 		id = b.pos[min(b.posN, n-1)]
 	}
 	b.posN++
-	b.add(id, bucketPos, head, FieldValue{Parts: numberize(textParts(text, kind))})
+	shape, parts := Shape(""), textParts(text, kind)
+	switch {
+	case id == "kind" || id == "resource":
+		shape, parts = ShapeKind, shapeParts(ShapeKind, text)
+	case kind == KindPath:
+		shape = ShapePath
+	}
+	b.add(id, bucketPos, head, shape, FieldValue{Parts: numberize(parts)})
 }
 
 // flag adds one table flag occurrence; val is the masked value.
 func (b *fieldBuilder) flag(r Renderer, f Flag, val, key string) {
-	v := FieldValue{Parts: []Token{}, Note: noteFor(r.Notes, f.Long, val, key)}
+	n := noteFor(r.Notes, f.Long, val, key)
+	v := FieldValue{Parts: []Token{}, Note: n.Text, Tone: n.Tone}
 	switch {
 	case f.Choice:
 		v.Parts = []Token{{Text: f.Long, Kind: KindValue}}
 	case !f.isBool():
 		v.Parts = numberize(shapeParts(f.Shape, val))
 	}
-	b.add(fieldID(f), roleBucket(roleOf(f.Role)), false, v)
+	b.add(fieldID(f), roleBucket(roleOf(f.Role)), false, f.Shape, v)
 }
 
 // gitFlag adds one git flag occurrence by canonical name.
 func (b *fieldBuilder) gitFlag(r Renderer, key, canon, val string, valued bool) {
-	v := FieldValue{Parts: []Token{}, Note: noteFor(r.Notes, canon, val, key)}
+	n := noteFor(r.Notes, canon, val, key)
+	v := FieldValue{Parts: []Token{}, Note: n.Text, Tone: n.Tone}
 	if valued {
 		v.Parts = numberize(textParts(val, KindValue))
 	}
-	b.add(gitFieldID(key, canon), roleBucket(gitRole(canon)), false, v)
+	b.add(gitFieldID(key, canon), roleBucket(gitRole(canon)), false, "", v)
 }
 
 // cmd adds one word of the command that runs inside (kubectl exec, docker run).
@@ -284,7 +302,7 @@ func (b *fieldBuilder) cmd(word string) {
 
 // path adds one path after git's `--`.
 func (b *fieldBuilder) path(word string) {
-	b.add("paths", bucketTail, false, FieldValue{Parts: textParts(word, KindPath)})
+	b.add("paths", bucketTail, false, ShapePath, FieldValue{Parts: textParts(word, KindPath)})
 }
 
 // redirectField is the field of one `>` or `>>`.
@@ -302,6 +320,7 @@ func (b *fieldBuilder) fields() []Field {
 	out := make([]Field, 0, len(b.list))
 	for _, f := range b.list {
 		f.Label = fieldLabel(f.ID)
+		f.Group = bucketNames[f.bucket]
 		out = append(out, *f)
 	}
 	return out

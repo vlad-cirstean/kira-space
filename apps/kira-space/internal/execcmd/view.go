@@ -54,6 +54,7 @@ type View struct {
 type Note struct {
 	Flag string `json:"flag"`
 	Text string `json:"text"`
+	Tone Tone   `json:"tone,omitempty"`
 }
 
 var shellSafe = regexp.MustCompile(`^[A-Za-z0-9_@%+=:,./-]+$`)
@@ -99,7 +100,7 @@ func withRedirects(v View, rds []Redirect) View {
 			v.Fields[i].Values = append(v.Fields[i].Values, val)
 			continue
 		}
-		v.Fields = append(v.Fields, Field{ID: id, Label: fieldLabel(id), Values: []FieldValue{val}, bucket: bucketRedirect})
+		v.Fields = append(v.Fields, Field{ID: id, Label: fieldLabel(id), Group: bucketNames[bucketRedirect], Shape: ShapePath, Values: []FieldValue{val}, bucket: bucketRedirect})
 	}
 	return v
 }
@@ -209,6 +210,46 @@ func concat(parts ...[]Token) []Token {
 	return out
 }
 
+// portParts splits `[IP:][HOST:]CONTAINER[/proto]`: numbers for the ports, `:` and `/` seps.
+func portParts(v string) []Token {
+	spec, proto, hasProto := strings.Cut(v, "/")
+	segs := strings.Split(spec, ":")
+	if len(segs) > 3 {
+		return textParts(v, KindValue)
+	}
+	var out []Token
+	for i, s := range segs {
+		if i > 0 {
+			out = concat(out, []Token{sepTok(":")})
+		}
+		kind := KindValue
+		if i == len(segs)-1 || (i == len(segs)-2 && i > 0) {
+			kind = KindNumber
+		}
+		out = concat(out, textParts(s, kind))
+	}
+	if hasProto {
+		out = concat(out, []Token{sepTok("/")}, textParts(proto, KindValue))
+	}
+	return out
+}
+
+// kindParts splits a kubectl `kind[,kind...]` or `kind/name`: kind words are values, the name an arg.
+func kindParts(v string) []Token {
+	kinds, name, hasName := strings.Cut(v, "/")
+	var out []Token
+	for i, k := range strings.Split(kinds, ",") {
+		if i > 0 {
+			out = concat(out, []Token{sepTok(",")})
+		}
+		out = concat(out, textParts(k, KindValue))
+	}
+	if hasName {
+		out = concat(out, []Token{sepTok("/")}, textParts(name, KindArg))
+	}
+	return out
+}
+
 // shapeParts splits one flag value into tokens by the flag's shape.
 func shapeParts(shape Shape, v string) []Token {
 	switch shape {
@@ -220,6 +261,10 @@ func shapeParts(shape Shape, v string) []Token {
 		if k, val, ok := strings.Cut(v, "="); ok {
 			return concat(textParts(k, KindValue), []Token{sepTok("=")}, textParts(val, KindValue))
 		}
+	case ShapePort:
+		return portParts(v)
+	case ShapeKind:
+		return kindParts(v)
 	case ShapeMount:
 		if p := strings.Split(v, ":"); len(p) == 2 || len(p) == 3 {
 			out := concat(textParts(p[0], KindPath), []Token{sepTok(":")}, textParts(p[1], KindPath))
@@ -374,8 +419,8 @@ func scanTable(r Renderer, argv []string) (scanResult, bool) {
 	return res, true
 }
 
-// noteFor returns the first note matching flag f with value val under verb key.
-func noteFor(notes []FlagNote, long, val, key string) string {
+// noteFor returns the first note matching flag f with value val under verb key; zero when none.
+func noteFor(notes []FlagNote, long, val, key string) FlagNote {
 	for _, n := range notes {
 		if n.Long != long || (len(n.Verbs) > 0 && !slices.Contains(n.Verbs, key)) {
 			continue
@@ -383,9 +428,9 @@ func noteFor(notes []FlagNote, long, val, key string) string {
 		if n.Value != nil && (val == "" || !n.Value.MatchString(val)) {
 			continue
 		}
-		return n.Text
+		return n
 	}
-	return ""
+	return FlagNote{}
 }
 
 func roleOf(r Role) Role {
@@ -538,7 +583,7 @@ func viewGit(ent Entry, argv []string) (View, bool) {
 			i++
 			b.elem(argv[i], textParts(argv[i], KindPath), false)
 			if f, ok := r.flag("dir"); ok {
-				fb.add(fieldID(f), roleBucket(f.Role), false, FieldValue{Parts: textParts(argv[i], KindPath)})
+				fb.add(fieldID(f), roleBucket(f.Role), false, ShapePath, FieldValue{Parts: textParts(argv[i], KindPath)})
 			}
 		default:
 			b.elem(e, []Token{{Text: e, Kind: KindFlag}}, false)
@@ -638,7 +683,7 @@ func OutsideNotes(argv []string) []Note {
 			continue
 		}
 		seen[n.Long] = true
-		out = append(out, Note{Flag: "--" + n.Long, Text: n.Text})
+		out = append(out, Note{Flag: "--" + n.Long, Text: n.Text, Tone: n.Tone})
 	}
 	return out
 }

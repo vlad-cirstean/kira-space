@@ -107,6 +107,17 @@ const (
 	ShapeMount  Shape = "mount"  // SRC:DST[:mode]
 	ShapeHeader Shape = "header" // Name: value
 	ShapeBody   Shape = "body"   // a request body
+	ShapePort   Shape = "port"   // [IP:][HOST:]CONTAINER[/proto]
+	ShapeKind   Shape = "kind"   // kubectl kind words and kind/name
+)
+
+// Tone grades a note's consequence for the card: its colour and glyph. Empty is neutral.
+type Tone string
+
+const (
+	ToneOK    Tone = "ok"
+	ToneWarn  Tone = "warn"
+	ToneError Tone = "error"
 )
 
 // Flag defines one flag of a renderer. Meta empty means boolean.
@@ -134,6 +145,7 @@ type FlagNote struct {
 	Value       *regexp.Regexp
 	Verbs       []string
 	Text        string
+	Tone        Tone
 }
 
 func (f Flag) isBool() bool { return f.Meta == "" }

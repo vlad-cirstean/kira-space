@@ -42,7 +42,7 @@ var dockerRenderer = Renderer{
 		{Long: "rm", Field: "autoRemove"},
 		{Long: "detach", Short: "d"},
 		{Long: "name", Meta: "N", Pattern: reDockerName, Role: RoleTarget},
-		{Long: "publish", Short: "p", Meta: "PORT", Pattern: rePort, Repeat: true, Field: "ports"},
+		{Long: "publish", Short: "p", Meta: "PORT", Pattern: rePort, Repeat: true, Field: "ports", Shape: ShapePort},
 		{Long: "env", Short: "e", Meta: "K=V", Pattern: reEnvKV, Repeat: true, Shape: ShapeKV},
 		{Long: "volume", Short: "v", Meta: "SRC:DST[:ro]", Repeat: true, Shape: ShapeMount, Field: "mounts"},
 		{Long: "network", Meta: "NAME", Pattern: reDockerName},

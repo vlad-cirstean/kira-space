@@ -346,6 +346,16 @@ func fieldSum(v View) string {
 	return strings.Join(out, " ")
 }
 
+// fieldParts is the compact token list of the first value of field id.
+func fieldParts(v View, id string) string {
+	for _, f := range v.Fields {
+		if f.ID == id {
+			return sum(View{Tokens: f.Values[0].Parts})
+		}
+	}
+	return ""
+}
+
 func TestViewFields(t *testing.T) {
 	wt := viewWorktree(t)
 	tests := []struct{ line, want string }{
@@ -356,6 +366,8 @@ func TestViewFields(t *testing.T) {
 			"action=run image=alpine autoRemove! mounts=./data:/data:ro! ports=8080:80! env=LOG=debug! network=web command=ls /data"},
 		{"docker --context c ps -a -f status=exited", "action=ps filter=status=exited all"},
 		{"docker --context c rm -f web", "action=rm container=web force!"},
+		{"docker --context c run -p 127.0.0.1:8080:80/tcp alpine ls", "action=run image=alpine ports=127.0.0.1:8080:80/tcp! command=ls"},
+		{"kubectl --context c get pods,svc", "action=get kind=pods,svc"},
 		{"gh pr merge 12 --squash --delete-branch -R acme/api", "action=pr merge pullRequest=12 mergeMethod=squash! deleteBranch!"},
 		{"gh api repos/a/b/issues -X DELETE", "action=api endpoint=repos/a/b/issues method=DELETE!"},
 		{"git -C /w worktree remove --force /w/x", "action=worktree remove path=/w/x directory=/w force!"},
@@ -370,6 +382,14 @@ func TestViewFields(t *testing.T) {
 		if got := fieldSum(v); got != tc.want {
 			t.Errorf("%s\n got: %s\nwant: %s", tc.line, got, tc.want)
 		}
+	}
+	_, pv := viewOfLine(t, wt, "docker --context c run -p 127.0.0.1:8080:80/tcp alpine ls")
+	if got := fieldParts(pv, "ports"); got != "value:127.0.0.1 +sep:: +number:8080 +sep:: +number:80 +sep:/ +value:tcp" {
+		t.Errorf("port parts: %s", got)
+	}
+	_, kv := viewOfLine(t, wt, "kubectl --context c get pods,svc")
+	if got := fieldParts(kv, "kind"); got != "value:pods +sep:, +value:svc" {
+		t.Errorf("kind parts: %s", got)
 	}
 	p, err := classify(t, "kubectl --context c get pods -n web > out.txt", wt)
 	if err != nil {
