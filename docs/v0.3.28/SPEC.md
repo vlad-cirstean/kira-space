@@ -11,14 +11,14 @@ P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow a
 | # | Phase | Status |
 |---|-------|--------|
 | P769 | Generic `exec` MCP tool: parsed shell, per-binary renderers, audited approvals, allow/deny rules and a response `select` filter; kubectl and restricted curl first, with side-by-side screenshots against `kube_read` and `api_request` | Done |
-| P770 | Task list: border in the task colour, selected card keeps a same-width white border; drop the left ink stripe on tinted rows | Not started |
-| P771 | CLI registry in Settings (binary, install steps, detection, renderer table) and one rule model shared by every `exec` tool | Not started |
-| P772 | Git module slimming: remove stacks, undo, cherry-pick, revert, reset, global stash, sequencer buttons, stash-apply prediction | Not started |
-| P773 | Remove the kubernetes module (cluster browser included) and the `api_request` tool, behind a parity gate against `exec` | Not started |
-| P774 | `exec` renderers for docker and gh | Not started |
-| P775 | Git through `exec` with audit, reconcile external branch changes, remove the ADE branch tool | Not started |
-| P776 | `exec` commands in the ops panel with a working Stop | Not started |
-| P777 | Remove the lease tool and its queues | Not started |
+| P770 | Task list: border in the task colour, selected card keeps a same-width white border; drop the left ink stripe on tinted rows | Done |
+| P771 | CLI registry in Settings (binary, install steps, detection, renderer table) and one rule model shared by every `exec` tool | Done |
+| P772 | Git module slimming: remove stacks, undo, cherry-pick, revert, reset, global stash, sequencer buttons, stash-apply prediction | Done |
+| P773 | Remove the kubernetes module (cluster browser included) and the `api_request` tool, behind a parity gate against `exec` | Done |
+| P774 | `exec` renderers for docker and gh | Done |
+| P775 | Git through `exec` with audit, reconcile external branch changes, remove the ADE branch tool | Done |
+| P776 | `exec` commands in the ops panel with a working Stop | Done |
+| P777 | Remove the lease tool and its queues | Done |
 | P778 | Chapter close | Not started |
 
 ## P769
@@ -119,3 +119,96 @@ Iteration 2 (`plans/P769-iter2.md`), 9 commits:
   wails bindings not regenerated (no wails3 here, untracked); refused-audit rows for rule/level denials are
   hand-built in the shot file, not reachable in the external-session flow.
 
+## P770
+
+Task list border in task colour, selected card white, tinted rows lose the ink stripe.
+
+Plan: `plans/P770.md` (Opus).
+
+### Result
+
+- Task card border uses the task colour (`--band-ink`, `TASK_EDGE`); selected card gets a white border of the same width, so selection does not shift layout.
+- Left stripe removed from tinted tree rows (`TreeRow`).
+- Visual baselines recorded by CI.
+
+## P771
+
+CLI registry and one rule model for every `exec` tool.
+
+Plan: `plans/P771.md` (Opus).
+
+### Result
+
+- `execcmd` registry (`Register`/`Lookup`/`Entries`): binary, install steps, detection. Settings "Exec" section lists and edits it.
+- One rule engine `internal/execrules`: deny > allow > ask > stored default > built-in default. Every `exec` binary uses it.
+- Migration 0116 folds API rules and per-cluster levels into rules.
+
+## P772
+
+Git module slimming.
+
+Plan: `plans/P772.md` (Opus).
+
+### Result
+
+- Removed stacks and restack, cherry-pick, revert, reset, global stash, undo slot, sequencer buttons, stash-pop prediction, dead capabilities probe and dead `ui.action` cases. About 17.7k net lines removed.
+- Kept `InProgressOperation` and `reclassifyStashPop`.
+- Visual baselines for `git-refs-popover` and `git-row-menu` recorded by CI.
+
+## P773
+
+Kubernetes module and `api_request` removed behind a parity gate.
+
+Plan: `plans/P773.md` (Opus).
+
+### Result
+
+- Removed the kubernetes module, cluster browser and `api_request`. About 17.5k net lines removed. Parity matrix green (`plans/P773.md`).
+- `exec` gained curl `OPTIONS`, `-L`, `--max-time`, `--max-filesize`, `--data-urlencode`, `-F`; confirm; user inputs; response review (`exec.response`, `dbMcp.execReview`); kubectl contexts, api-resources and secret redaction.
+- Migration 0117 moves cluster settings into rules; kubectl reads default to ask.
+
+## P774
+
+`exec` renderers for docker and gh.
+
+Plan: `plans/P774.md` (Opus).
+
+### Result
+
+- `docker` requires `--context`, `gh` requires `-R`. Credential verbs refused.
+- Generic `cli()` run path shared by both. Defaults: read allow, write ask, destructive ask.
+
+## P775
+
+Git through `exec`, reconcile, ADE branch tool removed.
+
+Plan: `plans/P775.md` (Opus).
+
+### Result
+
+- `git` in `exec`, always on for task sessions. History-rewriting verbs refused.
+- Reconcile step picks up external branch changes. ADE branch tools removed (about 7.1k lines). Adopt dropped.
+
+## P776
+
+`exec` runs in the ops panel with a working Stop.
+
+Plan: `plans/P776.md` (Opus).
+
+### Result
+
+- Runs recorded as op rows (category `exec`, kind `binary`).
+- Stop kills the process group: SIGTERM, SIGKILL after 2 s. Per-binary time caps in `execcmd/caps.go`.
+- Tests: `TestExecStop`, `TestGitExecStop`, UI spec `ops-exec-stop`.
+- Known open item: phone has no Stop.
+
+## P777
+
+Lease tool and queues removed.
+
+Plan: `plans/P777.md` (Opus).
+
+### Result
+
+- Removed `lease.acquire`/`lease.release`, Leases tab and chip, delivery plumbing. About 5k lines plus 18.9k golden.
+- Migration 0118 drops `ade_lease_queues`; the 0116 to 0118 gap is closed by 0117.
