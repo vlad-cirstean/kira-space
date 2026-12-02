@@ -19,15 +19,15 @@ var proofChainMask = flowharness.Mask("id", "proofId", "taskId", "sessionId", "c
 
 const proofTable = `{"columns":[{"name":"id","type":"number"}],"rows":[[1]]}`
 
-// writeProof writes proofs/<slug>/proof.md with one table step per name in views and a diagram for "diagram".
+// writeProof writes proofs/<slug>/proof.md with one table step per name in views and a markdown step with a mermaid fence for "markdown".
 func writeProof(t *testing.T, folder, slug, name string, views ...string) {
 	t.Helper()
 	var b strings.Builder
 	b.WriteString("---\nname: " + name + "\nsummary: Checks " + name + "\nsteps:\n")
 	for i, v := range views {
 		id := "s" + string(rune('1'+i))
-		if v == "diagram" {
-			b.WriteString("  - id: " + id + "\n    description: " + name + " flow\n    view: diagram\n    source: mermaid\n    inline: |\n      flowchart TD\n        Form --> Check\n        Check --> Saved\n")
+		if v == "markdown" {
+			b.WriteString("  - id: " + id + "\n    description: " + name + " flow\n    view: markdown\n    source: mermaid\n    inline: |\n      The flow of the form.\n\n      ```mermaid\n      flowchart TD\n        Form --> Check\n        Check --> Saved\n      ```\n")
 			continue
 		}
 		b.WriteString("  - id: " + id + "\n    description: " + name + " rows\n    view: table\n    language: sql\n    source: postgres\n    query: select id from users\n    inline: " + proofTable + "\n")
@@ -54,7 +54,7 @@ func TestProofChain(t *testing.T) {
 	other := createTask(t, app, "Other", "flow", rec.ID)
 	folder := dfFolder(t, app, login.ID)
 
-	writeProof(t, folder, "login-checks", "Login checks", "diagram", "table")
+	writeProof(t, folder, "login-checks", "Login checks", "markdown", "table")
 	if reply := dfSync(t, app, login.ID); !strings.Contains(reply, "proofs/login-checks/") || !strings.Contains(reply, "accepted") {
 		t.Fatalf("submit reply = %q", reply)
 	}
@@ -66,7 +66,7 @@ func TestProofChain(t *testing.T) {
 	if p.Name != "Login checks" || p.Slug != "login-checks" || p.ClosedAt == 0 || p.Rev != 1 || p.Pending {
 		t.Fatalf("proof = %+v", p)
 	}
-	if len(p.Steps) != 2 || p.Steps[0].ID != "s1" || p.Steps[0].View != "diagram" || p.Steps[0].Source != "mermaid" || p.Steps[1].View != "table" || p.Steps[1].Ordinal != 2 {
+	if len(p.Steps) != 2 || p.Steps[0].ID != "s1" || p.Steps[0].View != "markdown" || p.Steps[0].Source != "mermaid" || p.Steps[1].View != "table" || p.Steps[1].Ordinal != 2 {
 		t.Fatalf("steps = %+v", p.Steps)
 	}
 	if n := len(taskProofs(t, app, other.ID)); n != 0 {
@@ -83,7 +83,7 @@ func TestProofChain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.Contract(t, proofChainScenario, "ProofService.Step#diagram", st, proofChainMask)
+	app.Contract(t, proofChainScenario, "ProofService.Step#markdown", st, proofChainMask)
 
 	// Archived: reads work.
 	if err := app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: login.ID}); err != nil {
@@ -112,7 +112,7 @@ func TestProofSurvivesStageMoveAndArchive(t *testing.T) {
 	saveWorkflow(t, app, "flow", flowYAML("flow", "  - id: a\n    name: A\n    kind: manual\n"+"  - id: b\n    name: B\n    kind: manual\n"))
 	task := createTask(t, app, "Proofed", "flow", rec.ID)
 	folder := dfFolder(t, app, task.ID)
-	writeProof(t, folder, "checks", "Checks", "diagram", "table")
+	writeProof(t, folder, "checks", "Checks", "markdown", "table")
 	dfSync(t, app, task.ID)
 	proofID := taskProofs(t, app, task.ID)[0].ProofID
 	check := func(label string) {

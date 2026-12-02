@@ -1,0 +1,320 @@
+{
+  "AdeTaskService.TaskProofs": [
+    {
+      "closedAt": 0,
+      "linkedAt": 0,
+      "name": "Error report",
+      "pending": false,
+      "proofId": "<id:1>",
+      "rev": 1,
+      "sessionId": "session-1",
+      "slug": "error-report",
+      "steps": [
+        {
+          "description": "Errors by service",
+          "id": "<masked>",
+          "ordinal": 1,
+          "source": "markdown",
+          "view": "markdown"
+        },
+        {
+          "description": "Share of 5xx",
+          "id": "<masked>",
+          "ordinal": 2,
+          "source": "markdown",
+          "view": "markdown"
+        },
+        {
+          "description": "Checkout flow",
+          "id": "<masked>",
+          "ordinal": 3,
+          "source": "markdown",
+          "view": "markdown"
+        },
+        {
+          "description": "Pay call",
+          "id": "<masked>",
+          "ordinal": 4,
+          "source": "markdown",
+          "view": "markdown"
+        }
+      ],
+      "summary": ""
+    }
+  ],
+  "ProofService.Session": {
+    "closedAt": 0,
+    "current": {
+      "createdAt": 0,
+      "reason": "",
+      "rev": 1,
+      "steps": [
+        {
+          "bytes": 226,
+          "description": "Errors by service",
+          "diff": "added",
+          "id": "<masked>",
+          "language": "text",
+          "ordinal": 1,
+          "originOrdinal": null,
+          "source": "markdown",
+          "view": "markdown"
+        },
+        {
+          "bytes": 111,
+          "description": "Share of 5xx",
+          "diff": "added",
+          "id": "<masked>",
+          "language": "text",
+          "ordinal": 2,
+          "originOrdinal": null,
+          "source": "markdown",
+          "view": "markdown"
+        },
+        {
+          "bytes": 92,
+          "description": "Checkout flow",
+          "diff": "added",
+          "id": "<masked>",
+          "language": "text",
+          "ordinal": 3,
+          "originOrdinal": null,
+          "source": "markdown",
+          "view": "markdown"
+        },
+        {
+          "bytes": 111,
+          "description": "Pay call",
+          "diff": "added",
+          "id": "<masked>",
+          "language": "text",
+          "ordinal": 4,
+          "originOrdinal": null,
+          "source": "markdown",
+          "view": "markdown"
+        }
+      ]
+    },
+    "id": "<masked>",
+    "name": "Error report",
+    "pending": null,
+    "removed": [],
+    "slug": "error-report",
+    "summary": "",
+    "taskId": "<id:2>",
+    "version": "<masked>"
+  },
+  "ProofService.Session#pending": {
+    "closedAt": 0,
+    "current": {
+      "createdAt": 0,
+      "reason": "",
+      "rev": 1,
+      "steps": [
+        {
+          "bytes": 226,
+          "description": "Errors by service",
+          "diff": "added",
+          "id": "<masked>",
+          "language": "text",
+          "ordinal": 1,
+          "originOrdinal": null,
+          "source": "markdown",
+          "view": "markdown"
+        },
+        {
+          "bytes": 111,
+          "description": "Share of 5xx",
+          "diff": "added",
+          "id": "<masked>",
+          "language": "text",
+          "ordinal": 2,
+          "originOrdinal": null,
+          "source": "markdown",
+          "view": "markdown"
+        },
+        {
+          "bytes": 92,
+          "description": "Checkout flow",
+          "diff": "added",
+          "id": "<masked>",
+          "language": "text",
+          "ordinal": 3,
+          "originOrdinal": null,
+          "source": "markdown",
+          "view": "markdown"
+        },
+        {
+          "bytes": 111,
+          "description": "Pay call",
+          "diff": "added",
+          "id": "<masked>",
+          "language": "text",
+          "ordinal": 4,
+          "originOrdinal": null,
+          "source": "markdown",
+          "view": "markdown"
+        }
+      ]
+    },
+    "id": "<masked>",
+    "name": "Error report",
+    "pending": {
+      "createdAt": 0,
+      "reason": "",
+      "rev": 2,
+      "steps": [
+        {
+          "bytes": 242,
+          "description": "Errors by service",
+          "diff": "changed",
+          "id": "<masked>",
+          "language": "text",
+          "ordinal": 1,
+          "originOrdinal": 1,
+          "source": "markdown",
+          "view": "markdown"
+        },
+        {
+          "bytes": 111,
+          "description": "Share of 5xx",
+          "diff": "unchanged",
+          "id": "<masked>",
+          "language": "text",
+          "ordinal": 2,
+          "originOrdinal": 2,
+          "source": "markdown",
+          "view": "markdown"
+        },
+        {
+          "bytes": 92,
+          "description": "Checkout flow",
+          "diff": "unchanged",
+          "id": "<masked>",
+          "language": "text",
+          "ordinal": 3,
+          "originOrdinal": 3,
+          "source": "markdown",
+          "view": "markdown"
+        },
+        {
+          "bytes": 111,
+          "description": "Pay call",
+          "diff": "unchanged",
+          "id": "<masked>",
+          "language": "text",
+          "ordinal": 4,
+          "originOrdinal": 4,
+          "source": "markdown",
+          "view": "markdown"
+        }
+      ]
+    },
+    "removed": [],
+    "slug": "error-report",
+    "summary": "",
+    "taskId": "<id:2>",
+    "version": "<masked>"
+  },
+  "ProofService.Step#flowchart": {
+    "bytes": 92,
+    "data": {
+      "text": "```mermaid\nflowchart TD\n  Cart --> Checkout\n  Checkout --> Paid\n```"
+    },
+    "description": "Checkout flow",
+    "diff": "added",
+    "id": "<masked>",
+    "language": "text",
+    "ordinal": 3,
+    "originOrdinal": null,
+    "query": "",
+    "source": "markdown",
+    "view": "markdown"
+  },
+  "ProofService.Step#pie": {
+    "bytes": 111,
+    "data": {
+      "text": "Share by endpoint.\n\n```mermaid\npie title Share of 5xx\n  \"/checkout\" : 5\n  \"/login\" : 2\n```"
+    },
+    "description": "Share of 5xx",
+    "diff": "added",
+    "id": "<masked>",
+    "language": "text",
+    "ordinal": 2,
+    "originOrdinal": null,
+    "query": "",
+    "source": "markdown",
+    "view": "markdown"
+  },
+  "ProofService.Step#sequence": {
+    "bytes": 111,
+    "data": {
+      "text": "```mermaid\nsequenceDiagram\n  Browser->>API: POST /pay\n  API->>DB: insert\n```"
+    },
+    "description": "Pay call",
+    "diff": "added",
+    "id": "<masked>",
+    "language": "text",
+    "ordinal": 4,
+    "originOrdinal": null,
+    "query": "",
+    "source": "markdown",
+    "view": "markdown"
+  },
+  "ProofService.Step#table-bar": {
+    "bytes": 226,
+    "data": {
+      "text": "Errors by service\n\n| service | errors |\n| --- | --- |\n| api | 3 |\n| web | 5 |\n\n```mermaid\nxychart-beta\n  title \"Errors by service\"\n  x-axis [api, web]\n  y-axis \"errors\" 0 --> 6\n  bar [3, 5]\n```"
+    },
+    "description": "Errors by service",
+    "diff": "added",
+    "id": "<masked>",
+    "language": "text",
+    "ordinal": 1,
+    "originOrdinal": null,
+    "query": "",
+    "source": "markdown",
+    "view": "markdown"
+  },
+  "ProofService.Step#table-bar-new": {
+    "bytes": 242,
+    "data": {
+      "text": "Errors by service\n\n| service | errors |\n| --- | --- |\n| api | 3 |\n| web | 5 |\n| worker | 0 |\n\n```mermaid\nxychart-beta\n  title \"Errors by service\"\n  x-axis [api, web]\n  y-axis \"errors\" 0 --> 6\n  bar [3, 5]\n```"
+    },
+    "description": "Errors by service",
+    "diff": "changed",
+    "id": "<masked>",
+    "language": "text",
+    "ordinal": 1,
+    "originOrdinal": 1,
+    "query": "",
+    "source": "markdown",
+    "view": "markdown"
+  },
+  "ProofService.ViewState#scroll": [
+    {
+      "ordinal": 1,
+      "state": {
+        "columnWidths": {},
+        "expanded": [],
+        "queryScrollTop": 0,
+        "resultScrollLeft": 8,
+        "resultScrollTop": 120,
+        "selectedRow": null,
+        "selection": null
+      }
+    },
+    {
+      "ordinal": 2,
+      "state": {
+        "columnWidths": {},
+        "expanded": [],
+        "queryScrollTop": 0,
+        "resultScrollLeft": 8,
+        "resultScrollTop": 40,
+        "selectedRow": null,
+        "selection": null
+      }
+    }
+  ]
+}

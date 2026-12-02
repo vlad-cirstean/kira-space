@@ -37,7 +37,7 @@
             "id": "<masked>",
             "ordinal": 1,
             "source": "mermaid",
-            "view": "diagram"
+            "view": "markdown"
           },
           {
             "description": "Login checks rows",
@@ -66,5 +66,20 @@
     "query": "",
     "source": "mermaid",
     "view": "diagram"
+  },
+  "ProofService.Step#markdown": {
+    "bytes": 112,
+    "data": {
+      "text": "The flow of the form.\n\n```mermaid\nflowchart TD\n  Form --> Check\n  Check --> Saved\n```"
+    },
+    "description": "Login checks flow",
+    "diff": "added",
+    "id": "<masked>",
+    "language": "text",
+    "ordinal": 1,
+    "originOrdinal": null,
+    "query": "",
+    "source": "mermaid",
+    "view": "markdown"
   }
 }

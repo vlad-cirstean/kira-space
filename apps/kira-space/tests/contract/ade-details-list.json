@@ -247,7 +247,7 @@
             "id": "<masked>",
             "ordinal": 1,
             "source": "mermaid",
-            "view": "diagram"
+            "view": "markdown"
           },
           {
             "description": "Login checks rows",
