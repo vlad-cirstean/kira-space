@@ -148,7 +148,7 @@ whatever sandbox a session happens to be in),
 - The HTTP client uses one package-level *http.Client with a 30s timeout via context.WithTimeout rather than Client.Timeout, so Stop and timeout abort an in-flight body read the same way; it follows redirects (every hop recorded, up to 10), always verifies TLS, and uses http.ProxyFromEnvironment.
 - The outbound HTTP client is reachable only from Go; the webview's own fetch is never used (the 'Go owns the network' invariant).
 - The request builder supports body modes none/raw/code/urlencoded/formdata/file (internal/httpclient/body.go); a two-pass mime/multipart writer computes an exact Content-Length from a fixed boundary before streaming, so form-data or binary sends are never chunked.
-- One stdlib net/http/httptrace.ClientTrace is installed per send, recording each redirect hop's DNS/connect/TLS/wait/download phases, bucketed by checkRedirect (P10).
+- One httptrace.ClientTrace per send records only each hop's written Cookie header (WroteHeaderField), bucketed by checkRedirect in internal/httpclient/hops.go; no timing beyond total elapsed (P781).
 - The outbound gRPC client lives in apps/kira-space/internal/grpcclient/ and uses google.golang.org/grpc, google.golang.org/protobuf (dynamicpb/protojson/protodesc/protoregistry, grpc-go's reflection client) and bufbuild/protocompile, with no generated .pb.go code and no protoc/buf build step.
 - The gRPC client is dynamic: a method is discovered via server reflection or a supplied .proto compiled by protocompile (no codegen), then called through dynamicpb/protojson.
 - The gRPC client supports only unary and server-streaming calls; client- and bidi-streaming are out of scope.
@@ -638,8 +638,7 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - The 128 MiB global byte budget evicts oldest-first across every scope via one window-function DELETE (SUM(stored_bytes) OVER) inside Record's transaction on every insert; the budget is the same order of magnitude as cache.l2BudgetMb.
 - The per-entry cap guarantees no single row exceeds the byte budget, so the row just inserted is never evicted by the global budget.
 - Response history has no time-based expiry, because a response row is a result the user asked for and a two-month-old response is not noise, unlike op_log.
-- Response.Wire is nilled before Record marshals the snapshot, but Response.Timeline is deliberately kept, since a timeline is small (about half a KB without redirects, around 90 KB for a 10-hop chain) and fits the existing byte budget with no new cap or schema change.
-- For a stored response, the Timeline pane shows the real recorded timing while the Raw pane shows the 'no raw view for a stored response' empty state; the two panes intentionally differ for the same entry.
+- Response.Wire is nilled before Record marshals the snapshot; snapshots written before P781 still carry a timeline key, ignored on decode.
 - scope_key is the single axis List/trim/Clear key on (the saved request item_id, else 'tab:'+tab_id), implemented as a GENERATED ALWAYS AS (COALESCE(item_id, 'tab:' || tab_id)) VIRTUAL column, to avoid two writers (Record and Adopt) needing to agree and to keep the index usable without per-call-shape SQL.
 - api_response_history.item_id cascades on delete (the DSN sets _foreign_keys=1 on every connection), so deleting a saved request, or its folder or collection, removes its history in one statement.
 - api_response_history.tab_id is deliberately not a foreign key into tabs, because TabsRepo.Save deletes and re-inserts a window's whole tab set on a 1-second debounce firing on every URL keystroke, so ON DELETE CASCADE would erase scratch-tab history.
@@ -667,9 +666,8 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - The 100-message count cap exists because a streaming call's messages have no natural single-payload bound to truncate to, so a count cap does the job a byte cap did for HTTP (D11).
 - The gRPC history 32 MiB budget (a quarter of HTTP's) reflects gRPC being a newer, narrower-audience protocol, not that a gRPC call matters less.
 - Adopt/SweepOrphans and the generated scope_key for gRPC history are ports of ResponseHistoryRepo's mechanism, unchanged in shape.
-- gRPC's response pane has three segments (Messages, Metadata, History) and deliberately has no Raw pane and no Timeline pane; RawExchangePane.vue and TimelinePane.vue are not inherited (P11 decision resolving P9 OQ-9 and P10 OQ-8).
+- gRPC's response pane has three segments (Messages, Metadata, History) and deliberately has no Raw pane; RawExchangePane.vue is not inherited (P11 decision resolving P9 OQ-9).
 - No Raw pane for gRPC because its raw view would be HTTP/2 DATA frames of length-prefixed protobuf, a transport debugging tool, while the Messages segment (protojson, exactly what was sent and received) is already the faithful view.
-- No Timeline pane for gRPC because a server-streaming call is one connection with many messages over time, which the Messages segment's arrival offsets (offsetMs, D8) already render; the HTTP timeline models redirect hops.
 - S3 connections reuse the connections columns like SQS fields mode: host/port unused, database holds the AWS region, username holds the AWS named profile.
 - S3 static keys are accepted only in URI mode and stored encrypted in the uri column (P181).
 - S3 connection options_json holds two independent overrides: endpoint (non-AWS S3-compatible target such as LocalStack or MinIO) and bucket (scopes the tree to one bucket via HeadBucketCommand instead of ListBucketsCommand, for IAM credentials that cannot s3:ListAllMyBuckets).
@@ -1062,32 +1060,17 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - The raw view's request body is composed separately in internal/httpclient/wire.go, capped at 128 KiB and elided for file/formdata payloads; the header's Content-Length is always the real count, never the elided text's length.
 - The response half of the raw view has no exact stdlib equivalent: httputil.DumpResponse reconstructs from the canonicalised *http.Response, alphabetised, and for HTTP/2 writes a status line over HTTP/1.1-style header lines that never existed on the wire.
 - Every raw rendering carries a fidelity value: exact (HTTP/1.1, no proxy), http2, or proxied (a proxied plain-HTTP request's absolute-form request line differs from the dump). It is computed from resp.ProtoMajor and the same http.ProxyFromEnvironment call the transport makes.
-- P10's timeline measures the send with net/http/httptrace; phase timing is real regardless of framing, so it does not share the raw view's fidelity problem.
-- The timeline collector in internal/httpclient/timeline.go installs its httptrace.ClientTrace on the send's context only after httputil.DumpRequestOut has run and right before sharedClient.Do, because the dump issues its own throwaway RoundTrip on a fake in-memory connection that would fire the hooks as if real.
-- Response.Timeline (Hops []TimelineHop, TotalMs) buckets trace hooks by checkRedirect, since net/http builds each redirected request with the original context and checkRedirect's call falls between one hop's last trace event and the next hop's first.
-- Timeline hops are not bucketed on GetConn, because a transport that finds a pooled connection dead mid-hop retries with a second GetConn/GotConn pair without a redirect, which would invent a phantom hop.
-- Response.Redirects (from P2) is now derived from the timeline collector via redirectHops() rather than collected separately, so the two views of one redirect chain cannot disagree.
-
-- Each hop's five timeline phases (dns, connect, tls, wait, download) are nullable *Phase values, never a defaulted zero, because an absent phase and a zero-duration phase are different facts.
-- A reused pooled connection fires no DNSStart/ConnectStart/TLSHandshakeStart hooks, so dns, connect and tls are nil rather than instant; sharedClient is package-level so this reuse happens.
-- A literal-IP URL has only dns nil (connect is real), and a plain-http:// URL never has a tls phase.
-- The wait phase (WroteRequest to GotFirstResponseByte) stays nil when WroteRequest fires after the first response byte or never fires (e.g. a 1xx or early rejection during a large upload), rather than reporting a negative or huge interval.
-- The five phases are never summed to claim a hop's total; the leftover (notably a proxied request's CONNECT-tunnel round trip, which has no hook) renders as a labelled, unattributed residue.
-- A hop's own response headers are capped at 8 KiB and visibly truncated (headersElided), so an adversarial server's large MaxResponseHeaderBytes allowance is not copied into Response and kira.db history.
-- The timeline does not degrade under HTTP/2 or behind a proxy because the httptrace hooks fire regardless of framing, so Timeline carries no fidelity value.
-- Behind an HTTP proxy, TLS handshake timing measures the real end-to-end handshake through the tunnel, while ConnectStart/Done measure the dial to the proxy rather than the origin.
-- TimelinePane.vue draws each hop as a static five-segment waterfall bar plus residue using the `--kira-hue-*` palette, with no new colour token or charting library, and is never animated or shown while a send is in flight (LAW 12 governs moving indicators).
+- The hop log's httptrace.ClientTrace is installed on the send's context only after httputil.DumpRequestOut has run and right before sharedClient.Do, because the dump issues its own throwaway RoundTrip on a fake in-memory connection that would fire the hooks as if real.
+- Hops are bucketed by checkRedirect, not GetConn (a pooled connection found dead mid-hop retries with a second GetConn and no redirect); Response.Redirects and per-hop cookies derive from the log.
 - httpclient.Response.Wire (*WireExchange, json wire,omitempty) is live-only: ResponseHistoryRepo.Record sets resp.Wire = nil before marshalling, so stored snapshot_json has no "wire" key.
 - Selecting a past response and switching to Raw shows an empty state naming that the rendering is live-only, because the wire rendering would double a snapshot's size for a pane that cannot be opened from a stored entry.
 - bridge/http.go builds a strings.Replacer from the secret names and values internal/apivars.ResolveRequest returns, and applies it to Wire.Request and Wire.ResponseHead, since a response header such as a redirect's Location can echo a secret.
 - The raw pane's masking follows the same posture as the Copy as curl dialog (secrets masked by construction, no separate reveal gate); users needing real values are pointed to Copy as curl.
 - Before P10, Response.Redirects[].URL and Response.FinalURL were persisted to kira.db unmasked, so a secret in a query string (?api_key={{token}}) reached the database in plaintext; P10 closed this.
-- maskWireSecrets in bridge/http.go was widened to maskSecrets(resp, usedSecrets), applying the replacer to Wire.Request, every Timeline.Hops[].URL and Hops[].Headers[].Value, and Redirects[].URL/FinalURL.
+- maskWireSecrets in bridge/http.go was widened to maskSecrets(resp, usedSecrets), applying the replacer to Wire.Request, Wire.ResponseHead, response headers, Redirects[].URL/FinalURL and cookie values.
 - Secret masking via strings.Replacer can only over-mask (a secret's literal value elsewhere is masked too), never under-mask.
-- A failed send's partial timeline is masked by maskSendErrTimeline, called inside the closure that still has usedSecrets in scope, because mapHttpError downstream does not have them.
-- On transport failure httpclient.Send still returns (Response{}, err), but err (*httpclient.Error) now carries a Timeline closed at the failure point, with DNS/connect/TLS phases filled and no status, wait or download.
-- ipcerr.Error gained an optional Details json.RawMessage field (omitempty), the first structured-detail channel in a bound method's error; other producers' JSON is unchanged. control.ts unwrap() reads details, and TimelinePane.vue renders the partial hop with a failure sentence naming the phase the request never got past.
-- The failed-send timeline change touches the error envelope every bound method returns, for one caller, and was landed as its own commit so it is droppable without affecting the successful-send timeline.
+- A failed send's error message is masked by maskSendErr inside the closure that still has usedSecrets, because mapHttpError downstream does not have them.
+- ipcerr.Error has an optional Details json.RawMessage field (omitempty) for structured failure context; control.ts unwrap() reads it.
 - The raw editor is a third representation of tab state, parsed and generated entirely in renderer TypeScript like P7's curl import/generate, and it is pre-substitution by design.
 - packages/api-core/src/http/raw/generate.ts builds a raw HTTP/1.1 text buffer from HttpRequestTabState, with {{base_url}}, {{token}} and {{$guid}} left literal, because a post-substitution buffer could not be edited (applying it would overwrite variable references with resolved values).
 - packages/api-core/src/http/raw/parse.ts is a hand-written raw-text parser that accepts {{base_url}}/v2/orders as a request-target and preserves header name case and row order verbatim, unlike a conformant HTTP parser; P7 D1 declined published curl parsers for the same reason.

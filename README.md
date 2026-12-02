@@ -199,8 +199,7 @@ networks, live container logs and stats, and exec terminals into a running conta
 - **Environments and variables** — collection- and environment-scoped variables, color-coded
   environments, Faker-backed dynamic values, and secret masking in history and logs.
 - **curl** — paste a curl command to build a request, or copy any request out as curl.
-- **Response history and timeline** — the last 30 responses per request, and a DNS/connect/TLS/
-  first-byte/download timing breakdown.
+- **Response history** — the last 30 responses per request, each with its total time.
 - **Incognito tabs** — a per-tab toggle; nothing from that tab is saved.
 
 ### Studio MCP server
