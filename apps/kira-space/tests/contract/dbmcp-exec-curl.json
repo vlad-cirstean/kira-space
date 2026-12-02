@@ -20,6 +20,7 @@
       "context": "",
       "declared": "destructive",
       "effect": "destructive",
+      "notes": [],
       "outside": false,
       "raw": "",
       "repo": "",
@@ -61,7 +62,6 @@
       "stages": [
         [
           {
-            "argv": null,
             "binary": "curl",
             "details": [
               {
@@ -74,7 +74,72 @@
               }
             ],
             "effect": "destructive",
-            "summary": "DELETE {{base_url}}"
+            "raw": "curl -X DELETE --url '{{base_url}}/echo?id=7'",
+            "summary": "DELETE {{base_url}}",
+            "view": {
+              "raw": "curl -X DELETE --url '{{base_url}}/echo?id=7'",
+              "tokens": [
+                {
+                  "kind": "bin",
+                  "part": "head",
+                  "text": "curl"
+                },
+                {
+                  "flag": "request",
+                  "group": 1,
+                  "kind": "flag",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "-X"
+                },
+                {
+                  "group": 1,
+                  "kind": "value",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "DELETE"
+                },
+                {
+                  "flag": "url",
+                  "group": 2,
+                  "kind": "flag",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "--url"
+                },
+                {
+                  "group": 2,
+                  "kind": "sep",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "'"
+                },
+                {
+                  "group": 2,
+                  "join": true,
+                  "kind": "var",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "{{base_url}}"
+                },
+                {
+                  "group": 2,
+                  "join": true,
+                  "kind": "value",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "/echo?id=7"
+                },
+                {
+                  "group": 2,
+                  "join": true,
+                  "kind": "sep",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "'"
+                }
+              ]
+            }
           }
         ]
       ],
@@ -110,6 +175,7 @@
       "context": "",
       "declared": "write",
       "effect": "write",
+      "notes": [],
       "outside": false,
       "raw": "",
       "repo": "",
@@ -160,7 +226,6 @@
       "stages": [
         [
           {
-            "argv": null,
             "binary": "curl",
             "details": [
               {
@@ -177,7 +242,134 @@
               }
             ],
             "effect": "write",
-            "summary": "POST {{base_url}}"
+            "raw": "curl -X POST --url '{{base_url}}/echo' -F grant_type=client_credentials -F scope=read",
+            "summary": "POST {{base_url}}",
+            "view": {
+              "raw": "curl -X POST --url '{{base_url}}/echo' -F grant_type=client_credentials -F scope=read",
+              "tokens": [
+                {
+                  "kind": "bin",
+                  "part": "head",
+                  "text": "curl"
+                },
+                {
+                  "flag": "request",
+                  "group": 1,
+                  "kind": "flag",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "-X"
+                },
+                {
+                  "group": 1,
+                  "kind": "value",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "POST"
+                },
+                {
+                  "flag": "url",
+                  "group": 2,
+                  "kind": "flag",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "--url"
+                },
+                {
+                  "group": 2,
+                  "kind": "sep",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "'"
+                },
+                {
+                  "group": 2,
+                  "join": true,
+                  "kind": "var",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "{{base_url}}"
+                },
+                {
+                  "group": 2,
+                  "join": true,
+                  "kind": "value",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "/echo"
+                },
+                {
+                  "group": 2,
+                  "join": true,
+                  "kind": "sep",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "'"
+                },
+                {
+                  "flag": "form",
+                  "group": 3,
+                  "kind": "flag",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "-F"
+                },
+                {
+                  "group": 3,
+                  "kind": "value",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "grant_type"
+                },
+                {
+                  "group": 3,
+                  "join": true,
+                  "kind": "sep",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "="
+                },
+                {
+                  "group": 3,
+                  "join": true,
+                  "kind": "value",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "client_credentials"
+                },
+                {
+                  "flag": "form",
+                  "group": 4,
+                  "kind": "flag",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "-F"
+                },
+                {
+                  "group": 4,
+                  "kind": "value",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "scope"
+                },
+                {
+                  "group": 4,
+                  "join": true,
+                  "kind": "sep",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "="
+                },
+                {
+                  "group": 4,
+                  "join": true,
+                  "kind": "value",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "read"
+                }
+              ]
+            }
           }
         ]
       ],
@@ -213,6 +405,7 @@
       "context": "",
       "declared": "write",
       "effect": "write",
+      "notes": [],
       "outside": false,
       "raw": "",
       "repo": "",
@@ -275,7 +468,6 @@
       "stages": [
         [
           {
-            "argv": null,
             "binary": "curl",
             "details": [
               {
@@ -292,7 +484,140 @@
               }
             ],
             "effect": "write",
-            "summary": "POST {{base_url}}"
+            "raw": "curl -X POST --url '{{base_url}}/echo' -H 'Authorization: Bearer {{token}}' --data '{\"name\":\"kira\",\"tags\":[\"a\",\"b\"]}'",
+            "summary": "POST {{base_url}}",
+            "view": {
+              "raw": "curl -X POST --url '{{base_url}}/echo' -H 'Authorization: Bearer {{token}}' --data '{\"name\":\"kira\",\"tags\":[\"a\",\"b\"]}'",
+              "tokens": [
+                {
+                  "kind": "bin",
+                  "part": "head",
+                  "text": "curl"
+                },
+                {
+                  "flag": "request",
+                  "group": 1,
+                  "kind": "flag",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "-X"
+                },
+                {
+                  "group": 1,
+                  "kind": "value",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "POST"
+                },
+                {
+                  "flag": "url",
+                  "group": 2,
+                  "kind": "flag",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "--url"
+                },
+                {
+                  "group": 2,
+                  "kind": "sep",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "'"
+                },
+                {
+                  "group": 2,
+                  "join": true,
+                  "kind": "var",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "{{base_url}}"
+                },
+                {
+                  "group": 2,
+                  "join": true,
+                  "kind": "value",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "/echo"
+                },
+                {
+                  "group": 2,
+                  "join": true,
+                  "kind": "sep",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "'"
+                },
+                {
+                  "flag": "header",
+                  "group": 3,
+                  "kind": "flag",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "-H"
+                },
+                {
+                  "group": 3,
+                  "kind": "sep",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "'"
+                },
+                {
+                  "group": 3,
+                  "join": true,
+                  "kind": "arg",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "Authorization"
+                },
+                {
+                  "group": 3,
+                  "join": true,
+                  "kind": "sep",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": ":"
+                },
+                {
+                  "group": 3,
+                  "kind": "value",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "Bearer"
+                },
+                {
+                  "group": 3,
+                  "kind": "var",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "{{token}}"
+                },
+                {
+                  "group": 3,
+                  "join": true,
+                  "kind": "sep",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "'"
+                },
+                {
+                  "flag": "data",
+                  "group": 4,
+                  "kind": "flag",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "--data"
+                },
+                {
+                  "group": 4,
+                  "kind": "body",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "'{\"name\":\"kira\",\"tags\":[\"a\",\"b\"]}'"
+                }
+              ]
+            }
           }
         ]
       ],
@@ -328,6 +653,7 @@
       "context": "",
       "declared": "write",
       "effect": "write",
+      "notes": [],
       "outside": false,
       "raw": "",
       "repo": "",
@@ -374,7 +700,6 @@
       "stages": [
         [
           {
-            "argv": null,
             "binary": "curl",
             "details": [
               {
@@ -391,7 +716,119 @@
               }
             ],
             "effect": "write",
-            "summary": "POST {{base_url}}"
+            "raw": "curl -X POST --url '{{base_url}}/echo' --data-urlencode 'q=a b&c'",
+            "summary": "POST {{base_url}}",
+            "view": {
+              "raw": "curl -X POST --url '{{base_url}}/echo' --data-urlencode 'q=a b&c'",
+              "tokens": [
+                {
+                  "kind": "bin",
+                  "part": "head",
+                  "text": "curl"
+                },
+                {
+                  "flag": "request",
+                  "group": 1,
+                  "kind": "flag",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "-X"
+                },
+                {
+                  "group": 1,
+                  "kind": "value",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "POST"
+                },
+                {
+                  "flag": "url",
+                  "group": 2,
+                  "kind": "flag",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "--url"
+                },
+                {
+                  "group": 2,
+                  "kind": "sep",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "'"
+                },
+                {
+                  "group": 2,
+                  "join": true,
+                  "kind": "var",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "{{base_url}}"
+                },
+                {
+                  "group": 2,
+                  "join": true,
+                  "kind": "value",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "/echo"
+                },
+                {
+                  "group": 2,
+                  "join": true,
+                  "kind": "sep",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "'"
+                },
+                {
+                  "flag": "data-urlencode",
+                  "group": 3,
+                  "kind": "flag",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "--data-urlencode"
+                },
+                {
+                  "group": 3,
+                  "kind": "sep",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "'"
+                },
+                {
+                  "group": 3,
+                  "join": true,
+                  "kind": "value",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "q"
+                },
+                {
+                  "group": 3,
+                  "join": true,
+                  "kind": "sep",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "="
+                },
+                {
+                  "group": 3,
+                  "join": true,
+                  "kind": "value",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "a b&c"
+                },
+                {
+                  "group": 3,
+                  "join": true,
+                  "kind": "sep",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "'"
+                }
+              ]
+            }
           }
         ]
       ],

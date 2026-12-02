@@ -167,6 +167,26 @@ func TestExecCLI(t *testing.T) {
 			p.Item.Target.Location != "unix:///tmp/colima.sock" || !strings.Contains(pl, `"label":"Mounts"`) {
 			t.Fatalf("item = %+v payload %s", p.Item, pl)
 		}
+		st := firstStage(t, p.Item.Payload)
+		if st.View == nil {
+			t.Fatalf("no view: %s", pl)
+		}
+		vol := flagTok(t, st.View, "volume")
+		if vol.Role != execcmd.RoleBehaviour || !strings.Contains(vol.Note, "read-only") || !strings.Contains(flagTok(t, st.View, "rm").Note, "deleted on exit") {
+			t.Fatalf("-v %+v, want a read-only note and an --rm note", vol)
+		}
+		var mount []string
+		for _, tk := range st.View.Tokens {
+			if tk.Group == vol.Group && tk.Kind != execcmd.KindFlag {
+				mount = append(mount, string(tk.Kind))
+			}
+		}
+		if strings.Join(mount, " ") != "path sep path sep value" {
+			t.Fatalf("mount parts = %v", mount)
+		}
+		if tail := textOf(part(st.View, execcmd.PartTail)); tail != "alpine ls /data" || st.View.Tokens[len(st.View.Tokens)-1].Kind != execcmd.KindCmd {
+			t.Fatalf("tail = %q, want the image and the inner command", tail)
+		}
 		c.contract(t, "dockerRunMount", p.Item, flowharness.Replace(c.app.Work, "<work>"))
 		before := c.ran("docker")
 		c.answerItems(t, true, p.Item.ID)
@@ -210,6 +230,10 @@ func TestExecCLI(t *testing.T) {
 		p := c.pending(t)
 		if p.Class != "destructive" || p.Item.Target.Location != "tcp://10.0.0.5:2376" || !strings.Contains(string(p.Item.Payload), "removes running containers") {
 			t.Fatalf("item = %+v payload %s", p.Item, p.Item.Payload)
+		}
+		st := firstStage(t, p.Item.Payload)
+		if st.View == nil || !strings.Contains(flagTok(t, st.View, "force").Note, "without stopping") {
+			t.Fatalf("-f stage = %+v, want the force note (-f is force on rm, not filter)", st)
 		}
 		c.contract(t, "dockerRmForce", p.Item)
 		before := c.ran("docker")
@@ -265,6 +289,11 @@ func TestExecCLI(t *testing.T) {
 		p := c.pending(t)
 		if p.Item.Kind != approvals.KindExecRun || p.Class != "destructive" || p.Item.Target.Name != "acme/api" || p.Item.Target.Kind != "github" || p.Item.Target.Location != "github.com" {
 			t.Fatalf("item = %+v", p.Item)
+		}
+		st := firstStage(t, p.Item.Payload)
+		if st.View == nil || textOf(part(st.View, execcmd.PartHead)) != "gh pr merge 12" ||
+			flagTok(t, st.View, "repo").Role != execcmd.RoleTarget || !strings.Contains(flagTok(t, st.View, "squash").Note, "one commit") {
+			t.Fatalf("gh merge stage = %+v", st)
 		}
 		c.contract(t, "ghMerge", p.Item)
 		before := c.ran("gh")

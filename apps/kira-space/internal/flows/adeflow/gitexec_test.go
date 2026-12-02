@@ -1,6 +1,7 @@
 package adeflow_test
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -106,12 +107,47 @@ func (f *gitFixture) ask(t *testing.T, command, key string, approve bool) (strin
 		}
 		return false
 	})
+	if key == "ApprovalsService.List#worktreeRemove" {
+		checkRemoveView(t, it.Payload, command)
+	}
 	if key != "" {
 		f.app.Contract(t, gitScenario, key, it, flowharness.Mask("id", "requestId", "expiresAtMs", "createdAt", "expiresAt", "startedAt", "durationMs"))
 	}
 	answerItem(t, f.app, it, approve)
 	res := await(t, ch)
 	return resultText(res), res.IsError
+}
+
+// checkRemoveView asserts the card keeps `git -C DIR` ahead of the verb and marks the worktree as a path.
+func checkRemoveView(t *testing.T, payload []byte, command string) {
+	t.Helper()
+	var p struct {
+		Stages [][]struct {
+			Raw  string        `json:"raw"`
+			View *execcmd.View `json:"view"`
+		} `json:"stages"`
+	}
+	if err := json.Unmarshal(payload, &p); err != nil || len(p.Stages) == 0 || p.Stages[0][0].View == nil {
+		t.Fatalf("payload has no view: %v %s", err, payload)
+	}
+	v := p.Stages[0][0].View
+	words := strings.Fields(command)
+	var head []string
+	var path string
+	for _, tk := range v.Tokens {
+		if tk.Part == execcmd.PartHead {
+			head = append(head, tk.Text)
+		}
+		if tk.Kind == execcmd.KindPath && tk.Text == words[len(words)-1] {
+			path = tk.Text
+		}
+	}
+	if got := strings.Join(head[:5], " "); got != "git -C "+words[2]+" worktree remove" {
+		t.Fatalf("head = %q, want git -C DIR worktree remove", head)
+	}
+	if path == "" {
+		t.Fatalf("no path token for the worktree in %q", v.Raw)
+	}
 }
 
 func (f *gitFixture) newWorktree(t *testing.T) string {

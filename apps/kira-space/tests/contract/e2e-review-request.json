@@ -116,7 +116,6 @@
       },
       "payload": {
         "bytes": 0,
-        "command": [],
         "context": "",
         "effect": "write",
         "exitCode": null,
@@ -173,7 +172,8 @@
         },
         "server": "",
         "summary": "POST 127.0.0.1:<port>",
-        "tool": "curl"
+        "tool": "curl",
+        "view": null
       },
       "reason": "preview",
       "target": {
@@ -207,6 +207,7 @@
         "context": "",
         "declared": "write",
         "effect": "write",
+        "notes": [],
         "outside": false,
         "raw": "",
         "repo": "",
@@ -278,7 +279,6 @@
         "stages": [
           [
             {
-              "argv": null,
               "binary": "curl",
               "details": [
                 {
@@ -295,7 +295,162 @@
                 }
               ],
               "effect": "write",
-              "summary": "POST 127.0.0.1:<port>"
+              "raw": "curl -X POST --url 'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b22746f6b656e223a22746f6b2d6532652d73657373696f6e2d375132784b222c226163636f756e74223a22616363745f3432222c226f7264657273223a5b31312c31325d7d' -H 'X-Trace: t-1' -H 'Authorization: Bearer {{token}}' --data '{\"a\":1}'",
+              "summary": "POST 127.0.0.1:<port>",
+              "view": {
+                "raw": "curl -X POST --url 'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b22746f6b656e223a22746f6b2d6532652d73657373696f6e2d375132784b222c226163636f756e74223a22616363745f3432222c226f7264657273223a5b31312c31325d7d' -H 'X-Trace: t-1' -H 'Authorization: Bearer {{token}}' --data '{\"a\":1}'",
+                "tokens": [
+                  {
+                    "kind": "bin",
+                    "part": "head",
+                    "text": "curl"
+                  },
+                  {
+                    "flag": "request",
+                    "group": 1,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "-X"
+                  },
+                  {
+                    "group": 1,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "POST"
+                  },
+                  {
+                    "flag": "url",
+                    "group": 2,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "--url"
+                  },
+                  {
+                    "group": 2,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b22746f6b656e223a22746f6b2d6532652d73657373696f6e2d375132784b222c226163636f756e74223a22616363745f3432222c226f7264657273223a5b31312c31325d7d'"
+                  },
+                  {
+                    "flag": "header",
+                    "group": 3,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "-H"
+                  },
+                  {
+                    "group": 3,
+                    "kind": "sep",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "'"
+                  },
+                  {
+                    "group": 3,
+                    "join": true,
+                    "kind": "arg",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "X-Trace"
+                  },
+                  {
+                    "group": 3,
+                    "join": true,
+                    "kind": "sep",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": ":"
+                  },
+                  {
+                    "group": 3,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "t-1"
+                  },
+                  {
+                    "group": 3,
+                    "join": true,
+                    "kind": "sep",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "'"
+                  },
+                  {
+                    "flag": "header",
+                    "group": 4,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "-H"
+                  },
+                  {
+                    "group": 4,
+                    "kind": "sep",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "'"
+                  },
+                  {
+                    "group": 4,
+                    "join": true,
+                    "kind": "arg",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "Authorization"
+                  },
+                  {
+                    "group": 4,
+                    "join": true,
+                    "kind": "sep",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": ":"
+                  },
+                  {
+                    "group": 4,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "Bearer"
+                  },
+                  {
+                    "group": 4,
+                    "kind": "var",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "{{token}}"
+                  },
+                  {
+                    "group": 4,
+                    "join": true,
+                    "kind": "sep",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "'"
+                  },
+                  {
+                    "flag": "data",
+                    "group": 5,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "--data"
+                  },
+                  {
+                    "group": 5,
+                    "kind": "body",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "'{\"a\":1}'"
+                  }
+                ]
+              }
             }
           ]
         ],
@@ -330,15 +485,6 @@
       },
       "payload": {
         "bytes": 0,
-        "command": [
-          "kubectl",
-          "get",
-          "pods",
-          "-n",
-          "default",
-          "--context",
-          "kind-dev"
-        ],
         "context": "kind-dev",
         "effect": "read",
         "exitCode": 0,
@@ -348,7 +494,57 @@
         "response": null,
         "server": "",
         "summary": "Get pods in default",
-        "tool": "kubectl"
+        "tool": "kubectl",
+        "view": {
+          "raw": "kubectl get pods -n default --context kind-dev",
+          "tokens": [
+            {
+              "kind": "bin",
+              "part": "head",
+              "text": "kubectl"
+            },
+            {
+              "kind": "verb",
+              "part": "head",
+              "text": "get"
+            },
+            {
+              "kind": "arg",
+              "part": "head",
+              "text": "pods"
+            },
+            {
+              "flag": "namespace",
+              "group": 1,
+              "kind": "flag",
+              "part": "flag",
+              "role": "target",
+              "text": "-n"
+            },
+            {
+              "group": 1,
+              "kind": "value",
+              "part": "flag",
+              "role": "target",
+              "text": "default"
+            },
+            {
+              "flag": "context",
+              "group": 2,
+              "kind": "flag",
+              "part": "flag",
+              "role": "target",
+              "text": "--context"
+            },
+            {
+              "group": 2,
+              "kind": "value",
+              "part": "flag",
+              "role": "target",
+              "text": "kind-dev"
+            }
+          ]
+        }
       },
       "reason": "preview",
       "target": {
@@ -382,6 +578,7 @@
         "context": "kind-dev",
         "declared": "read",
         "effect": "read",
+        "notes": [],
         "outside": false,
         "raw": "",
         "repo": "",
@@ -392,15 +589,6 @@
         "stages": [
           [
             {
-              "argv": [
-                "kubectl",
-                "get",
-                "pods",
-                "-n",
-                "default",
-                "--context",
-                "kind-dev"
-              ],
               "binary": "kubectl",
               "details": [
                 {
@@ -413,7 +601,58 @@
                 }
               ],
               "effect": "read",
-              "summary": "Get pods in default"
+              "raw": "kubectl get pods -n default --context kind-dev",
+              "summary": "Get pods in default",
+              "view": {
+                "raw": "kubectl get pods -n default --context kind-dev",
+                "tokens": [
+                  {
+                    "kind": "bin",
+                    "part": "head",
+                    "text": "kubectl"
+                  },
+                  {
+                    "kind": "verb",
+                    "part": "head",
+                    "text": "get"
+                  },
+                  {
+                    "kind": "arg",
+                    "part": "head",
+                    "text": "pods"
+                  },
+                  {
+                    "flag": "namespace",
+                    "group": 1,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "-n"
+                  },
+                  {
+                    "group": 1,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "default"
+                  },
+                  {
+                    "flag": "context",
+                    "group": 2,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "--context"
+                  },
+                  {
+                    "group": 2,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "kind-dev"
+                  }
+                ]
+              }
             }
           ]
         ],

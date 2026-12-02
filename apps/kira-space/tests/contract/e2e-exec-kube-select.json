@@ -21,6 +21,7 @@
         "context": "",
         "declared": "read",
         "effect": "read",
+        "notes": [],
         "outside": false,
         "raw": "",
         "repo": "",
@@ -87,7 +88,6 @@
         "stages": [
           [
             {
-              "argv": null,
               "binary": "curl",
               "details": [
                 {
@@ -104,7 +104,94 @@
                 }
               ],
               "effect": "read",
-              "summary": "GET 127.0.0.1:<port>"
+              "raw": "curl -X GET --url http://127.0.0.1:<port>/echo -H 'X-Pod: {{secret.pod}}'",
+              "summary": "GET 127.0.0.1:<port>",
+              "view": {
+                "raw": "curl -X GET --url http://127.0.0.1:<port>/echo -H 'X-Pod: {{secret.pod}}'",
+                "tokens": [
+                  {
+                    "kind": "bin",
+                    "part": "head",
+                    "text": "curl"
+                  },
+                  {
+                    "flag": "request",
+                    "group": 1,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "-X"
+                  },
+                  {
+                    "group": 1,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "GET"
+                  },
+                  {
+                    "flag": "url",
+                    "group": 2,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "--url"
+                  },
+                  {
+                    "group": 2,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "http://127.0.0.1:<port>/echo"
+                  },
+                  {
+                    "flag": "header",
+                    "group": 3,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "-H"
+                  },
+                  {
+                    "group": 3,
+                    "kind": "sep",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "'"
+                  },
+                  {
+                    "group": 3,
+                    "join": true,
+                    "kind": "arg",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "X-Pod"
+                  },
+                  {
+                    "group": 3,
+                    "join": true,
+                    "kind": "sep",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": ":"
+                  },
+                  {
+                    "group": 3,
+                    "kind": "var",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "{{secret.pod}}"
+                  },
+                  {
+                    "group": 3,
+                    "join": true,
+                    "kind": "sep",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "'"
+                  }
+                ]
+              }
             }
           ]
         ],
@@ -145,6 +232,7 @@
         "keeps": [
           "pod"
         ],
+        "notes": [],
         "outside": false,
         "raw": "",
         "repo": "",
@@ -156,17 +244,6 @@
         "stages": [
           [
             {
-              "argv": [
-                "kubectl",
-                "get",
-                "pods",
-                "-n",
-                "default",
-                "--context",
-                "kind-dev",
-                "-o",
-                "json"
-              ],
               "binary": "kubectl",
               "details": [
                 {
@@ -183,7 +260,73 @@
                 }
               ],
               "effect": "read",
-              "summary": "Get pods in default"
+              "raw": "kubectl get pods -n default --context kind-dev -o json",
+              "summary": "Get pods in default",
+              "view": {
+                "raw": "kubectl get pods -n default --context kind-dev -o json",
+                "tokens": [
+                  {
+                    "kind": "bin",
+                    "part": "head",
+                    "text": "kubectl"
+                  },
+                  {
+                    "kind": "verb",
+                    "part": "head",
+                    "text": "get"
+                  },
+                  {
+                    "kind": "arg",
+                    "part": "head",
+                    "text": "pods"
+                  },
+                  {
+                    "flag": "namespace",
+                    "group": 1,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "-n"
+                  },
+                  {
+                    "group": 1,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "default"
+                  },
+                  {
+                    "flag": "context",
+                    "group": 2,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "--context"
+                  },
+                  {
+                    "group": 2,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "kind-dev"
+                  },
+                  {
+                    "flag": "output",
+                    "group": 3,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "output",
+                    "text": "-o"
+                  },
+                  {
+                    "group": 3,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "output",
+                    "text": "json"
+                  }
+                ]
+              }
             }
           ]
         ],

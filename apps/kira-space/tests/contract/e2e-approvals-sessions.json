@@ -22,6 +22,7 @@
         "context": "",
         "declared": "read",
         "effect": "read",
+        "notes": [],
         "outside": false,
         "raw": "",
         "repo": "",
@@ -57,7 +58,6 @@
         "stages": [
           [
             {
-              "argv": null,
               "binary": "curl",
               "details": [
                 {
@@ -70,7 +70,48 @@
                 }
               ],
               "effect": "read",
-              "summary": "GET 127.0.0.1:<port>"
+              "raw": "curl -X GET --url 'http://127.0.0.1:<port>/echo?n=a1'",
+              "summary": "GET 127.0.0.1:<port>",
+              "view": {
+                "raw": "curl -X GET --url 'http://127.0.0.1:<port>/echo?n=a1'",
+                "tokens": [
+                  {
+                    "kind": "bin",
+                    "part": "head",
+                    "text": "curl"
+                  },
+                  {
+                    "flag": "request",
+                    "group": 1,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "-X"
+                  },
+                  {
+                    "group": 1,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "GET"
+                  },
+                  {
+                    "flag": "url",
+                    "group": 2,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "--url"
+                  },
+                  {
+                    "group": 2,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "'http://127.0.0.1:<port>/echo?n=a1'"
+                  }
+                ]
+              }
             }
           ]
         ],
@@ -107,6 +148,7 @@
         "context": "",
         "declared": "read",
         "effect": "read",
+        "notes": [],
         "outside": false,
         "raw": "",
         "repo": "",
@@ -142,7 +184,6 @@
         "stages": [
           [
             {
-              "argv": null,
               "binary": "curl",
               "details": [
                 {
@@ -155,7 +196,48 @@
                 }
               ],
               "effect": "read",
-              "summary": "GET 127.0.0.1:<port>"
+              "raw": "curl -X GET --url 'http://127.0.0.1:<port>/echo?n=a2'",
+              "summary": "GET 127.0.0.1:<port>",
+              "view": {
+                "raw": "curl -X GET --url 'http://127.0.0.1:<port>/echo?n=a2'",
+                "tokens": [
+                  {
+                    "kind": "bin",
+                    "part": "head",
+                    "text": "curl"
+                  },
+                  {
+                    "flag": "request",
+                    "group": 1,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "-X"
+                  },
+                  {
+                    "group": 1,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "GET"
+                  },
+                  {
+                    "flag": "url",
+                    "group": 2,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "--url"
+                  },
+                  {
+                    "group": 2,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "'http://127.0.0.1:<port>/echo?n=a2'"
+                  }
+                ]
+              }
             }
           ]
         ],
@@ -192,6 +274,7 @@
         "context": "",
         "declared": "read",
         "effect": "read",
+        "notes": [],
         "outside": false,
         "raw": "",
         "repo": "",
@@ -227,7 +310,6 @@
         "stages": [
           [
             {
-              "argv": null,
               "binary": "curl",
               "details": [
                 {
@@ -240,7 +322,48 @@
                 }
               ],
               "effect": "read",
-              "summary": "GET 127.0.0.1:<port>"
+              "raw": "curl -X GET --url 'http://127.0.0.1:<port>/echo?n=b1'",
+              "summary": "GET 127.0.0.1:<port>",
+              "view": {
+                "raw": "curl -X GET --url 'http://127.0.0.1:<port>/echo?n=b1'",
+                "tokens": [
+                  {
+                    "kind": "bin",
+                    "part": "head",
+                    "text": "curl"
+                  },
+                  {
+                    "flag": "request",
+                    "group": 1,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "-X"
+                  },
+                  {
+                    "group": 1,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "GET"
+                  },
+                  {
+                    "flag": "url",
+                    "group": 2,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "--url"
+                  },
+                  {
+                    "group": 2,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "'http://127.0.0.1:<port>/echo?n=b1'"
+                  }
+                ]
+              }
             }
           ]
         ],
@@ -277,6 +400,7 @@
         "context": "",
         "declared": "read",
         "effect": "read",
+        "notes": [],
         "outside": false,
         "raw": "",
         "repo": "",
@@ -312,7 +436,6 @@
         "stages": [
           [
             {
-              "argv": null,
               "binary": "curl",
               "details": [
                 {
@@ -325,7 +448,48 @@
                 }
               ],
               "effect": "read",
-              "summary": "GET 127.0.0.1:<port>"
+              "raw": "curl -X GET --url 'http://127.0.0.1:<port>/echo?n=b2'",
+              "summary": "GET 127.0.0.1:<port>",
+              "view": {
+                "raw": "curl -X GET --url 'http://127.0.0.1:<port>/echo?n=b2'",
+                "tokens": [
+                  {
+                    "kind": "bin",
+                    "part": "head",
+                    "text": "curl"
+                  },
+                  {
+                    "flag": "request",
+                    "group": 1,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "-X"
+                  },
+                  {
+                    "group": 1,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "GET"
+                  },
+                  {
+                    "flag": "url",
+                    "group": 2,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "--url"
+                  },
+                  {
+                    "group": 2,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "'http://127.0.0.1:<port>/echo?n=b2'"
+                  }
+                ]
+              }
             }
           ]
         ],

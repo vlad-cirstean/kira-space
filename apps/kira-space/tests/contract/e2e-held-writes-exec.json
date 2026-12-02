@@ -18,7 +18,6 @@
       },
       "payload": {
         "bytes": 0,
-        "command": [],
         "context": "",
         "effect": "read",
         "exitCode": null,
@@ -54,7 +53,8 @@
         },
         "server": "",
         "summary": "GET 127.0.0.1:<port>",
-        "tool": "curl"
+        "tool": "curl",
+        "view": null
       },
       "reason": "preview",
       "target": {

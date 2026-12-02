@@ -21,6 +21,7 @@
         "context": "",
         "declared": "read",
         "effect": "read",
+        "notes": [],
         "outside": false,
         "raw": "",
         "repo": "",
@@ -127,7 +128,6 @@
         "stages": [
           [
             {
-              "argv": null,
               "binary": "curl",
               "details": [
                 {
@@ -144,7 +144,118 @@
                 }
               ],
               "effect": "read",
-              "summary": "GET 127.0.0.1:<port>"
+              "raw": "curl -X GET --url 'http://127.0.0.1:<port>/echo?r={{plain.region}}' -H 'X-Sig: {{secret.sig}}'",
+              "summary": "GET 127.0.0.1:<port>",
+              "view": {
+                "raw": "curl -X GET --url 'http://127.0.0.1:<port>/echo?r={{plain.region}}' -H 'X-Sig: {{secret.sig}}'",
+                "tokens": [
+                  {
+                    "kind": "bin",
+                    "part": "head",
+                    "text": "curl"
+                  },
+                  {
+                    "flag": "request",
+                    "group": 1,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "-X"
+                  },
+                  {
+                    "group": 1,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "GET"
+                  },
+                  {
+                    "flag": "url",
+                    "group": 2,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "--url"
+                  },
+                  {
+                    "group": 2,
+                    "kind": "sep",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "'"
+                  },
+                  {
+                    "group": 2,
+                    "join": true,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "http://127.0.0.1:<port>/echo?r="
+                  },
+                  {
+                    "group": 2,
+                    "join": true,
+                    "kind": "var",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "{{plain.region}}"
+                  },
+                  {
+                    "group": 2,
+                    "join": true,
+                    "kind": "sep",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "'"
+                  },
+                  {
+                    "flag": "header",
+                    "group": 3,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "-H"
+                  },
+                  {
+                    "group": 3,
+                    "kind": "sep",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "'"
+                  },
+                  {
+                    "group": 3,
+                    "join": true,
+                    "kind": "arg",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "X-Sig"
+                  },
+                  {
+                    "group": 3,
+                    "join": true,
+                    "kind": "sep",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": ":"
+                  },
+                  {
+                    "group": 3,
+                    "kind": "var",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "{{secret.sig}}"
+                  },
+                  {
+                    "group": 3,
+                    "join": true,
+                    "kind": "sep",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "'"
+                  }
+                ]
+              }
             }
           ]
         ],

@@ -132,7 +132,7 @@ type execReviewItem struct {
 	Summary   string
 	Effect    string
 	Context   string
-	Command   []string
+	View      *struct{ Raw string }
 	IsError   bool
 	Bytes     int
 	Requested bool

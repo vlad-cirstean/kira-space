@@ -21,6 +21,7 @@
         "context": "",
         "declared": "write",
         "effect": "write",
+        "notes": [],
         "outside": false,
         "raw": "",
         "repo": "",
@@ -98,7 +99,6 @@
         "stages": [
           [
             {
-              "argv": null,
               "binary": "curl",
               "details": [
                 {
@@ -115,7 +115,133 @@
                 }
               ],
               "effect": "write",
-              "summary": "POST {{base_url}}"
+              "raw": "curl -X POST --url '{{base_url}}/echo' -H 'Content-Type: application/json' --data '{\"ids\": {{secret.ids}}, \"n\": 3}'",
+              "summary": "POST {{base_url}}",
+              "view": {
+                "raw": "curl -X POST --url '{{base_url}}/echo' -H 'Content-Type: application/json' --data '{\"ids\": {{secret.ids}}, \"n\": 3}'",
+                "tokens": [
+                  {
+                    "kind": "bin",
+                    "part": "head",
+                    "text": "curl"
+                  },
+                  {
+                    "flag": "request",
+                    "group": 1,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "-X"
+                  },
+                  {
+                    "group": 1,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "POST"
+                  },
+                  {
+                    "flag": "url",
+                    "group": 2,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "--url"
+                  },
+                  {
+                    "group": 2,
+                    "kind": "sep",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "'"
+                  },
+                  {
+                    "group": 2,
+                    "join": true,
+                    "kind": "var",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "{{base_url}}"
+                  },
+                  {
+                    "group": 2,
+                    "join": true,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "/echo"
+                  },
+                  {
+                    "group": 2,
+                    "join": true,
+                    "kind": "sep",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "'"
+                  },
+                  {
+                    "flag": "header",
+                    "group": 3,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "-H"
+                  },
+                  {
+                    "group": 3,
+                    "kind": "sep",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "'"
+                  },
+                  {
+                    "group": 3,
+                    "join": true,
+                    "kind": "arg",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "Content-Type"
+                  },
+                  {
+                    "group": 3,
+                    "join": true,
+                    "kind": "sep",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": ":"
+                  },
+                  {
+                    "group": 3,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "application/json"
+                  },
+                  {
+                    "group": 3,
+                    "join": true,
+                    "kind": "sep",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "'"
+                  },
+                  {
+                    "flag": "data",
+                    "group": 4,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "--data"
+                  },
+                  {
+                    "group": 4,
+                    "kind": "body",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "'{\"ids\": {{secret.ids}}, \"n\": 3}'"
+                  }
+                ]
+              }
             }
           ]
         ],

@@ -97,6 +97,7 @@ func TestExecTool(t *testing.T) {
 		if p.Item.Kind != approvals.KindExecRun || p.Item.Reason != "confirm" || p.Item.AgentNote != "check the pods before the rollout" {
 			t.Fatalf("item = %s reason %q note %q, want an exec.run confirm card on an allowed read", p.Item.Kind, p.Item.Reason, p.Item.AgentNote)
 		}
+		k.contractExec(t, "readCard", p.Item)
 		k.answerItems(t, true, p.Item.ID)
 		if res := wait(t, ch); res.IsError {
 			t.Fatalf("confirmed read = %s", text(res))
@@ -109,11 +110,49 @@ func TestExecTool(t *testing.T) {
 		if p.Item.Kind != approvals.KindExecRun || p.Class != "destructive" {
 			t.Fatalf("item = kind %s class %s, want exec.run destructive", p.Item.Kind, p.Class)
 		}
+		st := firstStage(t, p.Item.Payload)
+		if st.View == nil || st.Raw != "kubectl delete pod web-1 -n default --context kind-dev" {
+			t.Fatalf("stage raw %q view %v", st.Raw, st.View)
+		}
+		if head := textOf(part(st.View, execcmd.PartHead)); head != "kubectl delete pod web-1" {
+			t.Fatalf("head = %q", head)
+		}
+		for _, f := range []string{"context", "namespace"} {
+			if tk := flagTok(t, st.View, f); tk.Role != execcmd.RoleTarget || tk.Group == 0 {
+				t.Fatalf("flag %s = %+v, want a target group", f, tk)
+			}
+		}
 		k.contractExec(t, "destructive", p.Item)
 		k.answerItems(t, true, p.Item.ID)
 		res := wait(t, ch)
 		if res.IsError || !strings.Contains(text(res), "deleted") {
 			t.Fatalf("destructive = %q", text(res))
+		}
+	})
+
+	t.Run("scale", func(t *testing.T) {
+		ch := callToolAsync(sess, "exec", execCall("kubectl scale deployment/orders-api --replicas 3 -n default --context kind-dev", "write", false))
+		p := k.pending(t)
+		st := firstStage(t, p.Item.Payload)
+		if st.View == nil {
+			t.Fatalf("no view: %s", p.Item.Payload)
+		}
+		if tk := flagTok(t, st.View, "replicas"); tk.Role != execcmd.RoleBehaviour || tk.Note != "" {
+			t.Fatalf("--replicas 3 = %+v, want a behaviour flag without a note", tk)
+		}
+		k.contractExec(t, "scale", p.Item)
+		k.answerItems(t, false, p.Item.ID)
+		if res := wait(t, ch); !res.IsError {
+			t.Fatalf("denied scale ran: %s", text(res))
+		}
+		ch = callToolAsync(sess, "exec", execCall("kubectl scale deployment/orders-api --replicas 0 -n default --context kind-dev", "write", false))
+		p = k.pending(t)
+		if tk := flagTok(t, firstStage(t, p.Item.Payload).View, "replicas"); !strings.Contains(tk.Note, "Scales to zero") {
+			t.Fatalf("--replicas 0 note = %q", tk.Note)
+		}
+		k.answerItems(t, false, p.Item.ID)
+		if res := wait(t, ch); !res.IsError {
+			t.Fatalf("denied scale ran: %s", text(res))
 		}
 	})
 
@@ -123,6 +162,10 @@ func TestExecTool(t *testing.T) {
 		p := k.pending(t)
 		if p.Item.Kind != approvals.KindExecRun || strings.Contains(string(p.Item.Payload), "tok-exec-secret") {
 			t.Fatalf("item = %s %s", p.Item.Kind, p.Item.Payload)
+		}
+		st := firstStage(t, p.Item.Payload)
+		if st.View == nil || !hasTok(st.View, execcmd.KindVar, "{{secret.tok}}") || !strings.Contains(st.Raw, "{{secret.tok}}") {
+			t.Fatalf("curl stage raw %q view %v, want the secret reference kept as a name", st.Raw, st.View)
 		}
 		k.contractExec(t, "curlWrite", p.Item, flowharness.Replace(srv.URL, "<http>"), flowharness.Replace(srv.Addr, "<addr>"))
 		k.answerItems(t, true, p.Item.ID)
@@ -138,6 +181,23 @@ func TestExecTool(t *testing.T) {
 		}
 		if seen != "Bearer tok-exec-secret" {
 			t.Fatalf("server saw Authorization %q, want the resolved secret", seen)
+		}
+	})
+
+	t.Run("curlLiteralKey", func(t *testing.T) {
+		cmd := "curl -X POST --url " + srv.URL + "/literal -H 'X-Api-Key: sk-live123456' --json '{\"a\":1}'"
+		ch := callToolAsync(sess, "exec", execCall(cmd, "write", false))
+		p := k.pending(t)
+		st := firstStage(t, p.Item.Payload)
+		// The request box lists the header as the agent sent it; the command view masks it.
+		viewJSON, _ := json.Marshal(st)
+		if st.View == nil || strings.Contains(string(viewJSON), "sk-live123456") || !hasTok(st.View, execcmd.KindMasked, "••••") || !strings.Contains(st.Raw, "••••") {
+			t.Fatalf("literal key stage: raw %q view %s", st.Raw, viewJSON)
+		}
+		k.contractExec(t, "curlLiteralKey", p.Item, flowharness.Replace(srv.URL, "<http>"), flowharness.Replace(srv.Addr, "<addr>"))
+		k.answerItems(t, false, p.Item.ID)
+		if res := wait(t, ch); !res.IsError {
+			t.Fatalf("denied curl ran: %s", text(res))
 		}
 	})
 
@@ -426,7 +486,27 @@ func TestExecTool(t *testing.T) {
 		if p.Item.Kind != approvals.KindExecRun || !strings.Contains(string(p.Item.Payload), `"outside":true`) {
 			t.Fatalf("item = %s %s, want an outside exec.run", p.Item.Kind, p.Item.Payload)
 		}
+		if n := cardNotes(t, p.Item.Payload); len(n) != 0 {
+			t.Fatalf("notes = %v, want none for --bogus", n)
+		}
 		k.contractExec(t, "outside", p.Item)
+		k.answerItems(t, false, p.Item.ID)
+		if res := wait(t, ch); !res.IsError {
+			t.Fatalf("denied outside command ran: %s", text(res))
+		}
+	})
+
+	t.Run("outsideNotes", func(t *testing.T) {
+		ch := callToolAsync(sess, "exec", execCall("kubectl delete pod web-1 --grace-period=0 --force --context kind-dev", "destructive", true))
+		p := k.pending(t)
+		var flags []string
+		for _, n := range cardNotes(t, p.Item.Payload) {
+			flags = append(flags, n.Flag)
+		}
+		if strings.Join(flags, ",") != "--grace-period,--force" {
+			t.Fatalf("notes = %v, want --grace-period and --force", flags)
+		}
+		k.contractExec(t, "outsideNotes", p.Item)
 		k.answerItems(t, false, p.Item.ID)
 		if res := wait(t, ch); !res.IsError {
 			t.Fatalf("denied outside command ran: %s", text(res))

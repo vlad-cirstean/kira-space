@@ -24,6 +24,7 @@
         "keeps": [
           "domains"
         ],
+        "notes": [],
         "outside": false,
         "raw": "",
         "repo": "",
@@ -64,7 +65,6 @@
         "stages": [
           [
             {
-              "argv": null,
               "binary": "curl",
               "details": [
                 {
@@ -77,7 +77,48 @@
                 }
               ],
               "effect": "write",
-              "summary": "POST 127.0.0.1:<port>"
+              "raw": "curl -X POST --url 'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'",
+              "summary": "POST 127.0.0.1:<port>",
+              "view": {
+                "raw": "curl -X POST --url 'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'",
+                "tokens": [
+                  {
+                    "kind": "bin",
+                    "part": "head",
+                    "text": "curl"
+                  },
+                  {
+                    "flag": "request",
+                    "group": 1,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "-X"
+                  },
+                  {
+                    "group": 1,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "behaviour",
+                    "text": "POST"
+                  },
+                  {
+                    "flag": "url",
+                    "group": 2,
+                    "kind": "flag",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "--url"
+                  },
+                  {
+                    "group": 2,
+                    "kind": "value",
+                    "part": "flag",
+                    "role": "target",
+                    "text": "'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'"
+                  }
+                ]
+              }
             }
           ]
         ],
@@ -112,7 +153,6 @@
       },
       "payload": {
         "bytes": 119,
-        "command": [],
         "context": "",
         "effect": "write",
         "exitCode": null,
@@ -149,7 +189,8 @@
         "select": ".total",
         "server": "",
         "summary": "POST 127.0.0.1:<port>",
-        "tool": "curl"
+        "tool": "curl",
+        "view": null
       },
       "reason": "preview",
       "target": {

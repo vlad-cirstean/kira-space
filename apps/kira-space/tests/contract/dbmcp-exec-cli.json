@@ -354,6 +354,7 @@
       "context": "prod",
       "declared": "destructive",
       "effect": "destructive",
+      "notes": [],
       "outside": false,
       "raw": "",
       "repo": "",
@@ -364,14 +365,6 @@
       "stages": [
         [
           {
-            "argv": [
-              "docker",
-              "--context",
-              "prod",
-              "rm",
-              "-f",
-              "web"
-            ],
             "binary": "docker",
             "details": [
               {
@@ -384,7 +377,52 @@
               }
             ],
             "effect": "destructive",
-            "summary": "Force-remove containers web"
+            "raw": "docker --context prod rm -f web",
+            "summary": "Force-remove containers web",
+            "view": {
+              "raw": "docker --context prod rm -f web",
+              "tokens": [
+                {
+                  "kind": "bin",
+                  "part": "head",
+                  "text": "docker"
+                },
+                {
+                  "flag": "context",
+                  "group": 1,
+                  "kind": "flag",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "--context"
+                },
+                {
+                  "group": 1,
+                  "kind": "value",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "prod"
+                },
+                {
+                  "kind": "verb",
+                  "part": "head",
+                  "text": "rm"
+                },
+                {
+                  "flag": "force",
+                  "group": 2,
+                  "kind": "flag",
+                  "note": "Removes running containers without stopping them first.",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "-f"
+                },
+                {
+                  "kind": "arg",
+                  "part": "head",
+                  "text": "web"
+                }
+              ]
+            }
           }
         ]
       ],
@@ -421,6 +459,7 @@
       "context": "colima",
       "declared": "write",
       "effect": "write",
+      "notes": [],
       "outside": false,
       "raw": "",
       "repo": "",
@@ -431,18 +470,6 @@
       "stages": [
         [
           {
-            "argv": [
-              "docker",
-              "--context",
-              "colima",
-              "run",
-              "--rm",
-              "-v",
-              "./data:/data:ro",
-              "alpine",
-              "ls",
-              "/data"
-            ],
             "binary": "docker",
             "details": [
               {
@@ -463,7 +490,110 @@
               }
             ],
             "effect": "write",
-            "summary": "Run alpine ls /data"
+            "raw": "docker --context colima run --rm -v ./data:/data:ro alpine ls /data",
+            "summary": "Run alpine ls /data",
+            "view": {
+              "raw": "docker --context colima run --rm -v ./data:/data:ro alpine ls /data",
+              "tokens": [
+                {
+                  "kind": "bin",
+                  "part": "head",
+                  "text": "docker"
+                },
+                {
+                  "flag": "context",
+                  "group": 1,
+                  "kind": "flag",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "--context"
+                },
+                {
+                  "group": 1,
+                  "kind": "value",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "colima"
+                },
+                {
+                  "kind": "verb",
+                  "part": "head",
+                  "text": "run"
+                },
+                {
+                  "flag": "rm",
+                  "group": 2,
+                  "kind": "flag",
+                  "note": "Container is deleted on exit; its filesystem is lost.",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "--rm"
+                },
+                {
+                  "flag": "volume",
+                  "group": 3,
+                  "kind": "flag",
+                  "note": "Host path mounted read-only.",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "-v"
+                },
+                {
+                  "group": 3,
+                  "kind": "path",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "./data"
+                },
+                {
+                  "group": 3,
+                  "join": true,
+                  "kind": "sep",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": ":"
+                },
+                {
+                  "group": 3,
+                  "join": true,
+                  "kind": "path",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "/data"
+                },
+                {
+                  "group": 3,
+                  "join": true,
+                  "kind": "sep",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": ":"
+                },
+                {
+                  "group": 3,
+                  "join": true,
+                  "kind": "value",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "ro"
+                },
+                {
+                  "kind": "arg",
+                  "part": "tail",
+                  "text": "alpine"
+                },
+                {
+                  "kind": "cmd",
+                  "part": "tail",
+                  "text": "ls"
+                },
+                {
+                  "kind": "cmd",
+                  "part": "tail",
+                  "text": "/data"
+                }
+              ]
+            }
           }
         ]
       ],
@@ -503,6 +633,7 @@
       "context": "",
       "declared": "destructive",
       "effect": "destructive",
+      "notes": [],
       "outside": false,
       "raw": "",
       "repo": "acme/api",
@@ -513,13 +644,6 @@
       "stages": [
         [
           {
-            "argv": [
-              "gh",
-              "api",
-              "-X",
-              "DELETE",
-              "repos/acme/api/git/refs/heads/x"
-            ],
             "binary": "gh",
             "details": [
               {
@@ -540,7 +664,44 @@
               }
             ],
             "effect": "destructive",
-            "summary": "API DELETE repos/acme/api/git/refs/heads/x"
+            "raw": "gh api -X DELETE repos/acme/api/git/refs/heads/x",
+            "summary": "API DELETE repos/acme/api/git/refs/heads/x",
+            "view": {
+              "raw": "gh api -X DELETE repos/acme/api/git/refs/heads/x",
+              "tokens": [
+                {
+                  "kind": "bin",
+                  "part": "head",
+                  "text": "gh"
+                },
+                {
+                  "kind": "verb",
+                  "part": "head",
+                  "text": "api"
+                },
+                {
+                  "flag": "method",
+                  "group": 1,
+                  "kind": "flag",
+                  "note": "Sends a DELETE.",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "-X"
+                },
+                {
+                  "group": 1,
+                  "kind": "value",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "DELETE"
+                },
+                {
+                  "kind": "arg",
+                  "part": "head",
+                  "text": "repos/acme/api/git/refs/heads/x"
+                }
+              ]
+            }
           }
         ]
       ],
@@ -577,6 +738,7 @@
       "context": "",
       "declared": "destructive",
       "effect": "destructive",
+      "notes": [],
       "outside": false,
       "raw": "",
       "repo": "acme/api",
@@ -587,15 +749,6 @@
       "stages": [
         [
           {
-            "argv": [
-              "gh",
-              "pr",
-              "merge",
-              "12",
-              "--squash",
-              "-R",
-              "acme/api"
-            ],
             "binary": "gh",
             "details": [
               {
@@ -612,7 +765,57 @@
               }
             ],
             "effect": "destructive",
-            "summary": "Merge pull request 12 (squash)"
+            "raw": "gh pr merge 12 --squash -R acme/api",
+            "summary": "Merge pull request 12 (squash)",
+            "view": {
+              "raw": "gh pr merge 12 --squash -R acme/api",
+              "tokens": [
+                {
+                  "kind": "bin",
+                  "part": "head",
+                  "text": "gh"
+                },
+                {
+                  "kind": "verb",
+                  "part": "head",
+                  "text": "pr"
+                },
+                {
+                  "kind": "verb",
+                  "part": "head",
+                  "text": "merge"
+                },
+                {
+                  "kind": "arg",
+                  "part": "head",
+                  "text": "12"
+                },
+                {
+                  "flag": "squash",
+                  "group": 1,
+                  "kind": "flag",
+                  "note": "All commits become one commit on the base branch.",
+                  "part": "flag",
+                  "role": "behaviour",
+                  "text": "--squash"
+                },
+                {
+                  "flag": "repo",
+                  "group": 2,
+                  "kind": "flag",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "-R"
+                },
+                {
+                  "group": 2,
+                  "kind": "value",
+                  "part": "flag",
+                  "role": "target",
+                  "text": "acme/api"
+                }
+              ]
+            }
           }
         ]
       ],

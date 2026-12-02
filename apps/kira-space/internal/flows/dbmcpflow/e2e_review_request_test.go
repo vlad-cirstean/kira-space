@@ -131,19 +131,18 @@ func TestE2EReviewRequestKubectl(t *testing.T) {
 	k.answerItems(t, true, card.Item.ID)
 	h := k.startExecHeldFromQueue(t)
 
-	var cardArgv, heldCommand []string
-	var cp struct{ Stages [][]struct{ Argv []string } }
-	var hp struct{ Command []string }
+	var cardRaw string
+	var cp struct{ Stages [][]struct{ Raw string } }
+	var hp struct{ View *struct{ Raw string } }
 	if err := json.Unmarshal(card.Item.Payload, &cp); err != nil || len(cp.Stages) == 0 || len(cp.Stages[0]) == 0 {
 		t.Fatalf("card payload = %s (%v)", card.Item.Payload, err)
 	}
-	cardArgv = cp.Stages[0][0].Argv
-	if err := json.Unmarshal(h.req.Item.Payload, &hp); err != nil {
-		t.Fatal(err)
+	cardRaw = cp.Stages[0][0].Raw
+	if err := json.Unmarshal(h.req.Item.Payload, &hp); err != nil || hp.View == nil {
+		t.Fatalf("held payload = %s (%v)", h.req.Item.Payload, err)
 	}
-	heldCommand = hp.Command
-	if len(cardArgv) == 0 || !slices.Equal(cardArgv, heldCommand) {
-		t.Fatalf("held command %v, want the prompt's %v", heldCommand, cardArgv)
+	if cardRaw == "" || cardRaw != hp.View.Raw {
+		t.Fatalf("held command %q, want the prompt's %q", hp.View.Raw, cardRaw)
 	}
 	k.app.Contract(t, reviewRequestKey, "ApprovalsService.List#kubectl", []approvals.Item{h.req.Item}, opts...)
 	k.app.Contract(t, reviewRequestKey, "DbMcpService.PendingResponse#kubectl", stableHeld(h.held), opts...)
