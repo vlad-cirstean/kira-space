@@ -91,8 +91,7 @@
         "**/*.spec.ts",
         "scripts/**",
         "site/scripts/**",
-        "site/src/lib/shots.ts",
-        "tools/mutation/**"
+        "site/src/lib/shots.ts"
       ],
       "linter": { "rules": { "suspicious": { "noConsole": "off" } } }
     },
