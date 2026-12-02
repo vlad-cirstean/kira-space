@@ -3,7 +3,7 @@ module github.com/kirathecat/kira-studio
 go 1.27.3
 
 require (
-	github.com/AfterShip/clickhouse-sql-parser v0.5.6
+	github.com/AfterShip/clickhouse-sql-parser v0.5.7
 	github.com/adhocore/gronx v1.20.5
 	github.com/aws/aws-sdk-go-v2 v1.49.0
 	github.com/aws/aws-sdk-go-v2/config v1.33.25
