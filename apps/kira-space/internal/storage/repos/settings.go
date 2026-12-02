@@ -74,6 +74,8 @@ func (r *SettingsRepo) GetAll() (model.Settings, error) {
 	appsettings.LeafValid(stored, "dbMcp.apiApproval", &result.DbMcp.APIApproval, model.ValidAPIApproval)
 	appsettings.LeafValid(stored, "dbMcp.keptRetentionMinutes", &result.DbMcp.KeptRetentionMinutes, model.ValidKeptRetentionMinutes)
 	readExecRules(stored, &result.DbMcp)
+	result.DbMcp.ExecReview = map[string]execcmd.ReviewClasses{}
+	appsettings.Leaf(stored, "dbMcp.execReview", &result.DbMcp.ExecReview)
 	readExecUnknown(stored, &result.DbMcp)
 	return result, nil
 }
@@ -369,6 +371,9 @@ func upsertDbMcpSection(tx *sql.Tx, dm *model.DbMcpPatch) error {
 		return err
 	}
 	if err := appsettings.UpsertOptional(tx, "dbMcp.execDefaults", dm.ExecDefaults); err != nil {
+		return err
+	}
+	if err := appsettings.UpsertOptional(tx, "dbMcp.execReview", dm.ExecReview); err != nil {
 		return err
 	}
 	if err := appsettings.UpsertOptional(tx, "dbMcp.execUnknown", dm.ExecUnknown); err != nil {

@@ -1,0 +1,247 @@
+{
+  "ApprovalsService.List#curl": [
+    {
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "exec.response:<id:1>",
+      "kind": "exec.response",
+      "operation": {
+        "class": "read",
+        "tone": "neutral"
+      },
+      "origin": {
+        "client": "Claude Code 2.1.318",
+        "cwd": "<masked>",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "bytes": 747,
+        "command": [],
+        "context": "",
+        "effect": "read",
+        "exitCode": null,
+        "isError": false,
+        "reason": "setting",
+        "requested": false,
+        "response": {
+          "bytes": 747,
+          "class": "read",
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "host": "127.0.0.1",
+          "isError": false,
+          "masked": [],
+          "method": "GET",
+          "rawBytes": 0,
+          "reason": "setting",
+          "request": {
+            "body": null,
+            "headers": [],
+            "variables": []
+          },
+          "scripted": false,
+          "status": 200,
+          "statusText": "OK",
+          "url": "http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d"
+        },
+        "server": "",
+        "summary": "GET 127.0.0.1:41107",
+        "tool": "curl"
+      },
+      "reason": "preview",
+      "target": {
+        "color": "green",
+        "kind": "http",
+        "location": "Dev",
+        "name": "127.0.0.1",
+        "readOnly": false
+      }
+    }
+  ],
+  "ApprovalsService.List#kubectl": [
+    {
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "exec.response:<id:1>",
+      "kind": "exec.response",
+      "operation": {
+        "class": "read",
+        "tone": "neutral"
+      },
+      "origin": {
+        "client": "Claude Code 2.1.318",
+        "cwd": "<masked>",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "bytes": 49,
+        "command": [
+          "kubectl",
+          "get",
+          "pods",
+          "-n",
+          "default",
+          "--context",
+          "kind-dev"
+        ],
+        "context": "kind-dev",
+        "effect": "read",
+        "exitCode": 0,
+        "isError": false,
+        "reason": "setting",
+        "requested": false,
+        "response": null,
+        "server": "",
+        "summary": "Get pods in default",
+        "tool": "kubectl"
+      },
+      "reason": "preview",
+      "target": {
+        "color": "",
+        "kind": "kubernetes",
+        "location": "",
+        "name": "kind-dev",
+        "readOnly": false
+      }
+    }
+  ],
+  "ApprovalsService.List#reviewOffered": [
+    {
+      "agentNote": "flow test",
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "exec.run:<id:1>",
+      "kind": "exec.run",
+      "operation": {
+        "class": "read",
+        "tone": "neutral"
+      },
+      "origin": {
+        "client": "Claude Code 2.1.318",
+        "cwd": "<masked>",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "context": "",
+        "declared": "read",
+        "effect": "read",
+        "outside": false,
+        "raw": "",
+        "request": {
+          "auth": null,
+          "body": null,
+          "credentials": [],
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "followRedirects": false,
+          "headers": [],
+          "host": "127.0.0.1",
+          "inputs": [],
+          "method": "GET",
+          "query": [
+            {
+              "name": "ct",
+              "value": "application/json"
+            },
+            {
+              "name": "hex",
+              "value": "7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d"
+            }
+          ],
+          "reviewOffered": false,
+          "reviewResult": false,
+          "script": null,
+          "timeoutSeconds": 30,
+          "url": "http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d",
+          "variables": []
+        },
+        "reviewOffered": true,
+        "reviewResult": false,
+        "server": "",
+        "stages": [
+          [
+            {
+              "argv": null,
+              "binary": "curl",
+              "details": [
+                {
+                  "label": "Method",
+                  "value": "GET"
+                },
+                {
+                  "label": "Host",
+                  "value": "127.0.0.1:40925"
+                }
+              ],
+              "effect": "read",
+              "summary": "GET 127.0.0.1:40925"
+            }
+          ]
+        ],
+        "summary": "GET 127.0.0.1:40925"
+      },
+      "reason": "permission",
+      "target": {
+        "color": "green",
+        "kind": "http",
+        "location": "Dev",
+        "name": "127.0.0.1",
+        "readOnly": false
+      }
+    }
+  ],
+  "DbMcpService.PendingResponse#curl": {
+    "isError": false,
+    "keep": [],
+    "raw": "",
+    "requestId": "<id:1>",
+    "script": null,
+    "text": "{\"status\":200,\"statusText\":\"OK\",\"headers\":[{\"name\":\"Content-Length\",\"value\":\"118\"},{\"name\":\"Content-Type\",\"value\":\"application/json\"},{\"name\":\"Date\",\"value\":\"<date>\"}],\"contentType\":\"application/json\",\"body\":\"{\\\"users\\\":[{\\\"id\\\":9007199254740993,\\\"email\\\":\\\"a@x.test\\\",\\\"name\\\":\\\"Ann\\\"},{\\\"id\\\":2,\\\"email\\\":\\\"b@y.test\\\",\\\"name\\\":\\\"Bob\\\"}],\\\"total\\\":2}\",\"bodyBytes\":118,\"truncated\":false,\"elapsedMs\":0,\"finalUrl\":\"http://127.0.0.1:<port>/raw?ct=application%2Fjson\\u0026hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d\",\"redirects\":[]}"
+  },
+  "DbMcpService.PendingResponse#kubectl": {
+    "isError": false,
+    "keep": [],
+    "raw": "",
+    "requestId": "<id:1>",
+    "script": null,
+    "text": "{\"exitCode\":0,\"stdout\":\"NAME READY\\nweb-1 1/1\\n\"}"
+  },
+  "args:ApprovalsService.Answer#curl": {
+    "approve": true,
+    "ids": [
+      "exec.response:<id:1>"
+    ],
+    "options": null
+  },
+  "args:ApprovalsService.Answer#kubectl": {
+    "approve": true,
+    "ids": [
+      "exec.response:<id:1>"
+    ],
+    "options": null
+  },
+  "args:ApprovalsService.Answer#reviewOffered": {
+    "approve": true,
+    "ids": [
+      "exec.run:<id:1>"
+    ],
+    "options": {
+      "exec.run:<id:1>": {
+        "reviewResult": true
+      }
+    }
+  },
+  "result#curl": "{\"status\":200,\"statusText\":\"OK\",\"headers\":[{\"name\":\"Content-Length\",\"value\":\"118\"},{\"name\":\"Content-Type\",\"value\":\"application/json\"},{\"name\":\"Date\",\"value\":\"<date>\"}],\"contentType\":\"application/json\",\"body\":\"{\\\"users\\\":[{\\\"id\\\":9007199254740993,\\\"email\\\":\\\"a@x.test\\\",\\\"name\\\":\\\"Ann\\\"},{\\\"id\\\":2,\\\"email\\\":\\\"b@y.test\\\",\\\"name\\\":\\\"Bob\\\"}],\\\"total\\\":2}\",\"bodyBytes\":118,\"truncated\":false,\"elapsedMs\":0,\"finalUrl\":\"http://127.0.0.1:<port>/raw?ct=application%2Fjson\\u0026hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d\",\"redirects\":[]}"
+}

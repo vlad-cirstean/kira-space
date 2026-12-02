@@ -33,6 +33,8 @@ type DbMcpSettings struct {
 	ExecRules []execrules.Rule `json:"execRules"`
 	// ExecDefaults is the action per tool and effect when no rule matches; a missing tool uses its built-in.
 	ExecDefaults map[string]execcmd.Levels `json:"execDefaults"`
+	// ExecReview holds a tool's result for the user's review per effect; a missing tool sends.
+	ExecReview map[string]execcmd.ReviewClasses `json:"execReview"`
 	// ExecRulesInvalid is read-only: the stored rules or defaults failed to decode or compile, so both read
 	// empty and every exec and api_request decision refuses until a valid Set replaces them.
 	ExecRulesInvalid bool `json:"execRulesInvalid"`
@@ -91,13 +93,14 @@ type ApiPatch struct {
 
 // DbMcpPatch mirrors DbMcpSettings' own `.partial()` shape (M1 §6.2).
 type DbMcpPatch struct {
-	ServerEnabled    *bool                      `json:"serverEnabled,omitempty"`
-	PreviewResponses *bool                      `json:"previewResponses,omitempty"`
-	FocusOnApproval  *bool                      `json:"focusOnApproval,omitempty"`
-	APIRequests      *bool                      `json:"apiRequests,omitempty"`
-	APIApproval      *string                    `json:"apiApproval,omitempty"`
-	ExecRules        *[]execrules.Rule          `json:"execRules,omitempty"`
-	ExecDefaults     *map[string]execcmd.Levels `json:"execDefaults,omitempty"`
+	ServerEnabled    *bool                             `json:"serverEnabled,omitempty"`
+	PreviewResponses *bool                             `json:"previewResponses,omitempty"`
+	FocusOnApproval  *bool                             `json:"focusOnApproval,omitempty"`
+	APIRequests      *bool                             `json:"apiRequests,omitempty"`
+	APIApproval      *string                           `json:"apiApproval,omitempty"`
+	ExecRules        *[]execrules.Rule                 `json:"execRules,omitempty"`
+	ExecDefaults     *map[string]execcmd.Levels        `json:"execDefaults,omitempty"`
+	ExecReview       *map[string]execcmd.ReviewClasses `json:"execReview,omitempty"`
 	// KeptRetentionMinutes is range checked, 5 to 240.
 	KeptRetentionMinutes *int  `json:"keptRetentionMinutes,omitempty"`
 	APIScripts           *bool `json:"apiScripts,omitempty"`

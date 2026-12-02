@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -75,18 +76,22 @@ func (r execRun) cli(e execcmd.Entry) (*mcp.CallToolResult, any, error) {
 	if lerr != nil {
 		return errResult(fmt.Sprintf("E_%s_MISSING: %s was not found on the PATH Kira uses. %s", strings.ToUpper(e.Binary), e.Binary, execNothingRan))
 	}
-	if r.plan.Prompt || d.Action != execcmd.Allow {
+	requested := r.review
+	if policyAsks := r.plan.Prompt || d.Action != execcmd.Allow; policyAsks || r.confirm != "" {
 		name := res.RuleTarget()
 		if name == "" {
 			name = e.Label
 		}
 		req := r.request(ApprovalRequest{
 			ConnectionName: name, Kind: e.Binary, Statement: argvText(res.Argv),
-			Exec: &ApprovalExec{Plan: r.plan, Declared: r.declared, Server: cardServer(res, dockerHost), Select: r.selectExpr, Keeps: r.keepNames()},
+			Exec:        &ApprovalExec{Plan: r.plan, Declared: r.declared, Server: cardServer(res, dockerHost), Select: r.selectExpr, Keeps: r.keepNames()},
+			OfferReview: true, ReviewOn: s.execReviewSetting(e.Binary, r.plan.Effect, agentapi.EnvInfo{}),
 		})
-		if out := r.ask(req); out != nil {
+		ans, out := r.ask(req, policyAsks, nil)
+		if out != nil {
 			return out, nil, nil
 		}
+		requested = requested || ans.requested
 		// The wait can be long: a switch, context or rule changed meanwhile wins.
 		if !s.execEnabled() {
 			return errResult(execOff + ". " + execNothingRan)
@@ -107,5 +112,5 @@ func (r execRun) cli(e execcmd.Entry) (*mcp.CallToolResult, any, error) {
 		defer cancel()
 		r.ctx, r.timeout = ctx, e.Timeout
 	}
-	return r.spawn(bin, e.Env(path))
+	return r.spawn(bin, e.Env(path), requested)
 }

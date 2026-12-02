@@ -261,6 +261,8 @@
           "get",
           "describe",
           "logs",
+          "api-resources",
+          "config",
           "top",
           "rollout",
           "apply",
@@ -352,6 +354,8 @@
           "get",
           "describe",
           "logs",
+          "api-resources",
+          "config",
           "top",
           "rollout",
           "apply",
@@ -404,6 +408,8 @@
         "url": "<http>/asked",
         "variables": []
       },
+      "reviewOffered": true,
+      "reviewResult": false,
       "server": "",
       "stages": [
         [
@@ -512,6 +518,8 @@
           }
         ]
       },
+      "reviewOffered": true,
+      "reviewResult": false,
       "server": "",
       "stages": [
         [
@@ -634,6 +642,8 @@
         "url": "<http>/echo",
         "variables": []
       },
+      "reviewOffered": true,
+      "reviewResult": false,
       "server": "",
       "stages": [
         [
@@ -698,6 +708,8 @@
       "raw": "",
       "repo": "",
       "request": null,
+      "reviewOffered": true,
+      "reviewResult": false,
       "server": "<kube>",
       "stages": [
         [
@@ -789,6 +801,8 @@
         "url": "<http>/login",
         "variables": []
       },
+      "reviewOffered": true,
+      "reviewResult": false,
       "server": "",
       "stages": [
         [
@@ -846,6 +860,8 @@
       "raw": "kubectl get pods --bogus --context kind-dev",
       "repo": "",
       "request": null,
+      "reviewOffered": false,
+      "reviewResult": false,
       "server": "",
       "stages": [],
       "summary": "Run unclassified command"
@@ -920,6 +936,8 @@
         "url": "<http>/lines?n=3",
         "variables": []
       },
+      "reviewOffered": true,
+      "reviewResult": false,
       "select": ".foo",
       "server": "",
       "stages": [
@@ -1013,6 +1031,8 @@
         "url": "<http>/lines?n=300000",
         "variables": []
       },
+      "reviewOffered": true,
+      "reviewResult": false,
       "select": "split(\"\\n\") | map(select(. != \"\")) | [first, last]",
       "server": "",
       "stages": [
@@ -1097,6 +1117,8 @@
         "url": "<http>/raw?hex=737461727465640a4552524f52206469736b2066756c6c0a6f6b0a4552524f5220616761696e0a&ct=text/plain",
         "variables": []
       },
+      "reviewOffered": true,
+      "reviewResult": false,
       "select": "split(\"\\n\") | map(select(test(\"ERROR\")))",
       "server": "",
       "stages": [

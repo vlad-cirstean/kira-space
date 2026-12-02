@@ -45,6 +45,26 @@ func (l Levels) For(e Effect) Action {
 	return Deny
 }
 
+// ReviewClasses says which effects hold their result for the user's review before the agent gets it.
+type ReviewClasses struct {
+	Read        bool `json:"read"`
+	Write       bool `json:"write"`
+	Destructive bool `json:"destructive"`
+}
+
+// For returns the setting for effect e; an unknown effect reviews.
+func (r ReviewClasses) For(e Effect) bool {
+	switch e {
+	case Read:
+		return r.Read
+	case Write:
+		return r.Write
+	case Destructive:
+		return r.Destructive
+	}
+	return true
+}
+
 // Valid reports whether all three actions are set to a known value.
 func (l Levels) Valid() bool { return l.Read.Valid() && l.Write.Valid() && l.Destructive.Valid() }
 

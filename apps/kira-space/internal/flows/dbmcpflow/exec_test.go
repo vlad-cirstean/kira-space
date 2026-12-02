@@ -95,6 +95,20 @@ func TestExecTool(t *testing.T) {
 		k.contractExec(t, "read", out)
 	})
 
+	t.Run("confirm", func(t *testing.T) {
+		args := execCall("kubectl get pods -n default --context kind-dev", "read", false)
+		args["confirm"] = "check the pods before the rollout"
+		ch := callToolAsync(sess, "exec", args)
+		p := k.pending(t)
+		if p.Item.Kind != approvals.KindExecRun || p.Item.Reason != "confirm" || p.Item.AgentNote != "check the pods before the rollout" {
+			t.Fatalf("item = %s reason %q note %q, want an exec.run confirm card on an allowed read", p.Item.Kind, p.Item.Reason, p.Item.AgentNote)
+		}
+		k.answerItems(t, true, p.Item.ID)
+		if res := wait(t, ch); res.IsError {
+			t.Fatalf("confirmed read = %s", text(res))
+		}
+	})
+
 	t.Run("destructive", func(t *testing.T) {
 		ch := callToolAsync(sess, "exec", execCall("kubectl delete pod web-1 -n default --context kind-dev", "destructive", false))
 		p := k.pending(t)

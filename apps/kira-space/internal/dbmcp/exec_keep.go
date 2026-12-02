@@ -1,16 +1,14 @@
 package dbmcp
 
 import (
+	"encoding/json"
 	"fmt"
-	"math"
 	"slices"
-	"time"
 
 	"github.com/itchyny/gojq"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
 const execKeepMax = 8
@@ -44,20 +42,24 @@ func compileKeep(m map[string]string) (*execKeep, error) {
 	return k, nil
 }
 
-// keepResult is what a keep pass leaves for the result: what was stored, what was refused, and a mask that
-// hides the new values from the rest of the agent's result.
+// keepResult is what a keep pass leaves for the result: the values staged until the result is final, what
+// was refused, and a mask that hides the new values from the rest of the agent's result.
 type keepResult struct {
-	saved  []keptSummary
+	staged *keptRun
 	failed []keptFailure
 	mask   func(string) string
+	// src and origin are what the staged values are stored with.
+	src    keptvars.Source
+	origin string
 }
 
 func noMask(s string) string { return s }
 
-// keep stores each filter's value as a secret kept variable. ok false (a non-2xx response, a non-zero exit)
-// keeps nothing and says why. origin binds the values to a host ("" binds none).
+// keep stages each filter's value as a secret kept variable; deliver stores them once the result is final,
+// so a withheld result keeps nothing. ok false (a non-2xx response, a non-zero exit) keeps nothing and says
+// why. origin binds the values to a host ("" binds none).
 func (r execRun) keep(body, request, origin string, ok bool, why string) keepResult {
-	res := keepResult{mask: noMask}
+	res := keepResult{mask: noMask, origin: origin}
 	k := r.keeps
 	if !ok {
 		for _, name := range k.names {
@@ -67,32 +69,27 @@ func (r execRun) keep(body, request, origin string, ok bool, why string) keepRes
 	}
 	input, _ := execcmd.SelectInput(body)
 	o := originFrom(r.ctx)
-	src := keptvars.Source{
+	res.src = keptvars.Source{
 		Kind: keptvars.SourceScript, MCP: "exec", Tool: "exec", Request: request,
 		Client: o.Client, TaskID: o.TaskID, SessionID: o.SessionID,
 	}
-	store := r.s.cfg.Kept
-	var forms []string
+	run := &keptRun{
+		store: r.s.cfg.Kept, scope: keptScope(r.ctx),
+		staged: map[string]json.RawMessage{}, secretNames: map[string]bool{}, deleted: map[string]string{},
+	}
 	for _, name := range k.names {
 		v, err := execcmd.RunKeep(r.ctx, k.codes[name], input)
 		if err != nil {
 			res.failed = append(res.failed, keptFailure{Name: name, Error: err.Error()})
 			continue
 		}
-		m, err := store.Put(keptvars.Put{Scope: keptScope(r.ctx), Name: name, Value: v, Secret: true, Source: src, Origin: origin})
-		if err != nil {
-			res.failed = append(res.failed, keptFailure{Name: name, Error: err.Error()})
-			continue
-		}
-		res.saved = append(res.saved, keptSummary{
-			Name: name, Type: m.Type, Items: m.Items, Secret: true,
-			ExpiresInSeconds: max(int(math.Ceil(time.Until(m.ExpiresAt).Seconds())), 0),
-		})
-		forms = append(forms, keptvars.SecretTexts(keptvars.Entry{Meta: keptvars.Meta{Type: m.Type}, Value: v})...)
+		run.mu.Lock()
+		run.stage(scriptChanges{writes: []scriptWrite{{kind: keptvars.KindSecret, name: name, value: v}}})
+		run.mu.Unlock()
 	}
-	if len(forms) > 0 {
-		masker := secrets.NewMasker(forms...)
-		res.mask = masker.Mask
+	if len(run.order) > 0 {
+		res.staged = run
+		res.mask = run.mask
 	}
 	return res
 }

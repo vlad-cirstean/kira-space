@@ -142,6 +142,9 @@ dbmcp.tool.exec.arg.environmentId	40
 dbmcp.tool.exec.arg.select	330
 dbmcp.tool.exec.arg.keep	150
 dbmcp.tool.exec.arg.outsideSubset	67
+dbmcp.tool.exec.arg.inputs	180
+dbmcp.tool.exec.arg.confirm	40
+dbmcp.tool.exec.arg.review	75
 ade.review.comments	389
 ade.review.round.message	686
 ade.review.followup.message	466

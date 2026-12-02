@@ -30,6 +30,8 @@ type ExecConfig struct {
 	// Rules is the exec rule set (dbMcp.execRules and execDefaults), read fresh per decision. An error means
 	// the stored rules are unreadable: every kubectl decision refuses. Nil reads as built-in defaults.
 	Rules func() (execrules.Set, error)
+	// Review is dbMcp.execReview per tool and effect, read fresh per call; nil sends every result.
+	Review func() map[string]execcmd.ReviewClasses
 	// Env is the PATH and kubeconfig kubectl runs with.
 	Env func() execcmd.Env
 	// DockerContexts maps each docker context name to its endpoint host; nil skips the context check.
@@ -59,6 +61,12 @@ type execArgs struct {
 	// Keep maps a kept variable name to a jq filter whose value is stored as a secret for later {{secret.NAME}}.
 	Keep          map[string]string `json:"keep,omitempty"`
 	OutsideSubset bool              `json:"outsideSubset,omitempty"`
+	// Inputs are values only the user has; curl only. The user types them in the approval.
+	Inputs []string `json:"inputs,omitempty"`
+	// Confirm asks the user to approve the command even when the rules allow it.
+	Confirm string `json:"confirm,omitempty"`
+	// Review asks the user to review the output before the agent gets it.
+	Review bool `json:"review,omitempty"`
 }
 
 type execOutput struct {
@@ -119,6 +127,10 @@ func (s *Server) exec(ctx context.Context, _ *mcp.CallToolRequest, a execArgs) (
 	}
 	if intent == "" {
 		return errResult("intent is required: one sentence for the user. " + execNothingRan)
+	}
+	confirm, msg := confirmText(a.Confirm, execNothingRan)
+	if msg != "" {
+		return errResult(msg)
 	}
 	declared := execcmd.Effect(a.Effect)
 	if !declared.Valid() {
@@ -181,12 +193,15 @@ func (s *Server) exec(ctx context.Context, _ *mcp.CallToolRequest, a execArgs) (
 	if isGit && (sel != nil || keeps != nil || a.EnvironmentID != "") {
 		return errResult("select, keep and environmentId do not apply to git. " + execNothingRan)
 	}
+	if len(a.Inputs) > 0 && (plan.Outside || plan.Stages[0][0].Curl == nil) {
+		return errResult("inputs apply to curl only. " + execNothingRan)
+	}
 	var redact bool
 	if len(plan.Stages) > 0 && plan.Stages[0][0].Secrets {
 		cmd.Argv, redact = execcmd.SecretOutput(cmd.Argv, sel != nil || keeps != nil)
 		plan.Stages[0][0].Argv = cmd.Argv
 	}
-	run := execRun{redact: redact, s: s, ctx: ctx, plan: plan, cmd: cmd, intent: intent, declared: a.Effect, origin: origin, raw: a.Command, environmentID: a.EnvironmentID, sel: sel, selectExpr: a.Select, keeps: keeps}
+	run := execRun{redact: redact, s: s, ctx: ctx, plan: plan, cmd: cmd, intent: intent, declared: a.Effect, origin: origin, raw: a.Command, environmentID: a.EnvironmentID, inputs: a.Inputs, confirm: confirm, review: a.Review, sel: sel, selectExpr: a.Select, keeps: keeps}
 	switch {
 	case isGit:
 		return run.git()
@@ -222,6 +237,11 @@ type execRun struct {
 	keeps *execKeep
 	// timeout is the deadline spawn runs under, 0 for none.
 	timeout time.Duration
+	// inputs are the curl values the user types in the approval.
+	inputs []string
+	// confirm is the agent's reason to ask even when the rules allow; review its request to see the output.
+	confirm string
+	review  bool
 	// redact cleans Secret values out of the JSON output before anything reads it.
 	redact bool
 }
@@ -233,14 +253,33 @@ func (r execRun) request(base ApprovalRequest) ApprovalRequest {
 	return base
 }
 
-// ask raises the card; a non-nil result ends the call.
-func (r execRun) ask(req ApprovalRequest) *mcp.CallToolResult {
-	outcome, _ := r.s.cfg.Approvals.RequestChoice(r.ctx, req)
+// execAnswer is what an approved card hands back: the review tick and the typed values.
+type execAnswer struct {
+	requested bool
+	supplied  SuppliedInputs
+}
+
+// ask raises the card; a non-nil result ends the call. policyAsks says the rules asked, so a card raised
+// only by the agent's confirm says why. uses are the kept variables the request reads: one that leaves the
+// store while the card waits ends the wait.
+func (r execRun) ask(req ApprovalRequest, policyAsks bool, uses []agentapi.KeptUse) (execAnswer, *mcp.CallToolResult) {
+	if !policyAsks && r.confirm != "" {
+		req.Reason, req.AgentNote = ApprovalReasonConfirm, r.confirm
+	}
+	ctx, stop := r.s.watchKept(r.ctx, uses)
+	defer stop()
+	outcome, choice, supplied := r.s.cfg.Approvals.RequestInputs(ctx, req)
 	if outcome == ApprovalApproved {
-		return nil
+		return execAnswer{requested: choice.ReviewResult, supplied: supplied}, nil
+	}
+	supplied.Wipe()
+	var gone *keptGoneError
+	if errors.As(context.Cause(ctx), &gone) {
+		res, _, _ := errResult(gone.Error())
+		return execAnswer{}, res
 	}
 	res, _, _ := approvalOutcomeError(outcome, "exec "+r.plan.Summary)
-	return res
+	return execAnswer{}, res
 }
 
 func (r execRun) dir() string {
@@ -299,14 +338,18 @@ func (r execRun) kubectl() (*mcp.CallToolResult, any, error) {
 		return errResult("E_KUBECTL_MISSING: kubectl was not found on the PATH Kira uses for Kubernetes. " + execNothingRan)
 	}
 	// The rules decide; a kubectl exec subcommand always asks.
-	if r.plan.Prompt || d.Action != execcmd.Allow {
+	requested := r.review
+	if policyAsks := r.plan.Prompt || d.Action != execcmd.Allow; policyAsks || r.confirm != "" {
 		req := r.request(ApprovalRequest{
 			ConnectionID: c.ID, ConnectionName: c.Context, Kind: "kubernetes", Statement: argvText(res.Argv),
-			Exec: &ApprovalExec{Plan: r.plan, Declared: r.declared, Server: c.Server, Select: r.selectExpr, Keeps: r.keepNames()},
+			Exec:        &ApprovalExec{Plan: r.plan, Declared: r.declared, Server: c.Server, Select: r.selectExpr, Keeps: r.keepNames()},
+			OfferReview: true, ReviewOn: s.execReviewSetting("kubectl", r.plan.Effect, agentapi.EnvInfo{}),
 		})
-		if res := r.ask(req); res != nil {
-			return res, nil, nil
+		ans, res2 := r.ask(req, policyAsks, nil)
+		if res2 != nil {
+			return res2, nil, nil
 		}
+		requested = requested || ans.requested
 		// The wait can be long: a switch, cluster or rule changed meanwhile wins.
 		if !s.execEnabled() {
 			return errResult(execOff + ". " + execNothingRan)
@@ -325,7 +368,7 @@ func (r execRun) kubectl() (*mcp.CallToolResult, any, error) {
 			return errResult(execDenyText(res, r.plan.Effect, d))
 		}
 	}
-	return r.spawn(bin, execcmd.MinimalEnv(env.Path, env.Kubeconfig))
+	return r.spawn(bin, execcmd.MinimalEnv(env.Path, env.Kubeconfig), requested)
 }
 
 // execList names the registered exec CLIs.
@@ -374,17 +417,17 @@ func (r execRun) outside() (*mcp.CallToolResult, any, error) {
 		ConnectionName: "Unclassified command", Kind: "exec", Statement: r.raw,
 		Exec: &ApprovalExec{Plan: r.plan, Declared: r.declared},
 	})
-	if res := r.ask(req); res != nil {
+	if _, res := r.ask(req, true, nil); res != nil {
 		return res, nil, nil
 	}
 	if !s.execEnabled() {
 		return errResult(execOff + ". " + execNothingRan)
 	}
-	return r.spawn(bin, execcmd.MinimalEnv(pathVar, ""))
+	return r.spawn(bin, execcmd.MinimalEnv(pathVar, ""), false)
 }
 
-// spawn runs the one command under an op row and returns its capped output.
-func (r execRun) spawn(bin string, env []string) (*mcp.CallToolResult, any, error) {
+// spawn runs the one command under an op row and returns its capped output, held for review when asked.
+func (r execRun) spawn(bin string, env []string, requested bool) (*mcp.CallToolResult, any, error) {
 	var out execcmd.Output
 	err := r.s.cfg.Exec.Recorder.Record(r.ctx, argvText(r.cmd.Argv), func(ctx context.Context) error {
 		var rerr error
@@ -414,16 +457,37 @@ func (r execRun) spawn(bin string, env []string) (*mcp.CallToolResult, any, erro
 	if r.keeps != nil {
 		kr = r.keep(body, argvText(r.cmd.Argv), "", out.ExitCode == 0, fmt.Sprintf("not kept: the command exited %d", out.ExitCode))
 	}
+	var selected *execcmd.SelectResult
+	var selErr error
 	if r.sel != nil && out.ExitCode == 0 {
-		res, err := execcmd.Select(r.ctx, r.sel, body, tailCut)
-		if err != nil {
-			return errResult(kr.mask("select failed: " + err.Error() + ". The command ran (exit 0); its output is not returned."))
+		var res execcmd.SelectResult
+		if res, selErr = execcmd.Select(r.ctx, r.sel, body, tailCut); selErr == nil {
+			selected = &res
 		}
-		zero := out.ExitCode
-		return selectResult(execSelected{SelectResult: res, ExitCode: &zero, Stderr: out.Stderr, TempSet: kr.saved, TempNotSet: kr.failed}, kr.mask)
 	}
-	text, cut := capUTF8(kr.mask(out.Stdout), execOutputMax)
-	return jsonResult(execOutput{ExitCode: out.ExitCode, Stdout: text, Stderr: kr.mask(out.Stderr), Truncated: cut, TempSet: kr.saved, TempNotSet: kr.failed})
+	exit := out.ExitCode
+	d := execDelivery{
+		kept: kr.staged, failedKeeps: kr.failed, keepSrc: kr.src, keepOrigin: kr.origin,
+		meta: execReviewMeta{ExitCode: &exit},
+		build: func(saved []keptSummary, failed []keptFailure) (*mcp.CallToolResult, any, error) {
+			switch {
+			case selErr != nil:
+				return errResult(kr.mask("select failed: " + selErr.Error() + ". The command ran (exit 0); its output is not returned."))
+			case selected != nil:
+				zero := 0
+				return selectResult(execSelected{SelectResult: *selected, ExitCode: &zero, Stderr: out.Stderr, TempSet: saved, TempNotSet: failed}, kr.mask)
+			}
+			text, cut := capUTF8(kr.mask(out.Stdout), execOutputMax)
+			return jsonResult(execOutput{ExitCode: out.ExitCode, Stdout: text, Stderr: kr.mask(out.Stderr), Truncated: cut, TempSet: saved, TempNotSet: failed})
+		},
+	}
+	if !r.plan.Outside {
+		res := r.plan.Stages[0][0]
+		d.held = execHeldCall(res, r.plan.Effect)
+		d.review, d.reason = r.s.execReviewFor("kubectl", r.plan.Effect, agentapi.EnvInfo{}, requested)
+		d.recheck = r.recheckExecHeld(d.held)
+	}
+	return r.deliver(d)
 }
 
 // keepNames are the kept variable names this call stores, shown on the card.
@@ -437,11 +501,12 @@ func (r execRun) keepNames() []string {
 // execSelected is a filtered result; Status is the HTTP status (curl), ExitCode and Stderr come from kubectl.
 type execSelected struct {
 	execcmd.SelectResult
-	Status     int           `json:"status,omitempty"`
-	ExitCode   *int          `json:"exitCode,omitempty"`
-	Stderr     string        `json:"stderr,omitempty"`
-	TempSet    []keptSummary `json:"tempSet,omitempty"`
-	TempNotSet []keptFailure `json:"tempNotSet,omitempty"`
+	Status     int                    `json:"status,omitempty"`
+	ExitCode   *int                   `json:"exitCode,omitempty"`
+	Stderr     string                 `json:"stderr,omitempty"`
+	Inputs     []agentapi.InputStatus `json:"inputs,omitempty"`
+	TempSet    []keptSummary          `json:"tempSet,omitempty"`
+	TempNotSet []keptFailure          `json:"tempNotSet,omitempty"`
 }
 
 // selectResult encodes a filter result after masking it; mask runs on the whole JSON text.
@@ -455,73 +520,6 @@ func selectResult(v execSelected, mask func(string) string) (*mcp.CallToolResult
 		return errResult("select output could not be masked; nothing was returned")
 	}
 	return textResult(masked)
-}
-
-func (r execRun) curl() (*mcp.CallToolResult, any, error) {
-	s := r.s
-	if s.cfg.API == nil {
-		return errResult("curl needs the API service, which is not available here. " + execNothingRan)
-	}
-	cr := r.plan.Stages[0][0].Curl
-	follow := cr.Follow
-	in := agentapi.Input{
-		EnvironmentID: r.environmentID, Method: cr.Method, URL: cr.URL, Body: cr.Body, Scope: keptScope(r.ctx),
-		FollowRedirects: &follow, TimeoutSeconds: cr.TimeoutSeconds, MaxResponseBytes: cr.MaxResponseBytes,
-	}
-	for _, f := range cr.Form {
-		in.Form = append(in.Form, agentapi.NameValue{Name: f.Name, Value: f.Value})
-	}
-	hasType := false
-	for _, h := range cr.Headers {
-		in.Headers = append(in.Headers, agentapi.NameValue{Name: h.Name, Value: h.Value})
-		hasType = hasType || strings.EqualFold(h.Name, "content-type")
-	}
-	if cr.Body != "" && !hasType {
-		in.ContentType = "application/json"
-	}
-	if r.sel != nil || r.keeps != nil {
-		in.ScriptBodyBytes, in.TailCap = agentapi.MaxScriptBodyBytes, true
-	}
-	ap, err := s.cfg.API.Plan(in)
-	if err != nil {
-		return errResult(err.Error())
-	}
-	if needsAPIApproval(s.apiSettings(), ap) || ap.MissingInputs() > 0 {
-		req := r.request(ApprovalRequest{
-			ConnectionName: ap.Host, Kind: "http", Statement: ap.Method + " " + ap.URL,
-			Exec: &ApprovalExec{Plan: r.plan, Declared: r.declared, API: &ap, Select: r.selectExpr, Keeps: r.keepNames()},
-		})
-		if res := r.ask(req); res != nil {
-			return res, nil, nil
-		}
-		if !s.execEnabled() {
-			return errResult(execOff + ". " + execNothingRan)
-		}
-	}
-	raw, err := s.cfg.API.Send(r.ctx, in, &ap)
-	if err != nil {
-		return errResult(err.Error())
-	}
-	if r.sel == nil && r.keeps == nil {
-		return apiAgentResult(nil, apiOutcome{Raw: raw}, nil, nil, nil)
-	}
-	if raw.Binary {
-		return errResult(s.maskText(raw, fmt.Sprintf("select and keep need a text response; this one is binary. The request was sent (HTTP %d).", raw.Status)))
-	}
-	kr := keepResult{mask: noMask}
-	if r.keeps != nil {
-		request, _ := capUTF8(ap.Method+" "+ap.URL, 512)
-		kr = r.keep(raw.Body, request, ap.Origin, raw.Status >= 200 && raw.Status < 300, fmt.Sprintf("not kept: HTTP %d, keep needs a 2xx response", raw.Status))
-	}
-	mask := func(t string) string { return kr.mask(s.maskText(raw, t)) }
-	if r.sel == nil {
-		return apiAgentResult(nil, apiOutcome{Raw: remask(raw, mask)}, kr.saved, kr.failed, nil)
-	}
-	res, err := execcmd.Select(r.ctx, r.sel, raw.Body, raw.Truncated)
-	if err != nil {
-		return errResult(mask(fmt.Sprintf("select failed: %s. The request was sent (HTTP %d); its response is not returned.", err, raw.Status)))
-	}
-	return selectResult(execSelected{SelectResult: res, Status: raw.Status, TempSet: kr.saved, TempNotSet: kr.failed}, mask)
 }
 
 // argvText joins argv for display and the op row, quoting a token that needs it.

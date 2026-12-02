@@ -344,6 +344,17 @@ func (s *DbMcpService) execDockerContexts() (map[string]string, error) {
 	return out, nil
 }
 
+// execReview is dbmcp.ExecConfig.Review's real backend; a read failure reviews every result.
+func (s *DbMcpService) execReview() map[string]execcmd.ReviewClasses {
+	settings, err := s.Deps.Repos.Settings.GetAll()
+	if err != nil {
+		slog.Warn("db mcp: read exec review setting, holding results for review", "scope", "dbmcp", "err", err)
+		all := execcmd.ReviewClasses{Read: true, Write: true, Destructive: true}
+		return map[string]execcmd.ReviewClasses{"curl": all, "kubectl": all}
+	}
+	return settings.DbMcp.ExecReview
+}
+
 // execConfig wires exec to the shell environment and to the op log; nil without the
 // pieces it needs.
 func (s *DbMcpService) execConfig() *dbmcp.ExecConfig {
@@ -351,7 +362,7 @@ func (s *DbMcpService) execConfig() *dbmcp.ExecConfig {
 		return nil
 	}
 	cfg := &dbmcp.ExecConfig{
-		Enabled: s.execTool, Unknown: s.execUnknown, Env: s.ExecEnv, DockerContexts: s.execDockerContexts,
+		Enabled: s.execTool, Unknown: s.execUnknown, Review: s.execReview, Env: s.ExecEnv, DockerContexts: s.execDockerContexts,
 		Rules:    func() (execrules.Set, error) { return ExecRuleSet(s.Deps.Repos.Settings) },
 		Recorder: ExecRecorder{Host: s.Deps.Router.Host()},
 	}

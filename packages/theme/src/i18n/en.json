@@ -1605,6 +1605,9 @@
       "dbMcpExec": {
         "title": "{summary}"
       },
+      "dbMcpExecResponse": {
+        "title": "Result: {summary}"
+      },
       "dbMcpExemption": {
         "title": "Lift a limit for one query · {name}"
       },

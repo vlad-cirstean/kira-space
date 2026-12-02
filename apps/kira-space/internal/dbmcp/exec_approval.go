@@ -63,6 +63,62 @@ type execPayload struct {
 	Request  *apiPayload          `json:"request"`
 	Select   string               `json:"select,omitempty"`
 	Keeps    []string             `json:"keeps,omitempty"`
+	// ReviewOffered shows "review the result"; ReviewResult says the settings already do.
+	ReviewOffered bool `json:"reviewOffered"`
+	ReviewResult  bool `json:"reviewResult"`
+}
+
+// execResponsePayload is the review item's snapshot payload. It fans out to every Studio window, so it
+// carries no output text, body or raw response.
+type execResponsePayload struct {
+	Tool    string `json:"tool"`
+	Summary string `json:"summary"`
+	Effect  string `json:"effect"`
+	Context string `json:"context"`
+	Server  string `json:"server"`
+	// Command is the kubectl argv as shown on the card; empty for curl, whose request is in Response.
+	Command   []string `json:"command"`
+	Select    string   `json:"select,omitempty"`
+	Keeps     []string `json:"keeps,omitempty"`
+	IsError   bool     `json:"isError"`
+	Bytes     int      `json:"bytes"`
+	Requested bool     `json:"requested"`
+	Reason    string   `json:"reason"`
+	ExitCode  *int     `json:"exitCode"`
+	// Response is the HTTP response facts for curl, in the api.response shape.
+	Response *apiResponsePayload `json:"response"`
+}
+
+func execResponseParts(r ApprovalRequest) (approvals.Target, approvals.Operation, []byte) {
+	e := r.Exec
+	if e == nil {
+		e = &ApprovalExec{}
+	}
+	held, meta := r.Response, r.ExecReview
+	if held == nil {
+		held = &ApprovalResponse{}
+	}
+	if meta == nil {
+		meta = &execReviewMeta{}
+	}
+	res := e.first()
+	p := execResponsePayload{
+		Tool: res.Binary, Summary: e.Plan.Summary, Effect: string(e.Plan.Effect), Context: res.Context, Server: e.Server,
+		Command: []string{}, Select: e.Select, Keeps: e.Keeps, IsError: held.IsError, Bytes: len(held.Text),
+		Requested: held.Requested, Reason: meta.Reason, ExitCode: meta.ExitCode,
+	}
+	if e.API != nil {
+		resp := apiResponsePayloadOf(ApprovalRequest{
+			API: e.API, Response: held,
+			APIReview: &apiReviewMeta{Status: meta.Status, StatusText: meta.StatusText, Read: e.Plan.Effect == execcmd.Read, Reason: meta.Reason},
+		})
+		resp.Class = string(e.Plan.Effect)
+		p.Response = &resp
+	} else if res.Curl == nil {
+		p.Command = res.Argv
+	}
+	target, op, _ := execItemParts(ApprovalRequest{Exec: e})
+	return target, op, mustJSON(p)
 }
 
 func execItemParts(r ApprovalRequest) (approvals.Target, approvals.Operation, []byte) {
@@ -88,6 +144,7 @@ func execItemParts(r ApprovalRequest) (approvals.Target, approvals.Operation, []
 		}
 		p.Stages = append(p.Stages, out)
 	}
+	p.ReviewOffered, p.ReviewResult = r.OfferReview, r.ReviewOn
 	res := e.first()
 	p.Context, p.Repo = res.Context, strings.TrimPrefix(strings.TrimPrefix(res.Repo, e.Server), "/")
 	target := approvals.Target{Name: "Unclassified command", Kind: "exec", Location: ""}
@@ -96,6 +153,7 @@ func execItemParts(r ApprovalRequest) (approvals.Target, approvals.Operation, []
 	case res.Curl != nil && e.API != nil:
 		target, _ = apiTargetOp(e.API)
 		req := apiPayloadOf(e.API)
+		req.Inputs = apiInputsPayload(e.API, r.KeepMinutes)
 		if req.Inputs == nil {
 			req.Inputs = []apiInputPayload{}
 		}

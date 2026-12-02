@@ -307,6 +307,8 @@ type ApprovalRequest struct {
 	Exec *ApprovalExec
 	// APIScript is the scripts of an api.request, shown beside the request.
 	APIScript *apiScripts
+	// ExecReview is set for the exec.response subject: what the item shows beside the held output.
+	ExecReview *execReviewMeta
 	// APIReview is set for the api.response subject: what the item shows beside the held response.
 	APIReview *apiReviewMeta
 	// Params are the kept names bound to the statement's placeholders, Placeholders how each shows on the card
@@ -406,7 +408,7 @@ func newApprovalBrokerCaps(now func() time.Time, q *approvals.Queue, perResult, 
 		q = approvals.New(nil)
 	}
 	b := &ApprovalBroker{now: now, Queue: q, queue: notify.NewPendingQueue[*approvalEntry](), maxResult: perResult, maxTotal: total, timeout: ApprovalTimeout}
-	for _, kind := range []string{approvals.KindDbQuery, approvals.KindDbResponse, approvals.KindDbExemption, approvals.KindKubeRead, approvals.KindKubeResponse, approvals.KindScriptRun, approvals.KindAPIRequest, approvals.KindAPIResponse, approvals.KindExecRun} {
+	for _, kind := range []string{approvals.KindDbQuery, approvals.KindDbResponse, approvals.KindDbExemption, approvals.KindKubeRead, approvals.KindKubeResponse, approvals.KindScriptRun, approvals.KindAPIRequest, approvals.KindAPIResponse, approvals.KindExecRun, approvals.KindExecResponse} {
 		q.Register(kind, brokerOwner{b})
 	}
 	return b

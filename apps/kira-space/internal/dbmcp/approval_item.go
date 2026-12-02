@@ -281,6 +281,9 @@ func itemOf(r ApprovalRequest) approvals.Item {
 		})
 	case approvals.KindExecRun:
 		it.Target, it.Operation, it.Payload = execItemParts(r)
+	case approvals.KindExecResponse:
+		it.Reason = "preview"
+		it.Target, it.Operation, it.Payload = execResponseParts(r)
 	case approvals.KindAPIRequest:
 		it.Target, it.Operation, it.Payload = apiItemParts(r)
 	case approvals.KindAPIResponse:
@@ -376,6 +379,8 @@ func promptTitle(req ApprovalRequest) string {
 	switch {
 	case req.Subject == approvals.KindExecRun && req.Exec != nil:
 		return i18n.T("backend.prompt.dbMcpExec.title", map[string]string{"summary": req.Exec.title()})
+	case req.Subject == approvals.KindExecResponse && req.Exec != nil:
+		return i18n.T("backend.prompt.dbMcpExecResponse.title", map[string]string{"summary": req.Exec.title()})
 	case req.Subject == approvals.KindAPIRequest && req.API != nil:
 		return i18n.T("backend.prompt.dbMcpAPI.title", map[string]string{"method": req.API.Method, "host": req.API.Host})
 	case req.Subject == approvals.KindAPIResponse && req.API != nil:

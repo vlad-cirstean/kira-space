@@ -102,7 +102,7 @@ func (r execRun) git() (*mcp.CallToolResult, any, error) {
 			ConnectionName: gp.Repo, Kind: "git", Statement: argvText(res.Argv),
 			Exec: &ApprovalExec{Plan: r.plan, Declared: r.declared, Server: gp.Dir},
 		})
-		if out := r.ask(req); out != nil {
+		if _, out := r.ask(req, d.Action != execcmd.Allow, nil); out != nil {
 			return out, nil, nil
 		}
 		// The wait can be long: a rule changed meanwhile wins.

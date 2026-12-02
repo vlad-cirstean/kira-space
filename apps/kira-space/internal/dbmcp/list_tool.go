@@ -35,7 +35,7 @@ func (s *Server) listSections() []string {
 	if s.cfg.Kube != nil {
 		out = append(out, listClusters)
 	}
-	if s.apiEnabled() {
+	if s.apiEnabled() || s.execEnabled() && s.cfg.API != nil {
 		out = append(out, listEnvironments)
 	}
 	if s.cfg.Scripts != nil {
@@ -196,10 +196,10 @@ func (s *Server) environmentsListing() ([]listedEnvironment, error) {
 	for _, e := range envs {
 		info := agentapi.EnvInfo{Review: e.Review}
 		le := listedEnvironment{ID: e.ID, Name: e.Name, Description: e.Description, AutoReads: e.AutoApproveReads, Variables: e.Variables}
-		if s.apiReviewSetting(info, true) {
+		if s.curlReviewSetting(info, true) {
 			le.Review = append(le.Review, "read")
 		}
-		if s.apiReviewSetting(info, false) {
+		if s.curlReviewSetting(info, false) {
 			le.Review = append(le.Review, "write")
 		}
 		out = append(out, le)
