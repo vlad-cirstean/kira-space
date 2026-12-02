@@ -4,5 +4,11 @@
     "authorTimeSeconds": 0,
     "sha": "<masked>",
     "summary": "alice writes"
+  },
+  "git:blame.line#rev-line-3": {
+    "author": "Bob Builder",
+    "authorTimeSeconds": 0,
+    "sha": "<masked>",
+    "summary": "bob adds"
   }
 }

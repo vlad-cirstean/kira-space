@@ -822,7 +822,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 		b := newRepoBuilder(t)
 		b.commit("f.txt", "line one\n", "first commit")
 		b.commit("f.txt", "line one\nline two\n", "second commit")
-		writeFixture(t, "blame/committed.bin", captureRaw(t, b.dir, porcelain.BlameLineArgs("f.txt", 2)))
+		writeFixture(t, "blame/committed.bin", captureRaw(t, b.dir, porcelain.BlameLineArgs("", "f.txt", 2)))
 	}
 
 	// --- blame/boundary.bin: a line from the repository's own first commit — `boundary`, no
@@ -830,7 +830,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 	{
 		b := newRepoBuilder(t)
 		b.commit("f.txt", "line one\n", "first commit")
-		writeFixture(t, "blame/boundary.bin", captureRaw(t, b.dir, porcelain.BlameLineArgs("f.txt", 1)))
+		writeFixture(t, "blame/boundary.bin", captureRaw(t, b.dir, porcelain.BlameLineArgs("", "f.txt", 1)))
 	}
 
 	// --- blame/uncommitted.bin: an unstaged, on-disk edit — the all-zero sha sentinel, synthetic
@@ -839,7 +839,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 		b := newRepoBuilder(t)
 		b.commit("f.txt", "line one\n", "first commit")
 		b.writeFile("f.txt", "line one edited\n")
-		writeFixture(t, "blame/uncommitted.bin", captureRaw(t, b.dir, porcelain.BlameLineArgs("f.txt", 1)))
+		writeFixture(t, "blame/uncommitted.bin", captureRaw(t, b.dir, porcelain.BlameLineArgs("", "f.txt", 1)))
 	}
 
 	// --- workingDiff/mixed.{numstat,nameStatus}.bin: a staged add plus an unstaged

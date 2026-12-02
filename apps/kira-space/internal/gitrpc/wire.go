@@ -194,13 +194,13 @@ type FileGoToTargetParams struct {
 	Path   string `json:"path"`
 }
 
-// BlameLineParams is blame.line's own request (P5) — a server-only method: no webview caller
-// exists yet, only the extension's own status-bar widget. line is 1-based. No rev/atSha field —
-// blame.line always blames the working tree, never a historical revision (P5's own plan, §7).
+// BlameLineParams is blame.line's own request (P5). line is 1-based. An empty Rev blames the
+// working tree; a Rev blames that revision's blob (P796), so Path may no longer exist on disk.
 type BlameLineParams struct {
 	RepoID string `json:"repoId"`
 	Path   string `json:"path"`
 	Line   int    `json:"line"`
+	Rev    string `json:"rev,omitempty"`
 }
 
 // WorkingDetailParams is working.detail's own request (P7, item 2) — the uncommitted-changes

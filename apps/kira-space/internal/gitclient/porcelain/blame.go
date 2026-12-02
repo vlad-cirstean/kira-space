@@ -31,8 +31,9 @@ func IsUncommittedBlameSHA(sha string) bool {
 	return true
 }
 
-// BlameLineArgs is the single-line spawn: `git blame --line-porcelain -L <line>,<line> --
-// <path>`. Probed directly: a range of exactly one line always produces exactly one, fully-headered
+// BlameLineArgs is the single-line spawn: `git blame --line-porcelain -L <line>,<line> [<rev>] --
+// <path>`. An empty rev blames the working tree; a rev blames that revision's blob, so the path
+// need not exist on disk. Probed directly: a range of exactly one line always produces exactly one, fully-headered
 // hunk — the "same commit mentioned twice, second mention abbreviated" complication real
 // `--porcelain` output can have never arises for a one-line request, which is what keeps
 // ParseBlameLine (below) a single-hunk parser rather than a general multi-hunk one. `--` before
@@ -43,10 +44,12 @@ func IsUncommittedBlameSHA(sha string) bool {
 // one layer up, in gitsession, the same way GoToTarget already is). `-z` was probed and confirmed
 // to have no effect on blame's own output framing (unlike `worktree list -z`), so it is not part of
 // this argv at all.
-func BlameLineArgs(path string, line int) []string {
-	return []string{
-		"blame", "--line-porcelain", "-L", fmt.Sprintf("%d,%d", line, line), "--", path,
+func BlameLineArgs(rev, path string, line int) []string {
+	args := []string{"blame", "--line-porcelain", "-L", fmt.Sprintf("%d,%d", line, line)}
+	if rev != "" {
+		args = append(args, rev)
 	}
+	return append(args, "--", path)
 }
 
 // BlameLine is P5's own narrow result — only what the status bar renders, not every field

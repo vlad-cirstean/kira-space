@@ -281,7 +281,7 @@ func TestBlameLine_Committed(t *testing.T) {
 	dir, _ := initGoToTargetRepo(t)
 	e := newQueriesTestEntry(t, dir)
 
-	line, err := e.BlameLine(context.Background(), "live.txt", 1)
+	line, err := e.BlameLine(context.Background(), "", "live.txt", 1)
 	if err != nil {
 		t.Fatalf("BlameLine: %v", err)
 	}
@@ -308,7 +308,7 @@ func TestBlameLine_UncommittedEdit(t *testing.T) {
 		t.Fatalf("write: %v", err)
 	}
 
-	line, err := e.BlameLine(context.Background(), "live.txt", 1)
+	line, err := e.BlameLine(context.Background(), "", "live.txt", 1)
 	if err != nil {
 		t.Fatalf("BlameLine: %v", err)
 	}
@@ -326,7 +326,7 @@ func TestBlameLine_PathEscapingRootIsRefused(t *testing.T) {
 	dir, _ := initGoToTargetRepo(t)
 	e := newQueriesTestEntry(t, dir)
 
-	_, err := e.BlameLine(context.Background(), "../../etc/passwd", 1)
+	_, err := e.BlameLine(context.Background(), "", "../../etc/passwd", 1)
 	if err != ErrPathEscapesRoot {
 		t.Fatalf("err = %v, want ErrPathEscapesRoot", err)
 	}

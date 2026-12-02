@@ -1396,13 +1396,13 @@ export type Contract = {
       };
     };
     /** The status bar's one-line-at-a-time query — never a whole-file blame (no such request
-     *  exists). Always blames the working tree, never a historical revision (no `atSha` param — no
-     *  caller needs one). `sha` is the all-zero sentinel
+     *  exists). Blames the working tree, or the blob at `rev` when given (the path need not exist
+     *  on disk then). `sha` is the all-zero sentinel
      *  (`'0000000000000000000000000000000000000000'`) for a line whose content isn't in any commit
      *  yet (an unsaved-but-on-disk edit) — the caller checks this before treating `sha` as a real
      *  commit to route `revealCommit` at. */
     'blame.line': {
-      params: { repoId: string; path: string; line: number };
+      params: { repoId: string; path: string; line: number; rev?: string };
       result: {
         readonly sha: string;
         readonly author: string;
