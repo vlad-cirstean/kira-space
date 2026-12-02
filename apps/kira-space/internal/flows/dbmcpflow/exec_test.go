@@ -555,7 +555,7 @@ func TestExecTool(t *testing.T) {
 		k.contractExec(t, "args:SettingsService.Set#execUnknown", set(deny))
 		t.Cleanup(func() { _ = set("ask") })
 		res := callTool(t, sess, "exec", execCall("kubectl get pods --bogus --context kind-dev", "read", true))
-		if !res.IsError || !strings.Contains(text(res), "outside the exec list (curl, docker, gh, kubectl) are denied in Settings") {
+		if !res.IsError || !strings.Contains(text(res), "outside the exec list (curl, docker, gh, git, kubectl) are denied in Settings") {
 			t.Fatalf("unknown deny = error %v %q", res.IsError, text(res))
 		}
 		if k.queueLen(t) != 0 {

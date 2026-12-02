@@ -206,6 +206,63 @@
         ]
       },
       {
+        "binary": "git",
+        "builtin": true,
+        "defaults": {
+          "destructive": "ask",
+          "read": "allow",
+          "write": "allow"
+        },
+        "effects": [
+          "read",
+          "write",
+          "destructive"
+        ],
+        "label": "git",
+        "setup": {
+          "docsUrl": "",
+          "steps": []
+        },
+        "status": {
+          "kind": "builtin"
+        },
+        "target": "name",
+        "verbs": [
+          "status",
+          "diff",
+          "log",
+          "show",
+          "blame",
+          "grep",
+          "rev-parse",
+          "merge-base",
+          "ls-files",
+          "ls-tree",
+          "describe",
+          "rev-list",
+          "shortlog",
+          "branch",
+          "tag",
+          "worktree",
+          "remote",
+          "stash",
+          "add",
+          "rm",
+          "mv",
+          "restore",
+          "commit",
+          "switch",
+          "checkout",
+          "merge",
+          "cherry-pick",
+          "revert",
+          "fetch",
+          "pull",
+          "push",
+          "clean"
+        ]
+      },
+      {
         "binary": "kubectl",
         "builtin": false,
         "defaults": {
