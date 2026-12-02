@@ -1,5 +1,7 @@
+import { join } from 'node:path';
 import { test as base, type Page } from '@playwright/test';
 import { startServer, type UiServer } from './server.ts';
+import { dumpComputedStyles } from './styleProbe.ts';
 
 /**
  * The shared frame of the app's `tests/ui/fixtures.ts`: a worker-scoped static server,
@@ -77,11 +79,23 @@ export function createUiFixtures<
       await use([]);
     },
 
-    relaunch: async ({ browser, uiServer, consoleErrors }, use) => {
+    relaunch: async ({ browser, uiServer, consoleErrors }, use, testInfo) => {
       let current: Page | undefined;
+      let launches = 0;
+      // `KIRA_STYLE_PROBE` names a directory: dump computed styles before each page closes.
+      const closeCurrent = async (): Promise<void> => {
+        if (!current) return;
+        const dir = process.env.KIRA_STYLE_PROBE;
+        if (dir) {
+          const slug = testInfo.titlePath.join('--').replace(/[^\w.-]+/g, '_');
+          await dumpComputedStyles(current, join(dir, `${slug}.${launches}.json`));
+        }
+        await current.close();
+      };
 
       const launch = async (options?: TOptions): Promise<KiraApp<TExtra>> => {
-        if (current) await current.close();
+        await closeCurrent();
+        launches++;
         const page = await browser.newPage({
           timezoneId: options?.timezoneId,
           locale: options?.locale,
@@ -113,7 +127,7 @@ export function createUiFixtures<
 
       await use(launch);
 
-      if (current) await current.close();
+      await closeCurrent();
     },
 
     kira: async ({ relaunch }, use) => {
