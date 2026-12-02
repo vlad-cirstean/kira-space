@@ -14,7 +14,7 @@ const FieldNone = "-"
 
 // Field is one labelled fact of a command: what the card shows instead of the command line.
 type Field struct {
-	ID     string       `json:"id"`    // camelCase, stable; testids and specs key on it
+	ID     string       `json:"field"` // camelCase, stable; testids and specs key on it
 	Label  string       `json:"label"` // English, from fieldLabels
 	Values []FieldValue `json:"values"`
 	head   bool         // action or positional before `--`: Result.Title reads these

@@ -920,7 +920,7 @@
         "view": {
           "fields": [
             {
-              "id": "<masked>",
+              "field": "action",
               "label": "Action",
               "values": [
                 {
@@ -934,7 +934,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "kind",
               "label": "Kind",
               "values": [
                 {
@@ -948,7 +948,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "name",
               "label": "Name",
               "values": [
                 {
@@ -962,7 +962,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "namespace",
               "label": "Namespace",
               "values": [
                 {
@@ -1159,7 +1159,7 @@
         "view": {
           "fields": [
             {
-              "id": "<masked>",
+              "field": "action",
               "label": "Action",
               "values": [
                 {
@@ -1173,7 +1173,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "namespace",
               "label": "Namespace",
               "values": [
                 {
@@ -1187,7 +1187,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "file",
               "label": "File",
               "values": [
                 {
@@ -1201,7 +1201,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "writesTo",
               "label": "Writes output to",
               "values": [
                 {
@@ -1395,7 +1395,7 @@
         "view": {
           "fields": [
             {
-              "id": "<masked>",
+              "field": "action",
               "label": "Action",
               "values": [
                 {
@@ -1409,7 +1409,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "kind",
               "label": "Kind",
               "values": [
                 {
@@ -1423,7 +1423,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "namespace",
               "label": "Namespace",
               "values": [
                 {
@@ -1524,7 +1524,7 @@
         "view": {
           "fields": [
             {
-              "id": "<masked>",
+              "field": "action",
               "label": "Action",
               "values": [
                 {
@@ -1538,7 +1538,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "resource",
               "label": "Resource",
               "values": [
                 {
@@ -1552,7 +1552,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "namespace",
               "label": "Namespace",
               "values": [
                 {
@@ -1566,7 +1566,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "replicas",
               "label": "Replicas",
               "values": [
                 {

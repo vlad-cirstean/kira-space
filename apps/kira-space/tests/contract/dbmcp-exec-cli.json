@@ -367,7 +367,7 @@
         "view": {
           "fields": [
             {
-              "id": "<masked>",
+              "field": "action",
               "label": "Action",
               "values": [
                 {
@@ -381,7 +381,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "container",
               "label": "Container",
               "values": [
                 {
@@ -395,7 +395,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "force",
               "label": "Force",
               "values": [
                 {
@@ -479,7 +479,7 @@
         "view": {
           "fields": [
             {
-              "id": "<masked>",
+              "field": "action",
               "label": "Action",
               "values": [
                 {
@@ -493,7 +493,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "image",
               "label": "Image",
               "values": [
                 {
@@ -507,7 +507,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "autoRemove",
               "label": "Remove on exit",
               "values": [
                 {
@@ -517,7 +517,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "mounts",
               "label": "Mounts",
               "values": [
                 {
@@ -552,7 +552,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "command",
               "label": "Command",
               "values": [
                 {
@@ -683,7 +683,7 @@
         "view": {
           "fields": [
             {
-              "id": "<masked>",
+              "field": "action",
               "label": "Action",
               "values": [
                 {
@@ -697,7 +697,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "endpoint",
               "label": "Endpoint",
               "values": [
                 {
@@ -711,7 +711,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "method",
               "label": "Method",
               "values": [
                 {
@@ -796,7 +796,7 @@
         "view": {
           "fields": [
             {
-              "id": "<masked>",
+              "field": "action",
               "label": "Action",
               "values": [
                 {
@@ -814,7 +814,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "pullRequest",
               "label": "Pull request",
               "values": [
                 {
@@ -828,7 +828,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "mergeMethod",
               "label": "Merge method",
               "values": [
                 {

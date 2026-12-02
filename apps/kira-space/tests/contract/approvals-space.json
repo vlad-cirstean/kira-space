@@ -35,7 +35,7 @@
           "view": {
             "fields": [
               {
-                "id": "<masked>",
+                "field": "action",
                 "label": "Action",
                 "values": [
                   {
@@ -53,7 +53,7 @@
                 ]
               },
               {
-                "id": "<masked>",
+                "field": "path",
                 "label": "Path",
                 "values": [
                   {
@@ -67,7 +67,7 @@
                 ]
               },
               {
-                "id": "<masked>",
+                "field": "directory",
                 "label": "Directory",
                 "values": [
                   {

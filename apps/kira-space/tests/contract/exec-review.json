@@ -91,7 +91,7 @@
         "view": {
           "fields": [
             {
-              "id": "action",
+              "field": "action",
               "label": "Action",
               "values": [
                 {
@@ -105,7 +105,7 @@
               ]
             },
             {
-              "id": "kind",
+              "field": "kind",
               "label": "Kind",
               "values": [
                 {
@@ -119,7 +119,7 @@
               ]
             },
             {
-              "id": "namespace",
+              "field": "namespace",
               "label": "Namespace",
               "values": [
                 {

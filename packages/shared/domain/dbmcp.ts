@@ -328,7 +328,7 @@ export type ExecToken = z.infer<typeof execTokenSchema>;
 // One labelled fact of a command in card order (execcmd.Field). A value without parts is a boolean that is on;
 // its note explains a consequence of that value.
 const execFieldSchema = /*#__PURE__*/ z.object({
-  id: z.string(),
+  field: z.string(),
   label: z.string(),
   values: z.array(
     z.object({

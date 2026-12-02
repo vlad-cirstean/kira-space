@@ -406,7 +406,7 @@
         "view": {
           "fields": [
             {
-              "id": "<masked>",
+              "field": "action",
               "label": "Action",
               "values": [
                 {
@@ -420,7 +420,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "kind",
               "label": "Kind",
               "values": [
                 {
@@ -434,7 +434,7 @@
               ]
             },
             {
-              "id": "<masked>",
+              "field": "namespace",
               "label": "Namespace",
               "values": [
                 {
@@ -526,7 +526,7 @@
           "view": {
             "fields": [
               {
-                "id": "<masked>",
+                "field": "action",
                 "label": "Action",
                 "values": [
                   {
@@ -540,7 +540,7 @@
                 ]
               },
               {
-                "id": "<masked>",
+                "field": "kind",
                 "label": "Kind",
                 "values": [
                   {
@@ -554,7 +554,7 @@
                 ]
               },
               {
-                "id": "<masked>",
+                "field": "namespace",
                 "label": "Namespace",
                 "values": [
                   {

@@ -22,9 +22,9 @@ const showNote = (f: ExecField, i: number): boolean =>
     <ApprovalDetails>
       <ApprovalDetailItem
         v-for="f in fields"
-        :key="f.id"
+        :key="f.field"
         :label="f.label"
-        :testid="`${prefix}-field-${f.id}`"
+        :testid="`${prefix}-field-${f.field}`"
       >
         <ClampedContent :lines="6" :toggle-testid="`${prefix}-field-toggle`">
           <div v-for="(v, i) in f.values" :key="i" class="flex min-w-0 flex-col">
