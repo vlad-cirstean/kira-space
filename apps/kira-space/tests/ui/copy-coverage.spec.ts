@@ -354,7 +354,9 @@ studioTest.describe('databases module', () => {
     const providerNames = [agent.productLabel, ...agent.models.map((m) => m.label)].map(
       (v) => new RegExp(`^${v}$`),
     );
-    const { window: page } = await relaunch();
+    const { window: page } = await relaunch({
+      control: [{ channel: IPC.dbMcpExecTools, response: contract('dbmcp-exec', 'cliList') }],
+    });
     await setPseudoLocale(page);
     await openSettings(page);
     for (const section of [
@@ -371,7 +373,7 @@ studioTest.describe('databases module', () => {
     ]) {
       await loc(page, `settings-section-${section}`).click();
       await expectCatalogText(loc(page, 'settings-dialog'), {
-        allow: [...ALLOW, SCHEMA, ...providerNames],
+        allow: [...ALLOW, SCHEMA, ...providerNames, /^(curl|docker|gh|git|kubectl)$/],
       });
     }
   });

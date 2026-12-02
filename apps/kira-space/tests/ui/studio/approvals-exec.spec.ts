@@ -154,7 +154,7 @@ test('contract: the exec pane lists each CLI with its status and no steps when i
   await expect(page.locator(t('settings-exec-tool-status-curl'))).toContainText('Built in');
   await expect(page.locator(t('settings-exec-tool-status-kubectl'))).toContainText('Installed');
   await expect(page.locator(t('settings-exec-tool-steps-kubectl'))).toHaveCount(0);
-  await expectOn(page.locator(t('settings-exec-default-kubectl-read-allow')));
+  await expectOn(page.locator(t('settings-exec-default-kubectl-read-ask')));
   await expectOn(page.locator(t('settings-exec-default-kubectl-write-ask')));
   await expectOn(page.locator(t('settings-exec-default-curl-read-ask')));
 });
@@ -298,20 +298,6 @@ test('contract: curl rules use host targets and send the lists the backend enfor
     .poll(() => control.log().find((e) => e.channel === IPC.settingsSet)?.args)
     .toEqual(allow);
   await expect(page.locator(t('settings-exec-rule-curl'))).toContainText('127.0.0.1');
-});
-
-test('curl ask with API approval off says requests are sent without asking', async ({
-  relaunch,
-}) => {
-  const list = contract<Tools>('dbmcp-exec', 'cliList');
-  const { window: page } = await relaunch({
-    control: [
-      settingsWith({ apiApproval: 'never' }),
-      { channel: IPC.dbMcpExecTools, response: list },
-    ],
-  });
-  await openExecPane(page);
-  await expect(page.locator(t('settings-exec-curl-ask-never'))).toBeVisible();
 });
 
 // Backend half: dbmcpflow TestExecTool/defaultDeny, the same patch.

@@ -315,5 +315,3 @@ test('two live Runs terminals move together; a refused move releases both', asyn
   }
   expect(calls(control, IPC.terminalClose)).toHaveLength(0);
 });
-
-// Kubernetes -------------------------------------------------------------------------------

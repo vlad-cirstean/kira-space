@@ -488,7 +488,7 @@ func TestExecTool(t *testing.T) {
 	})
 
 	t.Run("defaultDeny", func(t *testing.T) {
-		defaults := map[string]execcmd.Levels{"kubectl": {Read: execcmd.Allow, Write: execcmd.Ask, Destructive: execcmd.Deny}}
+		defaults := map[string]execcmd.Levels{"kubectl": {Read: execcmd.Ask, Write: execcmd.Ask, Destructive: execcmd.Deny}}
 		args := bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecDefaults: &defaults}}}
 		if _, err := k.app.W.Settings.Set(args); err != nil {
 			t.Fatal(err)
