@@ -424,7 +424,7 @@ func TestDbMcpQueryScriptSetting(t *testing.T) {
 		t.Fatalf("scripts on: schema %v, instructions %v", s, d)
 	}
 	off := false
-	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{APIScripts: &off}}}); err != nil {
+	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{Scripts: &off}}}); err != nil {
 		t.Fatal(err)
 	}
 	if s, d := described(); s || d {

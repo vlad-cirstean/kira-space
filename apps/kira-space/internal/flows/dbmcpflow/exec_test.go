@@ -13,7 +13,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/kubernetes"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/appsettings"
@@ -40,9 +39,6 @@ func (k *execFixture) kubectlArgs(t *testing.T, n int) string {
 	return string(b)
 }
 
-func execAllow() kubernetes.McpSettings {
-	return kubernetes.McpSettings{Enabled: true, Approval: "allow", Review: "inherit"}
-}
 
 func TestExecTool(t *testing.T) {
 	k := newExecFixture(t)
@@ -53,7 +49,6 @@ func TestExecTool(t *testing.T) {
 		{Match: "delete pod", Stdout: "pod \"web-1\" deleted\n"},
 		{Match: "scale", Stdout: "deployment.apps/web scaled\n"},
 	}})
-	k.setMcp(t, "kind-dev", on("allow"))
 	srv := flowharness.HTTP(t)
 	if _, err := k.app.W.Kept.Put(keptvars.Put{Scope: externalScope, Name: "tok", Value: json.RawMessage(`"tok-exec-secret"`), Secret: true, Source: keptSource}); err != nil {
 		t.Fatal(err)
@@ -199,14 +194,8 @@ func TestExecTool(t *testing.T) {
 	t.Run("curlAskRule", func(t *testing.T) {
 		setRules(t, "curlAskRule", []execrules.Rule{rule("ask", "curl", []string{"GET"}, []string{"127.0.0.1"}, anyOf)})
 		t.Cleanup(func() { setRules(t, "", []execrules.Rule{}) })
-		never := "never"
-		if _, err := k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{APIApproval: &never}}}); err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() {
-			always := "always"
-			_, _ = k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{APIApproval: &always}}})
-		})
+		k.setDefault(t, "allow")
+		t.Cleanup(func() { k.setDefault(t, "ask") })
 		ch := callToolAsync(sess, "exec", execCall("curl --url "+srv.URL+"/asked", "read", false))
 		p := k.pending(t)
 		if p.Item.Kind != approvals.KindExecRun {

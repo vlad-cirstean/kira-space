@@ -198,5 +198,5 @@ func TestE2EHeldWritesDB(t *testing.T) {
 }
 
 func settingsPatchScripts(on *bool) bridge.SettingsSetArgs {
-	return bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{APIScripts: on}}}
+	return bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{Scripts: on}}}
 }

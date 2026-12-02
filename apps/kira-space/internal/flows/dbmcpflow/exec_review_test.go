@@ -269,7 +269,6 @@ func testxWaitResponse(t *testing.T, f *fixture) {
 func TestExecReviewKube(t *testing.T) {
 	k := newExecFixture(t)
 	k.app.Scenario(fakeagentScenario())
-	k.setMcp(t, "kind-dev", on("allow"))
 	k.setExecTool(t, true)
 	sess := k.externalSession(t)
 	k.setExecReview(t, "kubectl", execcmd.ReviewClasses{Read: true, Write: true, Destructive: true})

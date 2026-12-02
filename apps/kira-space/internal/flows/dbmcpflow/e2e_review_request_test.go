@@ -116,7 +116,6 @@ func TestE2EReviewRequestKubectl(t *testing.T) {
 	captureLog(t)
 	k := newExecFixture(t)
 	k.app.Scenario(fakeagentScenario())
-	k.setMcp(t, "kind-dev", on("allow"))
 	k.setExecTool(t, true)
 	k.patchRules(t, []execrules.Rule{{Action: execcmd.Ask, Tool: "kubectl", Verbs: []string{"*"}, Targets: []string{"kind-dev"}, Effects: []string{"*"}}})
 	sess := k.externalSession(t)

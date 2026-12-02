@@ -6,7 +6,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
@@ -147,7 +146,7 @@ func TestDbMcpConfirmHeldResultClean(t *testing.T) {
 	}
 }
 
-func TestDbMcpConfirmScriptAPI(t *testing.T) {
+func TestDbMcpConfirmScript(t *testing.T) {
 	t.Run("script", func(t *testing.T) {
 		f := newFixture(t)
 		sess := f.session(t)
@@ -165,28 +164,4 @@ func TestDbMcpConfirmScriptAPI(t *testing.T) {
 			t.Fatalf("confirm on a run read = %q, want a refusal", text(res))
 		}
 	})
-
-	for _, name := range []string{"api-auto-read", "api-never"} {
-		t.Run(name, func(t *testing.T) {
-			f := newFixture(t)
-			srv, sess, envID := f.apiSetup(t, "127.0.0.1", name == "api-auto-read")
-			if name == "api-never" {
-				f.patchAPI(t, "approval", &model.DbMcpPatch{APIApproval: ptr("never")})
-			}
-			args := apiArgs(envID, "GET", "{{base_url}}/echo")
-			args["confirm"] = confirmNote
-			pending := callToolAsync(sess, "api_request", args)
-			req := f.pending(t)
-			if req.Item.Kind != approvals.KindAPIRequest || req.Item.Reason != "confirm" || req.Item.AgentNote != confirmNote {
-				t.Fatalf("item = %+v, want an api.request confirm item", req.Item)
-			}
-			if n := len(srv.Requests()); n != 0 {
-				t.Fatalf("server saw %d requests before approval", n)
-			}
-			f.answerItems(t, true, req.Item.ID)
-			if out := decodeResult[apiResult](t, wait(t, pending)); out.Status != 200 {
-				t.Fatalf("approved request = %+v", out)
-			}
-		})
-	}
 }

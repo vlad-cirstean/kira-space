@@ -45,7 +45,6 @@ type Repos struct {
 	MaskRules             *MaskRulesRepo
 	MaskReview            *MaskReviewRepo
 	DockerRestore         *DockerRestoreRepo
-	KubeClusters          *KubeClustersRepo
 	Proof                 *ProofRepo
 	TaskFiles             *TaskFilesRepo
 	CustomScripts         *scripts.Repo
@@ -103,7 +102,6 @@ func New(db *sql.DB) (*Repos, error) {
 		MaskRules:             &MaskRulesRepo{DB: db},
 		MaskReview:            &MaskReviewRepo{DB: db},
 		DockerRestore:         &DockerRestoreRepo{DB: db},
-		KubeClusters:          &KubeClustersRepo{DB: db},
 		Proof:                 &ProofRepo{DB: db},
 		TaskFiles:             &TaskFilesRepo{DB: db},
 		CustomScripts:         &scripts.Repo{DB: db},

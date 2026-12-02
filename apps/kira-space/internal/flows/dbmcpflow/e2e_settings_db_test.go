@@ -21,7 +21,7 @@ const settingsKey = "e2e-settings-db"
 // setScripts flips the agent scripts switch as the settings pane does and records the call.
 func (f *fixture) setScripts(t *testing.T, key string, on bool) {
 	t.Helper()
-	args := bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{APIScripts: &on}}}
+	args := bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{Scripts: &on}}}
 	if _, err := f.app.W.Settings.Set(args); err != nil {
 		t.Fatal(err)
 	}
