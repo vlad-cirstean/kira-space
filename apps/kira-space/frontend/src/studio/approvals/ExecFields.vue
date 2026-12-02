@@ -156,7 +156,7 @@ const toggleable = (f: ExecField): boolean => valueLines(f).length > FOLD_AFTER;
               <CodiconIcon
                 :name="fieldIcon(b.field.field, b.field.shape, actionWords, false)"
                 :size="13"
-                class="shrink-0"
+                class="relative top-0.5 shrink-0"
                 :class="TONE_TEXT[toneOf(b.field)]"
               />
             </template>
@@ -166,7 +166,7 @@ const toggleable = (f: ExecField): boolean => valueLines(f).length > FOLD_AFTER;
                 <CodiconIcon
                   :name="fieldIcon(b.field.field, b.field.shape, actionWords, false)"
                   :size="13"
-                  class="shrink-0"
+                  class="relative top-0.5 shrink-0"
                   :class="TONE_TEXT[toneOf(b.field)]"
                 />
               </span>
