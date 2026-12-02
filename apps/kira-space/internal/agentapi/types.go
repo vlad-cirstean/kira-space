@@ -48,6 +48,9 @@ type Input struct {
 	// Staged are the values a prepare script saved in this run, by name: {{plain.x}} and {{secret.x}} in the
 	// request send them. Their entry ids start with "staged:".
 	Staged map[string]keptvars.Entry
+	// Recorded says the caller records the send under its own op row and Stop: Send skips the http row
+	// and runs the request on the caller's ctx. Not part of sameRequest.
+	Recorded bool
 }
 
 // MaxScriptBodyBytes bounds ScriptBodyBytes.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
@@ -125,8 +126,25 @@ func (r execRun) curl() (*mcp.CallToolResult, any, error) {
 	if refusal != "" {
 		return errResult(refusal)
 	}
-	raw, err := s.cfg.API.Send(r.ctx, in, &ap)
+	in.Recorded = true
+	note := execcmd.OpNote{
+		Binary: "curl", Target: ap.Host, Command: ap.Method + " " + ap.URL, Source: "MCP exec", TaskID: r.origin.TaskID,
+		Cap: s.execCap(r.cmd.Argv, false),
+	}
+	var raw agentapi.Result
+	started := time.Now()
+	err = s.cfg.Exec.Recorder.Record(r.ctx, note, func(ctx context.Context) error {
+		var serr error
+		if raw, serr = s.cfg.API.Send(ctx, in, &ap); serr != nil && ctx.Err() != nil {
+			serr = fmt.Errorf("%w: %v", context.Cause(ctx), serr)
+		}
+		return serr
+	})
 	if err != nil {
+		// A cancelled request has no usable body, so a stop returns the sentence alone.
+		if res, ok := r.stoppedResult(err, time.Since(started), note.Cap, execOutput{}); ok {
+			return res, nil, nil
+		}
 		return errResult(err.Error())
 	}
 	// The environment's agentReview may have changed while the card waited or the request ran.
