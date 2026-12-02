@@ -37,6 +37,8 @@ type ExecConfig struct {
 	DockerContexts func() (map[string]string, error)
 	// Recorder records every run as an op row of kind exec.
 	Recorder execcmd.Recorder
+	// TimeCapScale multiplies every time cap when above zero; flow tests shrink the minutes to milliseconds.
+	TimeCapScale float64
 	// Git runs git for task sessions; nil leaves git out of exec. It is on for every task session
 	// whatever Enabled says: the session server lists git alone to a session without db_mcp.
 	Git GitExec
@@ -290,8 +292,6 @@ type execRun struct {
 	selectExpr string
 	// keeps stores filter values as kept secrets.
 	keeps *execKeep
-	// timeout is the deadline spawn runs under, 0 for none.
-	timeout time.Duration
 	// inputs are the curl values the user types in the approval.
 	inputs []string
 	// confirm is the agent's reason to ask even when the rules allow; review its request to see the output.
@@ -299,6 +299,27 @@ type execRun struct {
 	review  bool
 	// redact cleans Secret values out of the JSON output before anything reads it.
 	redact bool
+}
+
+// note is the op row text of this run: the binary, its target and the masked argv, under the cap that binds it.
+func (r execRun) note() execcmd.OpNote {
+	n := execcmd.OpNote{Binary: "outside", Command: argvText(r.cmd.Argv), Source: "MCP exec", TaskID: r.origin.TaskID}
+	argv := r.cmd.Argv
+	if !r.plan.Outside {
+		res := r.plan.Stages[0][0]
+		n.Binary, n.Target, argv = res.Binary, res.RuleTarget(), res.Argv
+	}
+	n.Cap = r.s.execCap(argv, r.plan.Outside)
+	return n
+}
+
+// execCap is the time cap of a run, scaled for tests.
+func (s *Server) execCap(argv []string, outside bool) execcmd.Cap {
+	c := execcmd.CapFor(argv, outside)
+	if e := s.cfg.Exec; e != nil && e.TimeCapScale > 0 {
+		c.Limit = time.Duration(float64(c.Limit) * e.TimeCapScale)
+	}
+	return c
 }
 
 func (r execRun) request(base ApprovalRequest) ApprovalRequest {
@@ -446,7 +467,7 @@ func (r execRun) outside() (*mcp.CallToolResult, any, error) {
 // spawn runs the one command under an op row and returns its capped output, held for review when asked.
 func (r execRun) spawn(bin string, env []string, requested bool) (*mcp.CallToolResult, any, error) {
 	var out execcmd.Output
-	err := r.s.cfg.Exec.Recorder.Record(r.ctx, argvText(r.cmd.Argv), func(ctx context.Context) error {
+	err := r.s.cfg.Exec.Recorder.Record(r.ctx, r.note(), func(ctx context.Context) error {
 		var rerr error
 		if out, rerr = execcmd.Run(ctx, r.cmd, bin, r.dir(), env); rerr != nil {
 			return rerr
@@ -457,9 +478,6 @@ func (r execRun) spawn(bin string, env []string, requested bool) (*mcp.CallToolR
 		return nil
 	})
 	if err != nil && !errors.Is(err, errExecExit) {
-		if r.timeout > 0 && errors.Is(r.ctx.Err(), context.DeadlineExceeded) {
-			return errResult(fmt.Sprintf("exec stopped after %s; the command may have partly run.", r.timeout))
-		}
 		return errResult("exec failed: " + err.Error())
 	}
 	if r.redact && out.ExitCode == 0 {

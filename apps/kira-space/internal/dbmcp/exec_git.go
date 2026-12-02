@@ -114,14 +114,9 @@ func (r execRun) git() (*mcp.CallToolResult, any, error) {
 			return errResult(execDenyText(res, r.plan.Effect, d))
 		}
 	}
-	ctx := r.ctx
-	if ent, ok := execcmd.Lookup("git"); ok && ent.Timeout > 0 {
-		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, ent.Timeout)
-		defer cancel()
-	}
 	var out GitOutcome
-	err = e.Recorder.Record(ctx, argvText(argv), func(ctx context.Context) error {
+	note := execcmd.OpNote{Binary: "git", Target: gp.Repo, Command: argvText(argv), Source: "MCP exec", TaskID: r.origin.TaskID, Cap: s.execCap(argv, false)}
+	err = e.Recorder.Record(r.ctx, note, func(ctx context.Context) error {
 		var rerr error
 		if out, rerr = e.Git.RunGit(ctx, r.origin, argv); rerr != nil {
 			return rerr
@@ -132,9 +127,6 @@ func (r execRun) git() (*mcp.CallToolResult, any, error) {
 		return nil
 	})
 	if err != nil && !errors.Is(err, errExecExit) {
-		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			return errResult("git stopped after its time limit; the command may have partly run.")
-		}
 		return errResult("git failed: " + err.Error())
 	}
 	text, cut := capUTF8(out.Stdout, execOutputMax)

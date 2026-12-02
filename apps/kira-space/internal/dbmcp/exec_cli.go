@@ -1,7 +1,6 @@
 package dbmcp
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"sort"
@@ -106,11 +105,6 @@ func (r execRun) cli(e execcmd.Entry) (*mcp.CallToolResult, any, error) {
 		if d.Action == execcmd.Deny {
 			return errResult(execDenyText(res, r.plan.Effect, d))
 		}
-	}
-	if e.Timeout > 0 {
-		ctx, cancel := context.WithTimeout(r.ctx, e.Timeout)
-		defer cancel()
-		r.ctx, r.timeout = ctx, e.Timeout
 	}
 	return r.spawn(bin, e.Env(path), requested)
 }

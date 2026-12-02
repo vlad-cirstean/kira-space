@@ -231,6 +231,7 @@ func (w *Wired) wireEmbedded(deps appcore.Deps, installer harness.MCPInstaller, 
 	}
 	w.execGit = &dbmcp.LateGit{}
 	dbMcpSvc.ExecGit = w.execGit
+	dbMcpSvc.OpLog = w.Git.opLog
 	dbMcpSvc.Kept = w.Kept
 	dbMcpSvc.JS = jsengine.New()
 	dbMcpSvc.ScriptOps = deps.Router.Host()

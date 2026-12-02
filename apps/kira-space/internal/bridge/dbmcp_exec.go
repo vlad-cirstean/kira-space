@@ -2,14 +2,14 @@ package bridge
 
 import (
 	"context"
+	"errors"
 	"os"
 
 	"golang.org/x/sync/errgroup"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/clisetup"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 )
 
 // ExecToolsArgs is ExecTools' argument; it takes none.
@@ -69,16 +69,41 @@ func effectNames(es []execcmd.Effect) []string {
 	return out
 }
 
-// ExecRecorder records each exec run as a connectionless op row of kind exec.
+// ExecRecorder records each exec run as an op row of category exec on the op log, so the panel lists it
+// running with a Stop that ends the run's context.
 type ExecRecorder struct {
-	Host *adapterhost.Host
+	Log *oplog.Log
 }
 
 // Record implements execcmd.Recorder.
-func (r ExecRecorder) Record(ctx context.Context, command string, fn func(context.Context) error) error {
-	_, _, err := r.Host.RunOp(ctx, adapterhost.OpSpec{Kind: "exec"}, func(ctx context.Context, op *adapters.OpCtx) (any, error) {
-		op.SetCommand(command)
-		return nil, fn(ctx)
-	})
+func (r ExecRecorder) Record(ctx context.Context, note execcmd.OpNote, fn func(context.Context) error) error {
+	source := note.Source
+	if source == "" {
+		source = "MCP exec"
+	}
+	octx := oplog.WithOrigin(ctx, oplog.Origin{Module: oplog.ModuleExec, Trigger: oplog.TriggerMCP, Label: source, TaskID: note.TaskID})
+	op := r.Log.Start(octx, oplog.Meta{Category: oplog.CategoryExec, Kind: note.Binary, Subject: note.Target, Source: source})
+	op.SetCommand(note.Command)
+	runCtx, cancel := context.WithCancelCause(octx)
+	defer cancel(nil)
+	if note.Cap.Limit > 0 {
+		var stop context.CancelFunc
+		runCtx, stop = context.WithTimeoutCause(runCtx, note.Cap.Limit, execcmd.ErrTimeCap)
+		defer stop()
+	}
+	op.SetCancel(func() bool { cancel(execcmd.ErrStopped); return true })
+	err := fn(oplog.WithOp(runCtx, op))
+	switch cause := context.Cause(runCtx); {
+	case err == nil:
+		op.Finish(oplog.StatusOK, "")
+	case errors.Is(cause, execcmd.ErrStopped):
+		op.Finish(oplog.StatusCancelled, "Stopped by user")
+	case errors.Is(cause, execcmd.ErrTimeCap):
+		op.Finish(oplog.StatusError, "Stopped after "+note.Cap.String())
+	case ctx.Err() != nil:
+		op.Finish(oplog.StatusCancelled, "Agent call ended")
+	default:
+		op.Finish(oplog.StatusError, err.Error())
+	}
 	return err
 }

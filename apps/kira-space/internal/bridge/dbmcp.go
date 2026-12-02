@@ -13,6 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mcpauth"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
@@ -43,6 +44,8 @@ type DbMcpService struct {
 	// ExecDockerContexts lists the docker contexts exec may name (the docker module's own); nil skips the check.
 	// Read lazily: the docker service is built after the server starts.
 	ExecDockerContexts func() ([]docker.ContextInfo, error)
+	// OpLog lists exec runs in the Operations panel; nil leaves exec unregistered.
+	OpLog *oplog.Log
 	// ExecGit runs git for task sessions; the task board binds it after the board is built.
 	ExecGit *dbmcp.LateGit
 	// Runs backs the script-run half of the operations tools.
@@ -354,13 +357,13 @@ func (s *DbMcpService) execReview() map[string]execcmd.ReviewClasses {
 // execConfig wires exec to the shell environment and to the op log; nil without the
 // pieces it needs.
 func (s *DbMcpService) execConfig() *dbmcp.ExecConfig {
-	if s.ExecEnv == nil || s.Deps.Router == nil {
+	if s.ExecEnv == nil || s.Deps.Router == nil || s.OpLog == nil {
 		return nil
 	}
 	cfg := &dbmcp.ExecConfig{
 		Enabled: s.execTool, Unknown: s.execUnknown, Review: s.execReview, Env: s.ExecEnv, DockerContexts: s.execDockerContexts,
 		Rules:    func() (execrules.Set, error) { return ExecRuleSet(s.Deps.Repos.Settings) },
-		Recorder: ExecRecorder{Host: s.Deps.Router.Host()},
+		Recorder: ExecRecorder{Log: s.OpLog},
 	}
 	if s.ExecGit != nil {
 		cfg.Git = s.ExecGit
