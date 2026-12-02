@@ -40,7 +40,7 @@ require (
 	github.com/moby/moby/client v0.6.2
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	github.com/pingcap/tidb/pkg/parser v0.0.0-20261105154121-adee1920e108
-	github.com/redis/go-redis/v9 v9.23.0
+	github.com/redis/go-redis/v9 v9.24.1
 	github.com/rivo/uniseg v0.4.7
 	github.com/rqlite/sql v0.0.0-20261016220845-5c0832fea6e1
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
