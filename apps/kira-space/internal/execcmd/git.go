@@ -12,9 +12,11 @@ import (
 // git verb's effect and legality depend on its flags (branch -d, push --delete, stash drop).
 
 var (
-	reGitRev  = regexp.MustCompile(`^[A-Za-z0-9_@][A-Za-z0-9._/@^~{}:+*-]*$`)
-	reGitName = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._/-]*$`)
-	reGitPush = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._/-]*(:[A-Za-z0-9_][A-Za-z0-9._/-]*)?$`)
+	reGitRev = regexp.MustCompile(`^[A-Za-z0-9_@][A-Za-z0-9._/@^~{}:+*-]*$`)
+	// reGitCleanCluster is a short-flag cluster such as -fdx, split into single flags for git clean.
+	reGitCleanCluster = regexp.MustCompile(`^-[fdxnq]+$`)
+	reGitName         = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._/-]*$`)
+	reGitPush         = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._/-]*(:[A-Za-z0-9_][A-Za-z0-9._/-]*)?$`)
 	// reGitRead is a read-only option no verb needs a value for or that carries it attached.
 	reGitRead = []*regexp.Regexp{
 		regexp.MustCompile(`^-n?\d{1,4}$`),
@@ -64,12 +66,29 @@ type GitCmd struct {
 	// or the start point; Path the worktree path; Remote the remote; Names the branches or tags deleted.
 	Branch, From, Path, Remote string
 	Names                      []string
+	// preVerb counts the argv elements before the verb (git, -C DIR, pager flags); flags records how the parse
+	// read each flag element, for the card's command view.
+	preVerb int
+	flags   map[string]gitFlagRec
 	// Argv is what Kira runs after `git` and `--no-pager`: the verb and its arguments, without -C.
 	Argv []string
 }
 
 // Tree reports whether the command touches HEAD, the index or the files of the folder it runs in.
 func (g GitCmd) Tree() bool { return g.Op == GitTree || g.Op == GitSwitch || g.Op == GitPull }
+
+// gitFlagRec is one flag element as parsed: its canonical name and whether it took the next element.
+type gitFlagRec struct {
+	Canon string
+	Next  bool
+}
+
+func (g *GitCmd) record(elem, canon string, next bool) {
+	if g.flags == nil {
+		g.flags = map[string]gitFlagRec{}
+	}
+	g.flags[elem] = gitFlagRec{canon, next}
+}
 
 func gitRefuse(format string, a ...any) *Refusal {
 	return &Refusal{Code: "git", Binary: "git", Msg: "exec refused: " + fmt.Sprintf(format, a...) + ". Nothing ran."}
@@ -116,7 +135,7 @@ func (a gitArgs) val(n string) string {
 	return ""
 }
 
-func (t gitFlags) parse(verb string, args []string, read bool) (gitArgs, error) {
+func (t gitFlags) parse(g *GitCmd, verb string, args []string, read bool) (gitArgs, error) {
 	a := gitArgs{f: map[string][]string{}}
 	for i := 0; i < len(args); i++ {
 		s := args[i]
@@ -132,6 +151,7 @@ func (t gitFlags) parse(verb string, args []string, read bool) (gitArgs, error) 
 		}
 		if c, ok := t.bools[s]; ok {
 			a.f[c] = append(a.f[c], "")
+			g.record(s, c, false)
 			continue
 		}
 		name, val, hasVal := s, "", false
@@ -145,6 +165,9 @@ func (t gitFlags) parse(verb string, args []string, read bool) (gitArgs, error) 
 				}
 				i++
 				val = args[i]
+				g.record(s, c, true)
+			} else {
+				g.record(s, c, false)
 			}
 			a.f[c] = append(a.f[c], val)
 			continue
@@ -152,6 +175,7 @@ func (t gitFlags) parse(verb string, args []string, read bool) (gitArgs, error) 
 		if !strings.HasPrefix(s, "--") {
 			if c, ok := t.vals[s[:2]]; ok {
 				a.f[c] = append(a.f[c], s[2:])
+				g.record(s, c, false)
 				continue
 			}
 		}
@@ -297,6 +321,7 @@ func ParseGit(argv []string) (GitCmd, error) {
 	if len(args) == 0 {
 		return g, gitRefuse("missing git subcommand")
 	}
+	g.preVerb = len(argv) - len(args) // elements before the verb, argv[0] included
 	g.Verb = args[0]
 	rest := args[1:]
 	if err := gitDispatch(&g, rest); err != nil {
@@ -377,7 +402,7 @@ func gitRev(s string) error {
 }
 
 func gitReadGeneric(g *GitCmd, rest []string) error {
-	if _, err := gf("", "").parse(g.Verb, rest, true); err != nil {
+	if _, err := gf("", "").parse(g, g.Verb, rest, true); err != nil {
 		return err
 	}
 	g.set(GitRead, Read, "Run git "+g.Verb)
@@ -385,7 +410,7 @@ func gitReadGeneric(g *GitCmd, rest []string) error {
 }
 
 func gitAdd(g *GitCmd, rest []string) error {
-	a, err := gf("--all/-A --update/-u --intent-to-add/-N --force/-f", "").parse("add", rest, false)
+	a, err := gf("--all/-A --update/-u --intent-to-add/-N --force/-f", "").parse(g, "add", rest, false)
 	if err != nil {
 		return err
 	}
@@ -401,7 +426,7 @@ func gitAdd(g *GitCmd, rest []string) error {
 }
 
 func gitRm(g *GitCmd, rest []string) error {
-	a, err := gf("-r/--recursive --cached --quiet/-q --force/-f --dry-run/-n", "").parse("rm", rest, false)
+	a, err := gf("-r/--recursive --cached --quiet/-q --force/-f --dry-run/-n", "").parse(g, "rm", rest, false)
 	if err != nil {
 		return err
 	}
@@ -414,7 +439,7 @@ func gitRm(g *GitCmd, rest []string) error {
 }
 
 func gitMv(g *GitCmd, rest []string) error {
-	a, err := gf("--force/-f --dry-run/-n -k", "").parse("mv", rest, false)
+	a, err := gf("--force/-f --dry-run/-n -k", "").parse(g, "mv", rest, false)
 	if err != nil {
 		return err
 	}
@@ -427,7 +452,7 @@ func gitMv(g *GitCmd, rest []string) error {
 }
 
 func gitRestore(g *GitCmd, rest []string) error {
-	a, err := gf("--staged/-S --worktree/-W --quiet/-q", "--source/-s").parse("restore", rest, false)
+	a, err := gf("--staged/-S --worktree/-W --quiet/-q", "--source/-s").parse(g, "restore", rest, false)
 	if err != nil {
 		return err
 	}
@@ -450,7 +475,7 @@ func gitCommit(g *GitCmd, rest []string) error {
 			return gitHistory("commit " + strings.SplitN(r, "=", 2)[0])
 		}
 	}
-	a, err := gf("--all/-a --allow-empty --signoff/-s --quiet/-q", "--message/-m --author").parse("commit", rest, false)
+	a, err := gf("--all/-a --allow-empty --signoff/-s --quiet/-q", "--message/-m --author").parse(g, "commit", rest, false)
 	if err != nil {
 		return err
 	}
@@ -486,7 +511,7 @@ func gitSwitch(g *GitCmd, rest []string) error {
 			return gitRefuse("git %s %s is not supported", v, r)
 		}
 	}
-	a, err := gf("--quiet/-q", flag).parse(v, rest, false)
+	a, err := gf("--quiet/-q", flag).parse(g, v, rest, false)
 	if err != nil {
 		return err
 	}
@@ -538,7 +563,7 @@ func containsStr(s []string, x string) bool {
 }
 
 func gitMerge(g *GitCmd, rest []string) error {
-	a, err := gf("--no-ff --ff --ff-only --no-commit --squash --abort --continue --no-edit --quiet/-q --no-verify-signatures", "--message/-m").parse("merge", rest, false)
+	a, err := gf("--no-ff --ff --ff-only --no-commit --squash --abort --continue --no-edit --quiet/-q --no-verify-signatures", "--message/-m").parse(g, "merge", rest, false)
 	if err != nil {
 		return err
 	}
@@ -568,7 +593,7 @@ func gitPick(g *GitCmd, rest []string) error {
 	if v == "cherry-pick" {
 		bools += " -x --allow-empty --keep-redundant-commits"
 	}
-	a, err := gf(bools, "--mainline/-m").parse(v, rest, false)
+	a, err := gf(bools, "--mainline/-m").parse(g, v, rest, false)
 	if err != nil {
 		return err
 	}
@@ -599,7 +624,7 @@ func gitBranch(g *GitCmd, rest []string) error {
 		}
 	}
 	a, err := gf("--all/-a --remotes/-r --verbose/-v -vv --list/-l --show-current --move/-m --delete/-d -D --unset-upstream --quiet/-q --no-merged",
-		"--set-upstream-to/-u --contains --merged --points-at").parse("branch", rest, false)
+		"--set-upstream-to/-u --contains --merged --points-at").parse(g, "branch", rest, false)
 	if err != nil {
 		return err
 	}
@@ -719,7 +744,7 @@ func gitTag(g *GitCmd, rest []string) error {
 			return gitHistory("tag " + r)
 		}
 	}
-	a, err := gf("--list/-l --delete/-d --annotate/-a --quiet/-q", "--message/-m --contains --merged --points-at").parse("tag", rest, false)
+	a, err := gf("--list/-l --delete/-d --annotate/-a --quiet/-q", "--message/-m --contains --merged --points-at").parse(g, "tag", rest, false)
 	if err != nil {
 		return err
 	}
@@ -770,11 +795,11 @@ func gitWorktree(g *GitCmd, rest []string) error {
 	var err error
 	switch g.Sub {
 	case "list":
-		if _, err = gf("--porcelain --verbose/-v", "").parse("worktree list", rest, false); err == nil {
+		if _, err = gf("--porcelain --verbose/-v", "").parse(g, "worktree list", rest, false); err == nil {
 			g.set(GitRead, Read, "List worktrees")
 		}
 	case "prune":
-		if _, err = gf("--dry-run/-n --verbose/-v", "").parse("worktree prune", rest, false); err == nil {
+		if _, err = gf("--dry-run/-n --verbose/-v", "").parse(g, "worktree prune", rest, false); err == nil {
 			g.set(GitWorktreePrn, Write, "Prune worktree records")
 		}
 	case "add":
@@ -797,7 +822,7 @@ func gitWorktreeAdd(g *GitCmd, rest []string) error {
 			return gitRefuse("git worktree add %s is not supported", r)
 		}
 	}
-	a, err := gf("--quiet/-q --track --no-track --checkout --no-checkout", "-b").parse("worktree add", rest, false)
+	a, err := gf("--quiet/-q --track --no-track --checkout --no-checkout", "-b").parse(g, "worktree add", rest, false)
 	if err != nil {
 		return err
 	}
@@ -831,7 +856,7 @@ func gitWorktreeAdd(g *GitCmd, rest []string) error {
 }
 
 func gitWorktreeRemove(g *GitCmd, rest []string) error {
-	a, err := gf("--force/-f", "").parse("worktree remove", rest, false)
+	a, err := gf("--force/-f", "").parse(g, "worktree remove", rest, false)
 	if err != nil {
 		return err
 	}
@@ -865,17 +890,17 @@ func gitStash(g *GitCmd, rest []string) error {
 	g.Sub = sub
 	switch sub {
 	case "list", "show":
-		if _, err := gf("--stat --patch/-p", "").parse("stash "+sub, rest, true); err != nil {
+		if _, err := gf("--stat --patch/-p", "").parse(g, "stash "+sub, rest, true); err != nil {
 			return err
 		}
 		g.set(GitRead, Read, "Show stashes")
 	case "push":
-		if _, err := gf("--include-untracked/-u --keep-index/-k --quiet/-q", "--message/-m").parse("stash push", rest, false); err != nil {
+		if _, err := gf("--include-untracked/-u --keep-index/-k --quiet/-q", "--message/-m").parse(g, "stash push", rest, false); err != nil {
 			return err
 		}
 		g.set(GitTree, Write, "Stash changes")
 	case "apply", "pop", "drop":
-		a, err := gf("--quiet/-q --index", "").parse("stash "+sub, rest, false)
+		a, err := gf("--quiet/-q --index", "").parse(g, "stash "+sub, rest, false)
 		if err != nil {
 			return err
 		}
@@ -888,7 +913,7 @@ func gitStash(g *GitCmd, rest []string) error {
 			g.set(GitTree, Write, capitalize(sub)+" a stash")
 		}
 	case "branch":
-		a, err := gf("", "").parse("stash branch", rest, false)
+		a, err := gf("", "").parse(g, "stash branch", rest, false)
 		if err != nil {
 			return err
 		}
@@ -915,7 +940,7 @@ func gitStash(g *GitCmd, rest []string) error {
 func gitClean(g *GitCmd, rest []string) error {
 	var flags []string
 	for _, r := range rest {
-		if len(r) > 2 && regexp.MustCompile(`^-[fdxnq]+$`).MatchString(r) {
+		if len(r) > 2 && reGitCleanCluster.MatchString(r) {
 			for _, c := range r[1:] {
 				flags = append(flags, "-"+string(c))
 			}
@@ -923,7 +948,7 @@ func gitClean(g *GitCmd, rest []string) error {
 		}
 		flags = append(flags, r)
 	}
-	a, err := gf("--dry-run/-n --force/-f -d -x --quiet/-q", "").parse("clean", flags, false)
+	a, err := gf("--dry-run/-n --force/-f -d -x --quiet/-q", "").parse(g, "clean", flags, false)
 	if err != nil {
 		return err
 	}
@@ -983,7 +1008,7 @@ func gitRemoteGuard(v string, rest []string) error {
 }
 
 func gitFetch(g *GitCmd, rest []string) error {
-	a, err := gf("--all --tags --prune/-p --quiet/-q --no-tags", "").parse("fetch", rest, false)
+	a, err := gf("--all --tags --prune/-p --quiet/-q --no-tags", "").parse(g, "fetch", rest, false)
 	if err != nil {
 		return err
 	}
@@ -1005,7 +1030,7 @@ func gitFetch(g *GitCmd, rest []string) error {
 }
 
 func gitPull(g *GitCmd, rest []string) error {
-	a, err := gf("--ff-only --quiet/-q --no-rebase", "").parse("pull", rest, false)
+	a, err := gf("--ff-only --quiet/-q --no-rebase", "").parse(g, "pull", rest, false)
 	if err != nil {
 		return err
 	}
@@ -1032,7 +1057,7 @@ func gitPull(g *GitCmd, rest []string) error {
 }
 
 func gitPush(g *GitCmd, rest []string) error {
-	a, err := gf("--set-upstream/-u --delete/-d --quiet/-q --tags --no-verify", "").parse("push", rest, false)
+	a, err := gf("--set-upstream/-u --delete/-d --quiet/-q --tags --no-verify", "").parse(g, "push", rest, false)
 	if err != nil {
 		return err
 	}
