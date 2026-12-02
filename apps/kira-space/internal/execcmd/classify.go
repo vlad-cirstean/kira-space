@@ -2,6 +2,7 @@ package execcmd
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -15,6 +16,8 @@ type Plan struct {
 	// Outside: not classified; the card shows Raw.
 	Outside bool   `json:"outside,omitempty"`
 	Raw     string `json:"raw,omitempty"`
+	// Notes are consequence notes found lexically on an outside command's registered binaries.
+	Notes []Note `json:"notes,omitempty"`
 }
 
 // Classify renders each command and combines them: the plan's effect is the maximum over stages.
@@ -74,6 +77,7 @@ func renderCmd(c Cmd, rc RenderCtx) (Result, error) {
 
 // Outside builds the plan for a command no table covers: always prompts, hued destructive, raw text shown.
 func Outside(s Script, raw string) (Plan, error) {
+	var notes []Note
 	for _, stage := range s.Stages {
 		for _, c := range stage {
 			for _, a := range c.Argv {
@@ -81,9 +85,14 @@ func Outside(s Script, raw string) (Plan, error) {
 					return Plan{}, &Refusal{Code: "outside_template", Msg: "exec refused: {{variables}} resolve only in curl through the API tool, not in an unclassified command"}
 				}
 			}
+			for _, n := range OutsideNotes(c.Argv) {
+				if !slices.ContainsFunc(notes, func(o Note) bool { return o.Flag == n.Flag }) {
+					notes = append(notes, n)
+				}
+			}
 		}
 	}
-	return Plan{Effect: Destructive, Summary: "Run unclassified command", Prompt: true, Outside: true, Raw: raw}, nil
+	return Plan{Effect: Destructive, Summary: "Run unclassified command", Prompt: true, Outside: true, Raw: raw, Notes: notes}, nil
 }
 
 // CheckDeclared refuses a declared effect lower than the classified one. A higher declaration is
