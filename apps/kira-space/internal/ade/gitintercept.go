@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"os"
 	"path/filepath"
 	"slices"
@@ -48,6 +49,7 @@ type gitExec struct{ b *TaskBoard }
 // PlanGit implements dbmcp.GitExec.
 func (g gitExec) PlanGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []string) (dbmcp.GitPlan, error) {
 	b := g.b
+	ctx = gitOrigin(ctx, o)
 	p, err := b.planGit(ctx, o, argv)
 	if err != nil {
 		return dbmcp.GitPlan{}, err
@@ -58,6 +60,7 @@ func (g gitExec) PlanGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []str
 // RunGit implements dbmcp.GitExec. It plans again under the repo lock: the first plan may be minutes old.
 func (g gitExec) RunGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []string) (dbmcp.GitOutcome, error) {
 	b := g.b
+	ctx = gitOrigin(ctx, o)
 	first, err := b.planGit(ctx, o, argv)
 	if err != nil {
 		return dbmcp.GitOutcome{}, err
@@ -77,7 +80,13 @@ func (g gitExec) RunGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []stri
 	if out.ExitCode == 0 {
 		out.Notes = b.reconcileAfterGit(ctx, p)
 	}
+	b.markStateDirty(p.tc.task.ID, true) // an exec call is agent activity; its effect shows in state.yaml
 	return out, nil
+}
+
+// gitOrigin marks the git spawns of an exec call as ade work for the op log.
+func gitOrigin(ctx context.Context, o dbmcp.ApprovalOrigin) context.Context {
+	return oplog.WithOrigin(ctx, oplog.Origin{Module: oplog.ModuleADE, Trigger: oplog.TriggerMCP, Label: "MCP exec", TaskID: o.TaskID})
 }
 
 func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (dbmcp.GitOutcome, error) {

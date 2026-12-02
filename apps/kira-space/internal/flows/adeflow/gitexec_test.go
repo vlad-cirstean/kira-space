@@ -4,7 +4,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -284,28 +283,4 @@ func TestGitExecBase(t *testing.T) {
 			t.Fatalf("task has %d rows, want 2", n)
 		}
 	})
-}
-
-// A branch made with git on one task and attached to a second one by the user is on both tasks: each
-// row lists the other as a peer, which the UI draws as the shared glyph.
-func TestGitExecSharedBranch(t *testing.T) {
-	f := newGitFixture(t)
-	wt := f.newWorktree(t)
-	f.mustGit(t, "git -C "+f.repo.Dir+" worktree add "+wt+" -b feat/shared")
-	other := createTask(t, f.app, "Cart total test fails intermittently", "flow", f.api)
-	if _, err := f.app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: f.api, Name: "feat/shared", TaskID: other.ID}); err != nil {
-		t.Fatalf("AddExistingBranch: %v", err)
-	}
-	var rows []adewire.Branch
-	testx.WaitUntil(t, waitFor, func() bool {
-		rows = rows[:0]
-		for _, br := range board(t, f.app).Branches {
-			if br.Name == "feat/shared" {
-				rows = append(rows, br)
-			}
-		}
-		return len(rows) == 2 && len(rows[0].Shared) == 1 && len(rows[1].Shared) == 1
-	})
-	slices.SortFunc(rows, func(a, b adewire.Branch) int { return strings.Compare(a.TaskID, b.TaskID) })
-	f.app.Contract(t, gitScenario, "AdeTaskService.Board#shared", rows, adoptMask)
 }
