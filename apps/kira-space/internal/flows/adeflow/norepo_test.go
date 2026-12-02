@@ -101,7 +101,11 @@ func TestRepolessWorkflow(t *testing.T) {
 		if one, _ = latestRun(t, f.app, f.task.ID, "one"); one.BranchID != "" || one.State != "done" {
 			t.Fatalf("stage one = %+v, want it kept as the folder run", one)
 		}
-		f.app.Contract(t, nrScenario, "AdeTaskService.Board#advanced", taskOf(t, board(t, f.app), f.task.ID), nrMask)
+		// The run turns done before the task advances past its last step.
+		testx.WaitUntil(t, waitFor, func() bool {
+			return taskOf(t, board(t, f.app), f.task.ID).EntryStepID == "done"
+		})
+		f.app.Contract(t, nrScenario, "AdeTaskService.Board#advanced",taskOf(t, board(t, f.app), f.task.ID), nrMask)
 	})
 
 	t.Run("outside-repo session stage opens in the task folder", func(t *testing.T) {
