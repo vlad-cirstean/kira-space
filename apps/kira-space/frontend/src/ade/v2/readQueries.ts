@@ -96,8 +96,8 @@ export function useLog(kind: MaybeRefOrGetter<LogKind>, id: MaybeRefOrGetter<str
 
 const ARCHIVED_STALE_MS = 60_000;
 
-/** An archived task with all it kept. It cannot change while archived, so board pushes leave it
- *  alone: each refetch costs host API calls per repo. Restore drops it. */
+/** An archived task and its branch rows (no host calls). It cannot change while archived, so board
+ *  pushes leave it alone. Restore drops it. */
 export function useArchivedTask(taskId: MaybeRefOrGetter<string | null>) {
   const reader = useAdeReader();
   return useQuery(() => {
