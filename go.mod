@@ -45,7 +45,7 @@ require (
 	github.com/rqlite/sql v0.0.0-20261016220845-5c0832fea6e1
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	github.com/shirou/gopsutil/v4 v4.26.10
-	github.com/tailscale/hujson v0.0.0-20260727124030-b80ff77dac4f
+	github.com/tailscale/hujson v0.0.0-20261128205455-cb690bbf4833
 	github.com/testcontainers/testcontainers-go v0.45.0
 	github.com/testcontainers/testcontainers-go/modules/clickhouse v0.45.0
 	github.com/testcontainers/testcontainers-go/modules/kafka v0.45.0
