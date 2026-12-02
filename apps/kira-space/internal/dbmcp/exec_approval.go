@@ -68,6 +68,8 @@ type execPayload struct {
 	Declared string `json:"declared"`
 	Outside  bool   `json:"outside"`
 	Raw      string `json:"raw"`
+	// View is an outside command's argv formatted for the card; null otherwise. Raw stays the verbatim text.
+	View *execcmd.View `json:"view"`
 	// Notes are the consequence notes of an outside command, by lexical match.
 	Notes []execcmd.Note `json:"notes"`
 	// Facts are consequences derived from the command's inputs, such as the kinds an apply creates.
@@ -138,7 +140,7 @@ func execItemParts(r ApprovalRequest) (approvals.Target, approvals.Operation, []
 	}
 	p := execPayload{
 		Effect: string(e.Plan.Effect), Declared: e.Declared,
-		Outside: e.Plan.Outside, Raw: e.Plan.Raw, Server: e.Server, Select: e.Select, Keeps: e.Keeps,
+		Outside: e.Plan.Outside, Raw: e.Plan.Raw, View: e.Plan.View, Server: e.Server, Select: e.Select, Keeps: e.Keeps,
 		Notes: append([]execcmd.Note{}, e.Plan.Notes...), Facts: []execcmd.Note{},
 	}
 	p.ReviewOffered, p.ReviewResult = r.OfferReview, r.ReviewOn

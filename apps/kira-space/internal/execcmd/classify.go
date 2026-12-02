@@ -14,7 +14,9 @@ type Plan struct {
 	Prompt bool `json:"prompt,omitempty"`
 	// Outside: not classified; the card shows Raw.
 	Outside bool   `json:"outside,omitempty"`
-	Raw     string `json:"raw,omitempty"`
+	Raw     string `json:"raw,omitempty"` // the agent's text, verbatim: the approval, rules and audit use it
+	// View is Raw as the card draws it: the command's argv, formatted and highlighted. Display only.
+	View *View `json:"view,omitempty"`
 	// Notes are consequence notes found lexically on an outside command's registered binaries.
 	Notes []Note `json:"notes,omitempty"`
 }
@@ -68,8 +70,13 @@ func renderCmd(c Cmd, rc RenderCtx) (Result, error) {
 // Outside builds the plan for a command no table covers: always prompts, hued destructive, raw text shown.
 func Outside(s Script, raw string) (Plan, error) {
 	var notes []Note
+	var view *View
 	for _, stage := range s.Stages {
 		for _, c := range stage {
+			if view == nil {
+				v := OutsideView(c)
+				view = &v
+			}
 			for _, a := range c.Argv {
 				if strings.Contains(a, "{{") {
 					return Plan{}, &Refusal{Code: "outside_template", Msg: "exec refused: {{variables}} resolve only in curl through the API tool, not in an unclassified command"}
@@ -82,7 +89,7 @@ func Outside(s Script, raw string) (Plan, error) {
 			}
 		}
 	}
-	return Plan{Effect: Destructive, Prompt: true, Outside: true, Raw: raw, Notes: notes}, nil
+	return Plan{Effect: Destructive, Prompt: true, Outside: true, Raw: raw, View: view, Notes: notes}, nil
 }
 
 // CheckDeclared refuses a declared effect lower than the classified one. A higher declaration is

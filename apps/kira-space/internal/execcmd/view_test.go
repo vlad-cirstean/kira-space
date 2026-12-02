@@ -369,6 +369,45 @@ func TestOutsideNotes(t *testing.T) {
 	}
 }
 
+// OutsideView walks a literal argv: verb words only for a registered binary, a flag's next word as its value
+// unless the table knows the flag as boolean, `=` splits, `--` starts the inner command, redirects follow.
+func TestOutsideView(t *testing.T) {
+	tests := []struct {
+		line  string
+		lines []string
+		sum   string // substring of the token summary
+	}{
+		{"kubectl delete pod web-1 --grace-period=0 --force --context kind-dev",
+			[]string{"kubectl delete pod web-1", "--grace-period=0", "--force", "--context kind-dev"},
+			"bin:kubectl verb:delete arg:pod arg:web-1 ⏎flag:--grace-period +sep:= +number:0 ⏎flag:--force ⏎flag:--context value:kind-dev"},
+		{"docker --context c run --privileged -v /a:/b alpine sh",
+			[]string{"docker --context c run", "--privileged", "-v /a:/b", "alpine sh"},
+			"flag:--context value:c verb:run ⏎flag:--privileged ⏎flag:-v value:/a:/b ⏎arg:alpine arg:sh"},
+		{"git push --force origin main", []string{"git push", "--force origin", "main"}, "verb:push ⏎flag:--force value:origin ⏎arg:main"},
+		{"terraform apply -auto-approve", []string{"terraform apply", "-auto-approve"}, "bin:terraform arg:apply ⏎flag:-auto-approve"},
+		{"kubectl exec web -it -- sh -c 'ls /'", []string{"kubectl exec web", "-it", "-- sh -c 'ls /'"}, "⏎sep:-- cmd:sh cmd:-c cmd:'ls /'"},
+		{"kubectl get pods -A web-1", []string{"kubectl get pods", "-A", "web-1"}, "⏎flag:-A ⏎arg:web-1"},
+		{"terraform plan > out.txt", []string{"terraform plan > out.txt"}, "sep:> path:out.txt"},
+	}
+	wt := t.TempDir()
+	for _, tc := range tests {
+		s, err := Parse(tc.line, wt)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.line, err)
+		}
+		v := OutsideView(s.Stages[0][0])
+		if got := lines(v); !slices.Equal(got, tc.lines) {
+			t.Errorf("%s\n got: %q\nwant: %q", tc.line, got, tc.lines)
+		}
+		if got := sum(v); !strings.Contains(got, tc.sum) {
+			t.Errorf("%s: tokens %s\n lack %s", tc.line, got, tc.sum)
+		}
+		if len(v.Fields) != 0 {
+			t.Errorf("%s: outside view has fields", tc.line)
+		}
+	}
+}
+
 func TestShellQuote(t *testing.T) {
 	for in, want := range map[string]string{"": "''", "a b": "'a b'", "it's": `'it'\''s'`, "$HOME": "'$HOME'", "a/b-c.d:e": "a/b-c.d:e"} {
 		if got := ShellQuote(in); got != want {
