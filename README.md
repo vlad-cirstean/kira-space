@@ -178,7 +178,6 @@ Per-engine adapter facts).
   queries. SQL completions, diagnostics and hovers come from a DDL document you paste in.
 - **Column masking (PII)** — mark a column as PII with one of six masks and preview the masked view
   live. Display-only: the data itself is never changed.
-- **Generate data** — fill a SQL table with fake rows, with per-column recipes inferred from types.
 - **Operations panel** — every database operation live, with duration, rows, command, cancel and
   re-run, plus a persisted operation log.
 - **Also** — three-tier caching with no speculative prefetch ([`docs/PERF.md`](docs/PERF.md)),

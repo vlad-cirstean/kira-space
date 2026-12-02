@@ -45,10 +45,6 @@ A Monaco panel detects JSON, XML, CSV, SQL, ISO-8601 timestamps, epoch seconds, 
 
 Preview a referenced row in a popover. Open it from there in a new pre-filtered tab. The cell menu has **Edit referenced row** to edit it in place. This works on engines that report foreign keys: PostgreSQL, MySQL, MariaDB and SQLite.
 
-## Generate data
-
-Fill a SQL table with fake rows. The app proposes a recipe per column from its type. Read-only connections do not offer it.
-
 ## Operations panel
 
 The panel lists every database operation live. Each row shows duration, rows and command. Cancel a running operation from its menu. Re-run a SQL operation from its menu; a truncated command cannot re-run. A persisted log keeps older operations; `Settings > Advanced` sets retention, 1 to 365 days, default 30.

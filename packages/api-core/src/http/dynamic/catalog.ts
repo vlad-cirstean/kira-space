@@ -250,8 +250,7 @@ async function loadGenerators(): Promise<(name: string) => string | null> {
   return (name: string): string | null => generate(name);
 }
 
-/** D2's callback, resolved once per session and reused thereafter — the same memoised-promise
- *  shape `views/grid/fakeData/generate.ts`'s `getFaker()` uses, for the same reason. */
+/** D2's callback, resolved once per session and reused thereafter. */
 export function loadDynamicGenerator(): Promise<(name: string) => string | null> {
   generatorPromise ??= loadGenerators().catch((e: unknown) => {
     generatorPromise = null;

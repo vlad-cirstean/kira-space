@@ -36,8 +36,8 @@ whatever sandbox a session happens to be in),
 - Bun is used as package manager, script runner and test runner for tooling only; every adapter is native Go, so nothing at runtime depends on Bun.
 - Vite builds apps/kira-space/frontend/src/studio into frontend/dist, which apps/kira-space/main.go embeds via //go:embed all:frontend/dist and serves through Wails' AssetOptions.Handler.
 - The query console's SQL Format button loads sql-formatter lazily through views/console/sqlFormatterEntry.ts's await import() (~37 KB gzip).
-- @faker-js/faker/locale/en is reached via two duplicated one-line entry files (views/grid/fakeData/fakerEntry.ts and packages/api-core/src/http/dynamic/fakerEntry.ts), duplicated because api-core is a no-app-import package (P12 D16(e), P1 D7 biome rule).
-- Rolldown folds the two identical faker entry files into one shared stub chunk, with the locale data (en-*.js, ~155 KB gzip) in its own shared chunk; generators.ts (58-entry $name to faker-call dispatch table) gets a third lazy chunk (~0.8 KB gzip).
+- @faker-js/faker/locale/en is reached only via packages/api-core/src/http/dynamic/fakerEntry.ts (API dynamic values), lazily from catalog.ts's dynamic import().
+- Rolldown emits a stub chunk for that entry, the locale data (en-*.js, ~155 KB gzip) in its own chunk, and generators.ts (58-entry $name to faker-call dispatch table) as a third lazy chunk (~0.8 KB gzip).
 - monaco-editor is loaded lazily via packages/workbench/src/editor/monaco.ts#loadMonaco() and monacoEntry.ts's dynamic import; every CodeMirror mount, including the SQL console and SchemaDialog.vue's DDL editor, sits behind this same memoised import, so it loads once on the first editor surface opened.
 - The repo file viewer's monaco.ts (apps/kira-space/frontend/src/views/repo/monaco.ts) re-exports the shared workbench Monaco bootstrap unchanged.
 - Measured in v1.9 P109, the Monaco chunk monacoEntry-*.js is 3 819.42 kB raw / 974.99 kB gzip, with CSS 161.81 kB raw / 24.56 kB gzip and one editor.worker-*.js of 300.37 kB raw loaded as a Worker.
@@ -1133,7 +1133,6 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - Only closing the tab or a successful commit clears the pending-change set.
 - ClickHouse tables get add-row only, staged the same way, because there is no addressable row to update/delete (a MergeTree PRIMARY KEY is a sparse index).
 - MongoDB/Redis/Kafka/SQS/S3 write immediately, gated per adapter by canInsert/canUpdate/canDelete capability, with no staging or preview.
-- The fake-data generator (P15) calls data.mutate directly with MutationRowOp[] batches built from per-column recipe plans, bypassing the pending-change set, because that store renders one un-virtualized DOM row per staged insert, which is wrong for thousands of rows.
 - `MonacoDiff` mounts Monaco on an inner `absolute inset-0` host: Monaco's diff root is `height: 100%` and measures itself, so it collapses to 0 under a parent with only `min-height`. Callers size it with a wrapper block, never a height class on the component.
 - The cell editor is a panel mounted by whichever view owns the tab (grid, documents, key/value, stream, console), not a global singleton; it appears only while the tab has a selected cell, and views like definition tabs never mount it. Its Show changes toggle diffs the buffer against the stored value (`SelectedCell.original` under a staged edit), using the shared `MonacoDiff` and `valueDiffSides`.
 - Redis and S3 are navigated only in a dedicated browse tab, one lazy level per screen over SCAN/ListObjectsV2, never as a recursive tree; their project-tree node is a leaf, and only the Up button and breadcrumb move between levels.
