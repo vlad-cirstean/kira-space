@@ -9,11 +9,12 @@ import '@workbench/testing/unit/window';
 import { describe, expect, test } from 'bun:test';
 import type { ConnectionSummary } from '@shared/domain/connection';
 import type { ExecuteResponse } from '@shared/protocol/dataOps';
-import { createTabularPageBuilder, type Page, unpagedPosition } from '@shared/protocol/page';
+import type { Page } from '@shared/protocol/page';
 import { restoreAfterEach } from '@workbench/testing/unit/restoreAfterEach';
 import { setActivePinia } from 'pinia';
 import { pinia } from '../../../frontend/src/state/pinia';
 import { benignTabsSave } from './support/benignTabsSave.ts';
+import { explainResult, scanPlan } from './support/consoleHarness.ts';
 
 setActivePinia(pinia);
 
@@ -40,27 +41,6 @@ const tabsStore = useTabsStore();
 const { useConsoleViewStore } = await import('../../../frontend/src/studio/views/console/state');
 const consoleViewStore = useConsoleViewStore();
 
-// Both clear the default 100,000-row threshold (packages/shared/domain/settings.ts) — flagged, but
-// by a wide margin apart, so worstIndex has a real "which one is actually worse" to get right.
-function scanPlanPage(rows: number): Page {
-  const builder = createTabularPageBuilder([
-    {
-      name: 'QUERY PLAN',
-      dataType: 'json',
-      typeClass: 'text',
-      nullable: false,
-      isPrimaryKey: false,
-      generated: false,
-    },
-  ]);
-  builder.appendRow([
-    JSON.stringify([
-      { Plan: { 'Node Type': 'Seq Scan', 'Relation Name': 't', 'Plan Rows': rows } },
-    ]),
-  ]);
-  return builder.finish(unpagedPosition(1));
-}
-
 function fakeResultPage(): Page {
   // biome-ignore lint/suspicious/noExplicitAny: minimal fake page, real run() only reads kind/rowCount
   return { kind: 'tabular', rowCount: 0 } as any;
@@ -76,15 +56,19 @@ describe('auto-explain worstIndex points at the worst flagged plan, not the firs
     } as ConnectionSummary);
     const tabId = tabsStore.openConsoleTab(connectionId, 'db');
 
+    // Both clear the default 100,000-row threshold — flagged, but by a wide margin apart, so
+    // worstIndex has a real "which one is actually worse" to get right.
+    // biome-ignore lint/suspicious/noExplicitAny: a minimal stub, not the real control.consoleExplain
+    (control as any).consoleExplain = () =>
+      Promise.resolve(
+        explainResult(
+          scanPlan(150_000), // statement 0: flagged, mild
+          scanPlan(9_000_000), // statement 1: flagged, far worse
+        ),
+      );
     // biome-ignore lint/suspicious/noExplicitAny: a minimal stub, not the real data.execute
     (data as any).execute = (): Promise<ExecuteResponse> =>
-      Promise.resolve({
-        pages: [
-          scanPlanPage(150_000), // statement 0: flagged, mild
-          scanPlanPage(9_000_000), // statement 1: flagged, far worse
-          fakeResultPage(), // the real run's own result
-        ],
-      });
+      Promise.resolve({ pages: [fakeResultPage()] }); // the real run's own result
 
     await consoleViewStore.run(tabId, ['SELECT * FROM small_but_over', 'SELECT * FROM huge']);
 

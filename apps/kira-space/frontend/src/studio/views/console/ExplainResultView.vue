@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Node as PlanNode } from '@bindings-internal/queryplan/models.js';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import InlineState from '@theme/components/InlineState.vue';
 import TextTooltip from '@theme/components/TextTooltip.vue';
@@ -12,7 +13,6 @@ import TreeTwisty from '@workbench/components/TreeTwisty.vue';
 import { computed, reactive, ref } from 'vue';
 import MonacoHost from '../../editor/MonacoHost.vue';
 import { getPlan } from './explainResults';
-import type { PlanNode } from './planModel';
 
 // The plan-result sibling of ConsoleResultGrid.vue, mounted instead of it when
 // the active result set's `kind` is 'plan' (ConsoleView.vue). Reads its own data from
@@ -41,7 +41,7 @@ const nativeCostLabel = computed(() => {
 const verdict = computed(() => {
   const p = plan.value;
   if (!p) return '';
-  if (p.estimatedRowsRead === undefined) {
+  if (p.estimatedRowsRead == null) {
     return p.kind === 'sqlite'
       ? t('studio.console.plan.sqliteNoEstimate.body')
       : t('studio.console.plan.noEstimate.body');
@@ -75,9 +75,9 @@ const flatRows = computed<FlatRow[]>(() => {
   if (!root) return [];
   const out: FlatRow[] = [];
   const walk = (node: PlanNode, depth: number, id: string): void => {
-    out.push({ node, depth, id, hasChildren: node.children.length > 0 });
+    out.push({ node, depth, id, hasChildren: (node.children?.length ?? 0) > 0 });
     if (collapsedIds.has(id)) return;
-    node.children.forEach((child, i) => {
+    (node.children ?? []).forEach((child, i) => {
       walk(child, depth + 1, `${id}.${i}`);
     });
   };
@@ -86,12 +86,12 @@ const flatRows = computed<FlatRow[]>(() => {
 });
 
 function metricsLine(node: PlanNode): string {
-  return node.metrics.map((m) => `${m.label}: ${m.value}`).join(' · ');
+  return (node.metrics ?? []).map((m) => `${m.label}: ${m.value}`).join(' · ');
 }
 
 const showRaw = ref(false);
 // Postgres/MySQL/MariaDB's raw text is one JSON document; ClickHouse's is a JSON plan plus an
-// appended ESTIMATE block (explain.ts's own composed text, not valid JSON on its own), and
+// appended ESTIMATE block (not valid JSON on its own), and
 // SQLite's is reconstructed tab-separated rows — 'plain' avoids CodeMirror's JSON linter flagging
 // either of the latter two as broken.
 const rawLanguage = computed(() =>
@@ -132,12 +132,12 @@ const rawLanguage = computed(() =>
       >
 
       <ul
-        v-if="plan.issues.length > 0"
+        v-if="(plan.issues?.length ?? 0) > 0"
         class="flex flex-col list-none m-0 p-0 gap-1"
         data-testid="explain-issues"
       >
         <li
-          v-for="(issue, i) in plan.issues"
+          v-for="(issue, i) in plan.issues ?? []"
           :key="i"
           class="flex items-start gap-1"
           :class="issue.severity === 'warn' ? 'text-warn' : 'text-muted-foreground'"
@@ -170,14 +170,14 @@ const rawLanguage = computed(() =>
             @toggle="toggleNode(row.id)"
           />
           <span class="font-data">{{ row.node.label }}</span>
-          <span v-if="row.node.estimatedRows !== undefined" class="plan-meta" :class="rowMeta">{{
+          <span v-if="row.node.estimatedRows != null" class="plan-meta" :class="rowMeta">{{
             t('studio.console.plan.nodeRows.label', { count: row.node.estimatedRows })
           }}</span>
           <span v-if="row.node.cost" class="plan-meta" :class="rowMeta">{{
             t('common.cost.label', { value: formatCount(row.node.cost.total) })
           }}</span>
           <span v-if="row.node.detail" :class="[rowMeta, 'font-data']">{{ row.node.detail }}</span>
-          <span v-if="row.node.metrics.length" class="plan-metrics" :class="rowMeta">{{
+          <span v-if="row.node.metrics?.length" class="plan-metrics" :class="rowMeta">{{
             metricsLine(row.node)
           }}</span>
         </div>
@@ -195,12 +195,9 @@ const rawLanguage = computed(() =>
         <span :class="rowMeta">{{ t('common.raw.label') }}</span>
       </div>
       <div v-if="showRaw" class="h-64 rounded-kira overflow-hidden" data-testid="explain-raw">
-        <MonacoHost :doc="plan.raw" :language="rawLanguage" readonly :autocomplete="false" />
+        <MonacoHost :doc="plan.raw ?? ''" :language="rawLanguage" readonly :autocomplete="false" />
       </div>
     </template>
     <InlineState v-else kind="empty">{{ t('studio.console.plan.empty.empty') }}</InlineState>
   </div>
-  <!-- P110 I2-16: `.verdict.warn`/`.issue-list li[.warn/.info]`/`.plan-row:hover` all moved onto
-       the template as ternaries/utilities -- `issue.severity` is exhaustively 'warn'/'info'
-       (planModel.ts's own PlanIssue), so the <li> ternary needs no default branch. -->
 </template>

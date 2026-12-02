@@ -1,8 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { DATA_OP } from '@shared/protocol/dataOps';
-import type { ColumnDescriptor } from '@shared/protocol/page';
 import type { ControlSnapshot, PortSnapshot } from '../../../ipc/support/types';
 import { IPC } from '../../support/ipcChannels';
+import { explainSnap } from './explainContract';
 import {
   APP_PATH,
   COMPOSITE_PK_PATH,
@@ -90,28 +89,6 @@ export const ITEMS_CONN = postgresConnectionSummary('conn-copy-items', 'Items DB
 const ITEMS = orderItemsFixture(ITEMS_CONN.id);
 export const ITEMS_SQL = 'SELECT * FROM app.order_items';
 
-const PLAN_JSON = JSON.stringify([
-  {
-    Plan: {
-      'Node Type': 'Seq Scan',
-      'Relation Name': 'order_items',
-      Alias: 'order_items',
-      'Total Cost': 3582.0,
-      'Plan Rows': 184153,
-      Filter: '(quantity > 3)',
-    },
-  },
-]);
-
-const PLAN_COLUMN: ColumnDescriptor = {
-  name: 'QUERY PLAN',
-  dataType: 'json',
-  typeClass: 'json',
-  nullable: false,
-  isPrimaryKey: false,
-  generated: false,
-};
-
 const DEFINITION = {
   path: ORDER_ITEMS_PATH,
   kind: 'table' as const,
@@ -163,40 +140,10 @@ export const ITEMS_CONTROL: ControlSnapshot[] = [
     args: { connectionId: ITEMS_CONN.id, path: ORDER_ITEMS_PATH, refresh: false, tabId: null },
     response: { definition: DEFINITION, source: 'server' },
   },
+  explainSnap('pg#flagged'),
 ];
 
-export const ITEMS_PORT: PortSnapshot[] = [
-  ...ITEMS.port,
-  {
-    op: DATA_OP.execute,
-    payload: {
-      connectionId: ITEMS_CONN.id,
-      path: ORDER_ITEMS_PATH,
-      statements: [
-        `EXPLAIN (FORMAT JSON, COSTS TRUE, VERBOSE FALSE, SETTINGS FALSE, BUFFERS FALSE) ${ITEMS_SQL}`,
-      ],
-    },
-    response: {
-      kind: 'execute',
-      pages: [
-        {
-          kind: 'tabular',
-          columns: [PLAN_COLUMN],
-          rows: [[PLAN_JSON]],
-          position: {
-            offset: 0,
-            pageSize: 1,
-            hasMore: false,
-            nextToken: null,
-            prevToken: null,
-            strategy: 'offset',
-          },
-          truncatedCells: 0,
-        },
-      ],
-    },
-  },
-];
+export const ITEMS_PORT: PortSnapshot[] = [...ITEMS.port];
 
 export const ITEMS_ALLOW: RegExp[] = [
   ...PG_ALLOW,

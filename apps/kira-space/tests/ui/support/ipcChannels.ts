@@ -420,6 +420,7 @@ export const IPC = {
   treeDefinition: 'kira:tree:definition',
   treeSchemaColumns: 'kira:tree:schemaColumns',
   treeInvalidate: 'kira:tree:invalidate',
+  consoleExplain: 'kira:console:explain',
   filtersList: 'kira:filters:list',
   filtersReplace: 'kira:filters:replace',
   httpSend: 'kira:http:send',

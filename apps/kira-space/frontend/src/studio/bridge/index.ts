@@ -1,6 +1,7 @@
 import * as AppService from '@bindings/appservice.js';
 import * as ConnectionConfigService from '@bindings/connectionconfigservice.js';
 import * as ConnectionsService from '@bindings/connectionsservice.js';
+import * as ConsoleService from '@bindings/consoleservice.js';
 import * as DataGripService from '@bindings/datagripservice.js';
 import * as DbMcpService from '@bindings/dbmcpservice.js';
 import * as FilesService from '@bindings/filesservice.js';
@@ -338,6 +339,12 @@ const studioControl = {
     ),
   treeInvalidate: (connectionId: string, path?: string): Promise<void> =>
     unwrap(TreeService.Invalidate({ connectionId, path: path ?? null })),
+
+  // Go composes, runs and parses the EXPLAIN (queryplan); an op-logged, Stop-cancellable execute.
+  consoleExplain: (
+    args: WailsModels.ConsoleExplainArgs,
+  ): Promise<WailsModels.ConsoleExplainResult> =>
+    unwrap(ConsoleService.Explain(args)).then((r) => trust<WailsModels.ConsoleExplainResult>(r)),
 
   filtersList: (connectionId: string): Promise<TreeVisibility> =>
     unwrap(FiltersService.List({ connectionId })).then((r) => trust<TreeVisibility>(r)),

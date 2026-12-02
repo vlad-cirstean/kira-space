@@ -29,6 +29,7 @@ import {
   PG_PORT,
 } from './studio/support/copyScenarios';
 import { typeInto } from './studio/support/editor';
+import { exactly, planBackendTexts } from './studio/support/explainContract';
 import { cellText, gridCell, gutterCell, headerCell } from './studio/support/grid';
 import {
   DB_PATH as MONGO_DB_PATH,
@@ -299,6 +300,10 @@ studioTest.describe('databases module', () => {
   const PALETTE = /^(red|amber|green|cyan|blue|magenta|grey)$/;
   const BYTES = /^[\d.,]+ (B|KB|MB|GB)$/;
   const BACKEND_NOTE = /^Composed from catalog metadata:/;
+  // Plan node labels, relation names, issue messages and metric values come from Go's queryplan as
+  // English text. Built from the contract plan's own strings, so view chrome still has to be
+  // catalog text.
+  const BACKEND_PLAN = exactly(planBackendTexts());
 
   // The DB MCP review fixtures (dbmcp.json, dbmcp-preview.json): connection name, file, columns.
   const DBMCP_FIXTURE =
@@ -545,7 +550,7 @@ studioTest.describe('databases module', () => {
     await page.click('[data-testid="console-explain"]');
     const result = view.locator('[data-testid="explain-result-view"]');
     await expect(result).toBeVisible();
-    await expectCatalogText(result, { allow: [...ITEMS_ALLOW, NAMES, SCHEMA] });
+    await expectCatalogText(result, { allow: [...ITEMS_ALLOW, NAMES, SCHEMA, BACKEND_PLAN] });
   });
 
   studioTest('definition view, structure and source', async ({ relaunch }) => {

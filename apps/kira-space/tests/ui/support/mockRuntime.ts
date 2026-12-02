@@ -368,6 +368,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   treeDefinition: 'TreeService.Definition',
   treeSchemaColumns: 'TreeService.SchemaColumns',
   treeInvalidate: 'TreeService.Invalidate',
+  consoleExplain: 'ConsoleService.Explain',
   filtersList: 'FiltersService.List',
   filtersReplace: 'FiltersService.Replace',
   httpSend: 'HttpService.Send',
