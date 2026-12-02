@@ -58,25 +58,14 @@ func LookPath(name, path string) (string, error) {
 }
 
 // Run spawns one command directly (never through a shell). Redirects are applied around the
-// process: `<` feeds its stdin, `>` and `>>` receive its stdout. Pipelines are not run: the caller
-// refuses more than one command. A non-zero exit is reported in Output, not as an error. A ctx that ends
+// process: `>` and `>>` receive its stdout. Nothing feeds stdin and pipelines are not run. A non-zero exit is reported in Output, not as an error. A ctx that ends
 // the run returns the output so far with the ctx's cause (ErrStopped, ErrTimeCap or the parent's).
 func Run(ctx context.Context, c Cmd, bin, dir string, env []string) (Output, error) {
-	var stdin []byte
 	var outFile *Redirect
-	for i, r := range c.Redirects {
-		switch r.Op {
-		case "<":
-			b, err := fileservice.Host().ReadFile(r.Path)
-			if err != nil {
-				return Output{}, fmt.Errorf("read %s: %w", r.Path, err)
-			}
-			stdin = b
-		default:
-			outFile = &c.Redirects[i]
-		}
+	for i := range c.Redirects {
+		outFile = &c.Redirects[i]
 	}
-	tail, err := toolexec.RunIOTail(ctx, bin, c.Argv[1:], dir, env, stdin, TailBytes)
+	tail, err := toolexec.RunIOTail(ctx, bin, c.Argv[1:], dir, env, nil, TailBytes)
 	res := Output{Stdout: string(tail.Stdout), Truncated: tail.Truncated}
 	var xe *toolexec.ExecError
 	if ctx.Err() != nil {

@@ -97,7 +97,7 @@ func renderCurl(argv []string, _ RenderCtx) (Result, error) {
 		names = append(names, n)
 	}
 	res := Result{
-		Binary: "curl", Verb: method, Effect: MethodEffect(method), Argv: argv, Host: host, Curl: req, Alone: true,
+		Binary: "curl", Verb: method, Effect: MethodEffect(method), Argv: argv, Host: host, Curl: req,
 		Summary: method + " " + host,
 		Details: curlDetails(method, host, req.Follow, len(form), names),
 	}

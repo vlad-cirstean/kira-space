@@ -201,23 +201,18 @@ func TestClassifyCurlFlags(t *testing.T) {
 	}
 }
 
-func TestClassifyCompose(t *testing.T) {
+func TestClassifyRedirectAndChains(t *testing.T) {
 	wt := t.TempDir()
-	p, err := classify(t, "kubectl --context dev get pods | kubectl --context dev get nodes", wt)
-	if err != nil || p.Effect != Read {
-		t.Fatalf("read pipe: %v %v", p.Effect, err)
+	for _, src := range []string{
+		"kubectl --context dev get pods | kubectl --context dev get nodes",
+		"kubectl --context dev get pods && kubectl --context dev delete pod x",
+		"curl https://a.test | kubectl --context dev get pods",
+	} {
+		if _, err := Parse(src, wt); err == nil || !strings.Contains(err.Error(), "pipes, && and ; are not part of the grammar") {
+			t.Errorf("%q: %v", src, err)
+		}
 	}
-	p, err = classify(t, "kubectl --context dev get pods && kubectl --context dev delete pod x", wt)
-	if err != nil || p.Effect != Destructive {
-		t.Fatalf("max effect over && chain: %v %v", p.Effect, err)
-	}
-	if _, err = classify(t, "kubectl --context dev get pods | kubectl --context dev delete pod x", wt); err == nil || !strings.Contains(err.Error(), "only read commands may be piped") {
-		t.Fatalf("write in pipe: %v", err)
-	}
-	if _, err = classify(t, "curl https://a.test | kubectl --context dev get pods", wt); err == nil || !strings.Contains(err.Error(), "must be the only command") {
-		t.Fatalf("curl in pipe: %v", err)
-	}
-	p, err = classify(t, "kubectl --context dev get pods > out.txt", wt)
+	p, err := classify(t, "kubectl --context dev get pods > out.txt", wt)
 	if err != nil || p.Effect != Write {
 		t.Fatalf("redirect out raises effect: %v %v", p.Effect, err)
 	}

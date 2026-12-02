@@ -36,21 +36,7 @@ func Classify(s Script, rc RenderCtx) (Plan, error) {
 			plan.Prompt = plan.Prompt || res.Prompt
 			sums = append(sums, res.Summary)
 		}
-		if len(out) > 1 {
-			for _, res := range out {
-				if res.Effect != Read {
-					return Plan{}, &Refusal{Code: "pipe_effect", Msg: "only read commands may be piped; " + res.Summary + " is " + string(res.Effect), Binary: res.Binary, Escapable: true}
-				}
-			}
-		}
 		plan.Stages = append(plan.Stages, out)
-	}
-	for _, stage := range plan.Stages {
-		for _, res := range stage {
-			if res.Alone && (len(stage) > 1 || len(plan.Stages) > 1) {
-				return Plan{}, &Refusal{Code: "alone", Msg: res.Binary + " must be the only command: no pipe, no &&", Binary: res.Binary, Escapable: true}
-			}
-		}
 	}
 	plan.Summary = strings.Join(sums, "; ")
 	return plan, nil
@@ -67,10 +53,8 @@ func renderCmd(c Cmd, rc RenderCtx) (Result, error) {
 	}
 	for _, rd := range c.Redirects {
 		res.Redirs = append(res.Redirs, rd)
-		if rd.Op != "<" {
-			res.Effect = MaxEffect(res.Effect, Write)
-			res.Details = append(res.Details, Detail{"Writes file", rd.Path})
-		}
+		res.Effect = MaxEffect(res.Effect, Write)
+		res.Details = append(res.Details, Detail{"Writes file", rd.Path})
 	}
 	return res, nil
 }

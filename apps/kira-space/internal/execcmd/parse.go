@@ -27,7 +27,7 @@ func reduce(code, format string, a ...any) *Refusal {
 
 // Redirect is a file redirect to a path inside the worktree (absolute, symlinks resolved).
 type Redirect struct {
-	Op   string // ">", ">>", "<"
+	Op   string // ">", ">>"
 	Path string
 }
 
@@ -37,7 +37,7 @@ type Cmd struct {
 	Redirects []Redirect
 }
 
-// Script is a `&&` chain of pipelines: Stages[i] is one pipeline.
+// Script is one command: Stages holds one stage of one command (pipes, && and ; never parse).
 type Script struct {
 	Stages [][]Cmd
 }
@@ -59,77 +59,48 @@ func Parse(src, worktree string) (Script, error) {
 		return Script{}, reduce("empty", "exec refused: empty command")
 	}
 	if len(f.Stmts) > 1 {
-		return Script{}, reduce("list", "exec refused: one command per call; join with && or send separate calls")
+		return Script{}, reduce("shell", errShell)
 	}
 	w := &walker{worktree: worktree}
-	if err := w.stmt(f.Stmts[0]); err != nil {
+	cmd, err := w.stmt(f.Stmts[0])
+	if err != nil {
 		return Script{}, err
 	}
-	if len(w.cur) > 0 {
-		w.script.Stages = append(w.script.Stages, w.cur)
-	}
-	return w.script, nil
+	return Script{Stages: [][]Cmd{{cmd}}}, nil
 }
+
+const errShell = "exec refused: pipes, && and ; are not part of the grammar: run one command"
 
 type walker struct {
 	worktree string
-	script   Script
-	cur      []Cmd
 }
 
-// stmt walks the `&&` level; pipes inside it fill cur via pipe.
-func (w *walker) stmt(s *syntax.Stmt) error {
+// stmt reduces the one statement to its command.
+func (w *walker) stmt(s *syntax.Stmt) (Cmd, error) {
 	if s.Background {
-		return reduce("background", "exec refused: background jobs (&) are not allowed")
+		return Cmd{}, reduce("background", "exec refused: background jobs (&) are not allowed")
 	}
 	if s.Coprocess {
-		return reduce("compound", "exec refused: coproc is not allowed")
+		return Cmd{}, reduce("compound", "exec refused: coproc is not allowed")
 	}
 	if s.Negated {
-		return reduce("compound", "exec refused: negation (!) is not allowed")
+		return Cmd{}, reduce("compound", "exec refused: negation (!) is not allowed")
 	}
 	switch c := s.Cmd.(type) {
 	case *syntax.BinaryCmd:
-		if len(s.Redirs) > 0 {
-			return reduce("redirect_kind", "exec refused: redirect on a compound command")
-		}
-		switch c.Op {
-		case syntax.AndStmt:
-			if err := w.stmt(c.X); err != nil {
-				return err
-			}
-			if len(w.cur) > 0 {
-				w.script.Stages = append(w.script.Stages, w.cur)
-				w.cur = nil
-			}
-			return w.stmt(c.Y)
-		case syntax.Pipe:
-			if err := w.stmt(c.X); err != nil {
-				return err
-			}
-			return w.stmt(c.Y)
-		case syntax.OrStmt:
-			return reduce("or", "exec refused: || is not allowed")
-		default:
-			return reduce("pipe_stderr", "exec refused: |& is not allowed")
-		}
+		return Cmd{}, reduce("shell", errShell)
 	case *syntax.CallExpr:
-		cmd, err := w.call(c, s.Redirs)
-		if err != nil {
-			return err
-		}
-		w.cur = append(w.cur, cmd)
-		return nil
+		return w.call(c, s.Redirs)
 	case *syntax.Subshell:
-		return reduce("subshell", "exec refused: subshells are not allowed")
+		return Cmd{}, reduce("subshell", "exec refused: subshells are not allowed")
 	case *syntax.Block:
-		return reduce("block", "exec refused: command groups are not allowed")
+		return Cmd{}, reduce("block", "exec refused: command groups are not allowed")
 	case *syntax.FuncDecl:
-		return reduce("compound", "exec refused: function definitions are not allowed")
+		return Cmd{}, reduce("compound", "exec refused: function definitions are not allowed")
 	case nil:
-		return reduce("empty", "exec refused: empty command")
+		return Cmd{}, reduce("empty", "exec refused: empty command")
 	default:
-		return reduce("compound", "exec refused: shell control flow and builtins are not allowed")
+		return Cmd{}, reduce("compound", "exec refused: shell control flow and builtins are not allowed")
 	}
 }
 
@@ -169,11 +140,11 @@ func (w *walker) redirect(r *syntax.Redirect) (Redirect, error) {
 	case syntax.AppOut:
 		op = ">>"
 	case syntax.RdrIn:
-		op = "<"
+		return Redirect{}, reduce("redirect_kind", "exec refused: < is not part of the grammar: no command reads stdin")
 	case syntax.Hdoc, syntax.DashHdoc, syntax.WordHdoc:
 		return Redirect{}, reduce("heredoc", "exec refused: here-documents and here-strings are not allowed")
 	default:
-		return Redirect{}, reduce("redirect_kind", "exec refused: only >, >> and < redirects to files are allowed")
+		return Redirect{}, reduce("redirect_kind", "exec refused: only > and >> redirects to files are allowed")
 	}
 	if r.N != nil {
 		return Redirect{}, reduce("redirect_kind", "exec refused: file-descriptor redirects are not allowed")

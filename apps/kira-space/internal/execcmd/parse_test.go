@@ -23,9 +23,11 @@ func TestParseRefusals(t *testing.T) {
 		{"loop", "for i in a; do ls; done", "compound"},
 		{"function", "f() { ls; }", "compound"},
 		{"background", "kubectl get pods &", "background"},
-		{"or", "kubectl get pods || ls", "or"},
-		{"semicolon list", "kubectl get pods; ls", "list"},
-		{"newline list", "kubectl get pods\nls", "list"},
+		{"or", "kubectl get pods || ls", "shell"},
+		{"and", "kubectl get pods && ls", "shell"},
+		{"pipe", "kubectl get pods | ls", "shell"},
+		{"semicolon list", "kubectl get pods; ls", "shell"},
+		{"newline list", "kubectl get pods\nls", "shell"},
 		{"assign", "X=1 kubectl get pods", "assign"},
 		{"assign only", "X=1", "assign"},
 		{"eval", "eval ls", "forbidden_cmd"},
@@ -34,7 +36,8 @@ func TestParseRefusals(t *testing.T) {
 		{"exec builtin", "exec ls", "forbidden_cmd"},
 		{"env", "env FOO=1 ls", "forbidden_cmd"},
 		{"sudo", "sudo ls", "forbidden_cmd"},
-		{"xargs", "ls | xargs rm", "forbidden_cmd"},
+		{"xargs", "xargs rm", "forbidden_cmd"},
+		{"stdin", "ls < in.txt", "redirect_kind"},
 		{"glob", "ls *.go", "glob"},
 		{"brace", "ls {a,b}", "brace"},
 		{"tilde", "ls ~/x", "tilde"},
@@ -72,8 +75,6 @@ func TestParseAccepts(t *testing.T) {
 		{"double quote", `curl -d "{\"a\":1}"`, [][][]string{{{"curl", "-d", `{"a":1}`}}}},
 		{"escaped space and glob", `ls a\ b \*`, [][][]string{{{"ls", "a b", "*"}}}},
 		{"quoted glob and dollar", `ls '*' '$X'`, [][][]string{{{"ls", "*", "$X"}}}},
-		{"pipe and and", "a x | b y && c z", [][][]string{{{"a", "x"}, {"b", "y"}}, {{"c", "z"}}}},
-		{"and chain", "a && b && c", [][][]string{{{"a"}}, {{"b"}}, {{"c"}}}},
 		{"comment", "ls # note", [][][]string{{{"ls"}}}},
 	}
 	for _, c := range cases {
@@ -107,7 +108,7 @@ func TestParseRedirects(t *testing.T) {
 	if got := s.Stages[0][0].Redirects; len(got) != 1 || got[0].Path != filepath.Join(root, "out.txt") || got[0].Op != ">" {
 		t.Fatalf("redirects = %+v", got)
 	}
-	if _, err := Parse("ls >> sub/../in.txt < in.txt", wt); err != nil {
+	if _, err := Parse("ls >> sub/../in.txt", wt); err != nil {
 		t.Fatalf("inside redirect refused: %v", err)
 	}
 	outside := t.TempDir()
