@@ -3,7 +3,7 @@
 Chapter v0.3.28, branch `chapter/v0.3.28`, tag `v0.3.28`. First phase `P769` (highest phase: `P768`,
 in `docs/history/07-v0.3.15.md`, chapter v0.3.27).
 
-Code review at chapter end: 2 rounds. Owner asked on 2026-12-02 to finish the 2 review rounds after P777, then do P778, then close (P780).
+Code review at chapter end: 2 rounds. Owner asked on 2026-12-02 to finish the 2 review rounds after P777, then do P778, then close (P781).
 
 Batch (owner request): up to 3 phases run as concurrent streams, see `plans/batch.md`. Batch A: P770,
 P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow as streams free up.
@@ -21,7 +21,8 @@ P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow a
 | P777 | Remove the lease tool and its queues | Done |
 | P778 | Exec approval card readability: docker, kubectl, gh (git, curl raw text) cards show the command tokenised, syntax-highlighted and wrapped one flag per line (flags grouped target/behaviour/output) like the SQL and API cards, plus labelled facts (effect, target, key parameters) and engineer-level notes on consequential flags (`--force`, `--privileged`, `--rm`, `-v`, `--squash`, `--grace-period=0`); raw command collapsed by default behind a disclosure on every exec card with a complete structured view, curl included (`outsideSubset` raw cards stay expanded); owner screenshots before and after | Not started |
 | P779 | Runs module: plus opens a terminal directly | Not started |
-| P780 | Chapter close | Not started |
+| P780 | Drop faker outside the API module: remove faker (fake-data generation: the library/dependency and every feature built on it) from the Studio module and every other place it is used, except the API module (HTTP request client), where it stays for now; the plan inventories every use (frontend and Go, settings, i18n, docs, tests), removes dependencies that become unused, keeps API-module behaviour intact (with its tests), and drops stored data/settings for removed features only where a migration is needed (minor-bump rule: no legacy code) | Not started |
+| P781 | Chapter close | Not started |
 
 ## P769
 
@@ -245,5 +246,18 @@ Owner request 2026-12-02: in the Runs module, pressing the plus button opens a n
 directly. Remove the select/picker step there. Keep other entries the picker offered reachable only
 if the plan finds a real remaining use (planner decides; default: remove the picker for the plus
 button).
+
+### Result
+
+## P780
+
+Plan: `plans/P780.md` (Opus).
+
+Owner request 2026-12-02: remove faker (fake-data generation: the faker library/dependency and every
+feature built on it) from the Studio module and from every other place it is used, except the API
+module (HTTP request client), where it stays for now. The plan inventories every use (frontend and
+Go, settings, i18n, docs, tests), removes dependencies that become unused, keeps API-module
+behaviour intact (with its tests), and drops stored data/settings for removed features only where a
+migration is needed (minor-bump rule: no legacy code).
 
 ### Result
