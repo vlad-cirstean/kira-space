@@ -9,7 +9,6 @@ repos: []
 registered:
     - name: app
       path: /work/app
-leases: []
 operations: []
 runs: []
 chain:

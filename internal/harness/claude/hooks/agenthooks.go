@@ -46,8 +46,6 @@ type Server struct {
 	shimPath        string
 	quotedShim      string
 	onEvent         func(harness.AgentEvent)
-	reply           func(harness.AgentEvent) harness.HookReply
-	replyFailed     func(harness.AgentEvent, harness.HookReply)
 	onStatusLine    func(string, harness.RateLimits)
 	statusLine      func() bool
 
@@ -106,7 +104,7 @@ func New(opts harness.HookOptions) (*Server, error) {
 
 	s := &Server{
 		hooksPath: hooksPath, quotedHooksPath: quotedHooksPath, shimPath: shimPath,
-		quotedShim: quotedShim, onEvent: opts.OnEvent, reply: opts.Reply, replyFailed: opts.ReplyFailed, onStatusLine: opts.OnStatusLine, statusLine: opts.StatusLine,
+		quotedShim: quotedShim, onEvent: opts.OnEvent, onStatusLine: opts.OnStatusLine, statusLine: opts.StatusLine,
 		ln: ln,
 	}
 	s.http = &http.Server{
@@ -132,7 +130,7 @@ func (s *Server) Status() harness.HookStatus {
 }
 
 // MCPToolTimeoutEnv lifts the CLI's 60 s limit on one MCP tool call: a tool that waits for the user, such
-// as Kira Space's state lease.acquire, holds its call open for up to 10 minutes.
+// as Kira Space's state call waiting on an approval, holds its call open for up to 10 minutes.
 var MCPToolTimeoutEnv = "MCP_TOOL_TIMEOUT=" + strconv.FormatInt(harness.MCPCallTimeout.Milliseconds(), 10)
 
 // Compose returns command with " --settings '<hooks.json>'" appended and the hook env vars a

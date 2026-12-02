@@ -113,24 +113,6 @@ func (q *eventQueue) enqueue(ev AgentEvent) {
 	}
 }
 
-// barrier returns once every event of the terminal enqueued before it has been handled.
-func (q *eventQueue) barrier(terminalID string) {
-	if !q.acquire() {
-		return
-	}
-	defer q.senders.Done()
-	q.mu.Lock()
-	l := q.lanes[terminalID]
-	if l == nil {
-		q.mu.Unlock()
-		return
-	}
-	ch := make(chan struct{})
-	l.items = append(l.items, queueItem{barrier: ch})
-	q.mu.Unlock()
-	<-ch
-}
-
 // barrierAll returns once every event of every terminal enqueued before it has been handled.
 func (q *eventQueue) barrierAll() {
 	if !q.acquire() {

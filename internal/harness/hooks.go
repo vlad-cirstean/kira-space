@@ -19,25 +19,10 @@ type HookOptions struct {
 	// arrival order per terminal only, and never after Hooks.Stop returns; the listener's own Close does not imply
 	// that, the hub does.
 	OnEvent func(AgentEvent)
-	// Reply, when set, is asked for each event before OnEvent, in the listener's own goroutine. A
-	// provider whose hook channel can answer (Claude) sends the reply back to the agent first, then
-	// runs OnEvent: the agent's hook has a short timeout that OnEvent's work must not eat.
-	Reply func(AgentEvent) HookReply
-	// ReplyFailed is called, before OnEvent, with a non-empty reply the listener could not deliver
-	// (the agent's hook timed out or hung up), so the reply's content is not lost.
-	ReplyFailed func(AgentEvent, HookReply)
 	// OnStatusLine receives rate limits a TUI session reports.
 	OnStatusLine func(terminalID string, rl RateLimits)
 	// StatusLine reports whether a new launch gets the usage feed; read per launch.
 	StatusLine func() bool
-}
-
-// HookReply is what a listener tells the agent in answer to one event. The zero value says nothing.
-type HookReply struct {
-	// Block, on a Stop, keeps the agent working: it is the reason shown to it.
-	Block string
-	// Context, on a UserPromptSubmit, is added to the prompt.
-	Context string
 }
 
 // HookListener is one running listener.
@@ -150,23 +135,12 @@ func (h *Hooks) Start() error {
 	return errors.Join(errs...)
 }
 
-// queued returns the options handed to listeners: OnEvent feeds the per-terminal ordered lanes. A Stop or
-// UserPromptSubmit reply waits for the terminal's earlier events first, so Tracker.HookReply's suppressIdle
-// handshake never meets an earlier queued Stop. Other kinds never wait. Caller holds h.mu.
+// queued returns the options handed to listeners: OnEvent feeds the per-terminal ordered lanes.
+// Caller holds h.mu.
 func (h *Hooks) queued() HookOptions {
 	opts := h.opts
-	q := h.q
-	if q == nil {
-		return opts
-	}
-	opts.OnEvent = q.enqueue
-	if reply := h.opts.Reply; reply != nil {
-		opts.Reply = func(ev AgentEvent) HookReply {
-			if ev.AgentID == "" && (ev.Event == EventTurnEnd || ev.Event == EventPrompt) {
-				q.barrier(ev.TerminalID)
-			}
-			return reply(ev)
-		}
+	if h.q != nil {
+		opts.OnEvent = h.q.enqueue
 	}
 	return opts
 }
