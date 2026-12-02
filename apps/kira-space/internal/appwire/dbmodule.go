@@ -375,9 +375,5 @@ func (r *registryShell) Open(rec shell.WindowRecord) {
 func (w *Wired) BindProofShell(open func(shell.WindowRecord)) { w.proofShell.open = open }
 
 func dockerOptions(opts Options, restore docker.RestoreStore) []docker.Option {
-	out := []docker.Option{docker.WithRestoreStore(restore)}
-	if opts.DockerHubAPI != "" {
-		out = append(out, docker.WithHubAPI(opts.DockerHubAPI))
-	}
-	return append(out, opts.DockerExtra...)
+	return append([]docker.Option{docker.WithRestoreStore(restore)}, opts.DockerExtra...)
 }

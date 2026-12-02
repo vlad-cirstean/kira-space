@@ -4,7 +4,6 @@ import DetailHeader from '@theme/components/DetailHeader.vue';
 import EmptyState from '@theme/components/EmptyState.vue';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
 import StatusDot from '@theme/components/StatusDot.vue';
-import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Badge } from '@theme/components/ui/badge';
 import { Button } from '@theme/components/ui/button';
@@ -18,7 +17,7 @@ import ViewToolbar from '@workbench/components/ViewToolbar.vue';
 import { computed, ref, watch } from 'vue';
 import { containerStateTone, publishedPorts, shortId } from '../lib/format';
 import type { ContainerAction } from '../queries';
-import { useContainerAction, useContainerDetail, useRegistryLink } from '../queries';
+import { useContainerAction, useContainerDetail } from '../queries';
 import { useDockerEditStore } from '../state/dockerEdit';
 import { useDockerStatsStore } from '../state/dockerStats';
 import { type DockerDetailTab, useDockerUiStore } from '../state/dockerUi';
@@ -40,7 +39,6 @@ const detail = useContainerDetail(id);
 const actions = useContainerAction();
 
 const c = computed(() => detail.data.value?.container);
-const registry = useRegistryLink(() => c.value?.imageId ?? '');
 const running = computed(() => c.value?.state === 'running');
 const isUp = running;
 const live = computed(() => (running.value ? stats.latest.get(props.containerId) : undefined));
@@ -174,17 +172,6 @@ function act(action: ContainerAction): void {
           <template #description>
             <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
               <span class="min-w-0 truncate" data-testid="docker-detail-image">{{ c.image }}</span>
-              <TooltipIconButton
-                v-if="registry.url.value"
-                icon="link-external"
-                :label="t('docker.detail.openRegistry.tooltip')"
-                :disabled="registry.checking.value"
-                data-testid="docker-detail-registry"
-                @click="registry.open()"
-              />
-              <span v-if="registry.missing.value" data-testid="docker-registry-missing">{{
-                t('docker.detail.registryMissing.status')
-              }}</span>
               <Identifier :value="c.id" :short="shortId" copyable data-testid="docker-detail-id" />
               <span v-if="c.status">{{ c.status }}</span>
               <span

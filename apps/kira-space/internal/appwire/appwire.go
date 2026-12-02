@@ -151,8 +151,6 @@ type Options struct {
 	TrackedUpdates ade.UpdatesConfig
 	// McpInstaller installs the DB MCP server into the agent's config; nil uses the active provider's.
 	McpInstaller harness.MCPInstaller
-	// DockerHubAPI replaces the Docker Hub base URL the image registry check calls (flow-test seam); empty keeps the default.
-	DockerHubAPI string
 	// DockerExtra appends docker options (flow-test seams for the restore tracker).
 	DockerExtra []docker.Option
 	// ExecEnv replaces the login-shell probe for exec's PATH and kubeconfig (flow-test seam).

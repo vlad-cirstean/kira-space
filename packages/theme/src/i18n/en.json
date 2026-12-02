@@ -4043,14 +4043,8 @@
         "description": "It was removed, or the engine changed.",
         "title": "Container not found"
       },
-      "openRegistry": {
-        "tooltip": "Open in registry"
-      },
       "recreating": {
         "loading": "Recreating…"
-      },
-      "registryMissing": {
-        "status": "No registry page found"
       },
       "sections": {
         "aria": "Container sections"

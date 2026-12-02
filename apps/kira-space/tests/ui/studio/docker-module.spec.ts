@@ -1,13 +1,11 @@
 import en from '../../../../../packages/theme/src/i18n/en.json';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
-import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
 import {
   container,
   ENDPOINT,
-  IMAGES,
   OK_STATUS,
   openContainer,
   openDocker,
@@ -341,121 +339,6 @@ test('engine overview tabulates containers with humanized stats; section tabs sh
   );
   await page.locator('[data-testid="docker-overview-home"]').click();
   await expect(page.locator('[data-testid="docker-engine-overview"]')).toBeVisible();
-});
-
-const registryLink = (key: string) =>
-  contract<{ url: string; unconfirmed: boolean }>('docker-registry', `DockerService.${key}`);
-
-test('contract: image detail registry button asks Hub only on click, then opens the URL', async ({
-  relaunch,
-}) => {
-  const candidate = registryLink('ImageRegistry#unconfirmed');
-  const hub = registryLink('ConfirmImageRegistry#hub');
-  let confirms = 0;
-  const { page, control } = await setupDocker(relaunch, {
-    handlers: {
-      ImageRegistry: (a) =>
-        (a as { id: string }).id === IMAGES[0].id ? candidate : { url: '', unconfirmed: false },
-      ConfirmImageRegistry: () => {
-        confirms += 1;
-        return hub;
-      },
-    },
-  });
-  await openDocker(page);
-  await page.locator('[data-testid="docker-section-images"]').click();
-
-  const alpine = page.locator('[data-testid="docker-row"]', { hasText: IMAGES[0].tags[0] });
-  const none = page.locator('[data-testid="docker-row"]', { hasText: IMAGES[1].tags[0] });
-  await none.click();
-  await expect(page.locator('[data-testid="docker-resource-title"]')).toHaveText(IMAGES[1].tags[0]);
-  await expect(page.locator('[data-testid="docker-resource-registry"]')).toHaveCount(0);
-
-  await alpine.click();
-  await expect(page.locator('[data-testid="docker-resource-registry"]')).toBeVisible();
-  const header = page.locator('[data-testid="docker-resource-detail"] [data-slot="detail-header"]');
-  await expect(header.getByRole('heading', { level: 2 })).toHaveText(IMAGES[0].tags[0]);
-  await expect(header.locator('[data-testid="docker-resource-registry"]')).toBeVisible();
-  await expect(
-    page
-      .locator('[data-testid="docker-resource-detail"]')
-      .getByRole('heading', { level: 3, name: 'Details' }),
-  ).toBeVisible();
-  expect(confirms).toBe(0);
-  await page.locator('[data-testid="docker-resource-registry"]').click();
-  await expect
-    .poll(() => control.log().filter((e) => e.channel === IPC.linkOpenExternal))
-    .toHaveLength(1);
-  expect(confirms).toBe(1);
-  expect(control.log().find((e) => e.channel === IPC.linkOpenExternal)?.args).toMatchObject({
-    url: hub.url,
-  });
-});
-
-test('contract: registry button shows "No registry page found" when Hub has none', async ({
-  relaunch,
-}) => {
-  const candidate = registryLink('ImageRegistry#unconfirmed');
-  const none = registryLink('ConfirmImageRegistry#local');
-  const { page, control } = await setupDocker(relaunch, {
-    handlers: { ImageRegistry: () => candidate, ConfirmImageRegistry: () => none },
-  });
-  await openDocker(page);
-  await openContainer(page, 'solo');
-
-  await expect(page.locator('[data-testid="docker-registry-missing"]')).toHaveCount(0);
-  await page.locator('[data-testid="docker-detail-registry"]').click();
-  await expect(page.locator('[data-testid="docker-registry-missing"]')).toHaveText(
-    'No registry page found',
-  );
-  expect(control.log().filter((e) => e.channel === IPC.linkOpenExternal)).toHaveLength(0);
-});
-
-test('registry missing label clears after a later successful click', async ({ relaunch }) => {
-  const candidate = registryLink('ImageRegistry#unconfirmed');
-  const none = registryLink('ConfirmImageRegistry#local');
-  const hub = registryLink('ConfirmImageRegistry#hub');
-  let confirms = 0;
-  const { page, control } = await setupDocker(relaunch, {
-    handlers: {
-      ImageRegistry: () => candidate,
-      ConfirmImageRegistry: () => {
-        confirms += 1;
-        return confirms === 1 ? none : hub;
-      },
-    },
-  });
-  await openDocker(page);
-  await openContainer(page, 'solo');
-
-  await page.locator('[data-testid="docker-detail-registry"]').click();
-  await expect(page.locator('[data-testid="docker-registry-missing"]')).toBeVisible();
-  await page.locator('[data-testid="docker-detail-registry"]').click();
-  await expect(page.locator('[data-testid="docker-registry-missing"]')).toHaveCount(0);
-  await expect
-    .poll(() => control.log().filter((e) => e.channel === IPC.linkOpenExternal))
-    .toHaveLength(1);
-});
-
-test('a named-registry image opens without a Hub check', async ({ relaunch }) => {
-  let confirms = 0;
-  const { page, control } = await setupDocker(relaunch, {
-    handlers: {
-      ImageRegistry: () => ({ url: 'https://ghcr.io/acme/app', unconfirmed: false }),
-      ConfirmImageRegistry: () => {
-        confirms += 1;
-        return { url: '', unconfirmed: false };
-      },
-    },
-  });
-  await openDocker(page);
-  await openContainer(page, 'solo');
-
-  await page.locator('[data-testid="docker-detail-registry"]').click();
-  await expect
-    .poll(() => control.log().filter((e) => e.channel === IPC.linkOpenExternal))
-    .toHaveLength(1);
-  expect(confirms).toBe(0);
 });
 
 test('start is green, stop is red, and a selected row has no bar', async ({ relaunch }) => {

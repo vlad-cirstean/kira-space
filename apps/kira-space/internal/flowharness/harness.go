@@ -94,7 +94,6 @@ type options struct {
 	updates         *ade.UpdatesConfig
 	wayland         bool
 	windowFocus     bool
-	dockerHubAPI    string
 	dockerExtra     []docker.Option
 	dbMcpLimits     []dbmcp.Limit
 	heldCaps        *[2]int
@@ -190,9 +189,6 @@ func WithProvider(ps ...harness.Provider) Opt { return func(o *options) { o.prov
 // WithWindowFocus replaces the window registry's focus state and raise with App.Focus, for prompt
 // raise tests.
 func WithWindowFocus() Opt { return func(o *options) { o.windowFocus = true } }
-
-// WithDockerHubAPI points the Docker image registry check at base instead of Docker Hub.
-func WithDockerHubAPI(base string) Opt { return func(o *options) { o.dockerHubAPI = base } }
 
 // WithDockerOptions appends options to the Docker service (restore tracker timing and boot probe).
 func WithDockerOptions(opts ...docker.Option) Opt {
@@ -488,7 +484,7 @@ func (a *App) build() {
 	a.W, err = appwire.Build(appwire.Options{
 		UpdateChecker: a.opts.updateChecker, Cipher: cipher, DbMcpPort: dbMcpPort,
 		Authorizer:   localauth.New(time.Now, a.OSAuth.evaluate, a.OSAuth.isAvailable),
-		McpInstaller: a.McpInstaller, WindowFocus: focus, DockerHubAPI: a.opts.dockerHubAPI, DockerExtra: a.opts.dockerExtra,
+		McpInstaller: a.McpInstaller, WindowFocus: focus, DockerExtra: a.opts.dockerExtra,
 		ExecEnv:   execEnv,
 		Providers: registry,
 		GitHosts:  githostproviders.New(ghOptions, append([]githost.Provider{azure.New(az)}, a.opts.gitHosts...)...), TrackerGrace: a.opts.trackerGrace, SessionRestoreWindow: a.opts.restoreWindow, RebaseTimeout: a.opts.rebaseTimeout, TaskRequestWait: a.opts.taskWait, CallWait: a.opts.callWait, SmartTimeout: a.opts.smartTimeout, Sandbox: a.opts.sandbox, ScheduleTimeout: a.opts.scheduleTimeout, Clock: a.opts.clock, MobilePoll: a.opts.mobilePoll, MobileNow: a.opts.mobileNow, ChangeRequestSync: a.opts.crSync, TrackedUpdates: *a.opts.updates,
