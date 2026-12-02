@@ -8874,6 +8874,9 @@
         "agentPush": {
           "loading": "Pushing branch…"
         },
+        "agentReconcile": {
+          "loading": "Updating the task rows…"
+        },
         "agentRename": {
           "loading": "Renaming branch…"
         },
@@ -9073,6 +9076,9 @@
           },
           "mismatch": {
             "label": "Assigned {assigned}, worktree has {checkedOut}"
+          },
+          "missing": {
+            "label": "Branch missing: {branch} and its worktree were removed outside Kira Space"
           }
         },
         "empty": "No tasks yet",

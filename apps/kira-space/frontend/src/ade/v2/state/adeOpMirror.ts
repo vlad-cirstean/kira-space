@@ -12,6 +12,7 @@ const AGENT_KINDS: Record<string, AdeOpKind> = {
   agentRename: 'agentRename',
   agentChange: 'agentChange',
   agentWorktreeRemove: 'agentWorktreeRemove',
+  agentReconcile: 'agentReconcile',
 };
 const MCP_KINDS: Record<string, AdeOpKind> = {
   'remote.fetch': 'agentFetch',

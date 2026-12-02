@@ -74,6 +74,11 @@ const branch = computed(() => props.row.branch);
 const graph = computed(() => props.model.view.graph);
 // What the worktree folder holds against the assigned branch; null while the row has no worktree.
 const checkout = computed(() => {
+  if (props.row.branch.branchMissing)
+    return {
+      mismatch: true,
+      text: t('space.ade.panel.checkout.missing.label', { branch: props.row.branch.name }),
+    };
   const held = props.row.checkedOut;
   if (held === 'HEAD')
     return { mismatch: true, text: t('space.ade.panel.checkout.detachedCommit.label') };

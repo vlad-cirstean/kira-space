@@ -35,7 +35,8 @@ export type AdeOpKind =
   | 'agentChange'
   | 'agentWorktreeRemove'
   | 'agentFetch'
-  | 'agentPush';
+  | 'agentPush'
+  | 'agentReconcile';
 
 export interface AdeOp {
   /** One op per id at a time: `<kind>:<target>`, the target being what the op acts on (branch, session,
@@ -102,6 +103,8 @@ export function opLoadingText(kind: AdeOpKind): string {
       return t('space.ade.ops.agentWorktreeRemove.loading');
     case 'agentFetch':
       return t('space.ade.ops.agentFetch.loading');
+    case 'agentReconcile':
+      return t('space.ade.ops.agentReconcile.loading');
     case 'agentPush':
       return t('space.ade.ops.agentPush.loading');
   }

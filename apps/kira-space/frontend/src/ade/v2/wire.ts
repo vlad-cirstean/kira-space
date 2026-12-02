@@ -295,6 +295,8 @@ export interface Branch {
   worktree: string /* where the branch is checked out for this row; '' none or detached */;
   /** Set when the row's own worktree is detached because its branch is checked out elsewhere. */
   detached?: BranchDetached;
+  /** Set when the row's branch and worktree were removed outside Kira Space. */
+  branchMissing?: boolean;
   /** The other live rows of the same repo and branch name. */
   shared?: BranchPeer[];
   setup: WorktreeSetup | null /* null until a worktree exists */;
