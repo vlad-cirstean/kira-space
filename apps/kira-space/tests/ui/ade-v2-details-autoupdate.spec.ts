@@ -49,7 +49,7 @@ const editedProofs = () => {
   };
 };
 
-// Proofs start collapsed: steps and diagrams render only after the toggle opens the entry.
+// Proofs start collapsed: steps and markdown render only after the toggle opens the entry.
 async function expandProof(page: Page): Promise<void> {
   const toggle = page.locator(t('ade-proof-toggle')).first();
   await toggle.click();
@@ -81,7 +81,7 @@ test('contract: a board push refetches the task proofs and redraws the edited pr
     { channel: IPC.adeTaskProofs, response: oldProofs() },
     {
       channel: IPC.proofStep,
-      response: contract('ade-proof-chain', 'ProofService.Step#diagram'),
+      response: contract('ade-proof-chain', 'ProofService.Step#markdown'),
     },
   ]);
   await openTask(page, TASK);
@@ -90,14 +90,14 @@ test('contract: a board push refetches the task proofs and redraws the edited pr
   await expandProof(page);
   const steps = page.locator(`${t('ade-task-chain')} ${t('ade-proof-step')}`);
   await expect(steps).toHaveCount(2);
-  await expect(page.locator(`${t('ade-proof-step')}[data-view="diagram"]`)).toHaveCount(1);
+  await expect(page.locator(`${t('ade-proof-step')}[data-view="markdown"]`)).toHaveCount(1);
 
   const before = calls(control, IPC.adeTaskProofs).length;
   control.respond(IPC.adeTaskProofs, editedProofs());
   await emitWailsEvent(page, IPC.adeTaskBoardChanged, board('event:kira:adetask:board#proofEdit'));
   await expect.poll(() => calls(control, IPC.adeTaskProofs).length).toBeGreaterThan(before);
   await expect(steps).toHaveCount(1);
-  await expect(page.locator(`${t('ade-proof-step')}[data-view="diagram"]`)).toHaveCount(0);
+  await expect(page.locator(`${t('ade-proof-step')}[data-view="markdown"]`)).toHaveCount(0);
 });
 
 test('a board push for another task does not refetch this task proofs', async ({ relaunch }) => {
@@ -105,7 +105,7 @@ test('a board push for another task does not refetch this task proofs', async ({
     { channel: IPC.adeTaskProofs, response: oldProofs() },
     {
       channel: IPC.proofStep,
-      response: contract('ade-proof-chain', 'ProofService.Step#diagram'),
+      response: contract('ade-proof-chain', 'ProofService.Step#markdown'),
     },
   ]);
   await openTask(page, TASK);
@@ -118,18 +118,18 @@ test('a board push for another task does not refetch this task proofs', async ({
   expect(calls(control, IPC.adeTaskProofs).length).toBe(before);
 });
 
-test('a board push moves an open diagram step to the bumped rev', async ({ relaunch }) => {
+test('a board push moves an open markdown step to the bumped rev', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskProofs, response: oldProofs() },
     {
       channel: IPC.proofStep,
-      response: contract('ade-proof-chain', 'ProofService.Step#diagram'),
+      response: contract('ade-proof-chain', 'ProofService.Step#markdown'),
     },
   ]);
   await openTask(page, TASK);
   await page.locator(t('ade-panel-tab-details')).click();
   await expandProof(page);
-  await expect(page.locator(t('ade-proof-diagram'))).toBeVisible();
+  await expect(page.locator(t('ade-proof-markdown'))).toBeVisible();
   const stepRevs = () => calls(control, IPC.proofStep).map((c) => (c.args as { rev: number }).rev);
   expect(stepRevs()).not.toContain(2);
   const bumped = oldProofs();

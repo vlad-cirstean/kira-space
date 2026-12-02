@@ -55,7 +55,7 @@ const SHOT_PAGES: Record<string, readonly ShotId[]> = {
   'space/workflows': ['build-start-workflow', 'build-start-step'],
   'space/proof': [
     'build-proof-window',
-    'build-proof-chart',
+    'build-proof-markdown',
     'build-proof-diagram',
     'build-proof-compare',
     'build-proof-chain',

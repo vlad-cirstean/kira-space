@@ -29,9 +29,9 @@ studioTest('build proof window', async ({ relaunch, uiServer, consoleErrors }) =
   await shoot(win, 'build-proof-window', consoleErrors);
 
   await tab(win, 'Exports per day').click();
-  await expect(win.locator(t('proof-chart'))).toBeVisible();
+  await expect(win.locator(t('proof-markdown'))).toBeVisible();
   await ready(win);
-  await shoot(win, 'build-proof-chart', consoleErrors);
+  await shoot(win, 'build-proof-markdown', consoleErrors);
 
   await tab(win, 'Export flow').click();
   await expect(win.locator(`${t('proof-diagram')} svg`)).toBeVisible();
@@ -50,7 +50,7 @@ studioTest('build proof compare', async ({ relaunch, uiServer, consoleErrors }) 
   await expect(win.locator(t('proof-change-step-2'))).toHaveAttribute('data-diff', 'changed');
   await win.locator(t('proof-view-compare')).click();
   await tab(win, 'Exports per day').click();
-  await expect(win.locator(`${t('proof-compare-new')} ${t('proof-chart')}`)).toBeVisible();
+  await expect(win.locator(`${t('proof-compare-new')} ${t('proof-markdown')}`)).toBeVisible();
   await ready(win);
   await shoot(win, 'build-proof-compare', consoleErrors);
 });

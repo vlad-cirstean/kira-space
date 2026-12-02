@@ -81,10 +81,10 @@ export const BUILD_SECTIONS: readonly BuildSection[] = [
     name: 'Prove it works',
     pitch:
       'A claim that it works needs evidence. The agent records proof, and you read it in a window of its own.',
-    body: 'A proof session holds ordered steps: tables, charts, diagrams and key values from your databases. An agent edit to a proof waits for you, with a compare view. The proof joins the task Details tab, next to the handover notes.',
+    body: 'A proof session holds ordered steps: tables, markdown with charts and diagrams, and key values from your databases. An agent edit to a proof waits for you, with a compare view. The proof joins the task Details tab, next to the handover notes.',
     shots: [
       'build-proof-window',
-      'build-proof-chart',
+      'build-proof-markdown',
       'build-proof-diagram',
       'build-proof-compare',
       'build-proof-chain',

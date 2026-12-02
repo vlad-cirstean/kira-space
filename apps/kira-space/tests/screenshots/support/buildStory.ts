@@ -506,6 +506,22 @@ const proofStepFx = (base: string, key: string, ordinal: number, patch: Rec = {}
   ...patch,
 });
 
+/** A markdown step: the numbers as a table, then the same as a mermaid bar chart. */
+const exportsPerDay = (counts: number[]): string =>
+  [
+    '| day | exports |',
+    '| --- | --- |',
+    ...DAYS.map((d, i) => `| ${d} | ${counts[i]} |`),
+    '',
+    '```mermaid',
+    'xychart-beta',
+    '  title "Exports per day"',
+    `  x-axis [${DAYS.join(', ')}]`,
+    '  y-axis "exports" 0 --> 600',
+    `  bar [${counts.join(', ')}]`,
+    '```',
+  ].join('\n');
+
 const proofSteps = (changed: boolean): Rec[] => {
   const perDay = [412, 388, 455, 420, 502, 96, 71];
   return [
@@ -531,29 +547,15 @@ const proofSteps = (changed: boolean): Rec[] => {
         ],
       },
     }),
-    proofStepFx('proof-chart', 'bar', 2, {
+    proofStepFx('proof-markdown', 'table-bar', 2, {
       description: 'Exports per day',
       source: 'postgres',
-      data: {
-        horizontal: false,
-        stacked: false,
-        type: 'bar',
-        x: { name: 'day', type: 'category' },
-        y: { name: 'exports', unit: '' },
-        series: [
-          {
-            name: 'exports',
-            points: DAYS.map((d, i) => [d, i === 4 && changed ? 540 : perDay[i]]),
-          },
-        ],
-      },
+      data: { text: exportsPerDay(perDay.map((n, i) => (i === 4 && changed ? 540 : n))) },
     }),
-    proofStepFx('proof-diagram', 'flowchart', 3, {
+    proofStepFx('proof-markdown', 'flowchart', 3, {
       description: 'Export flow',
       data: {
-        type: 'flowchart',
-        source:
-          'flowchart LR\n  Button[Export button] --> Route[GET /orders.csv]\n  Route --> Query[(orders)]\n  Query --> Csv[CSV file]',
+        text: '```mermaid\nflowchart LR\n  Button[Export button] --> Route[GET /orders.csv]\n  Route --> Query[(orders)]\n  Query --> Csv[CSV file]\n```',
       },
     }),
     proofStepFx('proof', 'keyvalue', 4, {
@@ -626,7 +628,7 @@ export function storyProof(pending = false): ControlSnapshot[] {
 
 /** Task Details chain: one agent proof plus the story's handover notes. */
 export function storyProofChain(): ControlSnapshot[] {
-  const steps = proofSteps(false).filter((s) => s.view !== 'diagram');
+  const steps = proofSteps(false).filter((s) => s.view !== 'markdown');
   return [
     {
       channel: IPC.adeTaskProofs,

@@ -19,8 +19,7 @@ const fixture = (
     | 'proof'
     | 'proof-pending'
     | 'proof-explained'
-    | 'proof-chart'
-    | 'proof-diagram'
+    | 'proof-markdown'
     | 'proof-image'
     | 'proof-stale',
   key: string,
@@ -115,49 +114,53 @@ export function stepSnapshot(
   };
 }
 
-export const chartSession = (): Json => ({
-  ...fixture('proof-chart', 'ProofService.Session'),
+export const markdownSession = (): Json => ({
+  ...fixture('proof-markdown', 'ProofService.Session'),
   id: SESSION_ID,
   taskId: TASK_ID,
   closedAt: CLOSED_AT,
 });
-export const chartPendingSession = (): Json => ({
-  ...fixture('proof-chart', 'ProofService.Session#pending'),
+export const markdownPendingSession = (): Json => ({
+  ...fixture('proof-markdown', 'ProofService.Session#pending'),
   id: PENDING_ID,
   taskId: TASK_ID,
   closedAt: CLOSED_AT,
 });
-export const chartViewStates = (): ProofViewStateEntry[] =>
-  fixture('proof-chart', 'ProofService.ViewState#chart') as unknown as ProofViewStateEntry[];
+export const markdownViewStates = (): ProofViewStateEntry[] =>
+  fixture('proof-markdown', 'ProofService.ViewState#scroll') as unknown as ProofViewStateEntry[];
 
-export type ChartKey = 'line' | 'bar' | 'histogram' | 'area' | 'scatter' | 'pie' | 'bar-new';
+export type MarkdownKey = 'table-bar' | 'pie' | 'flowchart' | 'sequence' | 'table-bar-new';
 
-/** A chart step from the Go-written contract; `patch` overrides any field of the step. */
-export function chartStep(
+/** A markdown step from the Go-written contract; `patch` overrides any field of the step. */
+export function markdownStep(
   sessionId: string,
   rev: number,
   ordinal: number,
-  key: ChartKey,
+  key: MarkdownKey,
   patch: Json = {},
 ): ControlSnapshot {
   return {
     channel: IPC.proofStep,
     args: { sessionId, rev, ordinal },
-    response: { ...fixture('proof-chart', `ProofService.Step#${key}`), ordinal, ...patch },
+    response: { ...fixture('proof-markdown', `ProofService.Step#${key}`), ordinal, ...patch },
   };
 }
 
-export const CHART_KEYS: ChartKey[] = ['line', 'bar', 'histogram', 'area', 'scatter', 'pie'];
+/** The markdown text a contract step stores. */
+export const markdownText = (key: MarkdownKey): string =>
+  String(fixture('proof-markdown', `ProofService.Step#${key}`).data.text);
 
-/** Boot snapshots for the chart session; steps 1-6 in the contract's order. */
-export function chartControl(
+export const MARKDOWN_KEYS: MarkdownKey[] = ['table-bar', 'pie', 'flowchart', 'sequence'];
+
+/** Boot snapshots for the markdown session; steps 1-4 in the contract's order. */
+export function markdownControl(
   extra: ControlSnapshot[] = [],
   patches: Record<number, Json> = {},
 ): ControlSnapshot[] {
   return [
     { channel: IPC.proofWindowTarget, response: { sessionId: SESSION_ID } },
-    { channel: IPC.proofSession, response: chartSession() },
-    ...CHART_KEYS.map((key, i) => chartStep(SESSION_ID, 1, i + 1, key, patches[i + 1])),
+    { channel: IPC.proofSession, response: markdownSession() },
+    ...MARKDOWN_KEYS.map((key, i) => markdownStep(SESSION_ID, 1, i + 1, key, patches[i + 1])),
     ...extra,
   ];
 }
@@ -264,42 +267,6 @@ export async function diffClipboardImage(
     },
     { b64: shot.toString('base64'), index },
   );
-}
-
-export type DiagramKey = 'flowchart' | 'sequence' | 'image' | 'broken';
-export const DIAGRAM_KEYS: DiagramKey[] = ['flowchart', 'sequence', 'image', 'broken'];
-
-/** A diagram step from the Go-written contract; `patch` overrides any field of the step. */
-export function diagramStep(
-  sessionId: string,
-  rev: number,
-  ordinal: number,
-  key: DiagramKey,
-  patch: Json = {},
-): ControlSnapshot {
-  return {
-    channel: IPC.proofStep,
-    args: { sessionId, rev, ordinal },
-    response: { ...fixture('proof-diagram', `ProofService.Step#${key}`), ordinal, ...patch },
-  };
-}
-
-/** Boot snapshots for the diagram session; steps 1-4 in the contract's order. */
-export function diagramControl(extra: ControlSnapshot[] = []): ControlSnapshot[] {
-  return [
-    { channel: IPC.proofWindowTarget, response: { sessionId: SESSION_ID } },
-    {
-      channel: IPC.proofSession,
-      response: {
-        ...fixture('proof-diagram', 'ProofService.Session'),
-        id: SESSION_ID,
-        taskId: TASK_ID,
-        closedAt: CLOSED_AT,
-      },
-    },
-    ...DIAGRAM_KEYS.map((key, i) => diagramStep(SESSION_ID, 1, i + 1, key)),
-    ...extra,
-  ];
 }
 
 export type ImageKey = 'jpeg' | 'png' | 'svg' | 'tall';

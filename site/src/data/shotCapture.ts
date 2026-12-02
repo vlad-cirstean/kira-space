@@ -79,7 +79,7 @@ export const SHOT_CAPTURE = {
   },
   'build-review-actions': { kind: 'floating', selector: '[role="menu"]' },
   'build-proof-window': { kind: 'window' },
-  'build-proof-chart': { kind: 'window' },
+  'build-proof-markdown': { kind: 'window' },
   'build-proof-diagram': {
     kind: 'region',
     selector: '[data-testid="proof-step"]',

@@ -46,7 +46,7 @@ function otherProof(closedAt: number): ProofFx {
     name: 'Perf checks',
     closedAt,
     linkedAt: closedAt,
-    steps: base.steps.filter((s) => s.view !== 'diagram'),
+    steps: base.steps.filter((s) => s.view !== 'markdown'),
   };
 }
 
@@ -72,9 +72,9 @@ const notesSnapshot = (taskId: string, createdAt: number): ControlSnapshot => ({
   channel: IPC.adeTaskHandovers,
   response: { handovers: note(taskId, createdAt) },
 });
-const diagramStep: ControlSnapshot = {
+const markdownStep: ControlSnapshot = {
   channel: IPC.proofStep,
-  response: contract('ade-proof-chain', 'ProofService.Step#diagram'),
+  response: contract('ade-proof-chain', 'ProofService.Step#markdown'),
 };
 async function openChain(page: Page, taskId = 'T_alerts'): Promise<void> {
   await openTask(page, taskId);
@@ -97,7 +97,7 @@ const kinds = (page: Page) =>
 test('Details order: links, then the task chain with the Timeline toggle in its header', async ({
   relaunch,
 }) => {
-  const { window: page } = await openPlan(relaunch, [proofsSnapshot(proofs()), diagramStep]);
+  const { window: page } = await openPlan(relaunch, [proofsSnapshot(proofs()), markdownStep]);
   await openChain(page);
   const order = await page
     .locator(`${t('ade-details-tab')} > :is(${t('ade-links')}, ${t('ade-task-chain')})`)
@@ -112,7 +112,7 @@ test('contract: the chain mixes a note and a proof newest first', async ({ relau
   const { window: page } = await openPlan(relaunch, [
     proofsSnapshot(proofs()),
     notesSnapshot('T_alerts', FIXED_NOW - HOUR),
-    diagramStep,
+    markdownStep,
   ]);
   await openChain(page);
   await expect.poll(() => kinds(page)).toEqual(['handover', 'proof']);
@@ -126,14 +126,14 @@ test('contract: the chain mixes a note and a proof newest first', async ({ relau
   );
 });
 
-test('the same time orders a diagram proof, then the note, then other proof', async ({
+test('the same time orders a markdown proof, then the note, then other proof', async ({
   relaunch,
 }) => {
   const at = FIXED_NOW - 2 * HOUR;
   const { window: page } = await openPlan(relaunch, [
     proofsSnapshot([otherProof(at), ...proofs(at)]),
     notesSnapshot('T_alerts', at),
-    diagramStep,
+    markdownStep,
   ]);
   await openChain(page);
   await expect.poll(() => kinds(page)).toEqual(['proof', 'handover', 'proof']);
@@ -141,22 +141,22 @@ test('the same time orders a diagram proof, then the note, then other proof', as
   await expect(page.locator(t('ade-proof-name')).last()).toHaveText('Perf checks');
 });
 
-test('contract: the diagram step draws inline', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, [proofsSnapshot(proofs()), diagramStep]);
+test('contract: the markdown step draws inline', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [proofsSnapshot(proofs()), markdownStep]);
   await openChain(page);
   await expandProof(page);
-  const diagram = page.locator(`${t('ade-proof-diagram')} ${t('proof-diagram')}`);
+  const diagram = page.locator(`${t('ade-proof-markdown')} ${t('proof-diagram')}`);
   await expect(diagram).toHaveAttribute('data-diagram-type', 'flowchart');
   await expect(diagram.locator('svg text', { hasText: 'Check' }).first()).toBeVisible();
 });
 
-test('the diagram step draws at full height', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, [proofsSnapshot(proofs()), diagramStep]);
+test('the markdown step draws at full height', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [proofsSnapshot(proofs()), markdownStep]);
   await openChain(page);
   await expandProof(page);
-  const scroller = page.locator(`${t('ade-proof-diagram')} ${t('proof-diagram')} > div`);
-  await expect(scroller.locator('svg')).toBeVisible();
-  const fit = await scroller.evaluate((el) => ({
+  const body = page.locator(`${t('ade-proof-markdown')} ${t('proof-markdown')}`);
+  await expect(body.locator('svg').first()).toBeVisible();
+  const fit = await body.evaluate((el) => ({
     clipped: el.scrollHeight > el.clientHeight + 1,
     overflowY: getComputedStyle(el).overflowY,
     svg: el.querySelector('svg')?.getBoundingClientRect().height ?? 0,
@@ -164,7 +164,7 @@ test('the diagram step draws at full height', async ({ relaunch }) => {
   }));
   expect(fit.clipped).toBe(false);
   expect(fit.height).toBeGreaterThanOrEqual(fit.svg);
-  await expect(page.locator(t('ade-proof-diagram'))).not.toHaveCSS('overflow', 'hidden');
+  await expect(page.locator(t('ade-proof-markdown'))).not.toHaveCSS('overflow', 'hidden');
 });
 
 test('summary and step text select', async ({ relaunch }) => {
@@ -174,7 +174,7 @@ test('summary and step text select', async ({ relaunch }) => {
     summary: 'Summary of the login checks',
     steps: p.steps.map((st) => (st.view === 'table' ? { ...st, description: long } : st)),
   }));
-  const { window: page } = await openPlan(relaunch, [proofsSnapshot(list), diagramStep]);
+  const { window: page } = await openPlan(relaunch, [proofsSnapshot(list), markdownStep]);
   await openChain(page);
   await expandProof(page);
   const entry = page.locator(t('ade-proof-entry'));
@@ -195,7 +195,7 @@ test('summary and step text select', async ({ relaunch }) => {
 test('the proof name opens the proof window of its task and folder', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
     proofsSnapshot(proofs()),
-    diagramStep,
+    markdownStep,
   ]);
   await openChain(page);
   await expect(page.locator(t('ade-proof-open')).locator(t('ade-proof-name'))).toHaveText(
@@ -212,7 +212,7 @@ test('the proof name opens the proof window of its task and folder', async ({ re
 test('a refused proof window toasts the error', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     proofsSnapshot(proofs()),
-    diagramStep,
+    markdownStep,
     {
       channel: IPC.proofOpenWindow,
       error: { code: 'E_INTERNAL', message: 'proof is gone' },
@@ -228,20 +228,20 @@ test('a proof starts collapsed: title and summary only', async ({ relaunch }) =>
     ...p,
     summary: 'Summary of the login checks',
   }));
-  const { window: page, control } = await openPlan(relaunch, [proofsSnapshot(list), diagramStep]);
+  const { window: page, control } = await openPlan(relaunch, [proofsSnapshot(list), markdownStep]);
   await openChain(page);
   const entry = page.locator(t('ade-proof-entry'));
   await expect(entry.locator(t('ade-proof-name'))).toHaveText('Login checks');
   await expect(entry.locator('p')).toHaveText('Summary of the login checks');
   await expect(entry.locator(t('ade-proof-toggle'))).toHaveAttribute('aria-expanded', 'false');
   await expect(entry.locator(t('ade-proof-step'))).toHaveCount(0);
-  await expect(entry.locator(t('ade-proof-diagram'))).toHaveCount(0);
+  await expect(entry.locator(t('ade-proof-markdown'))).toHaveCount(0);
   await expect(entry.locator(t('ade-proof-open'))).toHaveCount(1);
   expect(calls(control, IPC.proofStep)).toHaveLength(0);
 });
 
 test('an expanded proof stays expanded across a tab switch', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, [proofsSnapshot(proofs()), diagramStep]);
+  const { window: page } = await openPlan(relaunch, [proofsSnapshot(proofs()), markdownStep]);
   await openChain(page);
   await expandProof(page);
   const entry = page.locator(t('ade-proof-entry'));
@@ -264,7 +264,7 @@ test('contract: a proof with image and data steps lists every step by its id', a
     linkedAt: FIXED_NOW - HOUR,
     steps: p.steps.map((st, i) => ({ ...st, id: `s${i + 1}` })),
   }));
-  const { window: page } = await openPlan(relaunch, [proofsSnapshot(list), diagramStep]);
+  const { window: page } = await openPlan(relaunch, [proofsSnapshot(list), markdownStep]);
   await openChain(page);
   await expandProof(page, 'checkout-fix');
   const entry = page.locator(t('ade-proof-entry'));
@@ -278,7 +278,7 @@ test('Delete asks first, then removes the proof folder; no attach entry point ex
 }) => {
   const { window: page, control } = await openPlan(relaunch, [
     proofsSnapshot(proofs()),
-    diagramStep,
+    markdownStep,
     { channel: IPC.proofDelete },
   ]);
   await openChain(page);
@@ -295,7 +295,7 @@ test('Delete asks first, then removes the proof folder; no attach entry point ex
 test('a proof changed push refetches the task proofs', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
     proofsSnapshot(proofs()),
-    diagramStep,
+    markdownStep,
   ]);
   await openChain(page);
   await expect.poll(() => calls(control, IPC.adeTaskProofs).length).toBeGreaterThan(0);
@@ -308,7 +308,7 @@ test('a proof changed push refetches the task proofs', async ({ relaunch }) => {
 
 // Backend half: flows/proofflow TestProofFiles (a new proof raises no prompt and emits proof changed).
 test('a new proof shows in the chain and no dialog opens', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch, [proofsSnapshot([]), diagramStep]);
+  const { window: page, control } = await openPlan(relaunch, [proofsSnapshot([]), markdownStep]);
   await openChain(page);
   await expect(page.locator(t('ade-proof-entry'))).toHaveCount(0);
   control.respond(IPC.adeTaskProofs, { proofs: proofs() });
@@ -321,7 +321,7 @@ test('an archived task shows its proof with no delete button', async ({ relaunch
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskArchivedTask, response: archivedTaskFx('H_1') },
     proofsSnapshot(proofs()),
-    diagramStep,
+    markdownStep,
   ]);
   await page.locator(t('ade-archived-find')).click();
   await page.locator(`${t('ade-archived-find-item')}[data-task-id="H_1"]`).click();

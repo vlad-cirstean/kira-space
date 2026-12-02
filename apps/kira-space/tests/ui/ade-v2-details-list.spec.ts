@@ -55,7 +55,7 @@ function snapshots(): ControlSnapshot[] {
     { channel: IPC.adeTaskHandovers, response: { handovers } },
     { channel: IPC.adeTaskArtifacts, response: { artifacts, gaps: [] } },
     { channel: IPC.adeTaskProofs, response: { proofs } },
-    { channel: IPC.proofStep, response: contract('ade-proof-chain', 'ProofService.Step#diagram') },
+    { channel: IPC.proofStep, response: contract('ade-proof-chain', 'ProofService.Step#markdown') },
   ];
 }
 
