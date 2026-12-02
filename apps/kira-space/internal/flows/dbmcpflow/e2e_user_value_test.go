@@ -23,29 +23,31 @@ const (
 func TestE2EUserValue(t *testing.T) {
 	captureLog(t)
 	f := newFixture(t)
-	srv, sess, envID := f.apiSetup(t, "127.0.0.1", false)
-	opts := f.e2eOpts(srv.URL)
+	srv, sess, envID := f.execSetup(t, "127.0.0.1", false)
+	opts := append(f.e2eOpts(srv.URL), urlMasks(srv.URL)...)
 	var agent []string
 	remember := func(res string) { agent = append(agent, res) }
 	withInput := func(path string) map[string]any {
-		args := apiArgs(envID, "GET", "{{base_url}}"+path+"?k={{secret.apikey}}", "X-Api-Key", "{{secret.apikey}}")
+		args := execCurlArgs(envID, curlCmd("GET", "{{base_url}}"+path+"?k={{secret.apikey}}", hdr("X-Api-Key", "{{secret.apikey}}")))
 		args["inputs"] = []string{"apikey"}
 		return args
 	}
 	type inputState struct {
-		Inputs []struct{ Name, State string }
+		Request struct {
+			Inputs []struct{ Name, State string }
+		}
 	}
 	stateOf := func(t *testing.T, it approvals.Item) string {
 		t.Helper()
 		var p inputState
-		if err := json.Unmarshal(it.Payload, &p); err != nil || len(p.Inputs) != 1 {
+		if err := json.Unmarshal(it.Payload, &p); err != nil || len(p.Request.Inputs) != 1 {
 			t.Fatalf("payload inputs = %s (%v)", it.Payload, err)
 		}
-		return p.Inputs[0].State
+		return p.Request.Inputs[0].State
 	}
 
 	t.Run("typed once, sent in header and query, masked in the answer", func(t *testing.T) {
-		pending := callToolAsync(sess, "api_request", withInput("/echo"))
+		pending := callToolAsync(sess, "exec", withInput("/echo"))
 		req := f.pending(t)
 		if s := stateOf(t, req.Item); s != "needed" {
 			t.Fatalf("input state = %q, want needed", s)
@@ -75,7 +77,7 @@ func TestE2EUserValue(t *testing.T) {
 	})
 
 	t.Run("reused without typing", func(t *testing.T) {
-		pending := callToolAsync(sess, "api_request", withInput("/echo/second"))
+		pending := callToolAsync(sess, "exec", withInput("/echo/second"))
 		req := f.pending(t)
 		if s := stateOf(t, req.Item); s != "stored" {
 			t.Fatalf("input state = %q, want stored", s)
@@ -95,13 +97,11 @@ func TestE2EUserValue(t *testing.T) {
 		}
 	})
 
-	t.Run("prepare cannot read it", func(t *testing.T) {
+	t.Run("the plain namespace cannot read it", func(t *testing.T) {
 		sent := len(srv.Requests())
-		res := callTool(t, sess, "api_request", scriptArgs(envID, "GET", srv.URL+"/echo", map[string]any{
-			"prepare": `return {headers: [{name: "X-K", value: plain.apikey}]};`,
-		}))
+		res := callTool(t, sess, "exec", execCurlArgs(envID, curlCmd("GET", srv.URL+"/echo", hdr("X-K", "{{plain.apikey}}"))))
 		remember(text(res))
-		if !res.IsError || !strings.Contains(text(res), "is secret") || !strings.HasSuffix(text(res), "Nothing was sent.") || f.queueLen(t) != 0 || len(srv.Requests()) != sent {
+		if !res.IsError || !strings.Contains(text(res), "secret") || f.queueLen(t) != 0 || len(srv.Requests()) != sent {
 			t.Fatalf("result = %q, queue %d, want a refusal before any card", text(res), f.queueLen(t))
 		}
 	})
@@ -109,7 +109,7 @@ func TestE2EUserValue(t *testing.T) {
 	t.Run("another origin is refused", func(t *testing.T) {
 		other := strings.Replace(srv.URL, "127.0.0.1", "localhost", 1)
 		sent := len(srv.Requests())
-		res := callTool(t, sess, "api_request", apiArgs(envID, "GET", other+"/echo?k={{secret.apikey}}"))
+		res := callTool(t, sess, "exec", execCurlArgs(envID, curlCmd("GET", other+"/echo?k={{secret.apikey}}")))
 		remember(text(res))
 		if !res.IsError || !strings.Contains(text(res), "apikey") || f.queueLen(t) != 0 || len(srv.Requests()) != sent {
 			t.Fatalf("result = %q, queue %d, want a refusal before any card", text(res), f.queueLen(t))
@@ -125,7 +125,7 @@ func TestE2EUserValue(t *testing.T) {
 			t.Fatal(err)
 		}
 		sent := len(srv.Requests())
-		pending := callToolAsync(sess, "api_request", withInput("/echo"))
+		pending := callToolAsync(sess, "exec", withInput("/echo"))
 		req := f.pending(t)
 		if s := stateOf(t, req.Item); s != "needed" {
 			t.Fatalf("input state = %q, want needed again", s)
@@ -145,12 +145,14 @@ func TestE2EUserValue(t *testing.T) {
 
 	t.Run("retention sets the kept time, a stale input mode is a contract error", func(t *testing.T) {
 		f.setDbMcp(t, userValueKey, "retention", &model.DbMcpPatch{KeptRetentionMinutes: ptr(5)})
-		pending := callToolAsync(sess, "api_request", withInput("/echo/retention"))
+		pending := callToolAsync(sess, "exec", withInput("/echo/retention"))
 		req := f.pending(t)
 		var card struct {
-			Inputs []struct{ KeepMinutes int }
+			Request struct {
+				Inputs []struct{ KeepMinutes int }
+			}
 		}
-		if err := json.Unmarshal(req.Item.Payload, &card); err != nil || len(card.Inputs) != 1 || card.Inputs[0].KeepMinutes != 5 {
+		if err := json.Unmarshal(req.Item.Payload, &card); err != nil || len(card.Request.Inputs) != 1 || card.Request.Inputs[0].KeepMinutes != 5 {
 			t.Fatalf("payload inputs = %s (%v), want keepMinutes 5", req.Item.Payload, err)
 		}
 		f.app.Contract(t, userValueKey, "ApprovalsService.List#retention", []approvals.Item{req.Item}, opts...)

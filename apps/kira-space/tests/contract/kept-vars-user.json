@@ -16,9 +16,9 @@
         "source": {
           "client": "claude-code",
           "kind": "user",
-          "mcp": "api",
+          "mcp": "exec",
           "request": "GET https://api.example.test/users",
-          "tool": "api_request"
+          "tool": "exec"
         },
         "type": "string"
       }

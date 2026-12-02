@@ -99,7 +99,7 @@ test('contract: a held value shows as supplied by you and Send needs no typing',
   const it = liveItem({ ...base, payload });
   const { window: page } = await relaunch({});
   await pushApprovals(page, [it]);
-  const row = page.locator('[data-testid="api-approval-kept-apikey"]');
+  const row = page.locator('[data-testid="exec-approval-kept-apikey"]');
   await row.locator('[data-testid="kept-name"]').hover();
   await expect(page.locator('[data-testid="kept-details"]')).toContainText('Typed by you');
   await expect(row.locator('[data-testid="kept-value-secret"]')).toBeVisible();
