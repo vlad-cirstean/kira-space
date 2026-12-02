@@ -1,19 +1,6 @@
+/* Kept CSS: Tailwind config only (@theme, @utility, @keyframes the default theme lacks). */
 @import "tailwindcss";
 @import "./theme.css";
-
-html {
-  scroll-padding-top: 4rem;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
-}
-
-[data-app="space"] {
-  --tint: var(--brand-sky);
-}
 
 @theme {
   --shadow-cta:

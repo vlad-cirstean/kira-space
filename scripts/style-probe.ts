@@ -23,13 +23,19 @@ function load(dir: string): Map<string, StyleDump> {
   return out;
 }
 
+// The minifier rewrites a literal `90ms` custom-property value to `.09s`; same time, so compare in ms.
+function normalise(value: string): string {
+  const m = /^(-?[\d.]+)(ms|s)$/.exec(value);
+  return m ? `${Number(m[1]) * (m[2] === 's' ? 1000 : 1)}ms` : value;
+}
+
 function props(dump: StyleDump, key: string): Map<string, string> {
   const id = dump.elements[key];
   const m = new Map<string, string>();
   if (id === undefined) return m;
   for (const line of dump.table[id].split('\n')) {
     const i = line.indexOf(':');
-    m.set(line.slice(0, i), line.slice(i + 1));
+    m.set(line.slice(0, i), normalise(line.slice(i + 1)));
   }
   return m;
 }
@@ -81,6 +87,16 @@ async function site(outDir: string): Promise<void> {
       for (const path of pages) {
         const page = await ctx.newPage();
         await page.goto(`${ORIGIN}${path}`, { waitUntil: 'networkidle' });
+        // Entrance animations are mid-flight otherwise; jump finite ones to their end state.
+        await page.evaluate(() => {
+          for (const a of document.getAnimations()) {
+            try {
+              a.finish();
+            } catch {
+              // infinite animation: leave as is
+            }
+          }
+        });
         const slug = `${path.replace(/\W+/g, '_')}.${vp}.${motion}`;
         await dumpComputedStyles(page, join(outDir, `${slug}.json`));
         await page.close();
