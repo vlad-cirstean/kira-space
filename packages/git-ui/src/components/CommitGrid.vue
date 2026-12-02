@@ -701,7 +701,6 @@ function applyAccessibility(range: { startRow: number; endRow: number }): void {
   const container = grid.getContainerNode();
   const totalRows = plan().length;
   const columns = grid.getColumns();
-  container.setAttribute('aria-rowcount', String(totalRows));
   container.setAttribute('aria-colcount', String(columns.length));
 
   // P93 §7: `props.selection.row` is a store row; every `row` this loop touches is a display row
@@ -733,7 +732,6 @@ function applyAccessibility(range: { startRow: number; endRow: number }): void {
     const rowNode = rowNodeAt(row);
     if (!rowNode) continue;
 
-    rowNode.setAttribute('aria-rowindex', String(row + 1));
     const isSelected = row === selectedRow;
     rowNode.setAttribute('aria-selected', isSelected ? 'true' : 'false');
     rowNode.tabIndex = row === tabbableRow ? 0 : -1;
@@ -759,10 +757,6 @@ function applyAccessibility(range: { startRow: number; endRow: number }): void {
       rowNode.setAttribute('aria-label', composeRowLabel(commit, dateText));
     }
 
-    const cells = rowNode.querySelectorAll<HTMLElement>('.slick-cell');
-    for (const [index, cellNode] of cells.entries()) {
-      cellNode.setAttribute('aria-colindex', String(index + 1));
-    }
     // The graph column carries no information the row's own aria-label does not (§7.9) — lane
     // colour is decorative, and HEAD/stash/branch-vs-tag are all named in the label already.
     rowNode.querySelector('.kira-cell-graph')?.setAttribute('aria-hidden', 'true');
@@ -884,21 +878,15 @@ onMounted(() => {
   // the row-count change lands before or after the rAF a `loadedRows` watcher scheduled.
   useResizeObserver(instance.getViewportNode(), scheduleResize);
 
-  // W14/V2: SlickGrid's own internal structural elements — `_focusSink`/`_focusSink2` (two
-  // invisible divs it binds its own keyboard handling to) and, less obviously, six `.slick-pane`,
-  // four `.slick-viewport` and four `.grid-canvas` wrapper divs it always constructs regardless of
-  // this grid's single-pane, unfrozen configuration — are *all* created with a literal
-  // `tabindex="0"` (confirmed against the compiled source, not assumed from the `.d.ts`, which
-  // types `_focusSink`/`_focusSink2` `protected` despite them being genuine public JS fields at
-  // runtime). Most of those fourteen sit at 0×0 (no frozen columns/rows means their right/bottom
-  // counterparts render empty) and a real browser already skips a zero-area stop, but
-  // `.slick-pane-top-left`/`.slick-viewport-top-left` are not zero-sized — they are exactly as
-  // large as the grid itself and sit in the DOM before any row, so without this sweep `Tab` lands
-  // on one of *them*, never on a row. The row-level roving `tabindex` `applyAccessibility`
-  // maintains below is the real tab stop this grid wants; this sweep is only the precondition —
-  // none of these fourteen may still carry a `tabindex="0"` once it runs. Done once, right after
-  // construction and before any row has been given a `tabindex` of its own, so it can safely
-  // target every remaining `[tabindex="0"]` under the container without also catching a row.
+  // W14/V2: SlickGrid's own `_focusSink`/`_focusSink2` (two invisible fixed divs it binds its own
+  // keyboard handling to) are created with a literal `tabindex="0"` (slickgrid 6 `initialize()`,
+  // confirmed against the source, not the `.d.ts`, which types them `protected` despite being
+  // genuine public JS fields at runtime). v6 builds one `.slick-viewport` and one `.grid-canvas`,
+  // neither tabbable. The row-level roving `tabindex` `applyAccessibility` maintains below is the
+  // real tab stop this grid wants; this sweep is only the precondition — no structural element may
+  // still carry a `tabindex="0"` once it runs. Done once, right after construction and before any
+  // row has been given a `tabindex` of its own, so it can safely target every remaining
+  // `[tabindex="0"]` under the container without also catching a row.
   // Removing an element from the tab order does not stop a script-invoked `.focus()` from still
   // reaching it (`tabIndex` only governs `Tab`-key reachability) — moot here regardless, since
   // this grid no longer calls `grid.focus()` anywhere (`handleClick`/`moveSelection`'s own

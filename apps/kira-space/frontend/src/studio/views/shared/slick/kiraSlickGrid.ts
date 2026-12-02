@@ -1,4 +1,4 @@
-import type { Column } from 'slickgrid';
+import type { Column, SlickEvent } from 'slickgrid';
 import { SlickGrid } from 'slickgrid';
 import {
   BASE_LEAD_PX,
@@ -412,6 +412,34 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
       viewport.scrollLeft = Math.max(0, Math.min(dataLeft, dataRight - band));
       this.handleScroll();
       this.render();
+    }
+  }
+
+  /** v6 reads the active row from the row node's `data-row`, which the host rewrites to the page row
+   *  (differs from the display position under a search filter). Restore the display position for
+   *  the call so `activeRow`, the `active` class and the change event all see it. */
+  protected override setActiveCellInternal(
+    newCell: HTMLDivElement | null,
+    opt_editMode?: boolean | null,
+    preClickModeOn?: boolean | null,
+    suppressActiveCellChangedEvent?: boolean,
+    e?: Event | SlickEvent,
+  ): void {
+    const rowEl = newCell?.closest<HTMLElement>('.slick-row') ?? null;
+    const pageRow = rowEl?.dataset.row;
+    const displayRow = rowEl ? this.getRowFromNode(rowEl) : null;
+    if (rowEl && pageRow !== undefined && displayRow !== null)
+      rowEl.dataset.row = String(displayRow);
+    try {
+      super.setActiveCellInternal(
+        newCell,
+        opt_editMode,
+        preClickModeOn,
+        suppressActiveCellChangedEvent,
+        e,
+      );
+    } finally {
+      if (rowEl && pageRow !== undefined) rowEl.dataset.row = pageRow;
     }
   }
 

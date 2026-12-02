@@ -2195,7 +2195,7 @@ onMounted(() => {
 
   // The insert region's own delegated listeners, on the grid root rather than the
   // viewport (an insert row's `<input>` needs `keydown` regardless of scroll position, and `el`
-  // is stable across a reload the way `viewportEl` — reassigned from `grid.getViewports()` — is
+  // is stable across a reload the way `viewportEl` — reassigned from `grid.getViewportNode()` — is
   // not).
   // Not useEventListener — the removal two lines into onUnmounted's own "Order matters" sequence
   // (between the viewportEl scroll cleanup and eventHandler.unsubscribeAll()) is the same
