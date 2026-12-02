@@ -33,7 +33,7 @@ func golden(t *testing.T, name, got string) {
 
 func TestReadmeGoldens(t *testing.T) {
 	golden(t, "readme-task.golden", Readme(ReadmeInput{TaskID: "t-42", Title: "Fix order totals", Step: "implement",
-		Proofs: []ReadmeProof{{Slug: "orders", Name: "Orders add up", Steps: []ReadmeStep{{"totals", "table"}, {"flow", "diagram"}}}}}))
+		Proofs: []ReadmeProof{{Slug: "orders", Name: "Orders add up", Steps: []ReadmeStep{{"totals", "table"}, {"flow", "markdown"}}}}}))
 	var kids []ReadmeChild
 	for i := 1; i <= 3; i++ {
 		kids = append(kids, ReadmeChild{ID: fmt.Sprintf("c-%d", i), Title: fmt.Sprintf("Child %d", i), LatestHandover: "handovers/0002-review-to-implement.md"})

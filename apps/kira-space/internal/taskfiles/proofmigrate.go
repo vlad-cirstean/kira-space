@@ -369,16 +369,16 @@ func renderStep(s repos.ProofStepRow, id string, files proofFiles) (*yaml.Node, 
 		name := id + "." + proof.ImageExt(format)
 		files[name] = raw
 		add("data", str(name))
-	case proof.ViewDiagram:
+	case proof.ViewMarkdown:
 		var p struct {
-			Source string `json:"source"`
+			Text string `json:"text"`
 		}
 		if err := json.Unmarshal(s.Payload, &p); err != nil {
 			return nil, err
 		}
-		inline := str(p.Source)
-		if len(p.Source)+16 > InlineStepMaxBytes {
-			raw, _ := json.Marshal(map[string]string{"source": p.Source})
+		inline := str(p.Text)
+		if len(p.Text)+16 > InlineStepMaxBytes {
+			raw, _ := json.Marshal(map[string]string{"text": p.Text})
 			files[id+".json"] = raw
 			add("data", str(id+".json"))
 			break
