@@ -21,7 +21,7 @@ require (
 	github.com/docker/cli v29.10.1+incompatible
 	github.com/docker/go-connections v0.8.2
 	github.com/dop251/goja v0.0.0-20261127213540-516d13cfa287
-	github.com/elazarl/goproxy v1.9.2
+	github.com/elazarl/goproxy v1.9.5
 	github.com/fsnotify/fsevents v0.2.0
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/go-sql-driver/mysql v1.11.0
