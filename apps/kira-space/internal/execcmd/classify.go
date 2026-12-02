@@ -11,7 +11,7 @@ import (
 type Plan struct {
 	Effect Effect     `json:"effect"`
 	Stages [][]Result `json:"stages"`
-	// Prompt: ask the owner even when a cluster allows reads without asking.
+	// Prompt: ask the user even when a cluster allows reads without asking.
 	Prompt bool `json:"prompt,omitempty"`
 	// Outside: not classified; the card shows Raw.
 	Outside bool   `json:"outside,omitempty"`

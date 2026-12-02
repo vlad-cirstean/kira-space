@@ -37,14 +37,14 @@ func roundElapsed(d time.Duration) time.Duration {
 	return d.Round(time.Millisecond)
 }
 
-// execStopText is the agent's sentence for a run the owner stopped or a time cap ended; kind is the
+// execStopText is the agent's sentence for a run the user stopped or a time cap ended; kind is the
 // execOutput.Stopped value. ok is false for any other error.
 func execStopText(err error, elapsed time.Duration, limit execcmd.Cap) (text, kind string, ok bool) {
 	switch {
 	case errors.Is(err, execcmd.ErrStopped):
 		return fmt.Sprintf("exec stopped by user after %s; the command may have partly run.", roundElapsed(elapsed)), "user", true
 	case errors.Is(err, execcmd.ErrTimeCap):
-		return fmt.Sprintf("exec stopped after %s; the command may have partly run. Use a bounded form (--tail, --since, no -f) or ask the owner to stop it.", limit), "timeout", true
+		return fmt.Sprintf("exec stopped after %s; the command may have partly run. Use a bounded form (--tail, --since, no -f).", limit), "timeout", true
 	}
 	return "", "", false
 }
