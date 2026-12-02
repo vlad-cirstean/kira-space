@@ -192,7 +192,7 @@ func renderKubectlVerb(r Renderer, p Parsed, rc RenderCtx, verb string, rest, re
 		}
 		res.Summary = fmt.Sprintf("Run command in pod %s%s", rest[0], where)
 		res.Prompt = true
-		res.Details = append(res.Details, Detail{"Command", strings.Join(remote, " ")})
+		res.Details = append(res.Details, Detail{"Runs", strings.Join(remote, " ")})
 		if c, ok := p.Get("container"); ok {
 			res.Details = append(res.Details, Detail{"Container", c})
 		}

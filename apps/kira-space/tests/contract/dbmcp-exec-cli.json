@@ -481,7 +481,7 @@
                 "value": "alpine"
               },
               {
-                "label": "Command",
+                "label": "Runs",
                 "value": "ls /data"
               },
               {

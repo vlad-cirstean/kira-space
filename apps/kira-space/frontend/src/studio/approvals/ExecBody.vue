@@ -42,9 +42,13 @@ const pairName = (field: 'header' | 'query' | 'form', index: number): string => 
           :label="t('studio.dbMcp.approval.exec.notes.label')"
           testid="exec-approval-notes"
         >
-          <p v-for="n in payload.notes" :key="n.flag" class="text-kira-sm">
+          <p
+            v-for="n in payload.notes"
+            :key="n.flag"
+            class="grid grid-cols-[minmax(0,max-content)_1fr] gap-x-3 text-kira-sm"
+          >
             <span class="font-data text-syntax-property">{{ n.flag }}</span>
-            <span class="text-muted-foreground"> {{ n.text }}</span>
+            <span class="text-muted-foreground">{{ n.text }}</span>
           </p>
         </ApprovalDetailItem>
       </ApprovalDetails>

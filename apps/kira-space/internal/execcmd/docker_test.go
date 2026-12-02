@@ -38,7 +38,7 @@ func TestDockerRunKeepsCommandFlags(t *testing.T) {
 	if !res.Prompt || res.Effect != Write || res.Context != "colima" || res.Verb != "run" {
 		t.Fatalf("%+v", res)
 	}
-	if got := detail(res, "Command"); got != "ls -la /data" {
+	if got := detail(res, "Runs"); got != "ls -la /data" {
 		t.Fatalf("command %q", got)
 	}
 	if got := detail(res, "Mounts"); got != "./data -> /data (ro), cache -> /c" {
@@ -48,7 +48,7 @@ func TestDockerRunKeepsCommandFlags(t *testing.T) {
 		t.Fatalf("%+v", res.Details)
 	}
 	ex, err := dockerRender(t, wt, "docker --context colima exec -u root web sh -c 'id; ls'")
-	if err != nil || !ex.Prompt || detail(ex, "Command") != "sh -c id; ls" {
+	if err != nil || !ex.Prompt || detail(ex, "Runs") != "sh -c id; ls" {
 		t.Fatalf("%+v %v", ex, err)
 	}
 }

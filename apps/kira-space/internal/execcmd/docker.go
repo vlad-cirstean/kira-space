@@ -316,7 +316,7 @@ func renderDockerExec(r Renderer, args, cmd []string, res *Result) error {
 	}
 	res.Prompt = true
 	res.Summary = fmt.Sprintf("Exec in %s: %s", args[0], strings.Join(cmd, " "))
-	res.Details = append(res.Details, Detail{"Container", args[0]}, Detail{"Command", strings.Join(cmd, " ")})
+	res.Details = append(res.Details, Detail{"Container", args[0]}, Detail{"Runs", strings.Join(cmd, " ")})
 	return nil
 }
 
@@ -423,7 +423,7 @@ func renderDockerRun(r Renderer, p Parsed, image string, cmd []string, rc Render
 	add := func(label, value string) { res.Details = append(res.Details, Detail{label, value}) }
 	add("Image", image)
 	if len(cmd) > 0 {
-		add("Command", strings.Join(cmd, " "))
+		add("Runs", strings.Join(cmd, " "))
 	}
 	var mounts []string
 	for _, spec := range p.All("volume") {
