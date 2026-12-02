@@ -13007,6 +13007,9 @@
           "destructive": {
             "label": "Destructive"
           },
+          "display": {
+            "label": "Display"
+          },
           "keep": {
             "label": "Keeps"
           },
@@ -13026,8 +13029,14 @@
           "reviewResultOn": {
             "body": "Already on by Kira’s exec review settings."
           },
+          "runtime": {
+            "label": "Runtime"
+          },
           "select": {
             "label": "Return"
+          },
+          "storage": {
+            "label": "Storage"
           }
         },
         "exemption": {

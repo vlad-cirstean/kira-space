@@ -335,12 +335,23 @@ const execFieldValueSchema = /*#__PURE__*/ z.object({
   tone: execToneSchema,
 });
 export type ExecFieldValue = z.infer<typeof execFieldValueSchema>;
-// One labelled fact of a command in card order (execcmd.Field). `group` is its layout role, `shape` the structure
-// of its values ('' plain; path, kv, mount, header, body, port, kind).
+// One labelled fact of a command in card order (execcmd.Field). `group` is its rank band: the card renders the
+// fields in wire order and never sorts. `shape` is the structure of its values ('' plain; path, kv, mount, header,
+// body, port, kind).
 const execFieldSchema = /*#__PURE__*/ z.object({
   field: z.string(),
   label: z.string(),
-  group: z.enum(['action', 'subject', 'target', 'behaviour', 'output', 'tail', 'redirect']),
+  group: z.enum([
+    'action',
+    'subject',
+    'target',
+    'input',
+    'effect',
+    'environment',
+    'storage',
+    'output',
+    'misc',
+  ]),
   shape: z.string().default(''),
   values: z.array(execFieldValueSchema),
 });
@@ -355,12 +366,14 @@ export type ExecView = z.infer<typeof execViewSchema>;
 
 // exec.run item payload (dbmcp execPayload). `stage` is the one command as `view` (null when the walk
 // refuses it) and `raw`, its one-line shell text; curl values that look like credentials are masked in both.
-// It is null for an outside command, whose text is `raw`.
+// It is null for an outside command, whose text is `raw` (the agent's verbatim text, what copy writes); its `view`
+// is that command's argv formatted and highlighted like a table command's raw lines.
 export const execPayloadSchema = /*#__PURE__*/ z.object({
   effect: z.enum(['read', 'write', 'destructive']),
   declared: z.string(),
   outside: z.boolean(),
   raw: z.string(),
+  view: execViewSchema.nullish().transform((v) => v ?? null),
   // Consequence notes found on an outside command, by flag.
   notes: z
     .array(z.object({ flag: z.string(), text: z.string(), tone: execToneSchema }))

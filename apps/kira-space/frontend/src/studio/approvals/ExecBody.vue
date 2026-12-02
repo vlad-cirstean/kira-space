@@ -12,11 +12,12 @@ import { computed } from 'vue';
 import ApiRequestView from './ApiRequestView.vue';
 import ExecFields from './ExecFields.vue';
 import ExecRawCommand from './ExecRawCommand.vue';
+import ExecRawLines from './ExecRawLines.vue';
 import KeptVariablesPanel from './KeptVariablesPanel.vue';
 import UserInputsPanel from './UserInputsPanel.vue';
 
-// What the agent would run: the command text when it is outside the supported subset (with the notes a
-// lexical match finds), otherwise the command as typed fields (a note under the value it explains) with its
+// What the agent would run: the command as formatted lines when it is outside the supported subset (copy writes
+// the agent's verbatim text; the notes a lexical match finds sit beneath), otherwise the command as typed fields (a note under the value it explains) with its
 // raw line collapsed beneath and, for curl, the masked request, the fields it adds and the raw line beneath.
 // A command whose view could not be built shows its raw line open.
 const props = defineProps<{ item: ApprovalItem }>();
@@ -38,7 +39,13 @@ const pairName = (field: 'header' | 'query' | 'form', index: number): string => 
     <ApprovalBox v-if="payload.outside" testid="exec-approval-box-raw">
       <ApprovalDetails>
         <ApprovalDetailItem :label="t('common.field.command.label')" testid="exec-approval-raw">
-          <ApprovalCode>{{ payload.raw }}</ApprovalCode>
+          <ExecRawLines
+            v-if="payload.view"
+            :tokens="payload.view.tokens"
+            :copy-text="payload.raw"
+            prefix="exec-approval"
+          />
+          <ApprovalCode v-else>{{ payload.raw }}</ApprovalCode>
         </ApprovalDetailItem>
         <ApprovalDetailItem
           v-if="payload.notes.length"

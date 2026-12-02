@@ -38,7 +38,7 @@ const mount = computed(() => {
   const { segs } = split.value;
   if (props.shape !== 'mount' || segs.length < 2) return null;
   const mode = text(segs[2]);
-  return { src: segs[0] ?? [], dst: segs[1] ?? [], mode, ro: mode === 'ro' };
+  return { src: segs[0] ?? [], dst: segs[1] ?? [], ro: mode === 'ro' };
 });
 
 const port = computed(() => {
@@ -92,16 +92,11 @@ const chip = computed(() => {
     <span class="sr-only">:</span>
     <CodiconIcon name="arrow-right" :size="12" class="shrink-0 text-muted-foreground" />
     <ExecTokenText :tokens="mount.dst" class="break-all" />
-    <CodiconIcon
-      :name="mount.ro ? 'lock' : 'unlock'"
-      :size="12"
-      class="shrink-0"
-      :class="mount.ro ? 'text-ok' : 'text-warn'"
-    />
-    <template v-if="mount.mode">
-      <span class="sr-only">:</span>
-      <Badge data>{{ mount.mode }}</Badge>
-    </template>
+    <span class="sr-only">:</span>
+    <Badge :variant="mount.ro ? 'ok' : 'warn'" data data-testid="exec-mount-mode">
+      <CodiconIcon :name="mount.ro ? 'lock' : 'unlock'" :size="12" />
+      {{ mount.ro ? 'ro' : 'rw' }}
+    </Badge>
   </span>
   <span
     v-else-if="port"
