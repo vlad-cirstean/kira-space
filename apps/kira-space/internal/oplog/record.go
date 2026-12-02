@@ -7,6 +7,8 @@ const (
 	CategoryMCP     = "mcp"
 	CategoryDB      = "db"
 	CategoryAgent   = "agent"
+	// CategoryExec is one agent exec call; Kind is the binary.
+	CategoryExec = "exec"
 )
 
 // Modules that originate an operation.
@@ -17,6 +19,7 @@ const (
 	ModuleVSCode = "vscode"
 	ModuleApp    = "app"
 	ModuleDB     = "database"
+	ModuleExec   = "exec"
 )
 
 // Triggers: who asked for the operation.
