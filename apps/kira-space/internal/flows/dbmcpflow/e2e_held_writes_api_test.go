@@ -23,7 +23,6 @@ import (
 const (
 	heldWritesAPIKey = "e2e-held-writes-api"
 	stageW           = `plain.w = [1, 2]; return 1;`
-	tempNotSetUser   = "a temporary variable of that name was supplied by the user and cannot be replaced"
 )
 
 func TestE2EHeldWritesAPI(t *testing.T) {

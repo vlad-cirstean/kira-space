@@ -9,17 +9,22 @@ import { IPC } from '../support/ipcChannels';
 import { openKeptPane } from './support/settings';
 
 // Contract e2e-kept-expiry. Backend half: dbmcpflow TestE2EKeptExpiry. A kept variable that expires before
-// the card does is flagged on an API card and on a DB card; Clear all (the call that ends three waiting
+// the card does is flagged on an exec card and on a DB card; Clear all (the call that ends three waiting
 // cards in the backend) asks first and sends the recorded call; once the list drops the cards, the dialog
 // leaves and the pane is empty.
+
+interface Kept {
+  kept: Record<string, unknown>[];
+}
 
 const SC = 'e2e-kept-expiry';
 const items = (key: string) => contract<ApprovalItem[]>(SC, `ApprovalsService.List#${key}`);
 
 /** The recorded item with the kept variable's expiry `leftSeconds` from now, the card's own at 600 s. */
 function withExpiry(it: ApprovalItem, leftSeconds: number, createdAt = Date.now()): ApprovalItem {
-  const payload = structuredClone(it.payload) as { kept: Record<string, unknown>[] };
-  payload.kept = payload.kept.map((k) => ({
+  const payload = structuredClone(it.payload) as Kept & { request?: Kept };
+  const holder = payload.request?.kept ? payload.request : payload;
+  holder.kept = holder.kept.map((k) => ({
     ...k,
     createdAt: new Date(Date.now() - 60_000).toISOString(),
     expiresAt: new Date(Date.now() + leftSeconds * 1000).toISOString(),
@@ -40,7 +45,7 @@ function keptList(key: string): KeptList {
 }
 
 for (const [key, prefix, label] of [
-  ['expiring', 'api', 'an API card'],
+  ['expiring', 'exec', 'an exec card'],
   ['expiringDb', 'db', 'a DB write card'],
 ] as const) {
   test(`contract: ${label} flags a variable that expires before the card`, async ({ relaunch }) => {
@@ -78,7 +83,7 @@ test('contract: three cards wait on one variable, each names it, and the list dr
   await expect(dialog.locator('[data-testid="approvals-position"]')).toHaveText('1 of 3');
   const first = cards[0] as ApprovalItem;
   await expect(dialog.locator(`[data-testid="approval-item-${first.id}"]`)).toBeVisible();
-  await expect(dialog.locator('[data-testid="api-approval-kept"]')).toHaveText('Uses: ids');
+  await expect(dialog.locator('[data-testid="exec-approval-kept"]')).toHaveText('Uses: ids');
   // The backend withdrew all three; the pushed list is empty and no card is left.
   await pushApprovals(page, []);
   await expect(dialog).toHaveCount(0);

@@ -20,7 +20,7 @@ const cases = [
   { key: 'db', prefix: 'db-review', card: 'db-mcp-approval-body', raw: 'Before' },
   { key: 'kubectl', prefix: 'exec-review', card: 'exec-approval-argv', raw: null },
 ] as const;
-const flat = (s: string): string => s.replace(/\s+/g, ' ').trim();
+const flat = (s: string): string => s.replace(/\s+/g, '');
 const requestContent = (key: string) => (key === 'kubectl' ? 'exec-review-command' : null);
 
 async function cardText(page: Page, key: string, testid: string): Promise<string> {
