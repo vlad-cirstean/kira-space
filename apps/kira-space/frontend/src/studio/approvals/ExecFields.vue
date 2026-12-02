@@ -1,21 +1,28 @@
 <script setup lang="ts">
-import type { ExecField } from '@shared/domain/dbmcp';
+import type { ExecField, ExecFieldValue } from '@shared/domain/dbmcp';
 import CodiconIcon from '@theme/CodiconIcon.vue';
-import ClampedContent from '@theme/components/ClampedContent.vue';
+import KeyValueList from '@theme/components/KeyValueList.vue';
+import TextTooltip from '@theme/components/TextTooltip.vue';
 import { Badge } from '@theme/components/ui/badge';
+import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
-import { type StatusTone, TONE_BADGE, TONE_GLYPH, TONE_TEXT } from '@theme/lib/statusTone';
-import ApprovalDetailItem from '@workbench/approvals/ApprovalDetailItem.vue';
-import ApprovalDetails from '@workbench/approvals/ApprovalDetails.vue';
-import { computed } from 'vue';
+import { type StatusTone, TONE_BADGE, TONE_TEXT } from '@theme/lib/statusTone';
+import { computed, ref } from 'vue';
+import ExecNote from './ExecNote.vue';
 import ExecValue from './ExecValue.vue';
-import { actionIcon, EFFECT_TONE, type ExecEffect, fieldIcon } from './execGlyphs';
+import { actionIcon, captioned, EFFECT_TONE, type ExecEffect, fieldIcon } from './execGlyphs';
 
-// What a command does, as a card: a headline (action icon and verb, then what it acts on), then the other
-// fields in the order the backend sent them, never sorted: a labelled row per field with a value and one pill
-// block per run of flags that are on in one band. A note sits beside what it explains, once.
+// What a command does, as a card on one grid (KeyValueList): a key column (caption and icon, right-aligned) and one value column
+// every line starts in, the headline included. A headline (action verb, then what it acts on), then the other
+// fields in the order the backend sent them, never sorted: a row per field with a value and one pill block per
+// run of flags that are on in one band. A note sits on the line of the flag it explains, once. The default slot
+// (the raw command) starts at the value column.
 const props = defineProps<{ fields: readonly ExecField[]; prefix: string; effect: ExecEffect }>();
 
+// More values than this fold behind a Show more link.
+const FOLD_AFTER = 6;
+
+type PillLine = { fields: ExecField[]; note: string; tone: StatusTone };
 type Block =
   | { kind: 'row'; field: ExecField }
   | { kind: 'pills'; group: ExecField['group']; fields: ExecField[] };
@@ -66,157 +73,172 @@ const toneOf = (f: ExecField): StatusTone =>
   );
 // The note of a flag that is on: the backend sends it once per field.
 const pillNote = (f: ExecField): string => f.values.find((v) => v.note !== '')?.note ?? '';
-const hintText = (tone: StatusTone): string =>
-  tone === 'warn' || tone === 'error' ? TONE_TEXT[tone] : 'text-muted-foreground';
-const hintGlyph = (tone: StatusTone): string => (tone === 'ok' ? 'text-ok' : '');
+
+// Pills with no note pack on one line; a pill with a note takes a line of its own, so its note sits beside it.
+// The wire order holds.
+const pillLines = (fields: readonly ExecField[]): PillLine[] => {
+  const out: PillLine[] = [];
+  for (const f of fields) {
+    const note = pillNote(f);
+    const last = out[out.length - 1];
+    if (note === '' && last !== undefined && last.note === '') last.fields.push(f);
+    else out.push({ fields: [f], note, tone: toneOf(f) });
+  }
+  return out;
+};
+
+const valueLines = (f: ExecField): ExecFieldValue[] => f.values.filter((v) => v.parts.length > 0);
+const expanded = ref<Record<string, boolean>>({});
+const shown = (f: ExecField): ExecFieldValue[] => {
+  const all = valueLines(f);
+  return expanded.value[f.field] || all.length <= FOLD_AFTER ? all : all.slice(0, FOLD_AFTER);
+};
+const toggleable = (f: ExecField): boolean => valueLines(f).length > FOLD_AFTER;
 </script>
 
 <template>
-  <div class="flex flex-col gap-2" :data-testid="`${prefix}-fields`">
-    <div
-      v-if="hasHeadline"
-      class="flex flex-wrap items-center gap-x-3 gap-y-1"
-      :data-testid="`${prefix}-headline`"
-    >
-      <span
-        v-if="action"
-        class="inline-flex items-center gap-1.5"
-        :data-testid="`${prefix}-field-action`"
-        :data-field="action.field"
-        :data-tone="EFFECT_TONE[effect]"
+  <div class="@container" :data-testid="`${prefix}-fields`">
+    <KeyValueList>
+      <span v-if="action" class="col-start-1 w-4" aria-hidden="true" />
+      <div
+        v-if="hasHeadline"
+        class="col-start-2 flex flex-wrap items-baseline gap-x-3 gap-y-1"
+        :data-testid="`${prefix}-headline`"
       >
-        <span class="sr-only">{{ action.label }}</span>
-        <CodiconIcon
-          :name="actionIcon(actionWords, effect)"
-          :size="16"
-          class="shrink-0"
-          :class="TONE_TEXT[EFFECT_TONE[effect]]"
-        />
-        <span class="font-data text-kira-lg font-medium text-fg">{{ actionWords.join(' ') }}</span>
-      </span>
-      <span
-        v-for="f in subjects"
-        :key="f.field"
-        class="inline-flex min-w-0 flex-wrap items-center gap-1.5"
-        :data-testid="`${prefix}-field-${f.field}`"
-        :data-field="f.field"
-      >
-        <span class="sr-only">{{ f.label }}</span>
-        <CodiconIcon
-          v-if="f.shape !== 'kind'"
-          :name="fieldIcon(f.field, f.shape, actionWords, false)"
-          :size="13"
-          class="shrink-0 text-muted-foreground"
-        />
-        <ExecValue
-          v-for="(v, i) in f.values"
-          :key="i"
-          :value="v"
-          :shape="f.shape"
-          :field-id="f.field"
-        />
-      </span>
-    </div>
-    <ApprovalDetails v-if="blocks.length">
-      <template v-for="b in blocks" :key="b.kind === 'row' ? b.field.field : b.fields[0]?.field">
-        <ApprovalDetailItem
-          v-if="b.kind === 'row'"
-          :label="b.field.label"
-          :testid="`${prefix}-field-${b.field.field}`"
+        <span
+          v-if="action"
+          class="relative inline-flex items-baseline"
+          :data-testid="`${prefix}-field-action`"
+          :data-field="action.field"
+          :data-tone="EFFECT_TONE[effect]"
         >
-          <div
-            class="flex min-w-0 items-start gap-1.5"
+          <span class="sr-only">{{ action.label }}</span>
+          <CodiconIcon
+            :name="actionIcon(actionWords, effect)"
+            :size="16"
+            class="absolute top-1/2 right-full mr-2 -translate-y-1/2"
+            :class="TONE_TEXT[EFFECT_TONE[effect]]"
+          />
+          <span class="font-data text-kira-md font-medium text-fg">{{
+            actionWords.join(' ')
+          }}</span>
+        </span>
+        <span
+          v-for="f in subjects"
+          :key="f.field"
+          class="inline-flex min-w-0 flex-wrap items-center gap-1.5"
+          :data-testid="`${prefix}-field-${f.field}`"
+          :data-field="f.field"
+        >
+          <span class="sr-only">{{ f.label }}</span>
+          <CodiconIcon
+            v-if="f.shape !== 'kind'"
+            :name="fieldIcon(f.field, f.shape, actionWords, false)"
+            :size="13"
+            class="shrink-0 text-muted-foreground"
+          />
+          <ExecValue
+            v-for="(v, i) in f.values"
+            :key="i"
+            :value="v"
+            :shape="f.shape"
+            :field-id="f.field"
+          />
+        </span>
+      </div>
+      <template v-for="b in blocks" :key="b.kind === 'row' ? b.field.field : b.fields[0]?.field">
+        <template v-if="b.kind === 'row'">
+          <dt class="col-start-1 flex items-baseline justify-end gap-1.5">
+            <template v-if="captioned(b.field.field, b.field.shape)">
+              <span class="text-kira-sm text-muted-foreground" :data-testid="`${prefix}-caption`">{{
+                b.field.label
+              }}</span>
+              <CodiconIcon
+                :name="fieldIcon(b.field.field, b.field.shape, actionWords, false)"
+                :size="13"
+                class="shrink-0"
+                :class="TONE_TEXT[toneOf(b.field)]"
+              />
+            </template>
+            <TextTooltip v-else :text="b.field.label">
+              <span class="inline-flex">
+                <span class="sr-only">{{ b.field.label }}</span>
+                <CodiconIcon
+                  :name="fieldIcon(b.field.field, b.field.shape, actionWords, false)"
+                  :size="13"
+                  class="shrink-0"
+                  :class="TONE_TEXT[toneOf(b.field)]"
+                />
+              </span>
+            </TextTooltip>
+          </dt>
+          <dd
+            class="col-start-2 m-0 flex min-w-0 flex-col items-start gap-1"
+            :data-testid="`${prefix}-field-${b.field.field}`"
             :data-field="b.field.field"
             :data-tone="toneOf(b.field)"
           >
-            <CodiconIcon
-              :name="fieldIcon(b.field.field, b.field.shape, actionWords, false)"
-              :size="13"
-              class="mt-0.5 shrink-0"
-              :class="TONE_TEXT[toneOf(b.field)]"
-            />
-            <ClampedContent
-              :lines="6"
-              :toggle-testid="`${prefix}-field-toggle`"
-              class="min-w-0 flex-1"
+            <div
+              v-for="(v, i) in shown(b.field)"
+              :key="i"
+              class="flex min-w-0 max-w-full items-baseline gap-x-2"
             >
-              <div
-                class="flex min-w-0 gap-1"
-                :class="b.field.shape === 'kv' ? 'flex-wrap items-start' : 'flex-col items-start'"
-              >
-                <template v-for="(v, i) in b.field.values" :key="i">
-                  <template v-if="v.parts.length">
-                    <ExecValue :value="v" :shape="b.field.shape" :field-id="b.field.field" />
-                    <p
-                      v-if="v.note && b.field.shape !== 'kv'"
-                      class="flex items-start gap-1 text-kira-sm"
-                      :class="hintText(v.tone)"
-                      :data-testid="`${prefix}-field-note`"
-                      :data-tone="v.tone"
-                    >
-                      <CodiconIcon
-                        :name="TONE_GLYPH[v.tone]"
-                        :size="12"
-                        class="mt-0.5 shrink-0"
-                        :class="hintGlyph(v.tone)"
-                      />
-                      <span>{{ v.note }}</span>
-                    </p>
-                  </template>
-                </template>
-                <template v-if="b.field.shape === 'kv'">
-                  <p
-                    v-for="(v, i) in b.field.values.filter((x) => x.note !== '')"
-                    :key="i"
-                    class="flex basis-full items-start gap-1 text-kira-sm"
-                    :class="hintText(v.tone)"
-                    :data-testid="`${prefix}-field-note`"
-                    :data-tone="v.tone"
-                  >
-                    <CodiconIcon
-                      :name="TONE_GLYPH[v.tone]"
-                      :size="12"
-                      class="mt-0.5 shrink-0"
-                      :class="hintGlyph(v.tone)"
-                    />
-                    <span>{{ v.note }}</span>
-                  </p>
-                </template>
-              </div>
-            </ClampedContent>
-          </div>
-        </ApprovalDetailItem>
-        <ApprovalDetailItem v-else :label="pillLabel(b.group)" :testid="pillTestid(b.group)">
-          <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span
-              v-for="f in b.fields"
-              :key="f.field"
-              class="inline-flex items-baseline gap-x-2"
-              :class="pillNote(f) ? 'basis-full flex-wrap' : ''"
-              :data-field="f.field"
+              <ExecValue
+                :value="v"
+                :shape="b.field.shape"
+                :field-id="b.field.field"
+                class="max-w-full"
+              />
+              <ExecNote v-if="v.note" :text="v.note" :tone="v.tone" :prefix="prefix" />
+            </div>
+            <Button
+              v-if="toggleable(b.field)"
+              variant="link"
+              size="inline"
+              :aria-expanded="!!expanded[b.field.field]"
+              :data-testid="`${prefix}-field-toggle`"
+              @click="expanded[b.field.field] = !expanded[b.field.field]"
+              >{{
+                expanded[b.field.field]
+                  ? t('common.action.showLess.label')
+                  : t('common.action.showMore.label')
+              }}</Button
             >
-              <Badge
-                :variant="TONE_BADGE[toneOf(f)]"
-                :data-testid="`${prefix}-field-${f.field}`"
-                :data-tone="toneOf(f)"
-              >
-                <CodiconIcon :name="fieldIcon(f.field, f.shape, actionWords, true)" :size="12" />
-                {{ f.label }}
-              </Badge>
+          </dd>
+        </template>
+        <template v-else>
+          <dt class="sr-only">{{ pillLabel(b.group) }}</dt>
+          <dd
+            class="col-start-2 m-0 flex min-w-0 flex-col items-start gap-1"
+            :data-testid="pillTestid(b.group)"
+          >
+            <div
+              v-for="(line, i) in pillLines(b.fields)"
+              :key="i"
+              class="flex min-w-0 max-w-full items-baseline gap-x-2 gap-y-1"
+              :class="line.note ? '' : 'flex-wrap'"
+            >
               <span
-                v-if="pillNote(f)"
-                class="text-kira-sm"
-                :class="hintText(toneOf(f))"
-                :data-testid="`${prefix}-field-note`"
-                :data-tone="toneOf(f)"
-                >{{
-                  pillNote(f)
-                }}</span
+                v-for="f in line.fields"
+                :key="f.field"
+                class="inline-flex"
+                :data-field="f.field"
               >
-            </span>
-          </div>
-        </ApprovalDetailItem>
+                <Badge
+                  :variant="TONE_BADGE[toneOf(f)]"
+                  :data-testid="`${prefix}-field-${f.field}`"
+                  :data-tone="toneOf(f)"
+                >
+                  <CodiconIcon :name="fieldIcon(f.field, f.shape, actionWords, true)" :size="12" />
+                  {{ f.label }}
+                </Badge>
+              </span>
+              <ExecNote v-if="line.note" :text="line.note" :tone="line.tone" :prefix="prefix" />
+            </div>
+          </dd>
+        </template>
       </template>
-    </ApprovalDetails>
+      <div v-if="$slots.default" class="col-start-2 min-w-0"><slot /></div>
+    </KeyValueList>
   </div>
 </template>

@@ -13,6 +13,7 @@ import ApiRequestView from './ApiRequestView.vue';
 import ExecFields from './ExecFields.vue';
 import ExecRawCommand from './ExecRawCommand.vue';
 import ExecRawLines from './ExecRawLines.vue';
+import { attachNotes, rawLines } from './execTokens';
 import KeptVariablesPanel from './KeptVariablesPanel.vue';
 import UserInputsPanel from './UserInputsPanel.vue';
 
@@ -24,6 +25,12 @@ const props = defineProps<{ item: ApprovalItem }>();
 
 const payload = computed(() => execPayloadSchema.parse(props.item.payload));
 const stage = computed(() => payload.value.stage);
+// Each outside note goes on the raw line that holds its flag; `rest` is what no line can take.
+const outsideNotes = computed(() => {
+  const view = payload.value.view;
+  if (!view) return { byLine: new Map(), rest: payload.value.notes };
+  return attachNotes(rawLines(view.tokens), payload.value.notes);
+});
 const isCurl = computed(() => payload.value.request !== null);
 const keptRows = computed(() => (payload.value.request?.kept ?? []).filter((u) => !u.pending));
 const pairName = (field: 'header' | 'query' | 'form', index: number): string => {
@@ -37,23 +44,23 @@ const pairName = (field: 'header' | 'query' | 'form', index: number): string => 
 <template>
   <div class="flex flex-col gap-2" data-testid="exec-approval-body">
     <ApprovalBox v-if="payload.outside" testid="exec-approval-box-raw">
-      <ApprovalDetails>
-        <ApprovalDetailItem :label="t('common.field.command.label')" testid="exec-approval-raw">
-          <ExecRawLines
-            v-if="payload.view"
-            :tokens="payload.view.tokens"
-            :copy-text="payload.raw"
-            prefix="exec-approval"
-          />
-          <ApprovalCode v-else>{{ payload.raw }}</ApprovalCode>
-        </ApprovalDetailItem>
+      <div data-testid="exec-approval-raw">
+        <ExecRawLines
+          v-if="payload.view"
+          :tokens="payload.view.tokens"
+          :copy-text="payload.raw"
+          :notes="outsideNotes.byLine"
+          prefix="exec-approval"
+        />
+        <ApprovalCode v-else>{{ payload.raw }}</ApprovalCode>
+      </div>
+      <ApprovalDetails v-if="outsideNotes.rest.length">
         <ApprovalDetailItem
-          v-if="payload.notes.length"
           :label="t('studio.dbMcp.approval.exec.notes.label')"
           testid="exec-approval-notes"
         >
           <p
-            v-for="n in payload.notes"
+            v-for="n in outsideNotes.rest"
             :key="n.flag"
             class="grid grid-cols-[auto_minmax(0,max-content)_1fr] items-start gap-x-2 text-kira-sm"
             :data-tone="n.tone"
@@ -86,9 +93,10 @@ const pairName = (field: 'header' | 'query' | 'form', index: number): string => 
           :fields="stage.view.fields"
           prefix="exec-approval"
           :effect="payload.effect"
-        />
+        >
+          <ExecRawCommand :view="stage.view" />
+        </ExecFields>
         <ApprovalCode v-else data-testid="exec-approval-raw">{{ stage.raw }}</ApprovalCode>
-        <ExecRawCommand v-if="stage.view" :view="stage.view" />
       </ApprovalBox>
       <ApprovalBox v-if="keptRows.length" testid="exec-approval-box-kept">
         <KeptVariablesPanel :uses="keptRows" :pair-name="pairName" testid-prefix="exec-approval" />
@@ -107,8 +115,10 @@ const pairName = (field: 'header' | 'query' | 'form', index: number): string => 
           :fields="stage.view.fields"
           prefix="exec-approval"
           :effect="payload.effect"
-        />
-        <ExecRawCommand v-if="stage?.view" :view="stage.view" />
+        >
+          <ExecRawCommand :view="stage.view" />
+        </ExecFields>
+        <ExecRawCommand v-else-if="stage?.view" :view="stage.view" />
       </ApprovalBox>
       <ApprovalBox v-if="payload.request?.inputs.length" testid="exec-approval-box-inputs">
         <UserInputsPanel :item-id="item.id" :inputs="payload.request.inputs" />

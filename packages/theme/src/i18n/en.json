@@ -13013,6 +13013,9 @@
           "keep": {
             "label": "Keeps"
           },
+          "note": {
+            "label": "Why it matters"
+          },
           "notes": {
             "label": "Flag notes"
           },

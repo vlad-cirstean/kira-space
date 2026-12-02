@@ -1,4 +1,4 @@
-import type { ExecToken } from '@shared/domain/dbmcp';
+import type { ExecPayload, ExecToken } from '@shared/domain/dbmcp';
 
 // The SQL, JSON and URL cards paint with the same theme syntax tokens.
 const TOKEN_CLASS: Record<Exclude<ExecToken['kind'], 'body'>, string> = {
@@ -28,4 +28,26 @@ export function rawLines(tokens: readonly ExecToken[]): ExecToken[][] {
     else last.push(tk);
   }
   return lines;
+}
+
+export type OutsideNote = ExecPayload['notes'][number];
+
+/**
+ * Puts each outside note on the raw line that holds its flag token as written (`note.arg`). A note with no arg,
+ * no such token, or whose line already has a note stays in `rest`: the card lists it in the fallback row.
+ */
+export function attachNotes(
+  lines: readonly (readonly ExecToken[])[],
+  notes: readonly OutsideNote[],
+): { byLine: Map<number, OutsideNote>; rest: OutsideNote[] } {
+  const byLine = new Map<number, OutsideNote>();
+  const rest: OutsideNote[] = [];
+  for (const n of notes) {
+    const at = n.arg
+      ? lines.findIndex((l) => l.some((tk) => tk.kind === 'flag' && tk.text === n.arg))
+      : -1;
+    if (at < 0 || byLine.has(at)) rest.push(n);
+    else byLine.set(at, n);
+  }
+  return { byLine, rest };
 }

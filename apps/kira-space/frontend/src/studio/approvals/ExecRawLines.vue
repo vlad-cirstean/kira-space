@@ -3,13 +3,20 @@ import type { ExecToken } from '@shared/domain/dbmcp';
 import { t } from '@theme/i18n';
 import CopyIconButton from '@workbench/components/CopyIconButton.vue';
 import { computed } from 'vue';
+import ExecNote from './ExecNote.vue';
 import ExecTokenText from './ExecTokenText.vue';
-import { rawLines } from './execTokens';
+import { type OutsideNote, rawLines } from './execTokens';
 
 // A command as shell-script lines: the backend marks where a line starts (one flag per line), each line but the
-// last ends in a backslash, and the copy button writes copyText.
+// last ends in a backslash, and the copy button writes copyText. A note sits after the line that holds its flag.
 const props = withDefaults(
-  defineProps<{ tokens: readonly ExecToken[]; copyText: string; prefix?: string }>(),
+  defineProps<{
+    tokens: readonly ExecToken[];
+    copyText: string;
+    prefix?: string;
+    // Line index to the note on that line (`attachNotes`).
+    notes?: ReadonlyMap<number, OutsideNote>;
+  }>(),
   { prefix: 'exec-approval' },
 );
 
@@ -17,17 +24,23 @@ const lines = computed(() => rawLines(props.tokens));
 </script>
 
 <template>
-  <div class="flex items-start gap-2">
+  <div class="flex items-start gap-2 @container">
     <div class="min-w-0 flex-1 font-data text-kira-md leading-normal">
-      <div
-        v-for="(line, i) in lines"
-        :key="i"
-        class="whitespace-pre-wrap break-all -indent-4"
-        :class="i === 0 ? 'pl-4' : 'pl-8'"
-        :data-testid="`${prefix}-raw-line`"
-      >
-        <ExecTokenText :tokens="line" />
-        <span v-if="i < lines.length - 1" class="text-syntax-meta">{{ ' \\' }}</span>
+      <div v-for="(line, i) in lines" :key="i" class="flex items-baseline gap-x-2">
+        <div
+          class="min-w-0 whitespace-pre-wrap break-all -indent-4"
+          :class="i === 0 ? 'pl-4' : 'pl-8'"
+          :data-testid="`${prefix}-raw-line`"
+        >
+          <ExecTokenText :tokens="line" />
+          <span v-if="i < lines.length - 1" class="text-syntax-meta">{{ ' \\' }}</span>
+        </div>
+        <ExecNote
+          v-if="notes?.get(i)"
+          :text="notes.get(i)?.text ?? ''"
+          :tone="notes.get(i)?.tone ?? 'neutral'"
+          :prefix="prefix"
+        />
       </div>
     </div>
     <CopyIconButton
