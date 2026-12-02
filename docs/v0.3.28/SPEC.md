@@ -510,3 +510,16 @@ Sizes before and after (runes): description 172 to 141, command 320 to 307, inte
 Kept: C1 to C6, C8, C10; escapable refusals now give cause, the refused verb's form (`Refusal.Form`) and next step; unknown binary lists the supported ones; effect mismatch names the fix; pipe refusal names `select`; kubectl `config takes no --context`; stale `kubectl or curl` review text and `shows the user each flag` removed. Bench-driven fixes: `outsideSubset` leads with its test (S4 regressed 2 of 3 with dedupe only, 6 of 6 after), `command` points at `select` (S12 regressed, 7 of 12 after). Not landed: C7 and C9 (not observed at baseline), C11 beyond the S4 reword.
 
 Deviations: kubectl `guessVerb` so a flag-scan failure still quotes the verb form; dead-end `ask the user to stop it` cut from the time-cap text; `dbmcp_test.go` retry fix (a keep-secret refusal at baseline); `gitexec_test.go` logs refusals for the bench count; ARCHITECTURE bullet; the pipe refusal pointer to `select` also shows in git-only sessions where `select` is not offered. `tests/screenshots/studio/execReview.shot.ts` keeps hand-written stale strings (frontend, out of scope). `StudioMcp` `exec_curl` flake (`{{env.base_url}}` guess) is pre-existing, 2 of 24 old text and 3 of 24 new.
+
+## Full run
+
+Non-UI full run on head `32052ef30` (P795 Part 4), after bindings and `bun run build`. UI suites and real `claude` tests not run.
+
+Green: `GOFLAGS=-timeout=30m go test ./...` (147 packages ok, 73 without tests), `bun run typecheck`, `bun run lint` (biome, lint:rules), `bun run lint:go` (0 issues), `bun run lint:dead` (knip), `bun run test:unit` (1988 pass: unit, api-core, git, workbench, docker-ui, theme, copy, conventions, site scripts), `bun run test:flows` and `bun run test:flows:complete` (29 packages each, Docker images local).
+
+Failures and fixes (each one commit):
+
+- `TestExecStop/time_cap` (dbmcpflow): 180 ms cap fired before the fake `kubectl` printed under load (failed in the parallel full run, passed alone). Scale raised to 0.001 (1.8 s). Rerun x3 green.
+- `TestOpsLogAndCancel/cancel_a_slow_fetch` (appflow, complete mode only): ran 20 min then hit the test timeout. A cancel landing before the fetch spawn returned `E_INTERNAL: context canceled` from `RunRemote` instead of a `Cancelled` result, and the test goroutine used `MustRequest`, whose `Fatalf` ended it without sending, so the test blocked on its channel. `runFetch` now reports a pre-spawn cancel as `Cancelled`; the test goroutine returns the request error. Reproduced 4 of 150 before, 200 of 200 green after; gitsession and gitrpc packages green.
+
+Second full run on the new head after both fixes: all commands above green, no failures.
