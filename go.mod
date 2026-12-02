@@ -39,7 +39,7 @@ require (
 	github.com/moby/moby/api v1.56.1
 	github.com/moby/moby/client v0.6.2
 	github.com/modelcontextprotocol/go-sdk v1.8.0
-	github.com/pingcap/tidb/pkg/parser v0.0.0-20261105154121-adee1920e108
+	github.com/pingcap/tidb/pkg/parser v0.0.0-20261202144550-6cc48a0c6397
 	github.com/redis/go-redis/v9 v9.24.1
 	github.com/rivo/uniseg v0.4.7
 	github.com/rqlite/sql v0.0.0-20261016220845-5c0832fea6e1
