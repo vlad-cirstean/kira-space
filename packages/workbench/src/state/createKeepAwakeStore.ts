@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { reactive, toRefs } from 'vue';
-import type { KeepAwakeStatus } from '../bridge/createCoreControl';
+import type { KeepAwakeStatus } from '../bridge/wireTypes';
 import { hydrateThenSubscribe } from './hydrateThenSubscribe';
 
 // The shared half (hydrate, subscribe, the manual toggle). `extend` lets an app add actions of its

@@ -7,7 +7,7 @@ import { type InjectionKey, inject, onScopeDispose, ref, shallowRef, watch } fro
 // P246: client side of the Go prompt router (internal/prompts). Entries are metadata; each kind's
 // own store holds the content and the answer.
 
-/** The router calls and pushes one app's bridge provides (createCoreControl.ts). */
+/** The router calls and pushes the app bridge provides. */
 export interface PromptsControl {
   promptsList(): Promise<RoutedPrompt[]>;
   promptsClaim(id: string): Promise<void>;

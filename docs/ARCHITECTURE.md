@@ -914,7 +914,7 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - Each op unregisters its cancel before releasing its opSlot, and Log.Cancel calls the func under the log lock, so a late cancel never hits the next op.
 - Registry.OpLog is set in wireGit. OpsService (Recent, Cancel) and the kira:op:update event broadcast to every window; Clear is per window and renderer-only.
 - The op source is Conn.ClientLabel: "Kira Space" for the native conn (renamed from "This window", which was false in other windows), "Kira Space ade", or a VS Code client label.
-- ChannelOpUpdate and ChannelToggleOperationsPanel live in internal/appevent; onToggleOperationsPanel lives in createCoreControl.
+- ChannelOpUpdate and ChannelToggleOperationsPanel live in internal/appevent; onToggleOperationsPanel lives in `bridge/coreControl.ts`.
 - Cmd+J reaches the renderer only through the Go menu item (Toggle Operations Panel), never a keydown.
 - C5 widened tab scoping from per mode to per workspace: TabScope = AppMode | 'repo' in packages/shared/domain/tabs.ts, a repo tab's workspace comes from TabRecord.workspaceId (workspaceKeyOf), and the tabs store uses activeIdByWorkspace/previewIdsByWorkspace.
 - For studio/api tabs workspaceId is null, so workspaceKeyOf falls back to TAB_KIND_MODE[kind] and behavior is unchanged.
@@ -3733,7 +3733,7 @@ permission except clipboard reads, set `JavaScriptCanOpenWindowsAutomatically` f
 all. As of P120, `LinkService`/`link.go` was Kira Space's own; Kira Studio's copy had no live
 caller and was removed. P260 rebinds a Studio `LinkService` (`apps/kira-space/internal/bridge/link.go`)
 for Docker exec terminal links, called from `apps/kira-space/frontend/src/studio/docker/context.ts`. The
-`linkOpenExternal` wrapper lives in the shared `packages/workbench/src/bridge/createCoreControl.ts`;
+`linkOpenExternal` wrapper lives in `apps/kira-space/frontend/src/bridge/index.ts`;
 the git UI is its only caller (`repo/git/hostHandlers.ts:433`), binding Space's `bridge/link.go`.
 
 **The `<a href>`/`window.open`/`target="_blank"` posture now extends to `packages/git-ui` too

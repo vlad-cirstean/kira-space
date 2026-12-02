@@ -85,7 +85,7 @@ import { apiControl } from './apiControl';
 
 // bridge/index.ts is the composition root: the only file that imports
 // every part of the app's own bound-call surface — the methods moved into
-// createCoreControl.ts (shared verbatim with Kira Space's own copy of this file), Studio's own
+// bridge/coreControl.ts, Studio's own
 // remaining methods, defined right here, and the Api module's 40 (apiControl.ts) — and combines
 // them into the one `control` object every other file in the app imports. None of the three
 // depends on either of the others; all three ultimately depend only on rpc.ts's shared

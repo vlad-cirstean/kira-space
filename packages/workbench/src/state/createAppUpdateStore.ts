@@ -5,8 +5,8 @@ import { useMutationAction } from '../behaviour/asyncAction';
 import { usePersistedState } from '../behaviour/persisted';
 import { TIMING } from '../behaviour/timing';
 import { errorText, toCodedError } from '../bridge/codedError';
-import type { AppUpdateStatus } from '../bridge/createCoreControl';
 import { fireAndForget } from '../bridge/fireAndForget';
+import type { AppUpdateStatus } from '../bridge/wireTypes';
 import { queryClient } from './queryClient';
 
 // P119: hoisted from Kira Studio's own state/appUpdate.ts (the poll) and rebuilt onto

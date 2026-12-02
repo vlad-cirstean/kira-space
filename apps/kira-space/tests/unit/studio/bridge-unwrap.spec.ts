@@ -71,7 +71,7 @@ describe('apps/kira-space/frontend/src/studio/bridge/control.ts — unwrap (P57 
     // never in isolation or a small subset), so this sweep can't reliably tell "some other
     // file's still-live stub" apart from "the real binding" for any method on this list. Every
     // one of them is mechanically identical to a sibling method this sweep still covers
-    // (apiControl.ts/createCoreControl.ts: `(...args) => unwrap(Service.Method(...))`, the same
+    // (apiControl.ts/coreControl.ts: `(...args) => unwrap(Service.Method(...))`, the same
     // shape every untouched method also uses), so excluding them loses no real coverage of
     // unwrap() itself — re-run the grep above and extend this list if a new override shows up.
     const leakProne = new Set([

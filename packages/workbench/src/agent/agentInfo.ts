@@ -6,7 +6,7 @@ import { computed, type InjectionKey, inject, type MaybeRefOrGetter, toValue, wa
 // Client side of the bound AgentService: the names, models and optional roles of the agent
 // provider. Server state; a settings save that can change the provider invalidates it.
 
-/** The calls one app's bridge provides (createCoreControl.ts). */
+/** The calls the app bridge provides. */
 export interface AgentControl {
   agentInfo(): Promise<AgentInfo>;
   agentInfoFor(id: string): Promise<AgentInfo>;

@@ -2,7 +2,7 @@
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
-import type { KeepAwakeStatus } from '../bridge/createCoreControl';
+import type { KeepAwakeStatus } from '../bridge/wireTypes';
 
 // The keep-awake toggle and "New window" button, hoisted verbatim from Kira Studio's own
 // TitleBar.vue (same data-testids, same DOM order — Kira Space's own copy, workbench.spec.ts's own

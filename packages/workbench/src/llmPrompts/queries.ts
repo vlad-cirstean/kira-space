@@ -22,7 +22,7 @@ import {
 // Client side of the editable LLM prompt registry (internal/llmprompts). The list is server state;
 // a push from either window or an external edit of the overrides file invalidates it.
 
-/** The calls and push one app's bridge provides (createCoreControl.ts). */
+/** The calls and push the app bridge provides. */
 export interface LlmPromptsControl {
   llmPromptsList(): Promise<LlmPromptList>;
   llmPromptsSave(changes: LlmPromptChange[]): Promise<LlmPromptList>;

@@ -2,7 +2,7 @@
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
-import type { KeepAwakeStatus } from '../bridge/createCoreControl';
+import type { KeepAwakeStatus } from '../bridge/wireTypes';
 import type { ModeRegistry } from '../modes';
 import ModeSwitcher from './ModeSwitcher.vue';
 import TitleBarBase from './TitleBar.vue';
