@@ -25,13 +25,10 @@ test('contract: a git exec item names the repository and Approve sends its id', 
   relaunch,
 }) => {
   const it = pending();
-  const answer = contract<{ ids: string[]; approve: boolean }>(
-    SCENARIO,
-    'args:ApprovalsService.Answer',
-  );
+  const answer = contract<{ approve: boolean }>(SCENARIO, 'args:ApprovalsService.Answer');
   const { window: page, control } = await openPlan(relaunch, [
     ...seedApprovals([it]),
-    { channel: IPC.approvalsAnswer, response: answeredOk(answer.ids) },
+    { channel: IPC.approvalsAnswer, response: answeredOk([it.id]) },
   ]);
   const dialog = page.locator(t('approvals-dialog'));
   await expect(dialog.locator(t('approvals-position'))).toHaveCount(0);
@@ -39,8 +36,8 @@ test('contract: a git exec item names the repository and Approve sends its id', 
   await dialog.locator(t(`approval-approve-${it.id}`)).click();
   await expect.poll(() => calls(control, IPC.approvalsAnswer)).toHaveLength(1);
   expect(calls(control, IPC.approvalsAnswer)[0]?.args).toMatchObject({
-    ids: answer.ids,
-    approve: true,
+    ids: [it.id],
+    approve: answer.approve,
   });
 });
 
