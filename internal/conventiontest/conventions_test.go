@@ -173,6 +173,7 @@ func scan(t *testing.T, root, rel string) []finding {
 	inHTTPClient := strings.HasSuffix(filepath.ToSlash(filepath.Dir(rel)), "internal/httpclient")
 	dir := filepath.ToSlash(filepath.Dir(rel))
 	inHostAdapters := strings.HasPrefix(dir, "apps/kira-space/internal/githost") ||
+		dir == "apps/kira-space/internal/cliprobe" ||
 		dir == "apps/kira-space/internal/configsync"
 	inDocker := dir == "internal/docker"
 	inClaudeOnly := dir == "internal/harness/claude" || strings.HasPrefix(dir, "internal/harness/claude/")
