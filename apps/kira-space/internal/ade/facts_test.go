@@ -7,9 +7,7 @@ import (
 
 // facts_test.go covers the pure functions in facts.go (white-box, package ade).
 
-// ---------------------------------------------------------------------------------------
-// pairFacts (§0.7, §4.3)
-// ---------------------------------------------------------------------------------------
+// pairFacts
 
 func noAncestor(x, y string) bool { return false }
 
@@ -161,9 +159,7 @@ func TestPairFacts_PendingAndFailedChecks(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------------------
-// mergedRule (§0.8)
-// ---------------------------------------------------------------------------------------
+// mergedRule
 
 func TestMergedRule(t *testing.T) {
 	t.Parallel()
@@ -187,9 +183,7 @@ func TestMergedRule(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------------------
-// atRisk (§0.9)
-// ---------------------------------------------------------------------------------------
+// atRisk
 
 func TestAtRisk_ReviewDirtyCountedUnmergedNot(t *testing.T) {
 	t.Parallel()

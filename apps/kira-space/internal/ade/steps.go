@@ -97,10 +97,8 @@ type mineBranch struct{ ID, Nick string }
 const taskTarget = ""
 
 // stepTargets resolves a step's branches in task order: once = the first, each repo = all, only
-// <nick> = those in that repo. A task with no branch at all refuses a step with ErrTaskNoRepo; a task
-// whose branches are all non-mine (hasBranch) has a repo, so its step gets a plain refusal instead. A
-// review step and an `only` step have their own errors. folderOK (orchestrator task) runs a step on
-// taskTarget instead.
+// <nick> = those in that repo. A review step and an `only` step have their own errors. folderOK
+// (orchestrator task) runs a step on taskTarget instead.
 func stepTargets(runsOn string, review bool, mine []mineBranch, hasBranch, folderOK bool) ([]string, error) {
 	if len(mine) == 0 {
 		if review {
@@ -229,7 +227,7 @@ func runRoute(r model.AdeRun) string {
 }
 
 // forwardTarget is where the path goes after the done step i: the earliest forward route among its
-// runs on the given branches (the step that skips the least, D8).
+// runs on the given branches (the step that skips the least,).
 func forwardTarget(steps []stepView, i int, branches []string) int {
 	next := len(steps)
 	for _, id := range branches {
@@ -290,10 +288,8 @@ type rerun struct {
 	Loops   int
 }
 
-// chainRerun finds, per target branch, the first step that must run again after a send-back fix.
-// Walking the branch's route path, round is the highest loops among the done runs so far; a
-// done or `back` run with fewer loops than the round is stale and is queued again with loops =
-// round. A missing, running, pending, stuck or failed run ends the walk.
+// chainRerun finds, per target branch, the first step that must run again after a send-back fix. A
+// missing, running, pending, stuck or failed run ends the walk.
 func chainRerun(steps []stepView, entry int) []rerun {
 	var out []rerun
 	for _, bid := range targetBranches(steps) {
@@ -349,10 +345,8 @@ func chainRerunBranch(steps []stepView, entry int, bid string) (rerun, bool) {
 }
 
 // nextAction looks at the end of the route path from the entry step: the first step not done. A
-// manual step waits for the user. A running, stuck or failed step waits (a failure was routed when
-// it was recorded: looped, continued or stopped). A pending step with runs waits on its worktree
-// gate; without runs it starts (auto) or waits for Approve, except the first of the path, which
-// only StartRun starts. A path that runs past the last step = the workflow is complete.
+// pending step with runs waits on its worktree gate; without runs it starts (auto) or waits for
+// Approve, except the first of the path, which only StartRun starts.
 func nextAction(steps []stepView, entry int) action {
 	path, _ := walkPath(steps, entry)
 	if len(path) == 0 {

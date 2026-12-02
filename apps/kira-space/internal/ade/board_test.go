@@ -215,7 +215,6 @@ func TestTaskBoard_snapshotAssembly(t *testing.T) {
 	}
 
 	// pairs are keyed by branch id: b1 (feat-a) and b3 (feat-p) both edit shared.txt.
-	// The pair check runs in the background: first read shows checking, then the conflict lands.
 	var pairs []adewire.Pair
 	testx.WaitUntil(t, 10*time.Second, func() bool {
 		b, err := h.board.Board(context.Background())

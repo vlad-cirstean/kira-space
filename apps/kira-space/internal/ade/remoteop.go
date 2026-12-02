@@ -10,12 +10,9 @@ import (
 // on an entry with OperationInProgress instead of queueing it, and ADE used to queue by holding
 // repoMutex across the network step. The queue keeps that wait without the repo lock: a sandbox
 // push no longer blocks adopt, detach or setup on the repo, yet two pushes (or a push and the
-// refresh fetch) on one repo still run one after the other. A holder outside ADE (the Git panel,
-// auto-fetch) still gets the slot refusal, as before.
-//
-// Lock order: the remote slot before repoMutex. A caller that needs both takes the slot first
-// (holdRemoteSlot); a caller that only runs the network step takes the slot alone and locks
-// repoMutex after releasing it. Nothing waits for the slot while holding repoMutex.
+// refresh fetch) on one repo still run one after the other. Lock order: the remote slot before
+// repoMutex. A caller that needs both takes the slot first (holdRemoteSlot); a caller that only
+// runs the network step takes the slot alone and locks repoMutex after releasing it.
 func (b *TaskBoard) remoteSlot(codeRepoID string) chan struct{} {
 	b.mu.Lock()
 	defer b.mu.Unlock()

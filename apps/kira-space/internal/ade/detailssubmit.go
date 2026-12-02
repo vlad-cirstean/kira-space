@@ -232,10 +232,8 @@ func (b *TaskBoard) SubmitFiles(ctx context.Context, taskID string, s detailsSes
 	return res, nil
 }
 
-// recordFileErrors keeps the invalid and rejected results of an agent write for state.yaml and drops
-// the entry of every path a later result settled. It reports whether the set changed. A named path
-// with no result at all loses its entry too; pruneGoneFileErrors drops the entries of removed paths.
-// A path that is no task-folder path (an explicit submit of "../x") gets no entry: the reply says it.
+// recordFileErrors keeps the invalid and rejected results of an agent write for state.yaml and
+// drops the entry of every path a later result settled. It reports whether the set changed.
 func (df *detailsFiles) recordFileErrors(taskID string, named []string, res taskfiles.Result) bool {
 	df.mu.Lock()
 	defer df.mu.Unlock()

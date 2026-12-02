@@ -333,8 +333,7 @@ func (s *Service) targets(ctx context.Context, st store.Store, req Request, pres
 	return out, bad
 }
 
-// namedProblem is why a named path cannot be processed, "" when it can. A path a truncated listing
-// lacks is checked with Stat: on disk it is unread, off disk it is a deletion to process.
+// namedProblem is why a named path cannot be processed, "" when it can.
 func namedProblem(ctx context.Context, st store.Store, p string, present map[string]store.Entry, rows map[string]model.TaskFile, truncated bool) string {
 	if err := store.ValidRel(p); err != nil {
 		return p + ": not a path inside the task folder; use a relative path like notes/a.md."
@@ -639,7 +638,6 @@ func (s *Service) proofAccepted(taskID string, class Class, tx Tx) bool {
 
 // Changed lists the paths whose size or version differ from the index, new and missing files
 // included, without reading a file. It is the stat pass of task open, Details focus and Refresh.
-// Kira-written files and pending or invalid rows count: they are changes nobody settled.
 func (s *Service) Changed(ctx context.Context, taskID string) ([]string, error) {
 	st, err := s.cfg.Open(taskID)
 	if err != nil {

@@ -11,9 +11,7 @@ import (
 )
 
 // reviewcomments.go moves a branch row's review comments between the shared review session and the
-// row. Sessions are keyed by repo and branch name, not by task, so a task that archives or drops a
-// row takes its comments with it (a later task on the same name starts fresh) and Restore puts them
-// back.
+// row.
 
 // storedComment is one review comment as snapshotted on a row.
 type storedComment struct {

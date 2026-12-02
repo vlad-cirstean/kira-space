@@ -15,7 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// P147 engine scenarios: send-back, stop, recovery, Take over, launches, archive, add-existing.
+// engine scenarios: send-back, stop, recovery, Take over, launches, archive, add-existing.
 
 func (e *engine) allRuns(taskID string) []model.AdeRun {
 	e.t.Helper()
@@ -259,7 +259,7 @@ func TestRunEngine_recover(t *testing.T) {
 	}
 }
 
-// A held fix run keeps its send-back spec across Recover and launches as a resume (P156).
+// A held fix run keeps its send-back spec across Recover and launches as a resume.
 func TestRunEngine_recoverHeldFixRun(t *testing.T) {
 	ctx := context.Background()
 	e := newEngine(t, map[string][]string{"*": {"sleep", "done", "done"}})

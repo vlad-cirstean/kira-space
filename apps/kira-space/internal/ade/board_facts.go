@@ -69,11 +69,12 @@ type boardCtx struct {
 	resolved   map[string]resolvedRef // branch id -> resolved ref
 	byName     map[string]model.AdeTaskBranch
 	byID       map[string]model.AdeTaskBranch
-	// P583: the repo's registered name and live rows, to tell which worktree folder belongs to which row.
+	// : the repo's registered name and live rows, to tell which worktree folder belongs to which
+	// row.
 	repoName string
 	live     []model.AdeTaskBranch
 	owners   map[string]model.AdeTaskBranch // own worktree path -> live row
-	// P145 facts: configured integration targets and environments, the stored marks and env states.
+	// facts: configured integration targets and environments, the stored marks and env states.
 	targets  []string
 	envs     []model.AdeRepoEnv
 	envState map[string]model.AdeEnvState
@@ -110,9 +111,9 @@ type baseRef struct {
 	reason   baseReason
 }
 
-// resolveBase is the one base rule (P241): a live planner parent by id, main for ” or the main
-// short name, another live planner branch of the repo by name, else the default remote's branch,
-// else the local one.
+// resolveBase is the one base rule: a live planner parent by id, main for ” or the main short
+// name, another live planner branch of the repo by name, else the default remote's branch, else the
+// local one.
 func (sc *boardCtx) resolveBase(sb model.AdeTaskBranch) baseRef {
 	if sb.BaseBranchID != "" {
 		if other, ok := sc.byID[sb.BaseBranchID]; ok && other.ID != sb.ID {
@@ -436,7 +437,7 @@ func (sc *boardCtx) mergedFacts(sb model.AdeTaskBranch, row porcelain.InventoryR
 	} else {
 		out.hadNew = hadCommits && !sb.HadCommits
 	}
-	// A merge recorded before P757 has no tip: it is re-validated here and kept at the current tip.
+	// A merge recorded has no tip: it is re-validated here and kept at the current tip.
 	recorded := sb.MergedAt != nil && sb.MergedTip == row.Tip
 	byAncestor := sc.hasMain && depth == 0 && hadCommits
 	wb.MergedIntoMain = mergedRule(sc.hasMain && depth == 0, hadCommits, recorded)

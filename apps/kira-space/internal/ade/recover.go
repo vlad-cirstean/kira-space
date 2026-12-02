@@ -16,11 +16,9 @@ const appName = "Space"
 
 var restartOutcome = model.AdeRunOutcome{Outcome: runoutcome.ForProcess(runoutcome.Process{End: runoutcome.EndRestart, App: appName})}
 
-// Recover settles what the previous process life left behind: running runs become stuck,
-// running setups failed, session rows stopped, orphaned MCP configs go. The runs and TUI sessions a restart cut become the
-// restore offer (restore.go). Held (pending) runs keep
-// their launch spec and launch when their gate opens. Nothing resumes by itself.
-// Call it once at boot, before Start and before any window exists.
+// Recover settles what the previous process life left behind: running runs become stuck, running
+// setups failed, session rows stopped, orphaned MCP configs go. The runs and TUI sessions a restart
+// cut become the restore offer (restore.go).
 func (b *TaskBoard) Recover() error {
 	now := b.deps.Now().UnixMilli()
 	runs, err := b.deps.Tasks.RecoverRunning(now, restartOutcome)

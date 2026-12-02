@@ -8,13 +8,11 @@ import (
 	"runtime/debug"
 )
 
-// joinOp runs fn once per key at a time. A caller that arrives while an identical call runs waits for
-// it and gets its result and error, so a double-click adds no second worktree or run row.
-//
-// fn runs tracked (Close waits for it) with a ctx that keeps the first caller's values but not its
-// cancel, so one window closing never fails the joined callers; the board's own ctx still stops it.
-// A caller's cancel only ends its own wait, and the work may still commit. A panic in fn comes back
-// as an error: singleflight would re-panic it on a goroutine nothing recovers.
+// joinOp runs fn once per key at a time. fn runs tracked (Close waits for it) with a ctx that keeps
+// the first caller's values but not its cancel, so one window closing never fails the joined
+// callers; the board's own ctx still stops it. A caller's cancel only ends its own wait, and the
+// work may still commit. A panic in fn comes back as an error: singleflight would re-panic it on a
+// goroutine nothing recovers.
 func joinOp[T any](ctx context.Context, b *TaskBoard, key string, fn func(ctx context.Context) (T, error)) (T, error) {
 	ch := b.ops.DoChan(key, func() (any, error) {
 		if !b.track() {

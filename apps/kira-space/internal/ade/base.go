@@ -9,7 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// base.go: the base of a task branch (P241). A base is stored on the branch row; baseCtxFor and
+// base.go: the base of a task branch. A base is stored on the branch row; baseCtxFor and
 // resolveChoice turn a caller's choice into what to store, validated the same way on every write.
 
 // baseCtxFor builds the git inputs the base resolver needs for one repo, with every live branch of

@@ -42,9 +42,7 @@ import (
 )
 
 // board.go is the ADE engine: tasks hold branches across repos; this type assembles the
-// adewire.Board snapshot from the task store plus git facts. It returns wire types directly
-// (internal/bridge/adewire is a pure type leaf the layering test allows). Shared git fact helpers
-// live in gitfacts.go.
+// adewire.Board snapshot from the task store plus git facts.
 
 const (
 	boardConnID    = gitsession.ConnID("ade-board")
@@ -104,7 +102,7 @@ type TaskBoardDeps struct {
 	AgentDir string
 	// TasksDir holds each task's folder for runs and sessions on a task with no branch.
 	TasksDir string
-	// FilesDir is the root of the task file folders, <home>/tasks (P643). Empty grants no folder.
+	// FilesDir is the root of the task file folders, <home>/tasks. Empty grants no folder.
 	FilesDir string
 	// TaskFiles is the index of the task folders' files; with FilesDir it turns the file layer on.
 	TaskFiles *repos.TaskFilesRepo
@@ -139,11 +137,11 @@ type TaskBoardDeps struct {
 	Servers agentcfg.ServerSource
 	// Hermetic returns the agent.hermetic setting, read fresh per launch; nil = on.
 	Hermetic func() bool
-	// Sandbox confines headless agents (P287); nil = no sandbox. RunSandbox stores each run's
-	// policy and denials.
+	// Sandbox confines headless agents; nil = no sandbox. RunSandbox stores each run's policy and
+	// denials.
 	Sandbox    agentsandbox.Enforcer
 	RunSandbox *repos.AdeRunSandboxRepo
-	// SessionSandbox stores each manual step session's policy and denials (P511).
+	// SessionSandbox stores each manual step session's policy and denials.
 	SessionSandbox *repos.AdeSessionSandboxRepo
 	// ArtifactSources append to the built-in task artifact sources.
 	ArtifactSources []ArtifactSource
@@ -387,7 +385,6 @@ func (b *TaskBoard) checkDone(repoID string) {
 func (b *TaskBoard) scheduleBoard() { b.scheduleBoardWith(allChanged) }
 
 // scheduleBoardWith is scheduleBoard for a change of known scope; merged scopes announce together.
-// The snapshot is dropped at once so a Board inside the debounce window recomputes.
 func (b *TaskBoard) scheduleBoardWith(ch adewire.BoardChangedEvent) {
 	b.invalidateBoard()
 	b.mu.Lock()
@@ -591,11 +588,8 @@ func (b *TaskBoard) buildBoard(ctx context.Context) (adewire.Board, error) {
 	return board, nil
 }
 
-// writeBoardMarks persists what a build computed, off the build's path. The board already shows
-// the computed values; the writes only spare the next build. Every write is idempotent, so two
-// builds writing the same mark is harmless. A written row makes the next build reread it, and a
-// build that ran inside the write window read the old marks (stored target mark, HadCommits, a
-// merge time of its own clock), so the landing pushes the board.
+// writeBoardMarks persists what a build computed, off the build's path. The board already shows the
+// computed values; the writes only spare the next build.
 func (b *TaskBoard) writeBoardMarks(w model.AdeBranchFactWrites, marks []model.AdeBranchMark) {
 	if len(w.HadCommits) == 0 && len(w.Recounted) == 0 && len(w.Merged) == 0 && len(w.Unmerged) == 0 && len(marks) == 0 {
 		return
@@ -1128,8 +1122,7 @@ func (b *TaskBoard) refreshFetch(ctx context.Context, id string, out *adewire.Re
 	return &refreshFetched{entry: entry, remote: remote, hasRemote: hasRemote, beforeTips: beforeTips, marksBefore: marksBefore}, nil
 }
 
-// refreshTail marks PR-merged branches and queues the conflict checks of the branches left. It does
-// not wait for the checks: each pushes the board when it lands.
+// refreshTail marks PR-merged branches and queues the conflict checks of the branches left.
 func (b *TaskBoard) refreshTail(ctx context.Context, id string, entry *gitsession.RepoEntry, mine []model.AdeTaskBranch, facts *repoResult) {
 	prMerged := b.checkPrMerges(ctx, entry, mine, facts)
 	if len(prMerged) > 0 {
@@ -1159,8 +1152,7 @@ func remoteOpError(e *gitsession.RemoteOpError) *adewire.RemoteOpError {
 
 // checkPrMerges is the squash/rebase-merge signal: a mine branch with own commits and a merged PR
 // whose head is the local tip or descends from it counts as merged though its tip never became an
-// ancestor of main. A name match alone is not enough: a reused name (setup.go feat/new-task) finds
-// an old PR. Returns branch id -> merge record at the local tip.
+// ancestor of main.
 func (b *TaskBoard) checkPrMerges(ctx context.Context, entry *gitsession.RepoEntry, branches []model.AdeTaskBranch, facts *repoResult) map[string]model.AdeBranchMerge {
 	merged := map[string]model.AdeBranchMerge{}
 	now := b.deps.Now().UnixMilli()

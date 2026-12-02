@@ -18,7 +18,6 @@ func (e *SwitchLosesWorkError) Error() string {
 // SetTaskWorkflow switches the task's workflow and restarts it at the first step: the task's runs
 // and run logs go; a task holding any is refused with SwitchLosesWorkError unless Confirmed covers
 // the counts it holds now.
-// The same id is a no-op; "" clears workflow and position.
 func (b *TaskBoard) SetTaskWorkflow(_ context.Context, args adewire.SetTaskWorkflowArgs) (adewire.Task, error) {
 	mu := b.taskMu(args.TaskID)
 	mu.Lock()

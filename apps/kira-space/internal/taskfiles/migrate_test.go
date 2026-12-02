@@ -65,7 +65,6 @@ func TestMigrator(t *testing.T) {
 		t.Fatal("staging left behind")
 	}
 
-	// Verify failure: nothing moved into the task folder.
 	ex.failExport, ex.failVerify = nil, errors.New("hash mismatch")
 	if err := m.Run(ctx); err == nil {
 		t.Fatal("verify failure not reported")

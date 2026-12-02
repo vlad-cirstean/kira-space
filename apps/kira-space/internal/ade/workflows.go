@@ -15,9 +15,8 @@ import (
 // workflowsEmitDelay coalesces an app write and the watcher's echo of it into one channel event.
 const workflowsEmitDelay = 250 * time.Millisecond
 
-// wfErr maps the writer's caller mistakes to ErrInvalidInput.
-// ErrWorkflowChanged marks a workflow save built on text that has since changed; the bridge maps it
-// to E_CONFLICT.
+// wfErr maps the writer's caller mistakes to ErrInvalidInput. ErrWorkflowChanged marks a workflow
+// save built on text that has since changed; the bridge maps it to E_CONFLICT.
 var ErrWorkflowChanged = errors.New("ade: workflow changed")
 
 func wfErr(err error) error {

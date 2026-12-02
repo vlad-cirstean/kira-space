@@ -23,8 +23,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// sandbox.go confines headless agents (P287): it resolves each run's policy, applies the prepared
-// sandbox to the process spec, records the denials and serves the sandbox git tools.
+// sandbox.go confines headless agents: it resolves each run's policy, applies the prepared sandbox
+// to the process spec, records the denials and serves the sandbox git tools.
 
 // sandboxRun is the live sandbox of one run.
 type sandboxRun struct {

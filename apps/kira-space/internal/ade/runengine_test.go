@@ -35,8 +35,7 @@ import (
 )
 
 // The fake claude is this test binary re-executed: with KIRA_FAKE_CLAUDE=1 and "-p" first, TestMain
-// plays one scripted agent run and exits. KIRA_FAKE_SCEN maps a repo name (the worktree's parent
-// directory, "*" as fallback) to one action per attempt; the last action repeats.
+// plays one scripted agent run and exits.
 
 const (
 	fakeEnv  = "KIRA_FAKE_CLAUDE"
@@ -189,7 +188,6 @@ func fakeFinishOnce(cfgPath, status, summary string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	// A Space grant ends a run with state step.finish; a rebase run or review round keeps finish_step.
 	call := &mcp.CallToolParams{Name: "state", Arguments: map[string]any{"action": "step.finish", "args": map[string]any{"status": status, "reason": summary}}}
 	tools, err := sess.ListTools(ctx, nil)
 	if err != nil {

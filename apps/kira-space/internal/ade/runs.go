@@ -34,8 +34,7 @@ import (
 )
 
 // runs.go is the run engine: StartRun, the step machine's side effects (start, retry, advance),
-// agent and script processes, and the log, session and step reads. Every transition of a task runs
-// under that task's mutex; a process runs outside it and re-enters to record how it ended.
+// agent and script processes, and the log, session and step reads.
 
 const (
 	defaultStepTimeout = 30 * time.Minute
@@ -83,8 +82,7 @@ func (b *TaskBoard) taskMu(id string) *sync.Mutex {
 type taskCtx struct {
 	task model.AdeTask
 	wf   *adewire.Workflow
-	// entry is the step the task last entered ("done" when finished, "" without a workflow). A task that
-	// has not started follows the live file, so its entry is that file's first step.
+	// entry is the step the task last entered ("done" when finished, "" without a workflow).
 	entry string
 	// since is the pass watermark: runs of "<step>/<branch>" at or below the attempt are history.
 	since    map[string]int
@@ -421,10 +419,8 @@ func (b *TaskBoard) prepareStepWorktrees(ctx context.Context, tc *taskCtx, def s
 	return b.prepareWorktrees(ctx, tc, names, def.Kind == adewire.KindAgent || def.SmartScript != "")
 }
 
-// prepareWorktrees makes every mine branch's worktree exist and starts a setup in each new one. When the
-// step is run by an agent, an unnamed branch the user did not name gets none: the run starts in the repo
-// root and the agent creates the branch with git through exec. Any other step
-// cannot ask, so its unnamed branch takes a name derived from the task title.
+// prepareWorktrees makes every mine branch's worktree exist and starts a setup in each new one. Any
+// other step cannot ask, so its unnamed branch takes a name derived from the task title.
 func (b *TaskBoard) prepareWorktrees(ctx context.Context, tc *taskCtx, names map[string]string, agentStep bool) (map[string]string, error) {
 	var (
 		pathMu sync.Mutex
@@ -500,8 +496,7 @@ func stepMessageKey(taskID, stepID string) string {
 	return taskID + "|" + stepID
 }
 
-// setStepMessage keeps the Run dialog's edited text for the step's runs, retries included. It lives
-// in memory: after a restart a retry uses the composed default.
+// setStepMessage keeps the Run dialog's edited text for the step's runs, retries included.
 func (b *TaskBoard) setStepMessage(taskID, stepID, message string) {
 	b.runMu.Lock()
 	defer b.runMu.Unlock()
@@ -947,7 +942,8 @@ func (b *TaskBoard) agentForResume(resumeID string) (harness.Provider, error) {
 	return b.agentFor(id)
 }
 
-// grantResults are the results finish_step takes for a run: a rebase run or review round keeps the implicit pair.
+// grantResults are the results finish_step takes for a run: a rebase run or review round keeps the
+// implicit pair.
 func grantResults(implicit bool, def stepDef) []agentmcp.ResultSpec {
 	if implicit {
 		return nil
@@ -1746,9 +1742,8 @@ func (b *TaskBoard) StepDone(_ context.Context, taskID string, notes *string, cl
 	return b.wireTask(task)
 }
 
-// SetTaskStep moves the task to any non-skipped step of its workflow, or to "done". The target and every
-// later step run fresh: their earlier runs stay as history. Refused while a run of the task is live.
-// closeSessions closes the stage sessions of the move first.
+// SetTaskStep moves the task to any non-skipped step of its workflow, or to "done". The target and
+// every later step run fresh: their earlier runs stay as history.
 func (b *TaskBoard) SetTaskStep(_ context.Context, taskID, stepID, fromStepID string, notes *string, closeSessions bool) (adewire.Task, error) {
 	if err := checkNotes(notes); err != nil {
 		return adewire.Task{}, err

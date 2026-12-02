@@ -13,9 +13,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// taskbranches.go edits the repos and branches of a task row by row (P397). A task holds one row per
-// repo; a row with no name is a repo without a branch. Detaching a row removes the task link and the
-// ADE linked worktree, never the git branch.
+// taskbranches.go edits the repos and branches of a task row by row. A task holds one row per repo;
+// a row with no name is a repo without a branch. Detaching a row removes the task link and the ADE
+// linked worktree, never the git branch.
 
 // editableRow loads the row's task and refuses a change while anything works on the row. The caller
 // holds the task mutex. A running session is refused, not closed, so no terminal sits in a removed
@@ -72,10 +72,7 @@ func ownKind(kind string) string {
 }
 
 // detachRow takes the row off the task, putting replacement (when given) in its place, then removes
-// the row's linked worktree. A worktree with uncommitted changes needs discardToken, the BranchRisk
-// token of the set the user saw; it is checked again when the worktree is removed. The caller holds the
-// task mutex and has run editableRow. err is a refusal or fault before the row changed; worktreeErr is a
-// failed removal after it: the row change stands and the folder stays.
+// the row's linked worktree.
 func (b *TaskBoard) detachRow(ctx context.Context, old model.AdeTaskBranch, replacement *model.AdeTaskBranch, discardToken string) (worktreeErr, err error) {
 	lb, linked, err := b.linkedBranchOf(ctx, old)
 	if err != nil {
@@ -131,8 +128,7 @@ func (b *TaskBoard) detachLinked(ctx context.Context, lb linkedBranch, old model
 }
 
 // discardRefusal is nil when token confirms the uncommitted changes now in the worktree (current is
-// their fingerprint). A missing token means no discard was asked; a different one means the set changed
-// after the user saw it. Either way nothing is deleted.
+// their fingerprint). Either way nothing is deleted.
 func discardRefusal(name string, count int, current, token string) error {
 	switch {
 	case token == "" && count == 0:
@@ -165,9 +161,8 @@ func (b *TaskBoard) blockedText(ctx context.Context, lb linkedBranch) (string, e
 }
 
 // removeRowBranch takes a created row's branch off the task and removes its worktree, the path the
-// Remove branch menu and the agent's worktree.remove share. The repo keeps a row without a branch, unless
-// the task has another live row in that repo: then the row goes away whole. The git branch stays. The
-// caller holds the task mutex and has run editableRow for old.
+// Remove branch menu and the agent's worktree.remove share. The repo keeps a row without a branch,
+// unless the task has another live row in that repo: then the row goes away whole.
 func (b *TaskBoard) removeRowBranch(ctx context.Context, tc *taskCtx, old model.AdeTaskBranch, discardToken string) (worktreeErr, err error) {
 	var draft *model.AdeTaskBranch
 	if !slices.ContainsFunc(tc.branches, func(br model.AdeTaskBranch) bool { return br.CodeRepoID == old.CodeRepoID && br.ID != old.ID }) {

@@ -19,8 +19,7 @@ import (
 )
 
 // panelforward.go collects the user's task panel edits and forwards them, as diffs, to the agents
-// running in the task's current step. The pending set lives in memory: a restart ends every
-// interactive session, so nothing pending could still reach its target.
+// running in the task's current step.
 
 const (
 	panelItemKindNote     = "note"

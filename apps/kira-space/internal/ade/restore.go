@@ -13,9 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Agent restore offer: what a quit or crash cut, offered once per boot. Runs come from boot recovery
-// (a stuck run with a conversation to resume), TUI sessions from the marks Tracker.MarkQuit and
-// StopAllTaskRunning leave on their rows.
+// Agent restore offer: what a quit or crash cut, offered once per boot.
 
 // Agent item kinds, modes, continue support and states on the wire.
 const (
@@ -47,7 +45,7 @@ type AgentItem struct {
 	Mode        string `json:"mode"`
 	// Working says the agent was mid-turn when Kira stopped; false when idle, waiting for input or unknown.
 	Working bool `json:"working"`
-	// Continue is whether the user may ask the agent to carry on: optional, or required (a review round).
+	// Continue is whether the user may ask the agent to carry on: optional, or required.
 	Continue        string `json:"continue"`
 	ContinueDefault bool   `json:"continueDefault"`
 	State           string `json:"state"`
@@ -244,9 +242,9 @@ func (b *TaskBoard) isLatestAttempt(tc *taskCtx, run model.AdeRun) bool {
 }
 
 // RestoreAgent restores one offered agent. A step run goes back to work in the background when the
-// user ticked Continue (a review round always does) and opens in a terminal without a message
-// otherwise; a TUI session reopens in its terminal, with the continue line submitted when ticked. A
-// restored or failed item stays out of or in the offer: only success drops it.
+// user ticked Continue and opens in a terminal without a message otherwise; a TUI session reopens
+// in its terminal, with the continue line submitted when ticked. A restored or failed item stays
+// out of or in the offer: only success drops it.
 func (b *TaskBoard) RestoreAgent(ctx context.Context, c AgentChoice) AgentOutcome {
 	out := AgentOutcome{ID: c.ID}
 	it, ok := b.restore.find(c.ID)

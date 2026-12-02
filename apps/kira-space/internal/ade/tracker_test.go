@@ -233,7 +233,7 @@ func TestTracker_ResumeUnknownRecordRefused(t *testing.T) {
 func TestTracker_ResumeUsesRecordedCwdAndReusesAgentSessionID(t *testing.T) {
 	tr, _, live, clock := newTestTracker(t)
 	// A real, existing directory (unlike the bare "/repo" other cases in this file use): the resume
-	// branch now os.Stat()s the recorded cwd (§0.12), so this needs to be an actual path.
+	// branch now os.Stat()s the recorded cwd, so this needs to be an actual path.
 	original := filepath.Join(t.TempDir(), "original")
 	if err := os.MkdirAll(original, 0o755); err != nil {
 		t.Fatalf("mkdir original: %v", err)

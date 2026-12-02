@@ -164,9 +164,7 @@ func TestBoardFacts_staleFlightResultIsNotReused(t *testing.T) {
 	}
 }
 
-// Two repos whose facts both outlast the deadline land close together. Each landing bumps the
-// board gen, but neither repo changed: both late results stay valid, the refetch after every push
-// reuses them, and the computation count settles.
+// Two repos whose facts both outlast the deadline land close together.
 func TestBoardFacts_twoStalledReposSettle(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")

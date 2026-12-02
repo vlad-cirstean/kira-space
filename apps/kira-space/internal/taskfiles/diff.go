@@ -121,9 +121,8 @@ type ProofHead struct {
 }
 
 // DiffProof compares two proofs by step id: the same id and hash is unchanged, the same id with
-// another hash is an edit, a new id is a create, a missing id is a delete. Name and summary changes
-// come first as edits of the proof itself. A reorder of unchanged steps is a change of the proof
-// ("order"), because the window shows steps in file order.
+// another hash is an edit, a new id is a create, a missing id is a delete. A reorder of unchanged
+// steps is a change of the proof ("order"), because the window shows steps in file order.
 func DiffProof(before, after ProofHead) []Change {
 	var out []Change
 	if before.Name != after.Name {

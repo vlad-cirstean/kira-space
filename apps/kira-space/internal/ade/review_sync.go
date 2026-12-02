@@ -11,8 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// review_sync.go: how fresh a review's branch and base are, and the two actions that refresh them
-// (P581). Facts compare local refs only, so they are as current as the last fetch.
+// review_sync.go: how fresh a review's branch and base are, and the two actions that refresh them.
+// Facts compare local refs only, so they are as current as the last fetch.
 
 // reviewFetchTimeout bounds a review fetch, long enough to answer a credential prompt.
 const reviewFetchTimeout = 10 * time.Minute

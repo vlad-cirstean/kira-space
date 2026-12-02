@@ -121,8 +121,7 @@ func cloneRepoResult(r *repoResult) *repoResult {
 
 // repoFactsDeadlined is repoFactsWith for a board build: the first load of a repo waits for its
 // facts, later builds wait at most repoFactsDeadline and then show the last good facts with
-// RepoState.Updating set. The computation always runs to the end and pushes the board when it
-// lands late.
+// RepoState.Updating set.
 func (b *TaskBoard) repoFactsDeadlined(ctx context.Context, id string, rows []model.AdeTaskBranch, setups map[string]model.AdeWorktreeSetup, shared *boardShared) *repoResult {
 	f := &b.facts
 	sig, per := rowsSig(rows, setups)

@@ -20,9 +20,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// reconcile.go: the task rows follow what git did in their folders. An agent (or the user) switches,
-// renames or removes a branch with plain git; the row keeps its worktree folder and moves its name.
-// Reconcile only reads git and writes SQLite, so it never loops with the repo watcher.
+// reconcile.go: the task rows follow what git did in their folders. Reconcile only reads git and
+// writes SQLite, so it never loops with the repo watcher.
 
 const (
 	opAgentReconcile  = "agentReconcile"
@@ -236,9 +235,7 @@ func (b *TaskBoard) reconcileRow(ctx context.Context, rec model.CodeRepo, row mo
 	return fmt.Sprintf("the task row of %s %s %s (worktree %s)", from, verb, head, own)
 }
 
-// reconcileGone handles a row whose own folder is gone. With a hint from this task's own git call
-// (worktree remove, branch -D) and the branch gone, the row leaves the task; an external removal keeps
-// the row, which the board flags as missing.
+// reconcileGone handles a row whose own folder is gone.
 func (b *TaskBoard) reconcileGone(ctx context.Context, rec model.CodeRepo, row model.AdeTaskBranch, inv []porcelain.InventoryRef, h *gitHint) string {
 	if h == nil || h.taskID != row.TaskID || (h.cmd.Op != execcmd.GitWorktreeRm && h.cmd.Op != execcmd.GitBranchDelete) {
 		return ""

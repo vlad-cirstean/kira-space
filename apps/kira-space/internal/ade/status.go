@@ -65,9 +65,8 @@ func (b *TaskBoard) statusKey(tc *taskCtx) (key string, ok bool) {
 	return plan[cur].Def.ID, true
 }
 
-// syncStatus applies the status of the task's workflow position when that position changed since the
-// last sync; the task mutex is held. A manual move leaves the position alone, so it holds until the
-// task moves on. Only work tasks sync.
+// syncStatus applies the status of the task's workflow position when that position changed since
+// the last sync; the task mutex is held. Only work tasks sync.
 func (b *TaskBoard) syncStatus(taskID string) { b.syncStatusWith(taskID, nil) }
 
 // statusConfig is the status set and defaults a status sync reads.

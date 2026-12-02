@@ -29,8 +29,7 @@ type ProofSource interface {
 }
 
 // ProofExporter moves the proof sessions of a task to proofs/<slug>/ folders. A session becomes one
-// folder; step ids are s<ordinal>. A pending revision is what lands on disk, with its review still
-// pending, and the current revision stays in the blob store as the accepted copy.
+// folder; step ids are s<ordinal>.
 type ProofExporter struct {
 	Source ProofSource
 	Cache  repos.ProofCache

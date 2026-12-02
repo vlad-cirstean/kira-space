@@ -16,7 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// handover.go: the text one stage leaves for the next (P407). A draft is what sessions write before the
+// handover.go: the text one stage leaves for the next. A draft is what sessions write before the
 // move; a stage move turns it into a handed row. Stage = workflow step.
 
 // maxHandoverBytes bounds a handover body, whoever writes it.
@@ -84,9 +84,8 @@ func checkNotes(notes *string) error {
 	return nil
 }
 
-// recordRunHandoverLocked stores the summaries of a step whose last target just finished as a handed `run` row
-// into where the route path now ends. A draft of the step (an interactive branch session during an automatic
-// stage) is folded in first. The task mutex is held.
+// recordRunHandoverLocked stores the summaries of a step whose last target just finished as a
+// handed `run` row into where the route path now ends. The task mutex is held.
 func (b *TaskBoard) recordRunHandoverLocked(run model.AdeRun) {
 	if run.Purpose != "" || run.State != model.AdeRunDone {
 		return

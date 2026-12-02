@@ -23,7 +23,7 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// envScriptTimeout is the fixed cap on one deploy-sha script (P145 F10).
+// envScriptTimeout is the fixed cap on one deploy-sha script.
 const envScriptTimeout = 60 * time.Second
 
 var shaLine = regexp.MustCompile(`^[0-9a-f]{7,40}$`)

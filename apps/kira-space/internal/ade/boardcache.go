@@ -11,10 +11,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 )
 
-// boardCache holds the shared Board snapshot, the in-flight builds and the push coalescer.
-//
-// gen counts board invalidations. A snapshot or build belongs to the gen read when it started, so a
-// reader arriving after an invalidation never sees state older than the write that caused it.
+// boardCache holds the shared Board snapshot, the in-flight builds and the push coalescer. A
+// snapshot or build belongs to the gen read when it started, so a reader arriving after an
+// invalidation never sees state older than the write that caused it.
 type boardCache struct {
 	gen atomic.Uint64
 

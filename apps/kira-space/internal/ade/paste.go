@@ -2,9 +2,9 @@ package ade
 
 import "strings"
 
-// Bracketed paste (§4.5): a terminal in bracketed-paste mode treats everything between these two
-// sequences as pasted text rather than typed keystrokes — the TUI's own line-editing never
-// interprets a newline inside the message as "submit".
+// Bracketed paste: a terminal in bracketed-paste mode treats everything between these two sequences
+// as pasted text rather than typed keystrokes — the TUI's own line-editing never interprets a
+// newline inside the message as "submit".
 const (
 	bracketedPasteStart = "\x1b[200~"
 	bracketedPasteEnd   = "\x1b[201~"

@@ -376,10 +376,8 @@ func (b *TaskBoard) repoCandidates(ctx context.Context, codeRepoID string, taken
 	return out, nil
 }
 
-// AddExistingBranch attaches an existing git branch to a live task, or (taskId "") to a new task:
-// a review task when the tip author is not the user, else a plain task. A mine or parked branch that
-// is not checked out anywhere gets a worktree and its prepare script (R19); a review branch gets
-// none until Start or Take over.
+// AddExistingBranch attaches an existing git branch to a live task, or (taskId "") to a new task: a
+// review task when the tip author is not the user, else a plain task.
 func (b *TaskBoard) AddExistingBranch(ctx context.Context, args adewire.AddExistingBranchArgs) (adewire.AddExistingBranchResult, error) {
 	return joinOp(ctx, b, opKey("attachBranch", args), func(ctx context.Context) (adewire.AddExistingBranchResult, error) {
 		return b.addExistingBranch(ctx, args)

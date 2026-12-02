@@ -19,9 +19,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// launches.go starts interactive Claude Code sessions for a task: Take over a run's session,
-// the interactive manual step, and a single branch's Start. The terminal itself is mounted by the UI from
-// the returned Launch; the tracker records the row when the terminal composes its command.
+// launches.go starts interactive Claude Code sessions for a task: Take over a run's session, the
+// interactive manual step, and a single branch's Start.
 
 // tuiBinding ties a TUI record to the agent MCP grant its launch registered; runID is the taken-over
 // run the record may finish (R14), "" for a Space-only grant.
@@ -207,8 +206,7 @@ func (b *TaskBoard) takeOverLocked(ctx context.Context, tr *Tracker, rec *model.
 // errSessionGone is the refusal for a session whose terminal already closed.
 var errSessionGone = invalid("the session is not running")
 
-// closeTUILocked stops and closes a running interactive session. Stop runs before the close so
-// the exit's Reconcile finds nothing to do. taskMu is held by the caller.
+// closeTUILocked stops and closes a running interactive session.
 func (b *TaskBoard) closeTUILocked(tr *Tracker, rec *model.AdeSession) error {
 	if b.deps.CloseTerminal == nil {
 		return invalid("interactive sessions are not available")
@@ -374,7 +372,7 @@ func (b *TaskBoard) takeOverCwd(ctx context.Context, tc *taskCtx, rec *model.Ade
 	return rec.Cwd, false, nil
 }
 
-// stopForTakeOver stops the headless run behind the row when it still runs (D3).
+// stopForTakeOver stops the headless run behind the row when it still runs.
 func (b *TaskBoard) stopForTakeOver(rec *model.AdeSession, stop bool) error {
 	run, err := b.deps.Tasks.GetRun(rec.RunID)
 	if err != nil || run.State != model.AdeRunRunning {
@@ -411,10 +409,9 @@ func (b *TaskBoard) finishableRun(tc *taskCtx, rec *model.AdeSession) string {
 	return run.ID
 }
 
-// prepareWithGrant registers the agent MCP grant every task TUI launch carries (the Space tools, state
-// and submit; step.finish ends a run) and prepares the launch with its flags. grantStep is the stage the session opens for, "" when it has none. The grant
-// lives until the record stops or its launch expires. plan, when not nil and not off, confines the
-// session (P511); nil launches it unconfined.
+// prepareWithGrant registers the agent MCP grant every task TUI launch carries (the Space tools,
+// state and submit; step.finish ends a run) and prepares the launch with its flags. grantStep is
+// the stage the session opens for, "" when it has none.
 func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskCtx, pa PrepareArgs, kind, runID, grantStep string, plan *tuiSandboxPlan) (_ adewire.Launch, err error) {
 	agent, err := b.agentFor(pa.Provider)
 	if err != nil {

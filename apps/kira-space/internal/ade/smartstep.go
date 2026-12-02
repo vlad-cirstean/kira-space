@@ -18,8 +18,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// smartStep is a workflow step that runs a smart script: the script's prompt, tools, model and budget
-// replace the step prompt, and the run is isolated from the user's Claude settings (D8, D9).
+// smartStep is a workflow step that runs a smart script: the script's prompt, tools, model and
+// budget replace the step prompt, and the run is isolated from the user's Claude settings.
 type smartStep struct {
 	script  scripts.CustomScript
 	prompt  string

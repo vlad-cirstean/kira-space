@@ -16,9 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// review_working.go: review of the uncommitted work in a branch's worktree (P418). The worktree
-// path comes from the branch row, never from the caller. This file reads bytes and hands them to
-// gitsession, which owns the review logic.
+// review_working.go: review of the uncommitted work in a branch's worktree. The worktree path comes
+// from the branch row, never from the caller.
 
 // workingReview is one branch's worktree, resolved.
 type workingReview struct {

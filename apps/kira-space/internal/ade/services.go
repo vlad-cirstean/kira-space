@@ -9,10 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scriptruns"
 )
 
-// RequiredServices reads the repo services the task needs and whether a Kira run of each is live. A
-// service that runs in its own folder is shared by every task, so any running run of it counts. A
-// service that runs in the ADE worktree is per branch: one entry per mine branch of the task in that
-// repo. It only reads: no op row, no task lock, no script folder is prepared.
+// RequiredServices reads the repo services the task needs and whether a Kira run of each is live.
+// It only reads: no op row, no task lock, no script folder is prepared.
 func (b *TaskBoard) RequiredServices(ctx context.Context, taskID string) (adewire.RequiredServices, error) {
 	out := adewire.RequiredServices{Items: []adewire.RequiredService{}}
 	tc, err := b.loadTaskCtx(taskID)

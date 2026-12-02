@@ -62,9 +62,8 @@ func (r *Reader) ReadYaml(file string) (adewire.WorkflowYaml, error) {
 }
 
 // SaveYaml writes src as the file's content, valid or not: the user's text is never refused, and
-// the last valid version stays in use while the file is broken.
-//
-// baseHash, when set, must match the file's current text (see configfs.TextHash), else ErrConflict.
+// the last valid version stays in use while the file is broken. baseHash, when set, must match the
+// file's current text (see configfs.TextHash), else ErrConflict.
 func (r *Reader) SaveYaml(file, baseHash, src string) (adewire.WorkflowEntry, error) {
 	if _, err := r.path(file); err != nil {
 		return adewire.WorkflowEntry{}, err
@@ -82,9 +81,8 @@ func (r *Reader) SaveYaml(file, baseHash, src string) (adewire.WorkflowEntry, er
 }
 
 // Save rewrites the file from the structured workflow, keeping comments, key order and the user's
-// scalar styles wherever the content is unchanged. wf.ID must equal the file name stem.
-//
-// baseHash, when set, must match the file's current text (see configfs.TextHash), else ErrConflict.
+// scalar styles wherever the content is unchanged. wf.ID must equal the file name stem. baseHash,
+// when set, must match the file's current text (see configfs.TextHash), else ErrConflict.
 func (r *Reader) Save(file, baseHash string, wf adewire.Workflow) (adewire.WorkflowEntry, error) {
 	p, err := r.path(file)
 	if err != nil {

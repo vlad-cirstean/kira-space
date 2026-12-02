@@ -16,9 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 )
 
-// idleWatch watches every task folder under the files root. A save in a task no agent watcher covers
-// pushes the board for that task, so the Details panel restats; nothing is applied. The per-task
-// taskWatch stays the only applier.
+// idleWatch watches every task folder under the files root. The per-task taskWatch stays the only
+// applier.
 type idleWatch struct {
 	b     *TaskBoard
 	root  string
@@ -191,8 +190,7 @@ func (iw *idleWatch) queue(taskID, rel string) {
 
 // fire pushes the board for tasks saved since the last push, leaving out tasks an agent covers: its
 // watcher pushes after its own pass, and an earlier push would show the agent's unapplied save as a
-// banner row. A task whose watcher failed to start still has its grant, so grants count too. Saves
-// that match the stored index hash are Kira's own writes, which push the board themselves.
+// banner row.
 func (iw *idleWatch) fire() {
 	iw.mu.Lock()
 	saved := iw.tasks

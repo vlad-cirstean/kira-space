@@ -444,13 +444,9 @@ func hostList(rules []apiaccess.HostRule) string {
 	return strings.Join(names, ", ")
 }
 
-// redirectGuard blocks a redirect that would carry a credential to a host its list does not allow, or that the
-// access rules refuse. A hop to a host no rule matches is refused unless the policy allows everything or the
-// request was approved by hand and the hop stays on its host. The hop is checked with the request's own method,
-// even when a 303 turns it into a GET.
-//
-// A request that carries a value the user supplied (userOrigin) is bound to that origin: a hop off its scheme, host
-// or port is blocked, whatever the rules say.
+// redirectGuard blocks a redirect that would carry a credential to a host its list does not allow,
+// or that the access rules refuse. A hop to a host no rule matches is refused unless the policy
+// allows everything or the request was approved by hand and the hop stays on its host.
 func redirectGuard(method string, creds []credential, access execrules.HTTPPolicy, origin *url.URL, approved bool, userOrigin string) func(*url.URL) error {
 	if len(creds) == 0 && access.AllowsAll() && userOrigin == "" {
 		return nil

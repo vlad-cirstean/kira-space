@@ -603,10 +603,9 @@ type MigrateOptions struct {
 	Now      func() time.Time
 }
 
-// MigrateNames converts existing files to the readable scheme once: legacy `stp_` step ids become the slug
-// of the step name, library and workflow stems follow their names. Every step is idempotent, so a crash
-// before the marker re-runs safely. Files that cannot be converted are logged and skipped; the marker is
-// written only when none was.
+// MigrateNames converts existing files to the readable scheme once: legacy `stp_` step ids become
+// the slug of the step name, library and workflow stems follow their names. Files that cannot be
+// converted are logged and skipped; the marker is written only when none was.
 func (r *Reader) MigrateNames(o MigrateOptions) error {
 	if o.Marker == "" {
 		return nil

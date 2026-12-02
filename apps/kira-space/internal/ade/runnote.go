@@ -7,9 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// runnote.go: the note an ADE run shows while one of its MCP calls waits on the user (branch requests,
-// task creation). One hold per run counts every waiting call of any kind, so the first call's note stays
-// until the last call ends.
+// runnote.go: the note an ADE run shows while one of its MCP calls waits on the user (branch
+// requests, task creation).
 
 // runWait counts the calls of one run waiting on the user. prev is the note before the first hold, set the
 // note the hold wrote.

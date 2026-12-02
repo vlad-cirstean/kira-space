@@ -14,7 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// review.go: review windows (P150). One ephemeral window per task branch reviews only that branch.
+// review.go: review windows. One ephemeral window per task branch reviews only that branch.
 
 // ReviewWindowOpen is OpenReviewWindow's outcome: Existing means the window already was open and
 // the caller only focuses it; otherwise the caller opens a native window with this record.

@@ -13,9 +13,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scriptruns"
 )
 
-// automation.go is the board's side of scripts in ADE (P242 Part 3): it implements
-// scriptruns.ADE, so a script run can resolve a task's variables, pick its branch, and hold a smart
-// run's worktree against the pipeline.
+// automation.go is the board's side of scripts in ADE: it implements scriptruns.ADE, so a script
+// run can resolve a task's variables, pick its branch, and hold a smart run's worktree against the
+// pipeline.
 
 var _ scriptruns.ADE = (*TaskBoard)(nil)
 

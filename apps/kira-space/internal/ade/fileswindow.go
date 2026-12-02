@@ -12,8 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// fileswindow.go: task Files windows (P704). One ephemeral window per task shows its worktree files.
-// The registry is in memory: a files window pins nothing, and a relaunch never restores one.
+// fileswindow.go: task Files windows. One ephemeral window per task shows its worktree files. The
+// registry is in memory: a files window pins nothing, and a relaunch never restores one.
 
 // FilesWindowKeyPrefix starts the key of every task Files window.
 const FilesWindowKeyPrefix = "adefiles-"

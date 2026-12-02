@@ -18,8 +18,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// artifacts.go lists everything a task produced or points at (P409). Detected artifacts come from
-// sources that read data the app already has; stored ones are rows an agent or the user reported.
+// artifacts.go lists everything a task produced or points at.
 
 // artifactSourceTimeout bounds each source; a slower one becomes a gap, never an error.
 const artifactSourceTimeout = 5 * time.Second
@@ -41,9 +40,8 @@ func userArtifactKind(kind string) bool {
 	return kind == artifactBranch || agentmcp.ReportableArtifactKind(kind)
 }
 
-// ArtifactSource is one supplier of a task's artifacts. Built-ins cover task links, repos and stored
-// rows; TaskBoardDeps.ArtifactSources appends more. A returned error or a missed deadline becomes a
-// gap named Name; artifacts returned beside it are kept.
+// ArtifactSource is one supplier of a task's artifacts. Built-ins cover task links, repos and
+// stored rows; TaskBoardDeps.ArtifactSources appends more.
 type ArtifactSource interface {
 	Name() string
 	Artifacts(ctx context.Context, s ArtifactScope) ([]adewire.Artifact, []adewire.ArtifactGap, error)
@@ -131,10 +129,8 @@ func (b *TaskBoard) taskArtifacts(ctx context.Context, taskID string, quick bool
 	return adewire.ArtifactsResult{Artifacts: merged, Gaps: gaps}, nil
 }
 
-// mergeArtifacts dedups and sorts (see artifactLess). The same non-empty URL, or the same (kind, repo, ref) when the URL
-// is empty, is one artifact. A detected artifact beats a stored one (its status is fresher), and both
-// beat a found link. Among
-// detected ones the first source wins, unless it has no status and a later one has.
+// mergeArtifacts dedups and sorts (see artifactLess). Among detected ones the first source wins,
+// unless it has no status and a later one has.
 func mergeArtifacts(all []adewire.Artifact) []adewire.Artifact {
 	out := make([]adewire.Artifact, 0, len(all))
 	index := map[string]int{}
@@ -360,8 +356,7 @@ func (f *artifactFacts) branch(id string) (adewire.Branch, bool) {
 }
 
 // quickRepoArtifacts is one repo's share from local data alone: each row's branch and its change
-// request, no deployments. The change request is the one the repo entry already caches, else the
-// stored row's (set when the task is archived). A branch is merged when its row says so, else local.
+// request, no deployments.
 func (b *TaskBoard) quickRepoArtifacts(ctx context.Context, sc ArtifactScope, repoID, nick string, rows []model.AdeTaskBranch) []adewire.Artifact {
 	named := namedBranches(rows)
 	if len(named) == 0 {

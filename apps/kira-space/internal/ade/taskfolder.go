@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// taskfolder.go grants an agent its task's file folder (P643): --add-dir, a sandbox write allow,
-// and deny rules on the Kira-owned files. Nothing else under the tasks root is granted.
+// taskfolder.go grants an agent its task's file folder: --add-dir, a sandbox write allow, and deny
+// rules on the Kira-owned files. Nothing else under the tasks root is granted.
 
 // kiraOwnedFiles are the task folder files only Kira writes; edits to them are undone at submit.
 var kiraOwnedFiles = []string{"README.md", "task.yaml", "state.yaml"}
@@ -59,8 +59,7 @@ func taskFolderDenyFiles(dir string) []string {
 }
 
 // taskFolderDenies are the deny rules that back the sandbox on a host with no Seatbelt: the Claude
-// absolute-path form is "//<abs>". Submit restores whatever a rule misses. An orchestrator passes its
-// own folder and its children's.
+// absolute-path form is "//<abs>". Submit restores whatever a rule misses.
 func taskFolderDenies(dirs ...string) []string {
 	out := make([]string, 0, 2*len(kiraOwnedFiles)*len(dirs))
 	for _, dir := range dirs {

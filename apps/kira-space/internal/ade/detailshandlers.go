@@ -116,9 +116,7 @@ func (h *detailsHandlers) isLatest(tx taskfiles.Tx, taskID, rel string, c taskfi
 	return err == nil && latest == rel, err
 }
 
-// authorOfRow is who wrote a note or handover row, from the calling session's view. The user, an
-// orchestrator pass and Kira are no other agent; a row an agent wrote with no session id (a legacy
-// row, a child mirror) counts as another agent's.
+// authorOfRow is who wrote a note or handover row, from the calling session's view.
 func authorOfRow(r *model.AdeHandover, s detailsSession) taskfiles.Author {
 	switch r.Source {
 	case model.AdeHandoverSourceUser, model.AdeHandoverSourcePass:

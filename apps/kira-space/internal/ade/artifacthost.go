@@ -12,9 +12,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// artifacthost.go keeps task Artifacts from waiting on the host (P758). The UI call answers from
-// caches and the kept board snapshot; one background job per task then resolves what the call could
-// not know and pushes the task only when the answer would differ.
+// artifacthost.go keeps task Artifacts from waiting on the host. The UI call answers from caches
+// and the kept board snapshot; one background job per task then resolves what the call could not
+// know and pushes the task only when the answer would differ.
 
 // artifactHostRefreshTimeout bounds one confirm job: host lookups may block there, never in the call.
 const artifactHostRefreshTimeout = 30 * time.Second
@@ -96,8 +96,7 @@ type repoShareSet struct {
 // confirmArtifacts starts the task's background job: it resolves each repo's change requests with
 // the host, waits for a board newer than the snapshot the call read, rebuilds the repo share and
 // pushes {refs, task} when it differs from what the call served. No difference, no push, so a
-// refetch never loops. A call that arrives while the job runs is not dropped: the job confirms once
-// more against the latest share served when it ends.
+// refetch never loops.
 func (b *TaskBoard) confirmArtifacts(sc ArtifactScope, set repoShareSet, facts *artifactFacts, servedArts []adewire.Artifact, servedGaps []adewire.ArtifactGap) {
 	job := confirmJob{sc: sc, set: set, facts: facts, servedArts: servedArts, servedGaps: servedGaps}
 	b.goTracked(func() {

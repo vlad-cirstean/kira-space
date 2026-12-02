@@ -15,9 +15,7 @@ import (
 
 // route.go routes a finished step run on its result: forward, to the end of the workflow, to a
 // stop, or back to this step or an earlier one. A return (a loop) is bounded by the step's
-// ReturnLimit, counted per (task, step, branch) from its `back` rows and never reset. A loop to an
-// earlier step resumes that step's agent session with a fix line; the chain then runs again
-// (steps.go chainRerun).
+// ReturnLimit, counted per (task, step, branch) from its `back` rows and never reset.
 
 // runOpts are the per-run extras queueRun carries to launch. Launch lives on the run row until the
 // run launches, so a run held behind a setup resumes the same way after a restart.
@@ -61,9 +59,7 @@ func resultFor(def stepDef, out outcome) adewire.StepResult {
 	return adewire.StepResult{ID: id, Next: adewire.RouteStop}
 }
 
-// decideRoute applies the step's result route to a finished run's outcome. It returns the loop to
-// queue (nil when none) and the outcome to record: `back` for a loop with its note, `done` for a
-// forward or end route even on a not-ok result, `failed` for a stop or a spent loop.
+// decideRoute applies the step's result route to a finished run's outcome.
 func (b *TaskBoard) decideRoute(run model.AdeRun, out outcome) (*pendingLoop, outcome) {
 	tc, err := b.loadTaskCtx(run.TaskID)
 	if err != nil || tc.wf == nil || !tc.inPass(run) {

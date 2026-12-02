@@ -20,11 +20,8 @@ import (
 
 // taskwatch.go: while an agent holds a Space grant on a task, its folder is watched and each edit
 // saved is applied after a short quiet as that agent's. Only the event paths go in, so an earlier
-// edit of the user stays on the disk banner. A change that touches another agent's content raises
-// the details.edit approval at once; nothing is told to the agent, which reads it in state.yaml
-// pending. With no live grant the board-wide idleWatch (idlewatch.go) pushes the board on a save, and
-// applies nothing. With several grants a save cannot be attributed: board push only, the next finish
-// flush decides.
+// edit of the user stays on the disk banner. With several grants a save cannot be attributed: board
+// push only, the next finish flush decides.
 
 const (
 	taskWatchQuiet = 300 * time.Millisecond

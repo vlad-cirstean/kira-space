@@ -29,10 +29,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 )
 
-// details.go: Details content on disk (P643). Notes, handovers and links live in files under
-// <home>/tasks/<taskId>/; SQLite keeps the cache and the state. A UI action changes its rows as
-// before and then mirrors them to files (mirror); an agent edit reaches the rows through submit
-// (detailshandlers.go). The mirror never overwrites a file whose content nobody settled.
+// details.go: Details content on disk. Notes, handovers and links live in files under
+// <home>/tasks/<taskId>/; SQLite keeps the cache and the state. The mirror never overwrites a file
+// whose content nobody settled.
 
 // detailsFiles is the file layer of a board: the submit service, its cache writer and the open
 // approvals. Nil on a board with no files root.
@@ -52,9 +51,7 @@ type detailsFiles struct {
 	// fileErrs holds the open problems of agent writes, by task and path: state.yaml fileErrors.
 	fileErrs map[string]map[string]fileError
 
-	// disk is each task's last DiskChanges answer, served while a task op holds the task lock. A write
-	// that changes what DiskChanges reports drops it (dropDisk); diskGen keeps a computation that raced
-	// the write from storing its stale result.
+	// disk is each task's last DiskChanges answer, served while a task op holds the task lock.
 	diskMu  sync.Mutex
 	disk    map[string][]adewire.DiskChange
 	diskGen map[string]uint64
@@ -261,9 +258,8 @@ func userEdit(links bool, rowIDs ...string) mirrorOpts {
 	return mirrorOpts{by: string(taskfiles.RoleUser), force: rowIDs, links: links, drop: true}
 }
 
-// mirrorTask writes the task's cached notes, handovers and links to their files. The caller holds the
-// task lock when one is held for the change that led here. A failure is logged: the cache stays
-// right and the next pass writes the file.
+// mirrorTask writes the task's cached notes, handovers and links to their files. The caller holds
+// the task lock when one is held for the change that led here.
 func (b *TaskBoard) mirrorTask(taskID string, o mirrorOpts) {
 	if b.files == nil {
 		return

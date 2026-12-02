@@ -17,9 +17,9 @@ import (
 
 // Git fact helpers the v2 TaskBoard shares: ref resolution, dirty mapping, range facts, per-repo caches.
 
-// adeRepoChangedDebounce is §5.1's own "Signal" rule: a held repo's own repo.changed is coalesced
-// per repo before OnRepoChanged fires — a fetch or a background ref move commonly touches several
-// refs in a burst.
+// adeRepoChangedDebounce is "Signal" rule: a held repo's own repo.changed is coalesced per repo
+// before OnRepoChanged fires — a fetch or a background ref move commonly touches several refs in
+// a burst.
 const adeRepoChangedDebounce = 250 * time.Millisecond
 
 // branchFactsCacheCap/mergeTreeCacheCap are the "512 entries per repo" cache bound, applied
@@ -81,7 +81,7 @@ func newRepoCaches() *repoCaches {
 	return &repoCaches{branch: b, pairs: m, contain: c, patchIDs: p, commits: r, ancestor: a, since: n, counts: k}
 }
 
-// resolveQueuedRef is §0.14's own identity rule: refs/heads/<b> when present, else
+// resolveQueuedRef is identity rule: refs/heads/<b> when present, else
 // refs/remotes/<defaultRemote>/<b> (review branches are often remote-only).
 func resolveQueuedRef(inventory []porcelain.InventoryRef, short, defaultRemote string) (porcelain.InventoryRef, bool) {
 	for _, r := range inventory {
@@ -154,11 +154,10 @@ func resolveBaseRow(inventory []porcelain.InventoryRef, short, defaultRemote str
 	return porcelain.InventoryRef{}, false
 }
 
-// mainDisplay is the short-form split of MainRef's full refname:
-// `refs/heads/X` -> name X, ref X (a local-only main); `refs/remotes/<r>/X` -> name X, ref
-// `<r>/X` (a remote-tracking main, the common case); only this display pair is shortened. A refname
-// this doesn't recognize (never
-// produced by MainRef today) passes through unchanged in both fields, rather than panicking.
+// mainDisplay is the short-form split of MainRef's full refname: `refs/heads/X` -> name X, ref X (a
+// local-only main); `refs/remotes/<r>/X` -> name X, ref `<r>/X` (a remote-tracking main, the common
+// case); only this display pair is shortened. A refname this doesn't recognize (never produced by
+// MainRef today) passes through unchanged in both fields, rather than panicking.
 func mainDisplay(full string) (name, ref string) {
 	if rest, ok := strings.CutPrefix(full, "refs/heads/"); ok {
 		return rest, rest
@@ -209,8 +208,8 @@ func cloneAncestry(m map[string][]string) map[string][]string {
 	return out
 }
 
-// computeAncestry is §0.5's own Ancestors input: for each existing item, which OTHER existing
-// items are strict (non-equal-tip) ancestors of it — also pairFacts' own isAncestor callback data.
+// computeAncestry is Ancestors input: for each existing item, which OTHER existing items are strict
+// (non-equal-tip) ancestors of it — also pairFacts' own isAncestor callback data.
 func computeAncestry(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, existing []string, tips, refs map[string]string) (map[string][]string, error) {
 	sig := ancestrySignature(existing, tips, refs)
 	caches.ancestryMu.Lock()
@@ -299,9 +298,9 @@ func remoteTwin(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCa
 	return twin, ahead, behind, true, nil
 }
 
-// rangeFacts is the (parentTip, tip)-keyed LRU cache (§4.2's own 512-entry bound) around
-// ahead/behind/files — the one git-cost-bearing step the TaskBoard
-// repeats often enough (every board build, every branch) to be worth caching on immutable object ids.
+// rangeFacts is the (parentTip, tip)-keyed LRU cache ( 512-entry bound) around ahead/behind/files
+// — the one git-cost-bearing step the TaskBoard repeats often enough (every board build, every
+// branch) to be worth caching on immutable object ids.
 func rangeFacts(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, parentTip, tip string) (branchFactsValue, error) {
 	key := branchFactsKey{TipParent: parentTip, TipBranch: tip}
 	if v, ok := caches.branch.Get(key); ok {
@@ -320,10 +319,9 @@ func rangeFacts(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCa
 	return v, nil
 }
 
-// computePairFacts wraps pairFacts (§0.7) with its own isAncestor/mergeTree callbacks. A pair whose
-// tips are not in the pair cache queues its merge-tree on the rebase checker and shows Checking; the
-// checker's completion pushes the board. The checker keys pair jobs under their own repo id so they
-// never join a branch check that holds the same two tips in another cache.
+// computePairFacts wraps pairFacts with its own isAncestor/mergeTree callbacks. The checker keys
+// pair jobs under their own repo id so they never join a branch check that holds the same two tips
+// in another cache.
 func computePairFacts(entry *gitsession.RepoEntry, caches *repoCaches, checker *rebaseChecker, repoID string, ancestryOf map[string][]string, pairItems []pairItem) []PairFact {
 	isAncestorFn := func(x, y string) bool {
 		for _, a := range ancestryOf[y] {

@@ -14,8 +14,8 @@ type DbMcpSessions interface {
 	Grant(dbmcp.SessionIdentity) (harness.MCPServer, func(), error)
 }
 
-// grantDbMcp adds the Kira Studio tools to g when the step asks for them. Every other Space session gets
-// the git-scope server, which lists exec for git alone. The returned release is never nil.
+// grantDbMcp adds the Kira Studio tools to g when the step asks for them. Every other Space session
+// gets the git-scope server, which lists exec for git alone. The returned release is never nil.
 func (b *TaskBoard) grantDbMcp(def stepDef, id dbmcp.SessionIdentity, g *agentmcp.Grant) (release func(), err error) {
 	if !def.DbMcp && !g.Space {
 		return func() {}, nil

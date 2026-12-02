@@ -24,7 +24,7 @@ import (
 )
 
 // rebase.go: a rebase is a run (purpose 'rebase') that a headless Claude carries out in the branch
-// worktrees; Kira Space then checks the result in git (P241). It never enters the workflow.
+// worktrees; Kira Space then checks the result in git. It never enters the workflow.
 
 const (
 	rebaseStepID      = "rebase"

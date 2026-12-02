@@ -20,9 +20,7 @@ import (
 )
 
 // reviewstep.go: the review step. A review step run has no process: it waits in state `review`
-// while the user comments in the review window. "Send to agent" queues a round, a headless run
-// (purpose `review`) that answers the open comments through state review.reply. Finish routes the
-// step on a result the user picks.
+// while the user comments in the review window. Finish routes the step on a result the user picks.
 
 const noteReviewRound = "review round"
 
@@ -424,7 +422,8 @@ func commentVars(comments []gitreview.Comment) []llmprompts.ReviewCommentVar {
 	return out
 }
 
-// roundMessage is the first message of a dedicated review round, with the branch's change request link.
+// roundMessage is the first message of a dedicated review round, with the branch's change request
+// link.
 func (b *TaskBoard) roundMessage(rc *reviewCtx, tgt adewire.ReviewWindowTarget, round int, comments []gitreview.Comment, changeRequestURL string) string {
 	v := b.roundVars(rc, tgt, round, comments)
 	v.ChangeRequestURL = changeRequestURL

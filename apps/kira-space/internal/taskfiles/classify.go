@@ -1,7 +1,7 @@
-// Package taskfiles is the core of a task's Details content on disk (P643): which path is which
-// kind, who may change what, the per-kind caps, the README, and the submit pipeline that walks a task
-// folder, validates, diffs against the SQLite cache and applies or restores. Content semantics of a
-// kind (parse, diff, cache write, render) plug in through Handler.
+// Package taskfiles is the core of a task's Details content on disk: which path is which kind, who
+// may change what, the per-kind caps, the README, and the submit pipeline that walks a task folder,
+// validates, diffs against the SQLite cache and applies or restores. Content semantics of a kind
+// (parse, diff, cache write, render) plug in through Handler.
 package taskfiles
 
 import (

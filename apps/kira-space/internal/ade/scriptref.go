@@ -34,8 +34,7 @@ func (r refReason) Error() string { return string(r) }
 func refFail(format string, a ...any) error { return refReason(fmt.Sprintf(format, a...)) }
 
 // resolveScriptRef finds the one script of use.kind named name and resolves its params, env and
-// folder as a workflow step does. adeDir is where a script that runs in the ADE worktree runs. A
-// problem with the reference is a refReason; any other error is a failure to read the scripts.
+// folder as a workflow step does. adeDir is where a script that runs in the ADE worktree runs.
 func (b *TaskBoard) resolveScriptRef(all []scripts.CustomScript, use scriptUse, name string, given map[string][]string, vars map[string]string, adeDir string) (*resolvedScript, error) {
 	if b.deps.CustomScripts == nil {
 		return nil, refFail("scripts are not available")

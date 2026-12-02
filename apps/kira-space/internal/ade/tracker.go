@@ -152,10 +152,8 @@ type PrepareArgs struct {
 }
 
 // PrepareResult is Prepare's own return shape. SessionID is the agent session id (stable across
-// Compose but not across a /clear inside the session); Command is the base launch, without hooks
-// or a prompt — Compose adds both. Cwd is the effective cwd: args.Cwd for a new launch,
-// existing.Cwd for a resume — the caller opens the terminal there, so the PTY and the record
-// always agree.
+// Compose but not across a /clear inside the session); Command is the base launch, without hooks or
+// a prompt — Compose adds both.
 type PrepareResult struct {
 	TerminalID string
 	// RecordID is the ade_sessions row id (the handle Send and FocusSession take); SessionID is the
@@ -166,9 +164,9 @@ type PrepareResult struct {
 	Cwd       string
 }
 
-// Tracker is Kira Space's own agent session tracker (§4.4) — one instance, constructed in main.go
-// and shared by BoundService.ComposeAgent (via Compose), Registry.OnChange (via Reconcile),
-// the hooks hub's OnEvent (via HandleEvent) and AdeTaskService (via Send/Get).
+// Tracker is Kira Space's own agent session tracker — one instance, constructed in main.go and
+// shared by BoundService.ComposeAgent (via Compose), Registry.OnChange (via Reconcile), the hooks
+// hub's OnEvent (via HandleEvent) and AdeTaskService (via Send/Get).
 type Tracker struct {
 	deps TrackerDeps
 
@@ -180,8 +178,8 @@ type Tracker struct {
 	// this record write to" lookup.
 	live     map[string]string // terminalId -> recordId
 	byRecord map[string]string // recordId -> terminalId
-	// spawnedAt is Compose's own grace-window clock (§4.4: Compose runs before the PTY registers,
-	// so a Reconcile racing the spawn must not stop a record that only just started).
+	// spawnedAt is Compose's own grace-window clock (: Compose runs before the PTY registers, so a
+	// Reconcile racing the spawn must not stop a record that only just started).
 	spawnedAt map[string]time.Time
 	// lastActive is the in-memory activity clock every hook event bumps; flushed to the DB only on
 	// Stop/SessionEnd, on the grace-timeout Reconcile that stops a record, and on Close — not on
@@ -291,9 +289,8 @@ func (t *Tracker) SetStoppedHandler(fn func(recordID string)) {
 	t.deps.OnStopped = fn
 }
 
-// SetHooks installs the launch-composition callback (harness.Hooks.Compose) — called
-// once in main.go before any window exists, so Compose never races an unset hooks func with a
-// real launch.
+// SetHooks installs the launch-composition callback (harness.Hooks.Compose) — called once in
+// main.go before any window exists, so Compose never races an unset hooks func with a real launch.
 func (t *Tracker) SetHooks(fn func(provider, terminalID, cwd, command, configFile string, addDirs []string) (string, []string, error)) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -338,9 +335,9 @@ func (t *Tracker) releaseExpired(recordIDs []string) {
 	}
 }
 
-// Prepare validates a launch request against the store (§4.4's own table), mints a fresh
-// terminalId and records a pending intent for the Compose call the renderer's own
-// openTerminalSession is about to trigger.
+// Prepare validates a launch request against the store ( table), mints a fresh terminalId and
+// records a pending intent for the Compose call the renderer's own openTerminalSession is about to
+// trigger.
 func (t *Tracker) Prepare(args PrepareArgs) (PrepareResult, error) {
 	if args.TaskID == "" {
 		return PrepareResult{}, fmt.Errorf("%w: taskId is required", ErrInvalidInput)
@@ -471,9 +468,7 @@ func errSessionIDUnknown() error {
 // locateTimeout bounds one FindSession call.
 const locateTimeout = 10 * time.Second
 
-// learnSessionID returns the stored agent session id of recordID. When it is empty and the
-// record's provider assigns ids after launch, it asks the provider for the id and stores a valid
-// answer; "" means still unknown.
+// learnSessionID returns the stored agent session id of recordID.
 func (t *Tracker) learnSessionID(recordID string) (string, error) {
 	rec, err := t.deps.Store.Get(recordID)
 	if err != nil {
@@ -519,8 +514,7 @@ func (t *Tracker) learnSessionID(recordID string) (string, error) {
 }
 
 // learnAsync runs learnSessionID in the background for records that just stopped, best effort. A
-// provider's FindSession can take seconds, so Stop and Reconcile never wait for it. One run per
-// record at a time; none starts once Close began. A newly learned id notifies OnChange.
+// provider's FindSession can take seconds, so Stop and Reconcile never wait for it.
 func (t *Tracker) learnAsync(recordIDs ...string) {
 	for _, id := range recordIDs {
 		t.mu.Lock()
@@ -689,7 +683,7 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 
 	// The grace window exists because Compose runs before the PTY is registered with Registry: a
 	// Reconcile racing the spawn (Registry.OnChange fires on both open and exit) must not stop a
-	// record that only just started (§4.4).
+	// record that only just started.
 
 	if t.deps.OnChange != nil {
 		t.deps.OnChange()
@@ -1017,10 +1011,9 @@ func (t *Tracker) Background(recordID string) int {
 	return t.background[recordID]
 }
 
-// Send forwards message to sessionID's own live terminal as a bracketed paste followed by Enter
-// (§4.5) — sessionID is the ade_sessions record id, not the (mutable, across /clear) Claude
-// session id, since the record id is what the UI holds as a stable handle for a session it is
-// looking at.
+// Send forwards message to sessionID's own live terminal as a bracketed paste followed by Enter —
+// sessionID is the ade_sessions record id, not the (mutable, across /clear) Claude session id,
+// since the record id is what the UI holds as a stable handle for a session it is looking at.
 func (t *Tracker) Send(sessionID, message string) error {
 	t.mu.Lock()
 	terminalID, ok := t.byRecord[sessionID]
@@ -1104,9 +1097,8 @@ func (t *Tracker) Get(id string) (*model.AdeSession, error) {
 }
 
 // MarkQuit flags every live TUI record for the restore offer of the next start. Call it before the
-// terminals shut down: the exits then stop the rows, and only this mark says they were open. An agent
-// is working while its turn is busy, background tasks run or a tool call is open. A failure only logs:
-// quitting never waits on it.
+// terminals shut down: the exits then stop the rows, and only this mark says they were open. A
+// failure only logs: quitting never waits on it.
 func (t *Tracker) MarkQuit() {
 	t.mu.Lock()
 	marks := make(map[string]bool, len(t.byRecord))

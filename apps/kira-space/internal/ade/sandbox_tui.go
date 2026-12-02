@@ -19,9 +19,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// sandbox_tui.go confines the interactive session of a manual step (P511). A session has no run row:
-// its policy lives in ade_session_sandbox, keyed by the session record. Access off applies nothing
-// and keeps no row.
+// sandbox_tui.go confines the interactive session of a manual step. A session has no run row: its
+// policy lives in ade_session_sandbox, keyed by the session record. Access off applies nothing and
+// keeps no row.
 
 // tuiSandboxIn is where a manual session works: the folders it writes, the read-only repo roots
 // next to them, its cwd and the branch each worktree may advance.
