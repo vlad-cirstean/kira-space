@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -15,6 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
@@ -145,7 +145,7 @@ func gitFolder(cwd, dir string) (string, error) {
 		return "", errors.New("the session has no folder; pass git -C DIR with a task folder")
 	}
 	dir = evalDir(dir)
-	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
+	if st, err := fileservice.Host().Stat(dir); err != nil || !st.Dir {
 		return "", fmt.Errorf("folder %s does not exist", dir)
 	}
 	return dir, nil
@@ -153,7 +153,7 @@ func gitFolder(cwd, dir string) (string, error) {
 
 func evalDir(p string) string {
 	p = filepath.Clean(p)
-	if r, err := filepath.EvalSymlinks(p); err == nil {
+	if r, err := fileservice.Host().Resolve(p); err == nil {
 		return r
 	}
 	return p
@@ -442,7 +442,7 @@ func (b *TaskBoard) gateDelete(p *gitPlanned, live []model.AdeTaskBranch) error 
 func (b *TaskBoard) NextWorktreePath(repoName string) string {
 	parent := filepath.Join(WorktreesBase(b.deps.HomeDir), pathSegment(repoName))
 	if v, ok := b.nextWT.Load(parent); ok {
-		if _, err := os.Lstat(v.(string)); os.IsNotExist(err) {
+		if ok, err := fileservice.Host().Exists(v.(string)); err == nil && !ok {
 			return v.(string)
 		}
 	}
@@ -454,7 +454,7 @@ func (b *TaskBoard) NextWorktreePath(repoName string) string {
 func (b *TaskBoard) freshWorktreePath(parent string) string {
 	for range maxWorktreeDirTry {
 		path := filepath.Join(parent, ids.New(ids.Worktree))
-		if _, err := os.Lstat(path); os.IsNotExist(err) {
+		if ok, err := fileservice.Host().Exists(path); err == nil && !ok {
 			return path
 		}
 	}
@@ -472,7 +472,7 @@ func (b *TaskBoard) gateWorktreeAdd(ctx context.Context, p *gitPlanned, live []m
 	if filepath.Dir(path) != parent || !ids.Is(ids.Worktree, filepath.Base(path)) {
 		return fmt.Errorf("worktree path must be a fresh %s/wt_XXXXXXXXXX. Use %s", parent, b.NextWorktreePath(p.rec.Name))
 	}
-	if _, err := os.Lstat(path); err == nil {
+	if ok, err := fileservice.Host().Exists(path); err == nil && ok {
 		return fmt.Errorf("%s exists. Use %s", path, b.NextWorktreePath(p.rec.Name))
 	}
 	if c.Branch == "" {

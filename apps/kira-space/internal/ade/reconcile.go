@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -17,6 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
@@ -175,8 +175,7 @@ func (b *TaskBoard) reconcileRow(ctx context.Context, rec model.CodeRepo, row mo
 		return ""
 	}
 	own := b.ownWorktreePath(rec.Name, row)
-	_, statErr := os.Lstat(own)
-	if statErr != nil {
+	if _, statErr := fileservice.Host().Lstat(own); statErr != nil {
 		return b.reconcileGone(ctx, rec, row, inv, h)
 	}
 	head := headIn(inv, own)
@@ -313,7 +312,7 @@ func (b *TaskBoard) adoptRow(rec model.CodeRepo, h *gitHint, seg, name, base str
 	switch {
 	case named != nil:
 		if own := b.ownWorktreePath(rec.Name, *named); own != "" {
-			if _, serr := os.Lstat(own); serr == nil {
+			if _, serr := fileservice.Host().Lstat(own); serr == nil {
 				return *named, false, nil
 			}
 		}
