@@ -81,11 +81,9 @@ func TestKafka_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"brokers": "1"}},
 			Then: []testsupport.Scenario{
 				{
-					// No produce or consume had ever run over a SASL connection before this
-					// — franz-go re-authenticates on new connections and the produce path opens its
-					// own, so the connect-only assertion above never exercised it. Mirrors
-					// TestKafka_Mutate_ProduceThenBrowse's own assertions, against the
-					// authenticated broker instead of the PLAINTEXT one.
+					// No produce or consume had ever run over a SASL connection before this —
+					// franz-go re-authenticates on new connections and the produce path opens its
+					// own, so the connect-only assertion above never exercised it.
 					Name: "produce then browse over the authenticated broker",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 						const topic = "p26-matrix-sasl-produce"
@@ -156,8 +154,7 @@ func TestKafka_AuthMatrix(t *testing.T) {
 			// Connect only pings for broker reachability and fetches cluster-wide metadata with no
 			// topics named (adapter.go's own comment) — neither needs a grant on anything, so a
 			// correctly-authenticated principal with zero ACLs still connects, exactly like every
-			// other adapter's least-privilege matrix row. Confirmed against a real container: this
-			// still connects even with another case's topic already sitting on the shared broker.
+			// other adapter's least-privilege matrix row.
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"brokers": "1"}},
 			Then: []testsupport.Scenario{
 				{

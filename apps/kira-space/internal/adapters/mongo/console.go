@@ -14,9 +14,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// §8.14: "for non-SQL engines the console takes that engine's native command form" — Mongo's shell
-// syntax db.<collection>.<method>(<args>). literal.go's parser handles the argument list; this
-// file owns the statement grammar and the per-method dispatch.
+// : "for non-SQL engines the console takes that engine's native command form" — Mongo's shell
+// syntax db.<collection>.<method>(<args>). literal.go's parser handles the argument list; this file
+// owns the statement grammar and the per-method dispatch.
 
 type parsedStatement struct {
 	collection string
@@ -85,8 +85,6 @@ func isWriteStatement(stmt parsedStatement) bool {
 
 // ClassifyStatement satisfies adapters.StatementClassifier over this package's own
 // parseStatement/isWriteStatement — Mongo's grammar admits no schema statement (the model.
-// MongoConsoleMethods is ten find/write/aggregate methods, no DDL), so DDL is unreachable here. A
-// parse error returns ClassUnknown with the error rather than failing the classification silently.
 func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapters.OpClass, error) {
 	stmt, err := parseStatement(statement)
 	if err != nil {
@@ -300,7 +298,7 @@ var statementRunners = map[string]statementRunner{
 
 // runCursorOp folds find/aggregate's own shared shape: run a cursor-returning driver call with
 // RunWithAbortRace, stream documents into the page, and stop at limit — the deferred Close kills
-// the server cursor (P107 I2-12).
+// the server cursor ( I2-12).
 func runCursorOp(ctx context.Context, track TrackQuery, limit page.ResultCap, open func(qctx context.Context) (*mongodriver.Cursor, error)) (page.DocumentPage, error) {
 	return runTracked(ctx, track, func(qctx context.Context) (page.DocumentPage, error) {
 		cursor, err := open(qctx)
@@ -421,8 +419,8 @@ func runInsertMany(ctx context.Context, collection *mongodriver.Collection, stmt
 }
 
 // runFilterUpdateOp folds updateOne/updateMany's own shared shape: parse filter+update doc args,
-// run one driver call, build the result's own status page (P107 I2-12) — status is the caller's
-// own closure because updateOne's own status reports upsertedId and updateMany's doesn't.
+// run one driver call, build the result's own status page ( I2-12) — status is the caller's own
+// closure because updateOne's own status reports upsertedId and updateMany's doesn't.
 func runFilterUpdateOp(ctx context.Context, stmt parsedStatement, methodName string, track TrackQuery,
 	call func(ctx context.Context, filter, update bson.D) (*mongodriver.UpdateResult, error),
 	status func(*mongodriver.UpdateResult) bson.D,
@@ -483,8 +481,8 @@ func runUpdateMany(ctx context.Context, collection *mongodriver.Collection, stmt
 }
 
 // runFilterOnlyOp folds deleteOne/deleteMany/countDocuments's own shared shape: parse an optional
-// filter arg (defaulting to {} unless explicitFilter), run one driver call, render its result's own one-key status page
-// (P107 I2-12).
+// filter arg (defaulting to {} unless explicitFilter), run one driver call, render its result's own
+// one-key status page ( I2-12).
 func runFilterOnlyOp[R any](ctx context.Context, stmt parsedStatement, argLabel string, explicitFilter bool, track TrackQuery,
 	call func(ctx context.Context, filter bson.D) (R, error), status func(R) bson.D,
 ) (page.DocumentPage, error) {
@@ -571,13 +569,11 @@ func runStatement(ctx context.Context, db *mongodriver.Database, stmt parsedStat
 	return runner(ctx, db.Collection(stmt.collection), stmt, op, track)
 }
 
-// execute ports console.ts's execute — one op-log row for the whole batch, CheckCancelled
-// between statements, one page per statement.
-//
-// Every statement is parsed, and the read-only guard checked, up front — before any of them
-// runs. The previous shape parsed statement N only after 1..N-1 had already executed, so a typo
-// further down a batch discarded the already-committed earlier writes with no rollback path;
-// re-running after fixing the typo then double-applied them.
+// execute ports console.ts's execute — one op-log row for the whole batch, CheckCancelled between
+// statements, one page per statement. Every statement is parsed, and the read-only guard checked,
+// up front — before any of them runs. The previous shape parsed statement N only after 1..N-1 had
+// already executed, so a typo further down a batch discarded the already-committed earlier writes
+// with no rollback path; re-running after fixing the typo then double-applied them.
 func execute(ctx context.Context, db *mongodriver.Database, readOnly bool, op *adapters.OpCtx, statements []string, track TrackQuery, limit page.ResultCap) ([]page.Page, error) {
 	if len(statements) == 0 {
 		return nil, adapters.T(adapters.CodeQuery, "backend.studio.adapter.noStatements.body", nil, nil)

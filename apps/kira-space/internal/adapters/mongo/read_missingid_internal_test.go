@@ -8,10 +8,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// TestBuildReadPage_MissingID is the regression: a document with no _id at all (reachable via
-// a $project: {_id: 0} view, which this app lists and reads elsewhere) used to fail the whole page
-// outright — doc.Lookup("_id") returns an invalid BSON type IDText can't stringify. Reproduced here
-// directly against buildReadPage (no live server needed).
+// TestBuildReadPage_MissingID is the regression: a document with no _id at all (reachable via a
+// $project: {_id: 0} view, which this app lists and reads elsewhere) used to fail the whole page
+// outright — doc.Lookup("_id") returns an invalid BSON type IDText can't stringify.
 func TestBuildReadPage_MissingID(t *testing.T) {
 	withID, err := bson.Marshal(bson.D{{Key: "_id", Value: bson.NewObjectID()}, {Key: "name", Value: "a"}})
 	if err != nil {

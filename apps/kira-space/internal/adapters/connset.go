@@ -11,16 +11,14 @@ import (
 var ErrConnSetClosed = errors.New("adapters: connection set is closed")
 
 // This file hoists the LRU pool with single-flight dial postgres/mysqlfamily/redis's own client.go
-// each implemented verbatim (ported adapter to adapter): one entry per
-// key, capped at Max, evicting the least-recently-used non-Primary entry to make room, with
-// concurrent Get calls for the same not-yet-open key waiting on one shared dial rather than each
-// starting (and leaking) their own.
+// each implemented verbatim (ported adapter to adapter): one entry per key, capped at Max, evicting
+// the least-recently-used non-Primary entry to make room, with concurrent Get calls for the same
+// not-yet-open key waiting on one shared dial rather than each starting (and leaking) their own.
 
 // connSetDialInFlight is one in-progress Get dial for a key — done closes once the attempt
-// finishes, success or failure. A waiter never reads this dial's own outcome directly: it
-// re-runs Get's own loop once done closes, which re-checks the conns map (present if this dial
-// succeeded) and otherwise falls through to dialing the key itself. That keeps a failed dial's
-// error from needing to be threaded through every waiter; each one gets an equal chance to retry.
+// finishes, success or failure. A waiter never reads this dial's own outcome directly: it re-runs
+// Get's own loop once done closes, which re-checks the conns map (present if this dial succeeded)
+// and otherwise falls through to dialing the key itself.
 type connSetDialInFlight struct {
 	done chan struct{}
 }
@@ -32,8 +30,7 @@ type ConnSetOptions[K comparable, C any] struct {
 	Dial func(ctx context.Context, key K) (C, error)
 	// Close releases an entry evicted by Get or returned by CloseAll. Called with no lock held.
 	Close func(ctx context.Context, entry C)
-	// Max is the most entries ConnSet keeps open at once (counting in-flight dials too — P21 round
-	// 2 performance finding 4's own "related, minor" fix).
+	// Max is the most entries ConnSet keeps open at once.
 	Max int
 	// Primary is the key Get's own eviction never selects as a victim.
 	Primary K
@@ -67,19 +64,6 @@ func NewConnSet[K comparable, C any](opts ConnSetOptions[K, C]) *ConnSet[K, C] {
 
 // Get returns key's entry, opening one via Dial if none exists yet and evicting the
 // least-recently-used non-Primary entry first if the set is full.
-//
-// Two independent fixes over the single-dial version this
-// replaced in every adapter that used it. (a) eviction used to close the victim — a network round
-// trip, and (for postgres/mysqlfamily) the victim's own per-connection lock held for its entire
-// in-flight op — while the set's own mu was still held, so opening one more entry while a long op
-// ran on the LRU victim blocked *every* other entry (including a bare map lookup for the
-// already-open primary) behind that op. detachLocked below only touches the map/lru under mu; the
-// actual Close happens after mu is released. (b) dialing itself used to run with no lock held at
-// all, so two concurrent Get calls for the same not-yet-open key both dialed, the second
-// overwriting the first in conns — a leaked entry (and whatever live server-side resource it held)
-// for the life of the app. The dialing map turns this into a single-flight: the first caller for a
-// key dials while holding a placeholder; everyone else waits on that placeholder's own outcome
-// instead.
 func (s *ConnSet[K, C]) Get(ctx context.Context, key K) (C, error) {
 	for {
 		s.mu.Lock()

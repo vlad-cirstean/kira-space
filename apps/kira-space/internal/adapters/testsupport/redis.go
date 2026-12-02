@@ -61,7 +61,7 @@ type RedisFixture struct {
 	container testcontainers.Container
 }
 
-// ConnectionID satisfies hasConnectionID (P107 I2-28, FixtureNodePath's own constraint).
+// ConnectionID satisfies hasConnectionID ( I2-28, FixtureNodePath's own constraint).
 func (f RedisFixture) ConnectionID() string { return f.Config.ID }
 
 var redisMemo = fixture[RedisFixture]{reset: resetRedis}
@@ -152,9 +152,7 @@ func resetRedis(f *RedisFixture) error {
 
 // RedisAclUser is a Principal that creates a Redis ACL user with the given rule tokens (bare ACL
 // SETUSER tokens, e.g. "~*", "+@all", "-@dangerous") over a side admin connection, torn down when
-// the test ends. Optional sugar over ACL SETUSER for the complete matrix's own Redis cases —
-// every rule is passed through to the server verbatim, so the matrix table stays the
-// source of truth for which ACL shape each case exercises.
+// the test ends.
 func RedisAclUser(name, password string, rules ...string) *Principal {
 	return &Principal{
 		Name: name,

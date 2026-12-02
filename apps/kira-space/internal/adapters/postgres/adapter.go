@@ -43,8 +43,7 @@ func (a *Adapter) setConnSet(connSet *ConnSet, cfg *model.ResolvedConnectionConf
 	a.state.Update(func(s *connState) { s.ConnSet = connSet; s.Cfg = cfg })
 }
 
-// setConnected is Connect's own locked write of the two fields only a successful probe fills in
-// (F3).
+// setConnected is Connect's own locked write of the two fields only a successful probe fills in.
 func (a *Adapter) setConnected(primaryDatabase string, readOnly bool) {
 	a.state.Update(func(s *connState) { s.PrimaryDatabase = primaryDatabase; s.ReadOnly = readOnly })
 }
@@ -187,8 +186,6 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 
 	objectSegment := segments[2]
 	if len(segments) == 3 {
-		// A table lists its declarative partitions ([] when none). view/matview columns moved
-		// into the definition view, so every other kind is a leaf and returns [], never an error.
 		if objectSegment.Kind == "table" {
 			nodes, err := listPartitions(ctx, exec, databaseSegment.Name, schemaSegment.Name, objectSegment.Name)
 			if err != nil {
@@ -206,9 +203,9 @@ var leafObjectKinds = map[string]bool{"sequence": true, "function": true, "view"
 
 // Describe is index.ts's describe.
 func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error) {
-	// P113 G2: adapters.RequirePath carries the depth+kind check requireThreeSegmentObjectPath used
-	// to spell out by hand — the object segment stays kind-unconstrained here, same as before,
-	// since Describe reports back whatever Kind it was given rather than filtering on it.
+	// G2: adapters.RequirePath carries the depth+kind check requireThreeSegmentObjectPath used to
+	// spell out by hand — the object segment stays kind-unconstrained here, same as before, since
+	// Describe reports back whatever Kind it was given rather than filtering on it.
 	segs, err := adapters.RequirePath(path, "describe", adapters.Seg("database"), adapters.Seg("schema"), adapters.AnySeg("table"))
 	if err != nil {
 		return model.ObjectMeta{}, err
@@ -226,9 +223,9 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	if err != nil {
 		return model.ObjectMeta{}, err
 	}
-	// Sequential, not concurrent: exec routes every one of these through the same single
-	// connection (D14 — one Conn per connection/database, never a pool), and pgx does not support
-	// concurrent queries on one connection.
+	// Sequential, not concurrent: exec routes every one of these through the same single connection
+	// (— one Conn per connection/database, never a pool), and pgx does not support concurrent
+	// queries on one connection.
 	rawColumns, err := listColumns(ctx, exec, schemaSegment.Name, objectSegment.Name)
 	if err != nil {
 		return model.ObjectMeta{}, err
@@ -256,8 +253,8 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	}, nil
 }
 
-// SchemaColumns is P22c D1's schema-wide sibling of Describe: every relation in a schema together
-// with its columns, in one round trip.
+// SchemaColumns is P22c schema-wide sibling of Describe: every relation in a schema together with
+// its columns, in one round trip.
 func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error) {
 	segs, err := adapters.RequirePath(path, "schemaColumns", adapters.Seg("database"), adapters.Seg("schema"))
 	if err != nil {
@@ -286,9 +283,9 @@ var definitionSupportedKinds = map[string]bool{"table": true, "view": true, "mat
 
 // Definition is index.ts's definition.
 func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error) {
-	// P113 G2: same depth/kind shape as Describe above — the object segment stays unconstrained
-	// here too; definitionSupportedKinds below is a separate, narrower filter Definition applies on
-	// top (fewer kinds than Describe's own leafObjectKinds), not a replacement for it.
+	// G2: same depth/kind shape as Describe above — the object segment stays unconstrained here
+	// too; definitionSupportedKinds below is a separate, narrower filter Definition applies on top
+	// (fewer kinds than Describe's own leafObjectKinds), not a replacement for it.
 	segs, err := adapters.RequirePath(path, "definition", adapters.Seg("database"), adapters.Seg("schema"), adapters.AnySeg("table"))
 	if err != nil {
 		return model.ObjectDefinition{}, err
@@ -309,7 +306,7 @@ func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapt
 
 // Read is index.ts's read.
 func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error) {
-	// P113 G2: unlike Describe/Definition above, the object segment is kind-checked here — Read only
+	// G2: unlike Describe/Definition above, the object segment is kind-checked here — Read only
 	// ever targets a table/view/matview, never a bare function or sequence.
 	segs, err := adapters.RequirePath(req.Path, "read", adapters.Seg("database"), adapters.Seg("schema"), adapters.Seg("table", "table", "view", "matview"))
 	if err != nil {
@@ -345,8 +342,8 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 	return result, nil
 }
 
-// Count is index.ts's count. P13 D13: count() never reads columns/PK/indexes/oid off the target,
-// so it resolves only the qualified name — not the three catalog queries getReadTarget costs.
+// Count is index.ts's count. count never reads columns/PK/indexes/oid off the target, so it
+// resolves only the qualified name — not the three catalog queries getReadTarget costs.
 func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error) {
 	segs, err := adapters.RequirePath(req.Path, "count", adapters.Seg("database"), adapters.Seg("schema"), adapters.Seg("table", "table", "view", "matview"))
 	if err != nil {

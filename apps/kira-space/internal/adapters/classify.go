@@ -6,11 +6,9 @@ import (
 	"strings"
 )
 
-// OpClass is what one console statement would do, as the connection's MCP permissions name it.
-// A classification is about the statement's declared shape, not its effects: `SELECT
-// write_function()` reads as ClassRead. This sits on top of the connection's own ReadOnly flag and
-// each adapter's own enforcement (BEGIN READ ONLY, Mongo's per-method check, Redis's COMMAND
-// check), never instead of them.
+// OpClass is what one console statement would do, as the connection's MCP permissions name it. This
+// sits on top of the connection's own ReadOnly flag and each adapter's own enforcement (BEGIN READ
+// ONLY, Mongo's per-method check, Redis's COMMAND check), never instead of them.
 type OpClass string
 
 const (
@@ -29,8 +27,7 @@ type StatementClassifier interface {
 }
 
 // RemoteClassifier is optional on a StatementClassifier: it reports that classifying can issue
-// server round trips (redis fetches its COMMAND table on a cache miss). The router then takes the
-// connection's throttle turn for the call; pure-parse classifiers stay free.
+// server round trips (redis fetches its COMMAND table on a cache miss).
 type RemoteClassifier interface {
 	ClassifiesRemotely() bool
 }
@@ -83,19 +80,17 @@ func isSQLWordBoundary(r rune) bool {
 	return !(r == '_' || (r >= '0' && r <= '9') || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z'))
 }
 
-// ExplainAnalyzeTarget inspects the (already comment/semicolon-stripped) text following the
-// EXPLAIN keyword and reports whether ANALYZE was requested — either the bare `EXPLAIN ANALYZE
-// ...` form or Postgres's parenthesised option-list form, `EXPLAIN (ANALYZE) ...` / `EXPLAIN
-// (ANALYZE, BUFFERS) ...` — since either genuinely executes the target statement, unlike a plain
-// EXPLAIN (the parenthesised form was previously missed entirely, since the token
-// right after EXPLAIN there is `(ANALYZE)`/`(ANALYZE,`, never exactly "ANALYZE"). target is what
-// remains to classify when hasAnalyze is true. ok is false only when rest opens with `(` but the
-// option list never balances — the caller must not default to ClassRead over text it can't parse,
-// since an unparseable option list might be hiding ANALYZE inside it.
-//
-// Exported so a per-dialect ClassifyStatement — clickhouse/console.go's own — can
-// reuse this same parsing rather than re-implementing it, for a dialect where ClassifySQL's default
-// EXPLAIN-without-ANALYZE-is-a-read assumption does not hold.
+// ExplainAnalyzeTarget inspects the (already comment/semicolon-stripped) text following the EXPLAIN
+// keyword and reports whether ANALYZE was requested — either the bare `EXPLAIN ANALYZE ...` form
+// or Postgres's parenthesised option-list form, `EXPLAIN (ANALYZE) ...` / `EXPLAIN (ANALYZE,
+// BUFFERS) ...` — since either genuinely executes the target statement, unlike a plain EXPLAIN
+// (the parenthesised form was previously missed entirely, since the token right after EXPLAIN there
+// is `(ANALYZE)`/`(ANALYZE,`, never exactly "ANALYZE"). target is what remains to classify when
+// hasAnalyze is true. ok is false only when rest opens with `(` but the option list never balances
+// — the caller must not default to ClassRead over text it can't parse, since an unparseable
+// option list might be hiding ANALYZE inside it. Exported so a per-dialect ClassifyStatement —
+// clickhouse/console.go's own — can reuse this same parsing rather than re-implementing it, for a
+// dialect where ClassifySQL's default EXPLAIN-without-ANALYZE-is-a-read assumption does not hold.
 func ExplainAnalyzeTarget(rest string) (hasAnalyze bool, target string, ok bool) {
 	if strings.HasPrefix(rest, "(") {
 		r := []rune(rest)
@@ -129,12 +124,7 @@ func ExplainAnalyzeTarget(rest string) (hasAnalyze bool, target string, ok bool)
 	return false, rest, true
 }
 
-// ClassifySQL classifies statement by its leading keyword over comment-stripped text. It is
-// leading-keyword classification, not a parser — see the package doc note on OpClass for what
-// that does and does not guarantee.
-//
-// No SQL parser is used here, deliberately: this app runs five SQL dialects through one console
-// path, and the question asked is one bit wide — what the statement's leading verb is. A
+// ClassifySQL classifies statement by its leading keyword over comment-stripped text. A
 // dialect-bound parser (pg_query_go for Postgres, vitess's sqlparser for MySQL) would add more
 // failure surface than it removes, and still answer nothing for ClickHouse.
 func ClassifySQL(statement string, d SQLDialect) OpClass {
@@ -142,14 +132,12 @@ func ClassifySQL(statement string, d SQLDialect) OpClass {
 
 	// Embedded-semicolon guard: a leading keyword says nothing about a second statement smuggled
 	// behind it, and whether a driver executes both is a per-driver DSN detail this classifier must
-	// not depend on. Run against the RAW statement — never the
-	// comment-stripped stripped above: StripSQLComments' quote scanner can itself be fooled by a
-	// backslash-escaped quote in a dialect whose strings honour backslash (Postgres
-	// E'...'/standard_conforming_strings=off, MySQL/MariaDB's own default), closing a quoted run
-	// early and exposing a real trailing `;` as though it sat inside a `--` comment it never
-	// was — checking raw text side-steps that class of bug entirely. A semicolon inside a
-	// legitimate string literal (or genuinely inside a real comment) costs a false ClassUnknown (a
-	// prompt); a missed second statement costs a silent write. Only one of those is acceptable.
+	// not depend on. Run against the RAW statement — never the comment-stripped stripped above:
+	// StripSQLComments' quote scanner can itself be fooled by a backslash-escaped quote in a
+	// dialect whose strings honour backslash (Postgres E'...'/standard_conforming_strings=off,
+	// MySQL/MariaDB's own default), closing a quoted run early and exposing a real trailing `;` as
+	// though it sat inside a `--` comment it never was — checking raw text side-steps that class
+	// of bug entirely. Only one of those is acceptable.
 	raw := StripOneTrailingSemicolon(strings.TrimSpace(statement))
 	if strings.Contains(raw, ";") {
 		return ClassUnknown

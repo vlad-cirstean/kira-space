@@ -17,7 +17,7 @@ func init() {
 }
 
 // connState is every field Connect/Disconnect write concurrently with an in-flight op reading them
-// (F3) — set/defaultDbIndex/readOnly, guarded together via adapters.Guarded (P113 G1).
+// — set/defaultDbIndex/readOnly, guarded together via adapters.Guarded.
 type connState struct {
 	set            *dbConnectionSet
 	defaultDbIndex int
@@ -67,10 +67,8 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	a.setConnected(set, defaultDbIndex, cfg.ReadOnly)
 
 	version := "unknown"
-	// INFO is in Redis's own @dangerous ACL category, so a perfectly ordinary
-	// least-privilege user (~* +@all -@dangerous) cannot run it. The server version it yields is a
-	// tooltip detail — refusing the whole connection over it reported NOPERM as E_AUTH and read as
-	// a wrong password.
+	// INFO is in Redis's own @dangerous ACL category, so a perfectly ordinary least-privilege user
+	// (~* +@all -@dangerous) cannot run it.
 	if serverInfo, err := primary.Info(ctx, "server").Result(); err == nil {
 		if m := redisVersionRE.FindStringSubmatch(serverInfo); m != nil {
 			version = m[1]

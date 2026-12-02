@@ -22,8 +22,8 @@ import (
 func firstPageCursor() model.PageCursor { return model.PageCursor{Mode: "offset", Offset: 0} }
 
 // bigPageSize is large enough that every scratch/seeded object this phase's scenarios touch fits in
-// one page — CountMatchesRead and FilterNarrowsResult both read this way rather than walking a real
-// pagination loop, which the not-shareable list (§2.2) already rules out as adapter-specific.
+// one page — CountMatchesRead and FilterNarrowsResult both read this way rather than walking a
+// real pagination loop, which the not-shareable list already rules out as adapter-specific.
 const bigPageSize = 1000
 
 // ReadFirstPage asserts Read returns a page with at least one row — page.Page's own Rows() is what
@@ -67,7 +67,7 @@ func ReadIsRefused(path model.NodePath, wantCode adapters.ErrorCode) Scenario {
 }
 
 // CountMatchesRead asserts Count agrees with a single-page Read's own row total — gated on
-// c.ExactCount, which auto-skips mongo and sqs (§2.2).
+// c.ExactCount, which auto-skips mongo and sqs.
 func CountMatchesRead(path model.NodePath) Scenario {
 	return Scenario{
 		Name:     "count matches a full read",
@@ -95,8 +95,8 @@ func CountMatchesRead(path model.NodePath) Scenario {
 }
 
 // FilterNarrowsResult asserts a server-side filter narrows the result to wantRows — gated on
-// c.ServerFilter, which auto-skips redis, kafka, sqs, s3 (§2.2). filter is dialect text, a
-// parameter never a constant in this library.
+// c.ServerFilter, which auto-skips redis, kafka, sqs, s3. filter is dialect text, a parameter never
+// a constant in this library.
 func FilterNarrowsResult(path model.NodePath, filter string, wantRows int) Scenario {
 	return Scenario{
 		Name:     "read: filter narrows the result",
@@ -149,8 +149,6 @@ func ProjectionLimitsColumns(path model.NodePath, cols []string) Scenario {
 }
 
 // MutateSucceeds asserts Mutate commits plan and reports wantAffected — gated on c.Writable.
-// Read-back after the write stays in the adapter's own file (§2.2): the page shape to read it back
-// with differs by DefaultPageKind, and the right reader is already in scope there.
 func MutateSucceeds(plan model.MutationPlan, wantAffected int) Scenario {
 	return Scenario{
 		Name:     "mutate: succeeds",
@@ -211,7 +209,7 @@ func ExecuteIsRefused(path model.NodePath, statements []string, wantCode adapter
 }
 
 // DownloadRoundTrips asserts DownloadObject streams at least one real byte to a fresh temp file —
-// s3 only, automatically, via the c.FileTransfer gate (§2.2).
+// s3 only, automatically, via the c.FileTransfer gate.
 func DownloadRoundTrips(path model.NodePath) Scenario {
 	return Scenario{
 		Name:     "downloadObject round-trips",

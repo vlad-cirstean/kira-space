@@ -51,8 +51,8 @@ func listDatabases(ctx context.Context, primary *goredis.Client) ([]model.TreeNo
 		nodes = append(nodes, model.TreeNode{
 			Kind: "database", Name: name,
 			Path: model.EncodePath([]model.PathSegment{{Kind: "database", Name: name}}),
-			// P41 D5: a db index's key namespace is unbounded — the tree stops here; the space
-			// itself is navigated in a Browse tab, reached via listNamespaceChildren below.
+			// a db index's key namespace is unbounded — the tree stops here; the space itself is
+			// navigated in a Browse tab, reached via listNamespaceChildren below.
 			HasChildren: false,
 			Detail:      &detail,
 		})
@@ -71,8 +71,8 @@ func dbIndexFromName(name string) (int, error) {
 	return n, nil
 }
 
-// scanner is the one *goredis.Client method listNamespaceChildren needs (P58f D14) — declared here
-// so catalog_test.go can drive the truncation conjunction with a fake instead of a live server.
+// scanner is the one *goredis.Client method listNamespaceChildren needs — declared here so
+// catalog_test.go can drive the truncation conjunction with a fake instead of a live server.
 type scanner interface {
 	Scan(ctx context.Context, cursor uint64, match string, count int64) *goredis.ScanCmd
 }
@@ -206,9 +206,6 @@ func listNamespaceChildren(ctx context.Context, conn scanner, dbName string, nam
 
 	nodes := buildNamespaceNodes(acc)
 
-	// P43 iter2 F16/D21: true only when the round cap cut the scan short (cursor != 0 means SCAN
-	// itself says there is more) — never for an ordinary complete scan that happened to take fewer
-	// rounds.
 	if cursor != 0 && rounds >= maxScanRounds {
 		truncated := true
 		return adapters.TreeChildren{Nodes: nodes, Truncated: &truncated}, nil
@@ -216,19 +213,18 @@ func listNamespaceChildren(ctx context.Context, conn scanner, dbName string, nam
 	return adapters.TreeChildren{Nodes: nodes}, nil
 }
 
-// typer is the one *goredis.Client method keyTypes needs (mirrors scanner's own discipline, P58f
-// D14) — declared here so catalog_test.go can drive it with a fake instead of a live server.
+// typer is the one *goredis.Client method keyTypes needs (mirrors scanner's own discipline, ) —
+// declared here so catalog_test.go can drive it with a fake instead of a live server.
 type typer interface {
 	Pipeline() goredis.Pipeliner
 }
 
-// groupByDB partitions parallel dbIndices/keys slices (index i is one path's own resolved db
-// index) into per-db-index batches, each carrying its own indices back into a caller's `out`
-// slice — the shape Adapter.KeyTypes needs to route each db index through its own connection
-// while still writing every result back in the original, caller-given order. `order` is the
-// db indices in first-seen order, so a caller iterating it visits each db index exactly once. A
-// free function so catalog_test.go can verify the routing/ordering discipline without a live
-// dbConnectionSet.
+// groupByDB partitions parallel dbIndices/keys slices (index i is one path's own resolved db index)
+// into per-db-index batches, each carrying its own indices back into a caller's `out` slice — the
+// shape Adapter.KeyTypes needs to route each db index through its own connection while still
+// writing every result back in the original, caller-given order. `order` is the db indices in
+// first-seen order, so a caller iterating it visits each db index exactly once. A free function so
+// catalog_test.go can verify the routing/ordering discipline without a live dbConnectionSet.
 func groupByDB(dbIndices []int) (order []int, byDB map[int][]int) {
 	byDB = map[int][]int{}
 	for i, dbIndex := range dbIndices {

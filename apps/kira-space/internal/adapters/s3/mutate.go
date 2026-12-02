@@ -15,9 +15,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// P33 D2/F10's sentinels, mirrored from packages/shared/domain/objectStore.ts — edit, delete and
-// upload ride the existing mutate() path with the same sentinel-through-RowValues technique
-// redis/mutate.go established.
+// sentinels, mirrored from packages/shared/domain/objectStore.ts — edit, delete and upload ride
+// the existing mutate path with the same sentinel-through-RowValues technique redis/mutate.go
+// established.
 const (
 	objectKeySentinel  = "_key"
 	objectFileSentinel = "$file"
@@ -110,16 +110,14 @@ func renderOpText(bucket string, op model.MutationRowOp) (string, error) {
 	}
 }
 
-// preservedAttributes is mutate.ts's preservedAttributes: carries over every attribute
-// HeadObject returns and PutObject accepts. PutObject replaces an object wholesale, so anything
-// not resent here is gone — silently turning application/json into binary/octet-stream, or
-// dropping Content-Encoding: gzip, would change how the object is served to everything downstream.
-//
-// Also carries SSE (ServerSideEncryption/SSEKMSKeyId/BucketKeyEnabled — a real security
-// downgrade left out: an SSE-KMS-encrypted object silently re-encrypted under the bucket default
-// after any edit, no longer needing kms:Decrypt to read), Expires, WebsiteRedirectLocation, and the
-// three object-lock fields, all confirmed present on both HeadObjectOutput and PutObjectInput.
-// Tags are handled separately — see applyUpdate's own TagCount check — rather than here.
+// preservedAttributes is mutate.ts's preservedAttributes: carries over every attribute HeadObject
+// returns and PutObject accepts. PutObject replaces an object wholesale, so anything not resent
+// here is gone — silently turning application/json into binary/octet-stream, or dropping
+// Content-Encoding: gzip, would change how the object is served to everything downstream. Also
+// carries SSE (ServerSideEncryption/SSEKMSKeyId/BucketKeyEnabled — a real security downgrade left
+// out: an SSE-KMS-encrypted object silently re-encrypted under the bucket default after any edit,
+// no longer needing kms:Decrypt to read), Expires, WebsiteRedirectLocation, and the three
+// object-lock fields, all confirmed present on both HeadObjectOutput and PutObjectInput.
 func applyPreservedAttributes(in *s3.PutObjectInput, head *s3.HeadObjectOutput) {
 	if head.ContentType != nil {
 		in.ContentType = head.ContentType

@@ -6,12 +6,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// require/prefer used to map to
-// InsecureSkipVerify:true — a connection accepting any certificate, including an attacker's, with
-// no indication anywhere in the UI, and with no native Redis convention (unlike libpq's "require")
-// to justify it. require/prefer/verify-full now all verify, matching the Kafka adapter; an
-// explicit verify-none/insecure value is the new escape hatch for anyone who genuinely needs the
-// old behaviour.
+// require/prefer used to map to InsecureSkipVerify:true — a connection accepting any certificate,
+// including an attacker's, with no indication anywhere in the UI, and with no native Redis
+// convention (unlike libpq's "require") to justify it. require/prefer/verify-full now all verify,
+// matching the Kafka adapter; an explicit verify-none/insecure value is the new escape hatch for
+// anyone who genuinely needs the old behaviour.
 func TestResolveFields_TLSModes(t *testing.T) {
 	host := "redis.example.com"
 	cfg := func(sslmode string) model.ResolvedConnectionConfig {

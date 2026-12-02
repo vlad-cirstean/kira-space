@@ -36,7 +36,7 @@ func listDatabases(ctx context.Context, client *mongodriver.Client) ([]model.Tre
 	return nodes, nil
 }
 
-// listCollections ports catalog.ts's listCollections. §5.1: database -> collections; no
+// listCollections ports catalog.ts's listCollections.: database -> collections; no
 // routine/sequence-equivalent kind for Mongo.
 func listCollections(ctx context.Context, db *mongodriver.Database) ([]model.TreeNode, error) {
 	specs, err := db.ListCollectionSpecifications(ctx, bson.D{}, options.ListCollections().SetNameOnly(true))
@@ -57,8 +57,6 @@ func listCollections(ctx context.Context, db *mongodriver.Database) ([]model.Tre
 				{Kind: "database", Name: db.Name()},
 				{Kind: "collection", Name: c.Name},
 			}),
-			// P19 D5's own SQL-relation precedent: a collection's indexes moved into the
-			// definition view, so a collection is a leaf like a table — no tree expand arrow.
 			HasChildren: false,
 			Detail:      detail,
 		}
@@ -75,9 +73,9 @@ func sortTreeNodesByName(nodes []model.TreeNode) {
 	}
 }
 
-// collectionOptions is the definition view's own lookup (P19 D12) — never called from the tree's
+// collectionOptions is the definition view's own lookup — never called from the tree's
 // listCollections, which keeps NameOnly true so a database expand costs nothing extra per
-// collection. Returns nil (not an error) when the collection has no recorded options document.
+// collection.
 func collectionOptions(ctx context.Context, db *mongodriver.Database, collection string) (bson.D, error) {
 	specs, err := db.ListCollectionSpecifications(ctx, bson.D{{Key: "name", Value: collection}})
 	if err != nil {

@@ -7,10 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// ErrTruncated reports that a plan over page.MaxCellBytes arrives
-// with its single cell clipped mid-JSON (postgres/mysql/mariadb/clickhouse all return their whole
-// plan as one cell). A distinct, named condition lets a caller show something specific instead of
-// an opaque JSON-parse failure.
+// ErrTruncated reports that a plan over page.MaxCellBytes arrives with its single cell clipped
+// mid-JSON (postgres/mysql/mariadb/clickhouse all return their whole plan as one cell).
 var ErrTruncated = errors.New("the query plan was too large to parse")
 
 func cellAt(pg page.TabularPage, row, col int) *string {
@@ -50,11 +48,9 @@ func columnIndex(pg page.TabularPage, name string) int {
 	return -1
 }
 
-// FromPages turns the page.Page(s) an EXPLAIN batch
-// returned back into one normalized Plan — the glue between statements.go's own composer and this
-// package's five dialect parsers. Returns ErrTruncated for a clipped single-cell plan; any
-// other page shape mismatch is a plain error naming what was expected. Both explain and
-// auto-force-explain (internal/dbmcp's own explain.go) run this and must treat any error as "no
+// FromPages turns the page.Page(s) an EXPLAIN batch returned back into one normalized Plan — the
+// glue between statements.go's own composer and this package's five dialect parsers. Both explain
+// and auto-force-explain (internal/dbmcp's own explain.go) run this and must treat any error as "no
 // plan" rather than failing the call outright — that posture lives in dbmcp, not here.
 func FromPages(kind string, pages []page.Page, thresholdRows int) (Plan, error) {
 	if len(pages) == 0 {

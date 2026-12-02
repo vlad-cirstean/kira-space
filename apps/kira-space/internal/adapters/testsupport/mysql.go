@@ -12,7 +12,7 @@ import (
 	tcmysql "github.com/testcontainers/testcontainers-go/modules/mysql"
 )
 
-// MysqlFixture is support/mysql.ts's MysqlFixture — an alias of mysqlFamilyFixture (P107 T2-5),
+// MysqlFixture is support/mysql.ts's MysqlFixture — an alias of mysqlFamilyFixture ( T2-5),
 // shared with MariaFixture.
 type MysqlFixture = mysqlFamilyFixture
 
@@ -60,8 +60,8 @@ func startMysql() (*MysqlFixture, error) {
 		configName:  "Test MySQL",
 		configKind:  "mysql",
 		configColor: "teal",
-		// P34 D5/D26: TLS is available on a stock server (MySQL auto-generates a self-signed
-		// certificate at init) — this exercises the real remedy path, not a worked-around one.
+		// /TLS is available on a stock server (MySQL auto-generates a self-signed certificate at
+		// init) — this exercises the real remedy path, not a worked-around one.
 		options: map[string]any{"sslmode": "require"},
 	})
 }
@@ -86,10 +86,7 @@ func RootMysqlDSN(host string, port int, database string) string {
 }
 
 // seedMysqlExtras is support/mysql.ts's own root-connection block: the second database (mirroring
-// MariaDB's kira_analytics) and the big_rows bulk insert. MySQL has no SEQUENCE
-// storage engine, so the 1,000,000-row insert uses the conventional numbers-table idiom instead —
-// a six-way cross join over a 10-row digits table, chunked into ten 100,000-row statements so any
-// single InnoDB transaction stays bounded.
+// MariaDB's kira_analytics) and the big_rows bulk insert.
 func seedMysqlExtras(ctx context.Context, host string, port int) error {
 	db, err := sql.Open("mysql", rootMysqlDSN(host, port, mysqlDatabase))
 	if err != nil {
@@ -147,9 +144,7 @@ func seedMysqlExtras(ctx context.Context, host string, port int) error {
 
 func quoteMysqlIdent(name string) string { return "`" + strings.ReplaceAll(name, "`", "``") + "`" }
 
-// analyzeMysqlTables (MySQL and MariaDB) computes statistics for every base table up front. InnoDB recalculates them in
-// a background thread, so under load a fixture read could see "~0" for a freshly seeded table,
-// and information_schema caches that estimate.
+// analyzeMysqlTables (MySQL and MariaDB) computes statistics for every base table up front.
 func analyzeMysqlTables(ctx context.Context, db *sql.DB, schemas ...string) error {
 	rows, err := db.QueryContext(ctx, "SELECT table_schema, table_name FROM information_schema.tables "+
 		"WHERE table_type = 'BASE TABLE' AND table_schema IN (?, ?)", schemas[0], schemas[1])

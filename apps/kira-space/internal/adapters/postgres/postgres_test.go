@@ -39,12 +39,10 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// Ported from packages/db-fixtures/postgres.spec.ts, case by case where practical — the spec's own
-// numbering is kept in each test's name so the two can be diffed. Not every one of the 34 TS
-// cases has a Go twin; the ones ported are the load-bearing behaviours the "adapter-first-
-// test-first" rule exists to protect: connect/disconnect lifecycle, the catalog->tree mapping,
-// quoting, describe, cancellation, all three pagination shapes, mutate's transactionality, and
-// execute's batch semantics.
+// Not every one of the 34 TS cases has a Go twin; the ones ported are the load-bearing behaviours
+// the "adapter-first- test-first" rule exists to protect: connect/disconnect lifecycle, the
+// catalog->tree mapping, quoting, describe, cancellation, all three pagination shapes, mutate's
+// transactionality, and execute's batch semantics.
 
 var deps = adapters.Deps{Log: func(level, message string) {}}
 
@@ -67,7 +65,7 @@ func connectedAdapter(t *testing.T, fixture *testsupport.PgFixture) adapters.Ada
 	return a
 }
 
-// nodePath is testsupport.FixtureNodePath instantiated for *PgFixture (P107 I2-28).
+// nodePath is testsupport.FixtureNodePath instantiated for *PgFixture ( I2-28).
 var nodePath = testsupport.FixtureNodePath[*testsupport.PgFixture]
 
 var (
@@ -129,12 +127,7 @@ func TestPostgres_AuthFailure(t *testing.T) {
 	}
 }
 
-// A probe-query failure after a successful auth must not deadlock Connect. The probe runs
-// while still holding connSet's primary connEntry lock (acquired by connSet.Primary); the
-// error-handling path used to call Disconnect synchronously from the same call frame, which
-// re-locks that same non-reentrant mutex via ConnSet.CloseAll and hangs forever. Reproduced here
-// by letting auth succeed but revoking the probe query's own privilege, so the failure happens
-// exactly where the deadlock used to live — after Primary() returns, before release() runs.
+// A probe-query failure after a successful auth must not deadlock Connect.
 func TestPostgres_ConnectProbeFailureDoesNotDeadlock(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 
@@ -345,7 +338,7 @@ func TestPostgres_Describe(t *testing.T) {
 	}
 }
 
-// P22c §4.1: SchemaColumns is Describe's schema-wide sibling — every relation in one container
+// P22c: SchemaColumns is Describe's schema-wide sibling — every relation in one container
 // together with its columns, in one round trip, byte-identical to what Describe reports.
 func TestPostgres_SchemaColumns(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
@@ -387,7 +380,7 @@ func TestPostgres_SchemaColumns(t *testing.T) {
 	}
 
 	// Every column's DataType/IsPrimaryKey must be byte-identical to what Describe reports for the
-	// same column — the property D6's shared supply depends on.
+	// same column — the property shared supply depends on.
 	meta, err := a.Describe(ctx, nodePath(fixture, seg("database", "kira_test"), seg("schema", "app"), seg("table", "order_items")), adapters.NewOpCtx("op-schema-columns-2"))
 	if err != nil {
 		t.Fatalf("Describe: %v", err)
@@ -449,7 +442,7 @@ func TestPostgres_RowEstimateNeverAnalysed(t *testing.T) {
 	}
 }
 
-// P328: a declarative partition lists under its partitioned table, not at schema level.
+// : a declarative partition lists under its partitioned table, not at schema level.
 func TestPostgres_PartitionsNestUnderParent(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -667,11 +660,10 @@ func TestPostgres_ReadKeysetForwardBackward(t *testing.T) {
 		t.Errorf("page-before's first id = %v, want 1 (display order preserved)", backFirstID)
 	}
 
-	// A "before" page is fetched in descending (fetch) order and reversed to
-	// ascending (display) order — the streaming readPage must swap its tracked first/last raw rows
-	// along with builder.Reverse(), or this page's own NextToken (built from
-	// CellAt(rowCount-1,...), the last *displayed* row) would be built from the wrong row's keyset
-	// value entirely.
+	// A "before" page is fetched in descending (fetch) order and reversed to ascending (display)
+	// order — the streaming readPage must swap its tracked first/last raw rows along with
+	// builder.Reverse(), or this page's own NextToken (built from CellAt(rowCount-1,...), the last
+	// *displayed* row) would be built from the wrong row's keyset value entirely.
 	if backPage.Position.NextToken == nil {
 		t.Fatal("expected a NextToken on the page-before result")
 	}
@@ -688,8 +680,8 @@ func TestPostgres_ReadKeysetForwardBackward(t *testing.T) {
 	}
 }
 
-// P168 Part 3 F10: an identity column's own sequence is recreated by the identity clause, so the
-// definition must not also emit a standalone CREATE SEQUENCE for it (a serial column still does).
+// F10: an identity column's own sequence is recreated by the identity clause, so the definition
+// must not also emit a standalone CREATE SEQUENCE for it (a serial column still does).
 func TestPostgres_DefinitionIdentityColumnHasNoStraySequence(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -725,7 +717,7 @@ func TestPostgres_ConnectionLifecycle(t *testing.T) {
 	testsupport.ConnectionLifecycleScenarios(t, fixture.Config, newAdapter)
 }
 
-// P168 Part 3 F4: a binary key's token must bind as raw bytes, not its 0x<hex> display text.
+// F4: a binary key's token must bind as raw bytes, not its 0x<hex> display text.
 func TestPostgres_ReadKeysetBinaryPrimaryKey(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -885,23 +877,18 @@ func TestPostgres_ReadOnlyConnectionExecuteCannotEscapeReadOnlyTransaction(t *te
 		{"SET default_transaction_read_only = off", "DELETE FROM app.order_items"},
 		{"SET TRANSACTION READ WRITE", "DELETE FROM app.order_items"},
 		{"COMMIT", "BEGIN", "DELETE FROM app.order_items"},
-		// P26 §3.4(3): a DDL statement takes a different server-side path than DELETE — untested
+		// P26 (3): a DDL statement takes a different server-side path than DELETE — untested
 		// before this.
 		{"CREATE TABLE app.p26_ro_escape (id int)"},
-		// Review finding, case 1: naming the GUC directly (no "READ WRITE" phrase anywhere) —
-		// confirmed against a real server before the fix that this deleted every row.
 		{"SET transaction_read_only = off", "DELETE FROM app.order_items"},
 		// The batch's own COMMIT ends the wrapping read-only transaction,
 		// after which SET SESSION took effect immediately for the plain-autocommit write that
 		// followed — confirmed not to escape on postgres specifically (see errors.go's
 		// endsTransaction doc comment), but rejected unconditionally regardless of engine.
 		{"COMMIT", "SET SESSION transaction_read_only = OFF", "DELETE FROM app.order_items"},
-		// Review finding, case 3: a nested block comment — confirmed against a real server that
-		// `READ /* /* */ x */ WRITE` parses identically to `READ WRITE`, which the old non-nesting
-		// regexp missed.
 		{"SET TRANSACTION READ /* /* */ x */ WRITE", "DELETE FROM app.order_items"},
-		// P168 Part 3 F1: spellings the text screen cannot name — boolean prefixes, quoted names,
-		// ABORT then RESET, set_config() — are caught by the per-statement server-state check.
+		// F1: spellings the text screen cannot name — boolean prefixes, quoted names, ABORT then
+		// RESET, set_config() — are caught by the per-statement server-state check.
 		{"SET transaction_read_only = no", "DELETE FROM app.order_items"},
 		{`SET "transaction_read_only" = off`, "DELETE FROM app.order_items"},
 		{"ABORT", "RESET default_transaction_read_only", "DELETE FROM app.order_items"},
@@ -1022,8 +1009,8 @@ func TestPostgres_MutateUpdate(t *testing.T) {
 	}
 }
 
-// P26 §3.4(1): the phase's flagship test for this adapter — does an object DDL created become
-// visible to Children/Describe on the same connection, the one Postgres ✗ that isn't a write.
+// P26 (1): the phase's flagship test for this adapter — does an object DDL created become visible
+// to Children/Describe on the same connection, the one Postgres ✗ that isn't a write.
 func TestPostgres_ExecuteDDLRoundTrip(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -1095,7 +1082,7 @@ func TestPostgres_ExecuteDDLRoundTrip(t *testing.T) {
 	}
 }
 
-// P26 §3.4(2): the only ✗ in Postgres's own §1.3 row — a delete that actually lands.
+// P26 (2): the only ✗ in Postgres's own row — a delete that actually lands.
 func TestPostgres_MutateDeleteRemovesTheRow(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -1525,7 +1512,7 @@ func TestPostgres_MutateBulkInsertPlanCommitsAtomically(t *testing.T) {
 	}
 	before := countCustomers("before")
 
-	// A 200-op insert plan omitting `id` (a serial PK) entirely — the proof that D4 rule 2's "skip
+	// A 200-op insert plan omitting `id` (a serial PK) entirely — the proof that rule 2's "skip
 	// the serial PK" produces a plan a real server actually accepts, in one transaction
 	// (Caps.Transactions == true for postgres, F2/F3).
 	const rowCount = 200
@@ -1600,7 +1587,7 @@ func TestPostgres_ExecuteOnePagePerStatement(t *testing.T) {
 	}
 }
 
-// P174: the console stops at the result cap; cell-count and truncation flag are exact.
+// : the console stops at the result cap; cell-count and truncation flag are exact.
 func TestPostgres_ExecuteStopsAtResultCap(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	cfg := fixture.Config
@@ -1729,7 +1716,6 @@ func TestPostgres_StatementTimeout(t *testing.T) {
 }
 
 // pgReadTimeoutCase is the browse-page timeout case over a view whose one row sleeps 5 s.
-// A least-privilege matrix row passes admin (the superuser adapter) and the role to grant SELECT.
 func pgReadTimeoutCase(fixture *testsupport.PgFixture, lane bool, admin func(t *testing.T) adapters.Adapter, grantTo string) testsupport.ReadStatementTimeoutCase {
 	name := "main"
 	if lane {
@@ -1795,7 +1781,7 @@ func pgLaneStatementTimeout(fixture *testsupport.PgFixture) testsupport.Scenario
 	})
 }
 
-// P680: bound parameters on the console path. The probes need no table beyond the seeded app.regions.
+// : bound parameters on the console path. The probes need no table beyond the seeded app.regions.
 func TestPostgres_BoundParams(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)

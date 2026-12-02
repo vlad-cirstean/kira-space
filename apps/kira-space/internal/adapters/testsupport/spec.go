@@ -18,8 +18,8 @@ func NodePath(connectionID string, segments ...model.PathSegment) model.NodePath
 	return model.NodePath{ConnectionID: connectionID, Segments: segments}
 }
 
-// hasConnectionID is every per-adapter *Fixture type's own shared shape (P107 I2-28): a Config
-// field whose ID names the connection.
+// hasConnectionID is every per-adapter *Fixture type's own shared shape ( I2-28): a Config field
+// whose ID names the connection.
 type hasConnectionID interface {
 	ConnectionID() string
 }
@@ -33,8 +33,8 @@ func FixtureNodePath[F hasConnectionID](fixture F, segments ...model.PathSegment
 }
 
 // OffsetRead builds an offset-mode adapters.ReadRequest for path — sqs's and kafka's own
-// offsetRead(path, pageSize) (P107 I2-28). s3's own offsetRead(path) fixes pageSize at 10 and
-// stays its own thin wrapper over this (its own file, own reasoning).
+// offsetRead(path, pageSize) ( I2-28). s3's own offsetRead(path) fixes pageSize at 10 and stays its
+// own thin wrapper over this (its own file, own reasoning).
 func OffsetRead(path model.NodePath, pageSize int) adapters.ReadRequest {
 	return adapters.ReadRequest{Path: path, PageSize: pageSize, Cursor: model.PageCursor{Mode: "offset", Offset: 0}}
 }
@@ -131,9 +131,8 @@ func CellAt(t *testing.T, p page.TabularPage, col, row int) *string {
 }
 
 // chunkCellAt is CellAt's one-chunk shape, shared by the Document/KeyValue readers below — a
-// page.Chunk's null-vs-empty-string distinction (P58a A4) matters here exactly as it does for a
-// TabularPage's own cells, and getting it wrong in a per-package copy is the risk P58c §1.3 gap 3
-// named.
+// page.Chunk's null-vs-empty-string distinction ( A4) matters here exactly as it does for a
+// TabularPage's own cells, and getting it wrong in a per-package copy is the risk gap 3 named.
 func chunkCellAt(t *testing.T, chunk page.Chunk, row int) *string {
 	t.Helper()
 	if page.IsNull(chunk, row) {
@@ -160,9 +159,7 @@ func DocBodyAt(t *testing.T, p page.DocumentPage, row int) *string {
 // KVPairs reads every field/value pair off a KeyValuePage into a map — the Go analogue of
 // redis.spec.ts's kvPairs. A map, not a slice, because most callers (hash/set/zset reads) need to
 // assert the exact *set* of pairs a page carries, order-independent — HSCAN's own round order is
-// not stable across containers, so an ordered comparison would be flaky by
-// construction. A row whose value is SQL/redis NULL has no representation here (redis has no NULL
-// value concept at the KeyValuePage level); every field name in a real page is expected non-null.
+// not stable across containers, so an ordered comparison would be flaky by construction.
 func KVPairs(t *testing.T, p page.KeyValuePage) map[string]string {
 	t.Helper()
 	out := make(map[string]string, p.RowCount)
@@ -212,8 +209,8 @@ func StreamKeyAt(t *testing.T, p page.StreamPage, row int) *string {
 	return chunkCellAt(t, p.Keys, row)
 }
 
-// StreamHeadersAt reads row's pre-serialized headers cell text from a StreamPage — P58d D8's
-// hand-encoded JSON, asserted as a literal string by the tests that need the exact shape.
+// StreamHeadersAt reads row's pre-serialized headers cell text from a StreamPage — hand-encoded
+// JSON, asserted as a literal string by the tests that need the exact shape.
 func StreamHeadersAt(t *testing.T, p page.StreamPage, row int) *string {
 	t.Helper()
 	return chunkCellAt(t, p.Headers, row)
@@ -238,8 +235,8 @@ func StreamBodyAt(t *testing.T, p page.StreamPage, row int) *string {
 }
 
 // KeysetForwardIDs pages a table forward by following NextToken from an offset-0 first page and
-// returns column 0's text of every row, failing on a runaway loop (a token that never advances).
-// A binary-key keyset regression (P168 Part 3 F4) loops forever or repeats rows.
+// returns column 0's text of every row, failing on a runaway loop (a token that never advances). A
+// binary-key keyset regression loops forever or repeats rows.
 func KeysetForwardIDs(t *testing.T, a adapters.Adapter, path model.NodePath, sort *model.SortSpec, pageSize, wantRows int) []string {
 	t.Helper()
 	cursor := model.PageCursor{Mode: "offset", Offset: 0}

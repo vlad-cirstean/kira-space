@@ -19,17 +19,16 @@ func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapte
 	return classifyClickHouseSQL(statement), nil
 }
 
-// classifyClickHouseSQL corrects ClassifySQL's own default for a bare (non-ANALYZE) EXPLAIN:
-// on Postgres/MySQL/MariaDB/SQLite an EXPLAIN without ANALYZE never executes its
-// target, so ClassifySQL classifies it ClassRead unconditionally — docs/HISTORY.md records that
-// ClickHouse is "the one it does not clear", the reason queryplan.Explainable already
-// refuses to ever compose a ClickHouse EXPLAIN over anything but SELECT/WITH. That restriction only
-// covers explain's own composed statements, not run_query, which accepts raw SQL text a
-// caller could type `EXPLAIN <DELETE ...>` into directly — classified ClassRead by the shared
-// scanner, letting a connection with write:deny run a write through it. Reclassify by the
-// EXPLAIN's own target instead, the same worst-case reasoning ClassifySQL already applies when
-// ANALYZE is present, applied here unconditionally since this dialect's plain form is not cleared
-// either.
+// classifyClickHouseSQL corrects ClassifySQL's own default for a bare (non-ANALYZE) EXPLAIN: on
+// Postgres/MySQL/MariaDB/SQLite an EXPLAIN without ANALYZE never executes its target, so
+// ClassifySQL classifies it ClassRead unconditionally — docs/HISTORY.md records that ClickHouse
+// is "the one it does not clear", the reason queryplan.Explainable already refuses to ever compose
+// a ClickHouse EXPLAIN over anything but SELECT/WITH. That restriction only covers explain's own
+// composed statements, not run_query, which accepts raw SQL text a caller could type `EXPLAIN
+// <DELETE ...>` into directly — classified ClassRead by the shared scanner, letting a connection
+// with write:deny run a write through it. Reclassify by the EXPLAIN's own target instead, the same
+// worst-case reasoning ClassifySQL already applies when ANALYZE is present, applied here
+// unconditionally since this dialect's plain form is not cleared either.
 func classifyClickHouseSQL(statement string) adapters.OpClass {
 	// Embedded-semicolon guard against the RAW statement, same reasoning and same direction as
 	// ClassifySQL's own — checked here too since the EXPLAIN-target recursion below
@@ -44,13 +43,10 @@ func classifyClickHouseSQL(statement string) adapters.OpClass {
 	fields := strings.Fields(stripped)
 	if len(fields) > 0 && strings.EqualFold(fields[0], "EXPLAIN") {
 		rest := strings.TrimSpace(stripped[len(fields[0]):])
-		// ClickHouse's own EXPLAIN grammar allows an optional kind keyword
-		// (AST/SYNTAX/QUERY TREE/PLAN/PIPELINE/ESTIMATE/TABLE OVERRIDE), and PLAN accepts an
-		// optional `k = v, ...` settings list, both before the actual target statement —
-		// queryplan.StatementsFor composes exactly this shape ("EXPLAIN PLAN json = 1, ... SELECT
-		// ..."). Left unstripped, ExplainAnalyzeTarget/ClassifySQL below see a leading "PLAN"/
-		// "ESTIMATE" token instead of the real target and classify it ClassUnknown, so every
-		// composed explain statement failed to classify.
+		// ClickHouse's own EXPLAIN grammar allows an optional kind keyword (AST/SYNTAX/QUERY
+		// TREE/PLAN/PIPELINE/ESTIMATE/TABLE OVERRIDE), and PLAN accepts an optional `k = v, ...`
+		// settings list, both before the actual target statement — queryplan.StatementsFor
+		// composes exactly this shape ("EXPLAIN PLAN json = 1, ...
 		rest = stripClickHouseExplainKindAndSettings(rest)
 		if hasAnalyze, target, ok := adapters.ExplainAnalyzeTarget(rest); ok && !hasAnalyze {
 			return adapters.ClassifySQL(target, adapters.ClickHouseDialect)
@@ -116,8 +112,7 @@ func isRowReturning(sql string) bool {
 }
 
 // cancelOnCloseSettings makes the server cancel a read when the client closes the connection at the
-// cap; allowed alongside readonly=2, dropped for a readonly=1 profile (buildURL). There a hung-up
-// read can keep running (sparse output, late-emitting aggregate), so runRowReturning kills it.
+// cap; allowed alongside readonly=2, dropped for a readonly=1 profile (buildURL).
 var cancelOnCloseSettings = map[string]string{"cancel_http_readonly_queries_on_client_close": "1"}
 
 func runRowReturning(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, sql string, limit page.ResultCap, extra, params map[string]string) (page.TabularPage, error) {
@@ -125,8 +120,8 @@ func runRowReturning(ctx context.Context, h *Handle, queryID string, op *adapter
 	var builder *page.TabularPageBuilder
 	truncated := false
 	err := StreamQuery(ctx, h, queryID, sql, op, track, mergeSettings(cancelOnCloseSettings, extra), params, func(names, types []string) {
-		// §8.14's console never consults the catalog — nullability/PK-ness are unknowable here;
-		// console results are always read-only regardless (mirrors mysql-family/console.go).
+		// console never consults the catalog — nullability/PK-ness are unknowable here; console
+		// results are always read-only regardless (mirrors mysql-family/console.go).
 		columns = make([]page.ColumnDescriptor, len(names))
 		for i, name := range names {
 			t := "String"
@@ -162,9 +157,8 @@ func runRowReturning(ctx context.Context, h *Handle, queryID string, op *adapter
 	return builder.Finish(page.CappedPosition(builder.RowCount(), truncated)), nil
 }
 
-// killQueryBestEffort stops a query the cap or the app timer abandoned (cancel-on-close
-// is unavailable on readonly=1 and too slow for a late-emitting query). SYNC returns once the server stopped it (5s bound). The result
-// is ignored: the query may already have finished.
+// killQueryBestEffort stops a query the cap or the app timer abandoned (cancel-on-close is
+// unavailable on readonly=1 and too slow for a late-emitting query).
 func killQueryBestEffort(h *Handle, queryID string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -259,8 +253,8 @@ func execute(ctx context.Context, h *Handle, op *adapters.OpCtx, track TrackQuer
 	if err != nil {
 		return nil, err
 	}
-	// One op-log row for the whole batch (P5 D9's precedent) — StreamQuery/RunCommand deliberately
-	// never call op.SetCommand() themselves so this one call is authoritative.
+	// One op-log row for the whole batch (P5 precedent) — StreamQuery/RunCommand deliberately
+	// never call op.SetCommand themselves so this one call is authoritative.
 	op.SetCommand(adapters.CommandWithParams(adapters.JoinConsoleStatements(statements, "--", "#"), params, adapters.ParamBraces))
 
 	pages = make([]page.Page, len(statements))

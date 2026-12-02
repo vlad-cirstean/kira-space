@@ -14,16 +14,16 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// throttleMaxWait bounds how long admit will wait for a slot and a token before giving up with E_TIMEOUT
-// (P28 §5.4) — a pathological rate/queue-depth combination (e.g. 0.1/s with 50 queued reads) must
+// throttleMaxWait bounds how long admit will wait for a slot and a token before giving up with
+// E_TIMEOUT — a pathological rate/queue-depth combination (e.g. 0.1/s with 50 queued reads) must
 // not look like a hung app forever.
 const throttleMaxWait = 30 * time.Second
 
 // throttleExemptKinds is every op kind the gate skips: a throttle must never lock a user out of
 // connecting to, disconnecting from or testing the connection whose throttle is misconfigured.
-// Everything else with a connection id is gated, so a future kind fails closed (P108 Part 6 F3
-// hit the old allow-list failing open). Cancel is not an op at all: Host.stopOp calls
-// adapter.Cancel directly, which must reach an op holding the slot or serial mode would deadlock Stop.
+// Everything else with a connection id is gated, so a future kind fails closed ( F3 hit the old
+// allow-list failing open). Cancel is not an op at all: Host.stopOp calls adapter.Cancel directly,
+// which must reach an op holding the slot or serial mode would deadlock Stop.
 var throttleExemptKinds = map[string]bool{
 	"connect": true, "disconnect": true, "test": true, "preconnect": true,
 }
@@ -46,12 +46,12 @@ func newThrottleRegistry() *throttleRegistry {
 	return &throttleRegistry{byID: make(map[string]*connGate)}
 }
 
-// set installs (perSec > 0) or clears (perSec <= 0) connectionID's gate. Burst is
-// max(1, min(10, round(perSec))) (§5.3): a strict burst of 1 would delay the first click after an
-// idle period, making a correctly-configured limit feel broken; a small burst lets interactive use
-// through immediately and paces only sustained traffic, which is what a server-side limit actually
-// cares about. A live edit updates the limiter in place and keeps the slot, so the op holding it
-// and the ops queued behind it stay in order.
+// set installs (perSec > 0) or clears (perSec <= 0) connectionID's gate. Burst is max(1, min(10,
+// round(perSec))): a strict burst of 1 would delay the first click after an idle period, making a
+// correctly-configured limit feel broken; a small burst lets interactive use through immediately
+// and paces only sustained traffic, which is what a server-side limit actually cares about. A live
+// edit updates the limiter in place and keeps the slot, so the op holding it and the ops queued
+// behind it stay in order.
 func (t *throttleRegistry) set(connectionID string, perSec float64) {
 	t.mu.Lock()
 	defer t.mu.Unlock()

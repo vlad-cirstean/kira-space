@@ -16,8 +16,8 @@ func init() {
 	})
 }
 
-// connState is every field Connect/Disconnect write concurrently with an in-flight op reading them
-// (F3), guarded together via adapters.Guarded (P113 G1).
+// connState is every field Connect/Disconnect write concurrently with an in-flight op reading them,
+// guarded together via adapters.Guarded.
 type connState struct {
 	client *awss3.Client
 	// scopedBucket (options.bucket) — set, this scopes the whole tree to one bucket, for
@@ -26,10 +26,9 @@ type connState struct {
 	readOnly     bool
 }
 
-// Adapter is index.ts's S3Adapter. Mirrors redis's adapter closely: bucket ~ redis's database,
-// prefix ~ redis's namespace, object ~ redis's key — a lazy, '/'-delimited key space. Only the
-// bucket itself is a project-tree row; prefix/object stay reachable exclusively through the
-// Browse tab, which calls the same Children this struct has always exposed.
+// Adapter is index.ts's S3Adapter. Only the bucket itself is a project-tree row; prefix/object stay
+// reachable exclusively through the Browse tab, which calls the same Children this struct has
+// always exposed.
 type Adapter struct {
 	deps adapters.Deps
 

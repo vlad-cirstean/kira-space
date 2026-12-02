@@ -16,7 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// 0006_sqs_seed.ts's own constants, re-expressed in Go (P58d D24).
+// 0006_sqs_seed.ts's own constants, re-expressed in Go.
 const (
 	SQSOrdersQueue        = "orders-queue"
 	SQSOrdersMessageCount = 5
@@ -25,9 +25,9 @@ const (
 	SQSEmptyQueue         = "empty-queue"
 )
 
-// SqsFixture is support/sqs.ts's SqsFixture, plus the counting proxy P58d D10 needs and a side
-// client for P58d D23's per-test queue creation (every SQS test that sends or deletes a message
-// creates its own queue rather than touching the three seeded ones above).
+// SqsFixture is support/sqs.ts's SqsFixture, plus the counting proxy needs and a side client
+// per-test queue creation (every SQS test that sends or deletes a message creates its own queue
+// rather than touching the three seeded ones above).
 type SqsFixture struct {
 	Config    model.ResolvedConnectionConfig // points at the proxy — every adapter request is counted
 	Client    *sqs.Client                    // a side client, for per-test queue setup only
@@ -35,7 +35,7 @@ type SqsFixture struct {
 	container testcontainers.Container
 }
 
-// ConnectionID satisfies hasConnectionID (P107 I2-28, FixtureNodePath's own constraint).
+// ConnectionID satisfies hasConnectionID ( I2-28, FixtureNodePath's own constraint).
 func (f SqsFixture) ConnectionID() string { return f.Config.ID }
 
 var sqsMemo = fixture[SqsFixture]{reset: resetSqs}

@@ -25,9 +25,8 @@ func TestSession_Enqueue_ReportsStreamFullOnceQueueSaturated(t *testing.T) {
 	defer s.Close()
 
 	// The writer goroutine pulls one frame out and blocks forever trying to send it
-	// (blockingConn.Send never returns), so the channel buffer (capacity sessionQueueFrames)
-	// fills from the rest. A generous overshoot makes this deterministic regardless of exactly
-	// when the writer's one pull happens relative to this loop.
+	// (blockingConn.Send never returns), so the channel buffer (capacity sessionQueueFrames) fills
+	// from the rest.
 	sawFull := false
 	for i := 0; i < sessionQueueFrames*3; i++ {
 		if err := s.enqueue([]byte("x")); err != nil {

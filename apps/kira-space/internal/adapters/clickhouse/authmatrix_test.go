@@ -1,6 +1,6 @@
-// authmatrix_test.go is the complete (Tier 2) suite's own table for clickhouse — P25 §2.6.
-// ClickHouse already carries the privilege spectrum this phase wants (testsupport/clickhouse.go
-// seeds kira_admin, kira and kira_ro), so this table has the least to add of any adapter.
+// authmatrix_test.go is the complete (Tier 2) suite's own table for clickhouse — P25 ClickHouse
+// already carries the privilege spectrum this phase wants (testsupport/clickhouse.go seeds
+// kira_admin, kira and kira_ro), so this table has the least to add of any adapter.
 package clickhouse_test
 
 import (
@@ -83,15 +83,10 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 				// The pin for clickhouse, found running this exact scenario against a real
 				// container: ClickHouse's readonlyCode/tableIsReadOnly (164/242 -> E_UNSUPPORTED,
 				// errors.go:60) was expected here, on the theory that kira_ro's missing INSERT
-				// grant would surface as one of those two. Measured instead: a missing INSERT
-				// grant is a plain authorization refusal —
-				// "Not enough privileges ... (ACCESS_DENIED)", numeric code 497 — which
-				// errors.go:64 maps to E_AUTH, the same code a wrong password produces. So this
-				// is not a "correct mapping" case; it is a second instance of the very conflation
-				// already found in kira's own system-table read, now pinned rather than asserted
-				// as correct. Not fixed here: a correctly-authenticated, correctly-passworded
-				// connection with a missing GRANT must not be told its password is wrong, and
-				// nothing exercised that past Connect() before this.
+				// grant would surface as one of those two. Not fixed here: a
+				// correctly-authenticated, correctly-passworded connection with a missing GRANT
+				// must not be told its password is wrong, and nothing exercised that past Connect()
+				// before this.
 				testsupport.MutateIsRefused(model.MutationPlan{
 					Path: testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "regions")),
 					Ops: []model.MutationRowOp{{
@@ -103,8 +98,8 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 					[]string{"CREATE TABLE kira_test.p26_matrix_scratch (id UInt32) ENGINE = MergeTree ORDER BY id"},
 					adapters.CodeAuth,
 				),
-				// P602: the lane's per-request readonly=2 for a grants-only user. The probe table gets an
-				// INSERT grant so the refusal is the read-only session, not a missing privilege.
+				// : the lane's per-request readonly=2 for a grants-only user. The probe table gets
+				// an INSERT grant so the refusal is the read-only session, not a missing privilege.
 				testsupport.ReadLaneRefusesWrite(testsupport.ReadLaneCase{
 					Path: testsupport.NodePath(f.Config.ID),
 					Admin: chAdmin(f,
@@ -130,8 +125,7 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 			},
 		},
 		{
-			// P604: a readonly=1 profile refuses every settings change. Connect reads the profile's
-			// readonly and the adapter sends no settings for it (docs/ARCHITECTURE.md ClickHouse).
+			// : a readonly=1 profile refuses every settings change.
 			Name: "kira_ro1 (profile readonly=1), database=kira_test",
 			Principal: &testsupport.Principal{Name: "readonly=1 profile user", Setup: func(t *testing.T, fx any) {
 				t.Helper()
@@ -267,7 +261,7 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 			},
 		},
 		{
-			// P604: readonly=2 profile: settings travel, the per-request readonly never does.
+			// : readonly=2 profile: settings travel, the per-request readonly never does.
 			Name: "kira_ro2 (profile readonly=2), database=kira_test",
 			Principal: &testsupport.Principal{Name: "readonly=2 profile user", Setup: func(t *testing.T, fx any) {
 				t.Helper()

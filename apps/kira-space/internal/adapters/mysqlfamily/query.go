@@ -152,8 +152,8 @@ func streamArrayQuery(ctx context.Context, conn Entry, query string, params []an
 
 // CommandOptions is query.ts's CommandOptions.
 type CommandOptions struct {
-	// SuppressCommand: setCommand() was already called once for the whole batch (P5 D9) — do not
-	// call it again.
+	// SuppressCommand: setCommand was already called once for the whole batch (P5) — do not call
+	// it again.
 	SuppressCommand bool
 }
 

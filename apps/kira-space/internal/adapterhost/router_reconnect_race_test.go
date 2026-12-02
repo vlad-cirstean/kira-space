@@ -28,13 +28,12 @@ func (a *hangingDisconnectAdapter) Disconnect(context.Context) error {
 }
 func (a *hangingDisconnectAdapter) Caps() adapters.Caps { return adapters.Caps{} }
 
-// A reconnect's own old-adapter Disconnect used to run outside RunOp, with no
-// local cancellation of whatever ops were still running against that old adapter first — so a
-// Disconnect shaped like QueryTracker.Drain's real inFlight.Wait() (no bound under
-// context.Background) hung the whole reconnect for as long as the longest still-running query.
-// This confirms Connect's own reconnect branch now cancels those ops' local ctx first, unblocking
-// the driver's own ctx watcher (simulated here directly) before the old adapter's Disconnect ever
-// has to wait on them.
+// A reconnect's own old-adapter Disconnect used to run outside RunOp, with no local cancellation of
+// whatever ops were still running against that old adapter first — so a Disconnect shaped like
+// QueryTracker.Drain's real inFlight.Wait() (no bound under context.Background) hung the whole
+// reconnect for as long as the longest still-running query. This confirms Connect's own reconnect
+// branch now cancels those ops' local ctx first, unblocking the driver's own ctx watcher (simulated
+// here directly) before the old adapter's Disconnect ever has to wait on them.
 func TestRouter_Reconnect_CancelsInFlightOpsBeforeOldDisconnectWaits(t *testing.T) {
 	const kind = "test-f1-reconnect-hang"
 	adapter := &hangingDisconnectAdapter{}
@@ -192,8 +191,8 @@ func TestRouter_ConcurrentDisconnectAndReconnect_NeverLosesTheNewerAdapter(t *te
 	}
 }
 
-// F2 (P168 Part 5): a slow Disconnect finishing after a newer Connect must leave that session's
-// throttle in place.
+// F2: a slow Disconnect finishing after a newer Connect must leave that session's throttle in
+// place.
 func TestRouter_SlowDisconnect_KeepsNewerConnectionThrottle(t *testing.T) {
 	const kindB = "test-p168-f2-throttle"
 	slowA := &gatedDisconnectAdapter{started: make(chan struct{}), release: make(chan struct{})}

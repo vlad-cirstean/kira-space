@@ -1,6 +1,6 @@
-// Package awscfg is the whole of what sqs and s3 share (P58d D2) — client-config resolution and
-// error mapping, roughly 70 lines. Not a mysqlfamily-style shared core: the two TypeScript
-// packages share only client.ts's shape and errors.ts's table, nothing else.
+// Package awscfg is the whole of what sqs and s3 share — client-config resolution and error
+// mapping, roughly 70 lines. Not a mysqlfamily-style shared core: the two TypeScript packages share
+// only client.ts's shape and errors.ts's table, nothing else.
 package awscfg
 
 import (
@@ -64,9 +64,9 @@ func Resolve(ctx context.Context, cfg model.ResolvedConnectionConfig, kindLabel 
 
 	awsCfg, err := awsconfig.LoadDefaultConfig(ctx, opts...)
 	if err != nil {
-		// P25 §1.5b: MapError already classifies SharedConfigProfileNotExistError as E_AUTH —
-		// routing this through mapPlainError(err.Error()) threw the typed error away and made that
-		// branch dead code, so a nonexistent profile reported E_QUERY instead.
+		// P25: MapError already classifies SharedConfigProfileNotExistError as E_AUTH — routing
+		// this through mapPlainError(err.Error()) threw the typed error away and made that branch
+		// dead code, so a nonexistent profile reported E_QUERY instead.
 		return Resolved{}, MapError(err)
 	}
 
@@ -82,9 +82,7 @@ func Resolve(ctx context.Context, cfg model.ResolvedConnectionConfig, kindLabel 
 }
 
 // mapConfigError is for a pre-connect configuration failure — a malformed URI or a missing region
-// — that never reaches the network at all. These were previously coded E_QUERY via mapPlainError,
-// indistinguishable from an ordinary query-time condition against a live connection; E_CONNECT is
-// the correct code for a failure that happens before any connection attempt.
+// — that never reaches the network at all.
 func mapConfigError(message string) *adapters.Error {
 	return adapters.New(adapters.CodeConnect, message, nil)
 }

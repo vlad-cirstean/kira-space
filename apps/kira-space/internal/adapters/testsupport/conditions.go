@@ -37,10 +37,8 @@ func cond(column, op string, values ...any) model.Condition {
 }
 
 // ReadConditions asserts structured conditions bind their values as data on a real engine: every
-// comparison op, in, like, null tests, an apostrophe and an injection-shaped value, a binary value, and
-// an order term. Each check also runs Count with the same conditions and expects the row total (P609).
-// It also asserts a read and a count with a statement timeout set succeed; the timeout trip itself and
-// its reset belong to the StatementTimeout scenario, which runs the same session helper.
+// comparison op, in, like, null tests, an apostrophe and an injection-shaped value, a binary value,
+// and an order term.
 func ReadConditions(c ConditionsCase) Scenario {
 	checks := []conditionCheck{
 		{"eq", []model.Condition{cond("name", model.CondEq, "Alice")}, nil, []string{"1"}},

@@ -12,18 +12,15 @@ import (
 type QueryTracker[Q comparable] struct {
 	mu sync.Mutex
 	// inFlight counts query.go/console.go's own adapters.RunWithAbortRace background goroutines
-	// still touching a connection. RunWithAbortRace can return to its caller (on ctx.Done()) well
-	// before the goroutine it spawned stops using the connection — by design, so a local
-	// op abort does not itself kill the query (query.ts:77-80). Disconnect must not close a
-	// connection out from under one of these goroutines.
+	// still touching a connection. Disconnect must not close a connection out from under one of
+	// these goroutines.
 	inFlight sync.WaitGroup
-	// draining is set for the duration of Drain's own inFlight.Wait(): sync.WaitGroup
-	// requires every Add(1) that could race a Wait() to happen-before it, which TrackerFor's own
-	// Add (previously issued with no lock held, after unlocking mu) could not guarantee against a
-	// concurrent Drain. Add now runs under the same lock this flag is checked under, and a
-	// registration attempt made while draining is refused outright (a no-op release) rather than
-	// risk that misuse — Disconnect already means no new op should be starting on this connection
-	// anyway.
+	// draining is set for the duration of Drain's own inFlight.Wait(): sync.WaitGroup requires
+	// every Add(1) that could race a Wait() to happen-before it, which TrackerFor's own Add could
+	// not guarantee against a concurrent Drain. Add now runs under the same lock this flag is
+	// checked under, and a registration attempt made while draining is refused outright (a no-op
+	// release) rather than risk that misuse — Disconnect already means no new op should be
+	// starting on this connection anyway.
 	draining    bool
 	runningByOp map[string]Q
 }
@@ -31,8 +28,7 @@ type QueryTracker[Q comparable] struct {
 // TrackerFor registers q as opID's own running query and hands back its release, called once the
 // statement settles. The identity check in the release closure is what makes a multi-statement op
 // (mutate's insert, console's "Run all") correct: a later query for the same opID must not have its
-// own registration erased by an earlier one's stale release. Returns a no-op release if this
-// tracker is currently draining — see draining's own doc comment.
+// own registration erased by an earlier one's stale release.
 func (t *QueryTracker[Q]) TrackerFor(opID string) func(q Q) (release func()) {
 	return func(q Q) func() {
 		t.mu.Lock()
@@ -92,17 +88,13 @@ func (t *QueryTracker[Q]) Snapshot() []string {
 	return opIDs
 }
 
-// Drain is Disconnect's own cleanup chain: refuse any new registration (draining), wait for
-// every still-in-flight query's own release to run (see inFlight's own doc comment), then clear the
-// map and reopen the tracker for a future reconnect on the same adapter instance.
-//
-// Bounded by ctx: nothing cancels a running query on its own — Disconnect's own
-// Snapshot-then-cancel step above is what makes inFlight.Wait() return promptly in
-// practice. Without a bound here, Disconnect (and a reconnect's own call to it) blocked the whole
-// bridge call for as long as the longest still-running query, even though the UI already reported
-// "disconnected". The background goroutine below keeps running past ctx's own deadline so
-// runningByOp/draining are still correctly cleared once the real work finishes, even
-// though this call itself already returned.
+// Drain is Disconnect's own cleanup chain: refuse any new registration (draining), wait for every
+// still-in-flight query's own release to run (see inFlight's own doc comment), then clear the map
+// and reopen the tracker for a future reconnect on the same adapter instance. Bounded by ctx:
+// nothing cancels a running query on its own — Disconnect's own Snapshot-then-cancel step above
+// is what makes inFlight.Wait() return promptly in practice. Without a bound here, Disconnect (and
+// a reconnect's own call to it) blocked the whole bridge call for as long as the longest
+// still-running query, even though the UI already reported "disconnected".
 func (t *QueryTracker[Q]) Drain(ctx context.Context) {
 	t.mu.Lock()
 	t.draining = true

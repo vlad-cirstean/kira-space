@@ -1,5 +1,5 @@
-// Package mariadb is the Go analogue of src/engine/adapters/mariadb/ (P34 D7/D9): the MariaDB
-// profile for mysqlfamily.Adapter. Everything else lives once in mysqlfamily/.
+// Package mariadb is the Go analogue of src/engine/adapters/mariadb/: the MariaDB profile for
+// mysqlfamily.Adapter. Everything else lives once in mysqlfamily/.
 package mariadb
 
 import (

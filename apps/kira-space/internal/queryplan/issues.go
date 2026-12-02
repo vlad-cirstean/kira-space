@@ -45,9 +45,8 @@ func pushWideScanIssueTo(issues *[]Issue, label string, rows float64, thresholdR
 	})
 }
 
-// pushWideScanIssue is D14's "wide scan" rule: any scan-type node
-// whose own row estimate meets/exceeds the threshold. Pushed onto that node directly (not the
-// roll-up alone) so the tree view can point at exactly which node is the expensive one.
+// pushWideScanIssue is "wide scan" rule: any scan-type node whose own row estimate meets/exceeds
+// the threshold.
 func pushWideScanIssue(node *Node, rows float64, thresholdRows int) {
 	pushWideScanIssueTo(&node.Issues, node.Label, rows, thresholdRows)
 }

@@ -102,9 +102,9 @@ func scanBareToken(runes []rune, i int) (string, int) {
 	return out.String(), i
 }
 
-// §8.14: "for non-SQL engines the console takes that engine's native command form" — real Redis
-// CLI syntax is flat whitespace-separated tokens with optional single/double quoting, not a JSON
-// DSL like Mongo's shell (P9's D11, C12).
+// : "for non-SQL engines the console takes that engine's native command form" — real Redis CLI
+// syntax is flat whitespace-separated tokens with optional single/double quoting, not a JSON DSL
+// like Mongo's shell (P9's, C12).
 func tokenize(line string) ([]string, error) {
 	runes := []rune(line)
 	n := len(runes)
@@ -177,10 +177,8 @@ func pushReplyItem(builder *page.KeyValuePageBuilder, field string, item any) {
 // page rather than silently pass a real value through under a Field nothing could ever match.
 var hashReadCommands = map[string]bool{"HGET": true, "HMGET": true, "HGETALL": true}
 
-// resultToPage is console.ts's own: any RESP reply is formatted generically — no
-// per-command result shape, unlike Mongo's console — except for hashReadCommands above. A scalar's
-// field name is the upper-cased command; an array's are the indices. The page stops at limit and
-// reports Truncated when another entry existed.
+// resultToPage is console.ts's own: any RESP reply is formatted generically — no per-command
+// result shape, unlike Mongo's console — except for hashReadCommands above.
 func resultToPage(command string, args []string, reply any, limit page.ResultCap) page.KeyValuePage {
 	upper := strings.ToUpper(command)
 	if hashReadCommands[upper] {
@@ -337,11 +335,7 @@ var deniedConsoleCommands = map[string]bool{
 	"QUIT":         true,
 }
 
-// rejectConnectionStateCommand is the guard, checked before every console command reaches
-// conn.Do. CLIENT REPLY OFF/SKIP desyncs the reply stream for every later command on this same
-// pooled connection the exact same way the commands in deniedConsoleCommands do — matched as the
-// two-token command CLIENT REPLY specifically, so an ordinary CLIENT subcommand (GETNAME, INFO,
-// LIST, and friends) stays usable.
+// rejectConnectionStateCommand is the guard, checked before every console command reaches conn.Do.
 func rejectConnectionStateCommand(command string, args []string) error {
 	upper := strings.ToUpper(command)
 	if upper == "CLIENT" && len(args) > 0 && strings.EqualFold(args[0], "REPLY") {
@@ -433,9 +427,8 @@ func consoleReadTimeoutFor(command string, args []string) (time.Duration, error)
 	return d + blockMargin, nil
 }
 
-// runConsoleCommand sends one command on a client that never re-sends it (a retried write would
-// run twice) and reads the reply for at most timeout. It races Stop: the call finishes on its own
-// connection within the read deadline, but the caller returns at once.
+// runConsoleCommand sends one command on a client that never re-sends it (a retried write would run
+// twice) and reads the reply for at most timeout.
 func runConsoleCommand(ctx context.Context, conn *goredis.Client, argv []any, timeout time.Duration) (any, error) {
 	cc := conn.WithTimeout(timeout)
 	cc.Options().MaxRetries = 0
@@ -452,15 +445,14 @@ func runConsoleCommand(ctx context.Context, conn *goredis.Client, argv []any, ti
 	})
 }
 
-// execute is console.ts's execute — one op-log row for the whole batch.
-// A read-only connection is gated per-command via Redis's own COMMAND table (isReadOnlyCommand),
-// not a blanket refusal — SPEC.md's read-only contract disables "anything but a read", and a flat
-// console-execution ban would take reads away too.
-//
-// Every statement is tokenized, denylist-checked, and read-only-checked up front — before any
-// of them runs against the connection. The previous shape parsed statement N only after 1..N-1 had
-// already executed, so a typo further down a batch discarded the already-committed earlier writes
-// with no rollback path; re-running after fixing the typo then double-applied them.
+// execute is console.ts's execute — one op-log row for the whole batch. A read-only connection is
+// gated per-command via Redis's own COMMAND table (isReadOnlyCommand), not a blanket refusal —
+// SPEC.md's read-only contract disables "anything but a read", and a flat console-execution ban
+// would take reads away too. Every statement is tokenized, denylist-checked, and read-only-checked
+// up front — before any of them runs against the connection. The previous shape parsed statement
+// N only after 1..N-1 had already executed, so a typo further down a batch discarded the
+// already-committed earlier writes with no rollback path; re-running after fixing the typo then
+// double-applied them.
 func execute(ctx context.Context, set *dbConnectionSet, dbIndex int, readOnly bool, op *adapters.OpCtx, statements []string, limit page.ResultCap) ([]page.Page, error) {
 	var lines []string
 	for _, s := range statements {

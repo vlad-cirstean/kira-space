@@ -25,25 +25,23 @@ import (
 )
 
 // OpSpec is the Go analogue of scheduler/ops.ts's runOp spec parameter. ConnectionID is nil for a
-// connection-less op (adapter:test probes a throwaway adapter, never a live one). OpID empty mints
-// a fresh id, matching runOp's `spec.opId ?? newUuid()`.
+// connection-less op (adapter:test probes a throwaway adapter, never a live one).
 type OpSpec struct {
 	ConnectionID *string
 	Kind         string // a model.OpKind value
 	OpID         string
 	TabID        *string
-	// Incognito is P71 §4.3's own addition: forwarded onto op:start so oplog.DbSource can skip
-	// persisting this op at all (Append/Finish) while still emitting the live Operations-panel
-	// update — false for every caller but HttpService.Send/GrpcService.Call.
+	// Incognito is addition: forwarded onto op:start so oplog.DbSource can skip persisting this op
+	// at all (Append/Finish) while still emitting the live Operations-panel update — false for
+	// every caller but HttpService.Send/GrpcService.Call.
 	Incognito bool
 	// DelayMs is preconnect only: the configured wait, so the panel can count it down.
 	DelayMs int
 	// Adapter is the adapter running the op when it is not the connection's live one (a read
 	// lane); Cancel then reaches that adapter instead.
 	Adapter adapters.Adapter
-	// Timeout is the statement timeout (dbmcp, Go-only): zero means none. The host stops the op
-	// through the Stop path once Timeout+TimeoutGrace of run time has passed. TimeoutGrace is
-	// nonzero when the engine enforces the limit too, so its own typed error wins the race.
+	// Timeout is the statement timeout (dbmcp, Go-only): zero means none. TimeoutGrace is nonzero
+	// when the engine enforces the limit too, so its own typed error wins the race.
 	Timeout, TimeoutGrace time.Duration
 }
 
@@ -70,23 +68,13 @@ type RunningOp struct {
 	ConnectionID *string
 }
 
-// eventSub is the lossless delivery queue for exactly one Subscribe()r. Delivery used to be a
-// non-blocking send into a fixed 32-slot buffer, dropping an event outright once it filled — on
-// the stated reasoning that "dropping one event is better than blocking every other subscriber".
-// oplog is the only production subscriber (appwire's `oplog.NewDbSource(router.Host(), ...)` is the only
-// Host.Subscribe call site; internal/bridge's http.go/grpc.go only ever call RunOp, never
-// Subscribe), and it does a synchronous SQLite write plus a Wails emit per event — up to 64
-// concurrent ops (plus tree/dbmcp/http/grpc ops) can easily outpace that, so the stated reasoning
-// does not hold: there is no *other* subscriber a drop is protecting. A dropped op:end
-// leaves an op_log row stuck "running" forever; a dropped op:start produces a phantom
-// "test"-kind record.
-//
-// deliver now only ever appends to an unbounded queue (guarded by mu) and wakes drain — it never
-// blocks and never drops. drain is the one dedicated goroutine that ever reads the queue or sends
-// on ch, so the class of bug the previous version's own mutex existed to prevent (Emit calling a
-// callback still in flight after Unsubscribe returns — notify.Emitter[T].Emit's own doc comment)
-// can no longer race a send against a close at all: deliver never touches ch, and close only ever
-// asks drain to finish its own queue and close ch itself, once, from that single goroutine.
+// eventSub is the lossless delivery queue for exactly one Subscribe()r. deliver now only ever
+// appends to an unbounded queue (guarded by mu) and wakes drain — it never blocks and never
+// drops. drain is the one dedicated goroutine that ever reads the queue or sends on ch, so the
+// class of bug the previous version's own mutex existed to prevent (Emit calling a callback still
+// in flight after Unsubscribe returns — notify.Emitter[T].Emit's own doc comment) can no longer
+// race a send against a close at all: deliver never touches ch, and close only ever asks drain to
+// finish its own queue and close ch itself, once, from that single goroutine.
 type eventSub struct {
 	ch   chan oplog.DbEvent // consumer-facing; only drain ever sends on or closes this
 	wake chan struct{}      // 1-buffered: wakes drain when the queue goes non-empty or closes
@@ -152,9 +140,9 @@ func (s *eventSub) close() {
 	s.signal()
 }
 
-// Host is the Go analogue of scheduler/ops.ts's module-level running map plus control.ts's
-// handler bodies for the five adapter:* ops (§4.8's RunOp) — the scheduler and the panic boundary,
-// not the per-kind routing decision (router.go).
+// Host is the Go analogue of scheduler/ops.ts's module-level running map plus control.ts's handler
+// bodies for the five adapter:* ops ( RunOp) — the scheduler and the panic boundary, not the
+// per-kind routing decision (router.go).
 type Host struct {
 	deps  adapters.Deps
 	cache *enginecache.Cache
@@ -179,16 +167,12 @@ const (
 	maxEarlyCancels = 1024
 )
 
-// NewHost constructs a Host. cache is used by the native Connect/Disconnect handlers
-// (disconnecting releases the connection's cached pages — see router.go).
-//
-// deps.Log is a bare func field with no constructor enforcing it
-// (adapters.Deps has none), and this package treated it as optional in some call sites
-// (`if h.deps.Log != nil`, dataframe.go's panic recovery) and mandatory in others
+// NewHost constructs a Host. cache is used by the native Connect/Disconnect handlers (disconnecting
+// releases the connection's cached pages — see router.go). deps.Log is a bare func field with no
+// constructor enforcing it (adapters.Deps has none), and this package treated it as optional in
+// some call sites (`if h.deps.Log != nil`, dataframe.go's panic recovery) and mandatory in others
 // (dataframe.go's response-path logging) — latent in production (main.go always sets one) but a
-// nil-func panic waiting for a test harness or a future caller that doesn't. Normalised once here,
-// the same way enginecache.NewCache substitutes a no-op for a nil log, so every ad-hoc nil check
-// downstream can be — and has been — dropped.
+// nil-func panic waiting for a test harness or a future caller that doesn't.
 func NewHost(deps adapters.Deps, cache *enginecache.Cache) *Host {
 	deps = withDefaultLog(deps)
 	return &Host{deps: deps, cache: cache, running: make(map[string]runningOp),
@@ -205,7 +189,7 @@ func withDefaultLog(deps adapters.Deps) adapters.Deps {
 }
 
 // SetThrottle installs (perSec > 0) or clears (perSec <= 0) connectionID's command rate limit —
-// P28 §5.5's plumbing target, called by Router.SetThrottle.
+// P28 plumbing target, called by Router.SetThrottle.
 func (h *Host) SetThrottle(connectionID string, perSec float64) {
 	h.throttles.set(connectionID, perSec)
 }
@@ -228,7 +212,7 @@ type opEndPayload struct {
 	Rows       *int    `json:"rows"`
 	Command    *string `json:"command"`
 	Error      *string `json:"error"`
-	// Path (P108 Part 11 F5): see model.DbOpRecord.Path.
+	// Path: see model.DbOpRecord.Path.
 	Path *string `json:"path"`
 }
 
@@ -397,10 +381,8 @@ func (h *Host) safeRun(ctx context.Context, op *adapters.OpCtx, fn func(context.
 		if r := recover(); r != nil {
 			h.deps.Log("error", fmt.Sprintf("adapter panic: %v\n%s", r, debug.Stack()))
 			// quoteIdent's own NUL-byte guard (postgres/mysqlfamily/sqlite/clickhouse read.go)
-			// panics with an *adapters.Error carrying a real code (E_QUERY — a user-input problem,
-			// not an internal fault). Unwrapping it here, rather than always folding into
-			// E_INTERNAL, keeps that code intact instead of presenting a query error as an
-			// internal one.
+			// panics with an *adapters.Error carrying a real code (E_QUERY — a user-input
+			// problem, not an internal fault).
 			if adapterErr, ok := r.(*adapters.Error); ok {
 				err = adapterErr
 				return
@@ -471,7 +453,7 @@ func (h *Host) stopOp(ctx context.Context, opID string, op runningOp) {
 		adapter, _ = adapters.GetLiveAdapter(*op.connectionID)
 	}
 	if adapter != nil {
-		// F1 (P168 Part 5): a stalled engine must not park the Cancel call forever.
+		// F1: a stalled engine must not park the Cancel call forever.
 		cancelCtx, stop := context.WithTimeout(ctx, disconnectTimeout)
 		_, _ = adapter.Cancel(cancelCtx, opID)
 		stop()
@@ -548,9 +530,9 @@ func (h *Host) CancelOpsOnAdapter(adapter adapters.Adapter) {
 	}
 }
 
-// Subscribe returns this subscriber's own channel of every op:start/op:end event Host emits, and
-// an unsubscribe func — the exact shape oplog.DbEventSource wants, since this Host is oplog's only
-// producer now (P58f D9; it used to be fanned together with enginehost.Host's own events).
+// Subscribe returns this subscriber's own channel of every op:start/op:end event Host emits, and an
+// unsubscribe func — the exact shape oplog.DbEventSource wants, since this Host is oplog's only
+// producer now.
 func (h *Host) Subscribe() (<-chan oplog.DbEvent, func()) {
 	sub := newEventSub()
 	unsubscribe := h.events.Subscribe(sub.deliver)

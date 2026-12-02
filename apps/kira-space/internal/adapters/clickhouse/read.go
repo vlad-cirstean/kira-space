@@ -11,14 +11,13 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// quoteIdent is read.ts's own — ClickHouse quotes identifiers with backticks, the same
-// character its own create_table_query output uses.
-//
-// ClickHouse's lexer reads a backtick-quoted identifier with the same backslash-escape
-// rules as a string literal, not just SQL-style doubled-quote escaping — a raw backslash must be
-// doubled too, or a name ending in one (or containing "\`") lets the following character,
-// including the identifier's own closing backtick, be consumed as an escape sequence instead of
-// terminating the identifier, corrupting the query or letting subsequent text run as SQL.
+// quoteIdent is read.ts's own — ClickHouse quotes identifiers with backticks, the same character
+// its own create_table_query output uses. ClickHouse's lexer reads a backtick-quoted identifier
+// with the same backslash-escape rules as a string literal, not just SQL-style doubled-quote
+// escaping — a raw backslash must be doubled too, or a name ending in one (or containing "\`")
+// lets the following character, including the identifier's own closing backtick, be consumed as an
+// escape sequence instead of terminating the identifier, corrupting the query or letting subsequent
+// text run as SQL.
 func quoteIdent(name string) string {
 	if strings.ContainsRune(name, '\x00') {
 		panic(adapters.Contract("identifier contains a NUL byte", nil))
@@ -34,9 +33,9 @@ var (
 	baseTypeNameRE  = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]*`)
 )
 
-// unwrapType is read.ts's own — D17: unwraps Nullable(...) and LowCardinality(...) recursively, in
+// unwrapType is read.ts's own — unwraps Nullable(...) and LowCardinality(...) recursively, in
 // either nesting order, since LowCardinality(Nullable(String)) and Nullable(LowCardinality(String))
-// are both real, common column types (F24).
+// are both real, common column types.
 func unwrapType(declared string) (inner string, nullable bool) {
 	inner = strings.TrimSpace(declared)
 	for {
@@ -71,7 +70,7 @@ var (
 	}
 )
 
-// typeClassFor is read.ts's own — D17: 'String' -> text, never 'binary'; the composite and
+// typeClassFor is read.ts's own — 'String' -> text, never 'binary'; the composite and
 // semi-structured types -> 'json'; 'other' for AggregateFunction/SimpleAggregateFunction/Nothing/
 // Interval/anything unrecognised, never guessed at.
 func typeClassFor(declared string) page.TypeClass {
@@ -93,9 +92,9 @@ func typeClassFor(declared string) page.TypeClass {
 	}
 }
 
-// computeOrderBySql is read.ts's own — D21: a requested sort is honoured as given; with none, the
-// table's own sorting key is used verbatim (F31), rather than re-deriving a column list, which
-// would be a different, slower order the engine could no longer read in place.
+// computeOrderBySql is read.ts's own — a requested sort is honoured as given; with none, the
+// table's own sorting key is used verbatim, rather than re-deriving a column list, which would be a
+// different, slower order the engine could no longer read in place.
 func computeOrderBySql(sort *model.SortSpec, target ReadTarget) (string, error) {
 	if sort != nil && sort.Kind == "text" {
 		return sort.Text, nil

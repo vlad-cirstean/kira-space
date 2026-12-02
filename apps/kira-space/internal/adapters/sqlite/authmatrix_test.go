@@ -63,7 +63,7 @@ func TestSqlite_AuthMatrix(t *testing.T) {
 					[]string{"CREATE TABLE p26_ro_matrix_scratch (id INTEGER)"},
 					adapters.CodeUnsupported,
 				),
-				// P602: a read-only file under the lane. The write targets a seeded table, since this
+				// : a read-only file under the lane. The write targets a seeded table, since this
 				// connection cannot create a scratch one.
 				testsupport.ReadLaneRefusesWrite(testsupport.ReadLaneCase{
 					Path:  testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "main")),

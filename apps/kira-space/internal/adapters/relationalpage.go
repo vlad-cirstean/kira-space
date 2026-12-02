@@ -7,9 +7,7 @@ import (
 
 // This file hoists the prologue postgres/mysqlfamily/sqlite's own readPage each ran verbatim:
 // tiebreaker selection, effective-order computation, keyset support assertion, fetch-column
-// resolution, display column construction, the request fingerprint and the scan ORDER BY. SQL text
-// assembly, parameter binding and row streaming genuinely differ per dialect and stay in each
-// adapter.
+// resolution, display column construction, the request fingerprint and the scan ORDER BY.
 
 // RelationalPageArgs is what the three SQL adapters' readPage prologues actually differ on, beyond
 // the columns/projection/sort/cursor every one of them shares.
@@ -19,7 +17,7 @@ type RelationalPageArgs struct {
 	PrimaryKey []string
 	UniqueKeys [][]string
 	// ExtraTiebreaker is consulted only when PrimaryKey is nil and UniqueKeys is empty — sqlite's
-	// own RowidColumn fallback (D22/F23). nil for postgres/mysqlfamily.
+	// own RowidColumn fallback. nil for postgres/mysqlfamily.
 	ExtraTiebreaker []string
 	Sort            *model.SortSpec
 	CursorMode      string
@@ -28,8 +26,7 @@ type RelationalPageArgs struct {
 	ResolveHidden func(name string) (model.ColumnMeta, error)
 	TypeClassFor  func(dataType string) page.TypeClass
 	// GeneratedFor reports the ColumnDescriptor.Generated flag per column name — sqlite consults
-	// target.GeneratedColumns; postgres/mysqlfamily always return false (P36 D28: not detected
-	// there yet).
+	// target.GeneratedColumns; postgres/mysqlfamily always return false ( not detected there yet).
 	GeneratedFor func(name string) bool
 	QuoteIdent   func(string) string
 	// Fingerprint is the already-built, adapter-specific struct (its Path field's type differs per
@@ -96,7 +93,7 @@ func PlanRelationalPage(args RelationalPageArgs) (RelationalPagePlan, error) {
 	}{args.Fingerprint, order.KeysetColumns})
 
 	// "before" flips every direction in the ORDER BY so the scan grabs the rows immediately
-	// preceding the boundary; the page is reversed back to display order after fetching (D7).
+	// preceding the boundary; the page is reversed back to display order after fetching.
 	reverseRows := args.CursorMode == "before" && order.KeysetEligible
 	orderBySQL := BuildScanOrderBy(args.Sort, order, reverseRows, args.QuoteIdent)
 
@@ -114,7 +111,7 @@ func PlanRelationalPage(args RelationalPageArgs) (RelationalPagePlan, error) {
 }
 
 // RelationalFingerprint is the Go analogue of each adapter's own anonymous Fingerprint struct
-// literal, identical in shape across postgres/mysqlfamily/sqlite (P107 I2-11) — Path is the only
+// literal, identical in shape across postgres/mysqlfamily/sqlite ( I2-11) — Path is the only
 // field whose type differs per adapter (each package's own QualifiedName), hence the parameter.
 type RelationalFingerprint[P any] struct {
 	Path       P               `json:"path"`
@@ -122,15 +119,13 @@ type RelationalFingerprint[P any] struct {
 	Filter     *string         `json:"filter"`
 	Sort       *model.SortSpec `json:"sort"`
 	PageSize   int             `json:"pageSize"`
-	// Conditions keeps a conditioned page out of an unconditioned one's token space (P535).
+	// Conditions keeps a conditioned page out of an unconditioned one's token space.
 	Conditions []model.Condition `json:"conditions,omitempty"`
 }
 
 // KeysetPageCollector is readPage's post-stream bookkeeping, byte-identical across all three
-// relational adapters: row counting against PageSize, the ReverseRows edge-row swap,
-// and the BuildKeysetPosition/builder.Finish call. Row storage and cell access stay adapter-owned
-// (firstRow/lastRow are []*string on postgres/mysqlfamily, []any on sqlite) — swapEdges and cellAt
-// are the seam.
+// relational adapters: row counting against PageSize, the ReverseRows edge-row swap, and the
+// BuildKeysetPosition/builder.Finish call.
 type KeysetPageCollector struct {
 	RowCount    int
 	ProbedExtra bool

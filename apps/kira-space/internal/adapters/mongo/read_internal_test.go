@@ -7,16 +7,11 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
-// White-box (package mongo) coverage for mergeKeysetIDCondition — task #94 (P2 R2): a scalar _id
-// already present in the caller's own filter (a single-document lookup) used to be silently
-// dropped once a keyset pagination token was also in play, because the old merge only recognized
-// an existing _id value shaped as an operator document (bson.D), not a bare scalar. This exercises
-// the merge logic directly against synthetic filters, without a live MongoDB connection.
-//
-// F6 widened the boundary condition itself (keysetIDCondition) to an $or across every BSON type
-// that sorts on the correct side of the boundary's own type — every case below that used to expect
-// a bare {_id:{$gt/$lt: boundary}} now expects that widened shape instead, since a string/ObjectId/…
-// boundary always has at least one type on either side of it in bsonSortTiers.
+// This exercises the merge logic directly against synthetic filters, without a live MongoDB
+// connection. F6 widened the boundary condition itself (keysetIDCondition) to an $or across every
+// BSON type that sorts on the correct side of the boundary's own type — every case below that
+// used to expect a bare {_id:{$gt/$lt: boundary}} now expects that widened shape instead, since a
+// string/ObjectId/… boundary always has at least one type on either side of it in bsonSortTiers.
 
 var stringAfterTypes = []string{"object", "array", "binData", "objectId", "bool", "date", "timestamp", "regex", "maxKey"}
 

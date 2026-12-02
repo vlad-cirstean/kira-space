@@ -101,8 +101,8 @@ func TestThrottle_LifecycleKindsBypassGate(t *testing.T) {
 }
 
 // Cancelling a queued op must unblock it immediately with E_CANCELLED, and — the assertion that
-// proves §5.5's no-half-row property — neither op:start nor op:end is ever emitted for it, since
-// it never touched the database.
+// proves no-half-row property — neither op:start nor op:end is ever emitted for it, since it
+// never touched the database.
 func TestThrottle_CancelledWhileQueued_NoEvents(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	const connID = "conn-throttle-cancel"

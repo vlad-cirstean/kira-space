@@ -24,9 +24,9 @@ type connState struct {
 	client   *awssqs.Client
 	readOnly bool
 
-	// queueURLs is P58d D9: name -> URL, populated by listQueues (free — it already has every URL
-	// while paging) and by resolveQueueURL on a miss; avoids a GetQueueUrl round trip on every
-	// read()/count() call.
+	// queueURLs is name -> URL, populated by listQueues (free — it already has every URL while
+	// paging) and by resolveQueueURL on a miss; avoids a GetQueueUrl round trip on every read/count
+	// call.
 	queueURLs map[string]string
 
 	receiptHandles *receiptHandles
@@ -146,10 +146,9 @@ func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *ad
 	return nil, adapters.Unsupported("sqs", "schemaColumns")
 }
 
-// resolveQueueTarget is Definition/Read/Count/Preview/Mutate's shared single-queue path check.
-// The message text stays hardcoded to "read" regardless of the actual caller, a
-// pre-existing quirk kept as-is. A queue is a tree leaf, so RequirePath's exact-length match (vs.
-// the old check's mere non-emptiness) changes nothing for any real caller.
+// resolveQueueTarget is Definition/Read/Count/Preview/Mutate's shared single-queue path check. The
+// message text stays hardcoded to "read" regardless of the actual caller, a pre-existing quirk kept
+// as-is.
 func (a *Adapter) resolveQueueTarget(path model.NodePath) (string, error) {
 	segs, err := adapters.RequirePath(path, "read", adapters.Seg("queue"))
 	if err != nil {

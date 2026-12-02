@@ -12,10 +12,8 @@ import (
 
 // ConnectionLifecycleScenarios runs the pinned-connection scenarios shared by the engines that keep
 // one connection per database (postgres, mysqlfamily) against a live server reached through a
-// PausableProxy: cancel-then-reuse, cancelling an op queued behind a long one and
-// teardown while an op hangs. newAdapter returns an unconnected adapter; cfg is the fixture's
-// config. Every scenario holds the primary connection with a catalog query whose response the
-// proxy withholds.
+// PausableProxy: cancel-then-reuse, cancelling an op queued behind a long one and teardown while an
+// op hangs. newAdapter returns an unconnected adapter; cfg is the fixture's config.
 func ConnectionLifecycleScenarios(t *testing.T, cfg model.ResolvedConnectionConfig, newAdapter func(t *testing.T) adapters.Adapter) {
 	root := NodePath(cfg.ID)
 	setup := func(t *testing.T) (adapters.Adapter, *PausableProxy) {

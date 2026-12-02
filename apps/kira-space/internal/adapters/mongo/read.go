@@ -145,9 +145,7 @@ func buildFindOptions(req readReq, plan readSortPlan, op *adapters.OpCtx) (*opti
 		}
 		findOpts.SetSort(sortDoc)
 	}
-	// P43 iter2 D24: any offset cursor with a non-zero offset applies skip, not just a non-_id
-	// sort — skip() has no relationship to which sort is in force. The > 0 test keeps the
-	// ordinary first page issuing no skip at all.
+	// The > 0 test keeps the ordinary first page issuing no skip at all.
 	if req.Cursor.Mode == "offset" && req.Cursor.Offset > 0 {
 		offset, err := adapters.SafeInt(req.Cursor.Offset, "offset")
 		if err != nil {
@@ -278,8 +276,8 @@ func buildReadPage(req readReq, plan readSortPlan, docs []bson.Raw, fingerprint 
 	return builder.Finish(position), nil
 }
 
-// readPage ports read.ts's readPage. D6: _id-keyset when the request is unsorted or sorted purely
-// by _id; skip/limit fallback for any other sort.
+// readPage ports read.ts's readPage. _id-keyset when the request is unsorted or sorted purely by
+// _id; skip/limit fallback for any other sort.
 func readPage(ctx context.Context, db *mongodriver.Database, collectionName string, req readReq, op *adapters.OpCtx, track TrackQuery) (page.DocumentPage, error) {
 	plan, err := resolveReadSortPlan(req)
 	if err != nil {
@@ -448,17 +446,16 @@ func bsonTypeAliasFor(v any) (string, bool) {
 	}
 }
 
-// keysetIDCondition builds one page's own _id boundary condition: a bare {_id:{$gt/$lt:
-// boundary}} only ever matches _id values of boundary's own BSON type — MongoDB's query-level
-// comparison type-brackets a non-numeric type this way even though the underlying *sort* itself
-// runs in one global cross-type order (bsonSortTiers above) — so once a page's boundary lands on
-// the last _id of one type (e.g. the last string _id in a collection this app itself can leave with
-// mixed _id types: applyInsert mints a fresh ObjectId whenever the inserted body omits _id), the
-// next page's own boundary condition matches nothing from any other type, silently stranding every
-// document past it. Widening with an $or over every type that sorts on the correct side of
-// boundary's own tier closes that gap while staying indexable (an index range scan/OR-plan over the
-// same field), unlike a filter with no type constraint at all, which would give up the _id index
-// entirely.
+// keysetIDCondition builds one page's own _id boundary condition: a bare {_id:{$gt/$lt: boundary}}
+// only ever matches _id values of boundary's own BSON type — MongoDB's query-level comparison
+// type-brackets a non-numeric type this way even though the underlying *sort* itself runs in one
+// global cross-type order (bsonSortTiers above) — so once a page's boundary lands on the last _id
+// of one type (e.g. the last string _id in a collection this app itself can leave with mixed _id
+// types: applyInsert mints a fresh ObjectId whenever the inserted body omits _id), the next page's
+// own boundary condition matches nothing from any other type, silently stranding every document
+// past it. Widening with an $or over every type that sorts on the correct side of boundary's own
+// tier closes that gap while staying indexable (an index range scan/OR-plan over the same field),
+// unlike a filter with no type constraint at all, which would give up the _id index entirely.
 func keysetIDCondition(cmpOp string, boundaryID any) bson.D {
 	direct := bson.D{{Key: "_id", Value: bson.D{{Key: cmpOp, Value: boundaryID}}}}
 	alias, ok := bsonTypeAliasFor(boundaryID)

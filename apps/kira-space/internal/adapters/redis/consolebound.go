@@ -13,9 +13,8 @@ import (
 )
 
 // go-redis reads one RESP reply whole, so a console command that replies with a whole collection
-// (KEYS *, HGETALL, LRANGE 0 -1) would buffer all of it before the page cap could apply. For the
-// commands below the console runs an equivalent that fetches at most one entry past the cap and
-// shapes the reply back to what the original command returns. Every other command runs as typed.
+// (KEYS *, HGETALL, LRANGE 0 -1) would buffer all of it before the page cap could apply. Every
+// other command runs as typed.
 
 // scanBatch is the COUNT hint sent with every SCAN-family round.
 var scanBatch = strconv.Itoa(scanCount)

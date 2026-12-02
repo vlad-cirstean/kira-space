@@ -19,13 +19,11 @@ func init() {
 	})
 }
 
-// disconnectTimeout bounds Disconnect's own client.Disconnect call: a no-deadline ctx makes
-// the driver wait until every in-use connection returns on its own (confirmed against
-// mongo-driver's own Client.Disconnect) — Router.Connect's reconnect path passes
-// context.Background() with no bound at all (adapterhost, out of scope here),
-// and even Router.Disconnect's own ctx could be near its own deadline already. A fixed deadline
-// here is what force-closes a still-in-use connection regardless of what ctx this call was
-// handed.
+// disconnectTimeout bounds Disconnect's own client.Disconnect call: a no-deadline ctx makes the
+// driver wait until every in-use connection returns on its own (confirmed against mongo-driver's
+// own Client.Disconnect) — Router.Connect's reconnect path passes context.Background() with no
+// bound at all (adapterhost, out of scope here), and even Router.Disconnect's own ctx could be near
+// its own deadline already.
 const disconnectTimeout = 10 * time.Second
 
 // connState is every field Connect/Disconnect write concurrently with an in-flight op reading them:
@@ -38,9 +36,9 @@ type connState struct {
 	readOnly        bool
 }
 
-// Adapter is index.ts's MongoAdapter. D8: one pooled *mongo.Client — the driver's own internal
-// pool handles concurrency, so there is no ConnSet/LRU analog to MariaDB's (client.Database(name)
-// is a cheap synchronous handle-get, not a new connection).
+// Adapter is index.ts's MongoAdapter. one pooled *mongo.Client — the driver's own internal pool
+// handles concurrency, so there is no ConnSet/LRU analog to MariaDB's (client.Database(name) is a
+// cheap synchronous handle-get, not a new connection).
 type Adapter struct {
 	deps adapters.Deps
 
@@ -226,9 +224,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 	}
 
 	objectSegment := segments[1]
-	// Rule 5 (Adapter doc comment): Children returns [] for a leaf, never an error. P19 D5's own
-	// SQL-relation precedent applies here too: a collection's indexes moved into the definition
-	// view (describeIndexes, still used by Describe), so a collection is a leaf like a table.
+	// Rule 5 (Adapter doc comment): Children returns [] for a leaf, never an error.
 	if len(segments) == 2 {
 		if objectSegment.Kind != "collection" {
 			return adapters.TreeChildren{}, adapters.New(adapters.CodeNotFound, "unexpected object kind: "+objectSegment.Kind, nil)
@@ -251,9 +247,9 @@ func requireTwoSegmentObjectPath(path model.NodePath, opName string) (databaseSe
 	return segs[0], segs[1], nil
 }
 
-// Describe is index.ts's describe. §8.5: "Mongo has no FK navigation in v1" — this stub satisfies
-// the Adapter contract without wiring detail no caller reaches; a document tab never calls
-// describe() (ground rules).
+// Describe is index.ts's describe.: "Mongo has no FK navigation in v1" — this stub satisfies the
+// Adapter contract without wiring detail no caller reaches; a document tab never calls describe()
+// (ground rules).
 func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error) {
 	databaseSegment, objectSegment, err := requireTwoSegmentObjectPath(path, "describe")
 	if err != nil {
@@ -283,11 +279,9 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	}, nil
 }
 
-// SchemaColumns — caps.SchemaColumns is false; unreachable while that flag gates
-// every caller. A Mongo collection has no declared field set — adapter.go:191's own Describe
-// already reports Columns: []model.ColumnMeta{} for the identical reason. Mongo's completion
-// mechanism is a different one entirely: sampled from loaded documents, never cached
-// here.
+// SchemaColumns — caps.SchemaColumns is false; unreachable while that flag gates every caller.
+// Mongo's completion mechanism is a different one entirely: sampled from loaded documents, never
+// cached here.
 func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error) {
 	return nil, adapters.Unsupported("mongodb", "schemaColumns")
 }

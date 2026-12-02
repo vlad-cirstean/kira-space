@@ -14,8 +14,8 @@ type TablesResult struct {
 }
 
 // StatementTables names the tables statement touches on connectionID's live adapter, for the DB MCP
-// table allow list (P532). Parsing is pure; the catalog probe runs as a throttled op only when the
-// parse needs one. An adapter that cannot name tables refuses.
+// table allow list. Parsing is pure; the catalog probe runs as a throttled op only when the parse
+// needs one. An adapter that cannot name tables refuses.
 func (r *Router) StatementTables(ctx context.Context, connectionID, encodedPath, statement string) (TablesResult, error) {
 	adapter, err := requireLiveAdapter(connectionID)
 	if err != nil {

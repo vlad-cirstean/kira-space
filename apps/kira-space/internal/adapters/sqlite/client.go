@@ -13,14 +13,10 @@ import (
 // on a lock); 5s matches storage/db.ts's own `PRAGMA busy_timeout` for Kira's app database.
 const busyTimeoutMS = "5000"
 
-// resolveFilePath is client.ts's resolveFilePath. Fields mode repurposes `database` for
-// the absolute path; URI mode's `sqlite:////abs/path` already round-trips through
-// net/url.Parse the same way parseConnectionUri's own new URL(uri) does — u.Path comes back
-// "//abs/path", one leading slash short of the real path, exactly like JS's url.pathname does.
-// One divergence from the TS port, not a bug: Go's net/url.Parse already percent-decodes Path,
-// unlike JS's URL.pathname (which never decodes it — client.ts calls decodeURIComponent itself for
-// exactly that reason). Decoding here too would double-decode a literal "%" in a real path, so this
-// does not call url.PathUnescape a second time.
+// resolveFilePath is client.ts's resolveFilePath. One divergence from the TS port, not a bug: Go's
+// net/url.Parse already percent-decodes Path, unlike JS's URL.pathname (which never decodes it —
+// client.ts calls decodeURIComponent itself for exactly that reason). Decoding here too would
+// double-decode a literal "%" in a real path, so this does not call url.PathUnescape a second time.
 func resolveFilePath(cfg model.ResolvedConnectionConfig) (string, error) {
 	if cfg.Mode == "uri" && cfg.URI != nil && *cfg.URI != "" {
 		u, err := url.Parse(*cfg.URI)
@@ -49,23 +45,21 @@ func resolveFilePath(cfg model.ResolvedConnectionConfig) (string, error) {
 	return path, nil
 }
 
-// rejectDSNMetacharacters: buildDSN below builds
-// the SQLite URI filename by plain string concatenation ("file:" + path + "?" + query), and
-// SQLite's own URI parser splits on the *first* `?` (and treats `#` as starting a fragment) — so a
-// path containing either character silently truncates the filename and lets the remainder be read
-// as query parameters, which is exactly where `mode=ro`/`_query_only=1` (this adapter's entire
-// read-only enforcement) live. A `database` value of `/data/x.db?mode=rwc&_query_only=0` would
-// defeat the read-only toggle quietly, with the UI still showing the connection as read-only, and
-// assertFileExists (which stats the real, un-truncated path) would not catch it either. Rejecting
-// outright — rather than percent-encoding the path — keeps the read-only guarantee an explicit
-// refusal rather than a best-effort escape.
-//
-// `%` is rejected too: SQLite's own URI filename parsing percent-decodes the path
-// component (e.g. a literal `%2F`/`%20`), so a path assertFileExists already confirmed exists could
-// still open a *different* file once SQLite decodes it — defeating that safeguard the same way an
-// unrejected `?`/`#` would defeat the read-only toggle above. buildDSN never percent-encodes path
-// itself, so the safe fix is refusing a raw `%` outright rather than assuming the caller meant one
-// literal byte.
+// rejectDSNMetacharacters: buildDSN below builds the SQLite URI filename by plain string
+// concatenation ("file:" + path + "?" + query), and SQLite's own URI parser splits on the *first*
+// `?` (and treats `#` as starting a fragment) — so a path containing either character silently
+// truncates the filename and lets the remainder be read as query parameters, which is exactly where
+// `mode=ro`/`_query_only=1` (this adapter's entire read-only enforcement) live. A `database` value
+// of `/data/x.db?mode=rwc&_query_only=0` would defeat the read-only toggle quietly, with the UI
+// still showing the connection as read-only, and assertFileExists (which stats the real,
+// un-truncated path) would not catch it either. Rejecting outright — rather than percent-encoding
+// the path — keeps the read-only guarantee an explicit refusal rather than a best-effort escape.
+// `%` is rejected too: SQLite's own URI filename parsing percent-decodes the path component (e.g. a
+// literal `%2F`/`%20`), so a path assertFileExists already confirmed exists could still open a
+// *different* file once SQLite decodes it — defeating that safeguard the same way an unrejected
+// `?`/`#` would defeat the read-only toggle above. buildDSN never percent-encodes path itself, so
+// the safe fix is refusing a raw `%` outright rather than assuming the caller meant one literal
+// byte.
 func rejectDSNMetacharacters(path string) error {
 	if strings.ContainsAny(path, "?#%") {
 		return adapters.T(adapters.CodeConnect, "backend.studio.adapter.databasePathCharacters.body", nil, nil)

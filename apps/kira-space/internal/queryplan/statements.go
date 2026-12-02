@@ -5,24 +5,20 @@ import (
 	"strings"
 )
 
-// leadingCommentRE strips leading SQL comments the way clickhouse/
-// console.go's leadingCommentRE does — a line comment or a block comment, repeated, before
-// the leading keyword check.
+// leadingCommentRE strips leading SQL comments the way clickhouse/ console.go's leadingCommentRE
+// does — a line comment or a block comment, repeated, before the leading keyword check.
 var leadingCommentRE = regexp.MustCompile(`(?s)^\s*(?:--[^\n]*\n|/\*.*?\*/\s*)*`)
 
 var explainableRE = regexp.MustCompile(`(?i)^(SELECT|WITH)\b`)
 var trailingSemicolonRE = regexp.MustCompile(`;\s*$`)
 
-// Explainable strips leading comments, then requires a leading SELECT/WITH. Reused, not re-decided — see
-// explain's own refusal of anything else.
-//
-// A leading SELECT/WITH says nothing about a second statement smuggled behind it — the
-// splitter that decided this was "one statement" can itself be fooled, and Postgres's simple
-// protocol runs every command in one Query message, so a merged statement would execute past the
-// EXPLAIN wrapper. Checked against the RAW text, after stripping at most one trailing `;` — never
-// the caller's own span boundaries — mirroring adapters.ClassifySQL's own embedded-semicolon guard
-// (internal/adapters/classify.go). A `;` genuinely inside a string literal costs a disabled Explain
-// action, never a write.
+// Explainable strips leading comments, then requires a leading SELECT/WITH. A leading SELECT/WITH
+// says nothing about a second statement smuggled behind it — the splitter that decided this was
+// "one statement" can itself be fooled, and Postgres's simple protocol runs every command in one
+// Query message, so a merged statement would execute past the EXPLAIN wrapper. Checked against the
+// RAW text, after stripping at most one trailing `;` — never the caller's own span boundaries —
+// mirroring adapters.ClassifySQL's own embedded-semicolon guard (internal/adapters/classify.go). A
+// `;` genuinely inside a string literal costs a disabled Explain action, never a write.
 func Explainable(sql string) bool {
 	stripped := strings.TrimLeft(leadingCommentRE.ReplaceAllString(sql, ""), " \t\r\n")
 	if !explainableRE.MatchString(stripped) {
@@ -32,9 +28,7 @@ func Explainable(sql string) bool {
 	return !strings.Contains(raw, ";")
 }
 
-// StatementsFor composes the EXPLAIN statements for kind. MariaDB and MySQL share the 'mysql'
-// dialect elsewhere in this app, but report two genuinely different EXPLAIN FORMAT=JSON schemas, so the finer-grained kind
-// is required here too. Never composes ANALYZE on any dialect.
+// StatementsFor composes the EXPLAIN statements for kind. Never composes ANALYZE on any dialect.
 func StatementsFor(kind, sql string) []string {
 	switch kind {
 	case "postgres":
@@ -54,7 +48,7 @@ func StatementsFor(kind, sql string) []string {
 }
 
 // Supported reports whether kind has an EXPLAIN this package can compose and parse — postgres,
-// mysql, mariadb, sqlite, clickhouse (M3 §7). One function, no second list: it is exactly
+// mysql, mariadb, sqlite, clickhouse. One function, no second list: it is exactly
 // len(StatementsFor(kind, "x")) > 0.
 func Supported(kind string) bool {
 	return len(StatementsFor(kind, "x")) > 0

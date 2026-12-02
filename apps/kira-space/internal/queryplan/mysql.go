@@ -8,12 +8,10 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// mysql.go parses MySQL's `EXPLAIN FORMAT=JSON`. Two schemas: schema 1
-// (8.0, 8.4 default) roots at query_block, schema 2.0 (9.x default explain_json_format_version=2)
-// at query_plan, an iterator tree of operation nodes under inputs (mysqlV2Node). Schema 1: one row, one
-// column, a query_block whose real content sits under `table` (single-table), `nested_loop` (a
-// join — same key MariaDB's own JSON uses, but a genuinely different schema underneath), or a
-// wrapping grouping_operation/ordering_operation/duplicates_removal block around either.
+// mysql.go parses MySQL's `EXPLAIN FORMAT=JSON`. Schema 1: one row, one column, a query_block whose
+// real content sits under `table` (single-table), `nested_loop` (a join — same key MariaDB's own
+// JSON uses, but a genuinely different schema underneath), or a wrapping
+// grouping_operation/ordering_operation/duplicates_removal block around either.
 
 type mysqlRawTable struct {
 	TableName                *string            `json:"table_name"`
@@ -111,17 +109,17 @@ func mysqlTableNode(raw json.RawMessage, thresholdRows int, scans *[]float64) No
 		relationOrPlaceholder = *table.TableName
 	}
 
-	// D15: full scan / unused index.
+	// full scan / unused index.
 	pushIndexIssues(&node, relationOrPlaceholder, table.AccessType, table.PossibleKeys, table.Key)
-	// D15: filesort, when the flag sits on the table itself rather than an ordering_operation
-	// wrapper (both are real shapes).
+	// filesort, when the flag sits on the table itself rather than an ordering_operation wrapper
+	// (both are real shapes).
 	if table.UsingFilesort != nil && *table.UsingFilesort {
 		node.Issues = append(node.Issues, Issue{
 			Severity: "warn", Code: "filesort",
 			Message: fmt.Sprintf("“%s” was sorted with a temporary file (filesort).", relationOrPlaceholder),
 		})
 	}
-	// D15: a derived table materialized into a temp table.
+	// a derived table materialized into a temp table.
 	materializedTemp := table.MaterializedFromSubquery != nil && table.MaterializedFromSubquery.UsingTemporaryTable != nil && *table.MaterializedFromSubquery.UsingTemporaryTable
 	if (table.UsingTemporaryTable != nil && *table.UsingTemporaryTable) || materializedTemp {
 		node.Issues = append(node.Issues, Issue{

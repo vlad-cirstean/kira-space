@@ -22,7 +22,7 @@ var quoteIdent = adapters.QuoteIdentDouble
 var numericTypePrefix = regexp.MustCompile(`^(int2|int4|int8|smallint|integer|bigint|numeric|decimal|real|double precision|float4|float8|money)\b`)
 var temporalTypePrefix = regexp.MustCompile(`^(date|time|timetz|timestamp|timestamptz|interval)\b`)
 
-// typeClassFor is read.ts's typeClassFor — §5d's Postgres mapping. Array types (`_`-prefixed /
+// typeClassFor is read.ts's typeClassFor — Postgres mapping. Array types (`_`-prefixed /
 // `[]`-suffixed format_type() output) are checked first since they would otherwise match a
 // base-type prefix (e.g. "integer[]").
 func typeClassFor(dataType string) page.TypeClass {
@@ -50,7 +50,7 @@ func typeClassFor(dataType string) page.TypeClass {
 
 // normalizeCellText is read.ts's normalizeCellText: bytea in text mode arrives as `\x…` (the hex
 // bytea_output default since Postgres 9.0) — normalised to the app-wide `0x…` binary convention
-// (D3, mirrored by MariaDB's blob handling). Reused by console.go for query results.
+// (mirrored by MariaDB's blob handling).
 func normalizeCellText(value string, typeClass page.TypeClass) string {
 	if typeClass == page.TypeClassBinary && strings.HasPrefix(value, `\x`) {
 		return "0x" + value[2:]
@@ -94,8 +94,8 @@ func readPage(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track 
 		PrimaryKey: target.PrimaryKey, UniqueKeys: target.UniqueKeys,
 		Sort: req.Sort, CursorMode: req.Cursor.Mode,
 		TypeClassFor: typeClassFor,
-		// P36 D28: not detected here yet (definition.go's own attgenerated is the only place this
-		// adapter currently reads it) — false rather than a guess.
+		// not detected here yet (definition.go's own attgenerated is the only place this adapter
+		// currently reads it) — false rather than a guess.
 		GeneratedFor: func(string) bool { return false },
 		QuoteIdent:   quoteIdent,
 		Fingerprint: adapters.RelationalFingerprint[QualifiedName]{
@@ -137,10 +137,10 @@ func readPage(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track 
 
 	// Streamed straight into the builder (P2 R1) rather than materialized into a [][]*string and
 	// transposed afterward: BuildKeysetPosition's CellAt is only ever called for the first and last
-	// displayed row (sqltext.go), so those two full-width fetch rows are the only ones worth keeping
-	// around past the row's own AppendRow call. The SQL's own "LIMIT pageSize+1" (D24) guarantees at
-	// most one row ever arrives past req.PageSize, so probing it needs no early cancellation — the
-	// callback just declines to push or track it.
+	// displayed row (sqltext.go), so those two full-width fetch rows are the only ones worth
+	// keeping around past the row's own AppendRow call. The SQL's own "LIMIT pageSize+1" guarantees
+	// at most one row ever arrives past req.PageSize, so probing it needs no early cancellation —
+	// the callback just declines to push or track it.
 	builder := page.NewTabularPageBuilder(columns)
 	var collector adapters.KeysetPageCollector
 	var firstRow, lastRow []*string

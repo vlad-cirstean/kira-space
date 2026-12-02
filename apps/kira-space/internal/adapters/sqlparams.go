@@ -13,8 +13,7 @@ import (
 )
 
 // Bound parameters: values reach the server as bind parameters, never inserted into the statement
-// text. This file holds what every SQL adapter and dbmcp share: the placeholder lexer, the decoded
-// value shape and the op-log line.
+// text.
 
 // ParamStyle is how a kind writes a placeholder.
 type ParamStyle int

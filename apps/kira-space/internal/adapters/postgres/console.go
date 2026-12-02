@@ -46,9 +46,7 @@ type rawResult struct {
 // runRaw is console.ts's runRaw: the low-level runner, deliberately separate from
 // runArrayQuery/runCommand — the console needs full field metadata (name + type OID) those
 // discard, and it must not call op.SetCommand() per statement — execute() below calls it once for
-// the whole batch. Always text-mode (mirrors read.go's identity type parsing)
-// so every cell arrives as the server's own text representation, with no per-type Go conversion to
-// undo.
+// the whole batch.
 func runRaw(ctx context.Context, conn *trackedConn, sql string, params []any, op *adapters.OpCtx, track TrackQuery, limit page.ResultCap) (rawResult, error) {
 	return runRawArgs(ctx, conn, sql, queryArgs(true, params), op, track, limit)
 }
@@ -98,8 +96,7 @@ func runRawArgs(ctx context.Context, conn *trackedConn, sql string, qargs []any,
 			if err := rows.Scan(dest...); err != nil {
 				return rawResult{}, mapError(err)
 			}
-			// held mirrors what the page builder will keep. A cell past MaxCellBytes keeps one extra
-			// byte, enough for the builder to clip and flag it, so a huge cell is not held whole.
+			// held mirrors what the page builder will keep.
 			for i, c := range cells {
 				if c == nil {
 					continue
@@ -159,16 +156,15 @@ func buildPage(result rawResult, typeMeta map[uint32]pgTypeMeta) page.TabularPag
 		}
 		typeClass := typeClassFor(dataType)
 		if meta.composite {
-			// Overrides typeClassFor's own guess outright — dbmcp/render.go's masking gate refuses
-			// a TypeClassOther tabular column on a masked connection (finding #1), and a composite
-			// value is exactly the "carries a whole row" shape that gate exists to catch.
+			// Overrides typeClassFor's own guess outright — dbmcp/render.go's masking gate
+			// refuses a TypeClassOther tabular column on a masked connection, and a composite value
+			// is exactly the "carries a whole row" shape that gate exists to catch.
 			typeClass = page.TypeClassOther
 		}
 		columns[i] = page.ColumnDescriptor{
 			Name: f.name, DataType: dataType, TypeClass: typeClass,
-			// execute() never consults the catalog (no target relation to describe), so
-			// nullability and PK-ness are unknowable here — console results are always
-			// read-only regardless.
+			// execute() never consults the catalog (no target relation to describe), so nullability
+			// and PK-ness are unknowable here — console results are always read-only regardless.
 			Nullable: true, IsPrimaryKey: false, Generated: false,
 		}
 	}
@@ -310,8 +306,7 @@ func execute(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track T
 }
 
 // reportTransaction records the session's transaction state on op from the protocol's own
-// ReadyForQuery status: 'I' idle, 'T' in a transaction, 'E' in a failed one. A closed connection
-// took its transaction with it.
+// ReadyForQuery status: 'I' idle, 'T' in a transaction, 'E' in a failed one.
 func reportTransaction(conn *trackedConn, op *adapters.OpCtx) {
 	conn.waitInFlight()
 	if conn.IsClosed() || conn.PgConn().TxStatus() == 'I' {
@@ -346,11 +341,11 @@ func beginBatch(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, trac
 		}
 		return setSessionTimeout(ctx, conn, op, track, timeout)
 	}
-	// P113 G1: adapters.BeginReadOnlyConsole carries the shared BEGIN/COMMIT wrap postgres and
+	// G1: adapters.BeginReadOnlyConsole carries the shared BEGIN/COMMIT wrap postgres and
 	// mysqlfamily hand-rolled identically. Confirmed empirically that Postgres ends an
 	// already-aborted transaction's COMMIT with a ROLLBACK command tag, not an error — safe to
-	// call unconditionally. F2: waitInFlight blocks on every RunWithAbortRace goroutine this
-	// batch spawned still touching conn (the same non-concurrency-safe *pgx.Conn) before COMMIT.
+	// call unconditionally. F2: waitInFlight blocks on every RunWithAbortRace goroutine this batch
+	// spawned still touching conn (the same non-concurrency-safe *pgx.Conn) before COMMIT.
 	cleanup, err := adapters.BeginReadOnlyConsole(ctx, "BEGIN READ ONLY", func(ctx context.Context, sql string) error {
 		_, err := conn.Exec(ctx, sql)
 		return err
@@ -439,9 +434,7 @@ func (a *Adapter) RedactStatement(statement string) (string, bool) {
 	return adapters.MaskSQLLiterals(statement, adapters.PostgresDialect)
 }
 
-// boundArgs turns bound values into pgx arguments. Every value goes as text, which the server parses
-// as the type it described for the placeholder: an integer past 2^53 or a numeric such as 12.50 stays
-// exact, and a list is one array literal for one array parameter.
+// boundArgs turns bound values into pgx arguments.
 func boundArgs(params []model.BindParam) ([]any, error) {
 	if len(params) == 0 {
 		return nil, nil

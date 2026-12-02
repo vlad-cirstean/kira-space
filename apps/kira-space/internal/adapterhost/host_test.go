@@ -159,14 +159,9 @@ func TestCancelOp_LocalAbortThenAdapterCancel(t *testing.T) {
 	}
 }
 
-// Delivery used to be a non-blocking send into a fixed 32-slot buffer, silently
-// dropping an event outright once it filled — a dropped op:end leaves an op_log row stuck
-// "running" forever, and a dropped op:start produces a phantom "test"-kind record.
-// This emits far more than that old buffer's own capacity before the
-// subscriber ever reads a single one (the exact shape a burst of concurrent ops produces — up to
-// 64 concurrent data ops, per session.go's own inflight cap, plus tree/dbmcp/http/grpc ops, easily
-// outpacing oplog's own synchronous SQLite write plus Wails emit per event) and confirms every one
-// is still eventually delivered, none dropped.
+// Delivery used to be a non-blocking send into a fixed 32-slot buffer, silently dropping an event
+// outright once it filled — a dropped op:end leaves an op_log row stuck "running" forever, and a
+// dropped op:start produces a phantom "test"-kind record.
 func TestSubscribe_DeliversEveryEventEvenWhenFarPastTheOldFixedBufferSize(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	events, unsubscribe := h.Subscribe()

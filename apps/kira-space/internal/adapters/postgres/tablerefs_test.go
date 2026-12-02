@@ -12,7 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/tableref"
 )
 
-// P532 conformance: the live catalog probe behind the table allow list.
+// conformance: the live catalog probe behind the table allow list.
 func TestPostgres_TableProbe(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)

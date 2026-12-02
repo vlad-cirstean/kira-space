@@ -6,9 +6,8 @@ import (
 )
 
 // ServerMajor's parsing has several interacting lexical rules (a "-suffix" flavour tag, a
-// namespaced image with a "/" before the tag's ":", a tagless digest pin, a bare name with no
-// tag at all) — CLAUDE.md's bar for a dedicated unit test. ImageFor itself is a two-line
-// getenv-or-default and gets nothing.
+// namespaced image with a "/" before the tag's ":", a tagless digest pin, a bare name with no tag
+// at all) — CLAUDE.md's bar for a dedicated unit test.
 func TestServerMajor(t *testing.T) {
 	cases := []struct {
 		name, kind, pinned, want string

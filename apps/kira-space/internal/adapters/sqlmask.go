@@ -2,7 +2,6 @@ package adapters
 
 // StatementRedactor is optional adapter surface: it returns a statement safe to keep in an audit
 // trail (no literal data). ok is false when the statement cannot be redacted with certainty.
-// Like StatementClassifier it is not a method on Adapter, so no kind list lives in a consumer.
 type StatementRedactor interface {
 	RedactStatement(statement string) (redacted string, ok bool)
 }
@@ -10,10 +9,9 @@ type StatementRedactor interface {
 const maskedLiteral = "'…'"
 
 // MaskSQLLiterals replaces every string literal in a SQL statement with '…' and drops comments.
-// Identifiers, keywords and numbers stay. MySQL-style dialects (HashComments) also treat "..." as a
-// string. ok is false, and the statement must be withheld, when the scanner cannot be sure of a
-// literal's extent: an SQLQuotingHazard (backslash escape, dollar quote, executable comment) or an
-// unterminated quote.
+// MySQL-style dialects (HashComments) also treat "..." as a string. ok is false, and the statement
+// must be withheld, when the scanner cannot be sure of a literal's extent: an SQLQuotingHazard
+// (backslash escape, dollar quote, executable comment) or an unterminated quote.
 func MaskSQLLiterals(statement string, d SQLDialect) (masked string, ok bool) {
 	stripped, hazard := lexSQLComments(statement, d)
 	if hazard != "" {

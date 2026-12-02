@@ -23,9 +23,9 @@ const (
 	headersField = "$headers"
 )
 
-// renderOpText renders the produce preview against the real kgo.ProduceSync call this adapter
-// makes (P58f D6) — produce.ts's own renderOpText named node-rdkafka's producer.produce(...), an
-// API with no Go analogue, which stopped being a faithful preview the moment this adapter shipped.
+// renderOpText renders the produce preview against the real kgo.ProduceSync call this adapter makes
+// — produce.ts's own renderOpText named node-rdkafka's producer.produce(...), an API with no Go
+// analogue, which stopped being a faithful preview the moment this adapter shipped.
 func renderOpText(op model.MutationRowOp, topic string) (string, error) {
 	if op.Kind != "insert" {
 		// A topic's log is immutable — no per-message update or delete (caps.go's own comment).
@@ -61,7 +61,7 @@ func toRecordHeaders(headers []adapters.HeaderPair) []kgo.RecordHeader {
 // produce.ts's fresh Producer per mutate: that existed only to dodge a NAN/Electron-sandbox
 // delivery-report crash with no Go analogue whatsoever.
 func produce(ctx context.Context, client *kgo.Client, topic string, readOnly bool, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error) {
-	// §8.12's standard: enforced here, not only greyed out in the UI (mirrors mongo/sqs).
+	// standard: enforced here, not only greyed out in the UI (mirrors mongo/sqs).
 	if err := adapters.AssertWritable(readOnly); err != nil {
 		return model.MutationResult{}, err
 	}
@@ -100,9 +100,9 @@ func produce(ctx context.Context, client *kgo.Client, topic string, readOnly boo
 		records = append(records, rec)
 	}
 
-	// A capability gain over produce.ts, whose own comment concedes it can only report "queued
-	// into librdkafka", not "the broker acknowledged this specific message" — ProduceSync reports
-	// exactly that (P58e E14).
+	// A capability gain over produce.ts, whose own comment concedes it can only report "queued into
+	// librdkafka", not "the broker acknowledged this specific message" — ProduceSync reports
+	// exactly that ( E14).
 	results := client.ProduceSync(ctx, records...)
 	// Results arrive in completion order, so a record's position comes from its identity.
 	position := make(map[*kgo.Record]int, len(records))

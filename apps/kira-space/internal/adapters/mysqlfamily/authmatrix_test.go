@@ -1,6 +1,6 @@
-// authmatrix_test.go is the complete (Tier 2) suite's own table for mysql and mariadb — P25 §2.5.
-// Run through runFamilyAuthMatrix so both engines get every row, exactly as mysqlfamily_test.go's
-// own runFamilySuite already does for the general tier.
+// authmatrix_test.go is the complete (Tier 2) suite's own table for mysql and mariadb — P25 Run
+// through runFamilyAuthMatrix so both engines get every row, exactly as mysqlfamily_test.go's own
+// runFamilySuite already does for the general tier.
 package mysqlfamily_test
 
 import (
@@ -147,7 +147,7 @@ func runFamilyAuthMatrix(t *testing.T, kind string, fixture any, cfg model.Resol
 					[]string{"CREATE TABLE p26_matrix_scratch (id INT)"},
 					adapters.CodeQuery,
 				),
-				// P602: lane and timeout machinery for a user with SELECT only. A root adapter owns the
+				// : lane and timeout machinery for a user with SELECT only. A root adapter owns the
 				// scratch objects the user only reads.
 				familyLaneRefusesWrite(cfg.ID, rootAdapter, "'"+roleName+"'@'%'"),
 				familyLaneStatementTimeout(kind, cfg.ID),

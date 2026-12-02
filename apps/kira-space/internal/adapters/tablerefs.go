@@ -24,8 +24,8 @@ func (p TableParse) NeedsProbe() bool {
 	return len(p.Unqualified) > 0 || len(p.Funcs) > 0 || len(p.Ops) > 0
 }
 
-// TableReferencer names the tables a statement touches (P532). Kinds with tables implement it; redis, kafka,
-// s3 and sqs do not.
+// TableReferencer names the tables a statement touches. Kinds with tables implement it; redis,
+// kafka, s3 and sqs do not.
 type TableReferencer interface {
 	// ParseTables is pure: no server work.
 	ParseTables(statement string, path model.NodePath) TableParse

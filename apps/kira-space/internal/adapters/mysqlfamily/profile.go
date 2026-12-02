@@ -21,10 +21,9 @@ type LogFunc func(level, message string)
 type Profile struct {
 	// Kind is the adapter's own kind, surfaced as Adapter.Kind() and used in log lines.
 	Kind string
-	// ServerLabel prefixes ConnectInfo.ServerVersion: "MariaDB"/"MySQL" (D6).
+	// ServerLabel prefixes ConnectInfo.ServerVersion: "MariaDB"/"MySQL".
 	ServerLabel string
 	// ApplyEngineOptions applies engine-specific connection options, after the shared host/port/
-	// user/ssl handling. MariaDB's is a no-op; MySQL's used to read allowPublicKeyRetrieval off
-	// cfg.Options (P34 D3) — removed under go-sql-driver, see mysql/profile.go (B22).
+	// user/ssl handling.
 	ApplyEngineOptions func(cfg *mysql.Config, resolved model.ResolvedConnectionConfig, log LogFunc)
 }

@@ -53,8 +53,7 @@ func RefusedWrite(cause error) error {
 }
 
 // Error is the Go analogue of errors.ts's AdapterError (named Error, not AdapterError, per A1 —
-// adapters.AdapterError would stutter at every call site). Message is the server's own message
-// verbatim (Adapter rule 4); wrapping starts and ends here.
+// adapters.AdapterError would stutter at every call site).
 type Error struct {
 	Code    ErrorCode
 	Message string
@@ -185,7 +184,7 @@ func CodeOf(err error) (ErrorCode, bool) {
 
 // The seven helpers below port errors.ts's own, messages byte-identical (A6).
 
-// Unsupported is errors.ts's unsupported(kind, what) — P39 F18's shared capability-stub message.
+// Unsupported is errors.ts's unsupported(kind, what) — F18's shared capability-stub message.
 func Unsupported(kind, what string) error {
 	return T(CodeUnsupported, "backend.studio.adapter.unsupportedFor.body", map[string]string{"what": what, "kind": kind}, nil)
 }
@@ -195,7 +194,7 @@ func NoQueryConsole(kind string) error {
 	return T(CodeUnsupported, "backend.studio.adapter.noQueryConsole.body", map[string]string{"kind": kind}, nil)
 }
 
-// AssertWritable is errors.ts's assertWritable(readOnly) — P39 iter2 F15's shared read-only guard.
+// AssertWritable is errors.ts's assertWritable(readOnly) — iter2 F15's shared read-only guard.
 func AssertWritable(readOnly bool) error {
 	if readOnly {
 		return T(CodeUnsupported, "backend.studio.adapter.readOnly.body", nil, RefusedWrite(nil))
@@ -224,13 +223,10 @@ var (
 	// variables the postgres and mysqlfamily adapters rely on (default_transaction_read_only /
 	// transaction_read_only on postgres and mysql, tx_read_only on mariadb) and assigns it a falsy
 	// value — the non-SQL-standard way to ask for the same escalation "READ WRITE" asks for by
-	// phrase (`SET transaction_read_only = off` inside the wrapping transaction
-	// confirmed, against a real Postgres server, to flip that transaction writable and let a
-	// following DELETE succeed, with no "READ WRITE" phrase anywhere in the statement for
-	// sqlReadWrite to catch).
-	//
-	// Matches Postgres's parse_bool prefixes (f/fa/…/n/no/of/off/0), a quoted GUC name and a quoted
-	// value. A cheap first pass only: engines re-verify server state after every statement.
+	// phrase (`SET transaction_read_only = off` inside the wrapping transaction confirmed, against
+	// a real Postgres server, to flip that transaction writable and let a following DELETE succeed,
+	// with no "READ WRITE" phrase anywhere in the statement for sqlReadWrite to catch). A cheap
+	// first pass only: engines re-verify server state after every statement.
 	sqlReadOnlyVarOff = regexp.MustCompile(`(?i)\b(?:default_transaction_read_only|transaction_read_only|tx_read_only)\b"?\s*(?::=|=|TO)\s*['"]?(?:f(?:a(?:l(?:s(?:e)?)?)?)?|n(?:o)?|of(?:f)?|0)\b`)
 )
 
@@ -273,29 +269,27 @@ func endsTransaction(stmt string) bool {
 
 // scanQuote reports the end index (exclusive) of a quoted run opened by r[i] (a single quote, a
 // double quote or a backtick) — the same doubled-quote escaping rule every dialect here honours
-// (a doubled quote of the same kind repeats the quote character as content rather than closing). Runs to len(r) — the caller's own
-// EOF — when unterminated, never past it.
-//
-// Backslash is deliberately never treated as an escape here, with one exception (escapeBackslash),
-// unlike sql-lex.ts's own default (packages/shared/domain/sqlLex.ts): this scanner backs every SQL
-// dialect this app supports without knowing which one is live, and Postgres's own
-// standard-conforming strings (the default since 9.1) do not honour a backslash escape at all.
-// Assuming one unconditionally would extend a quoted span past where a standard-conforming Postgres
-// string actually ends it, hiding a real statement separator inside what this scanner would wrongly
-// still consider a string.
-//
-// escapeBackslash is true only for a Postgres E'...'/e'...' string (isEStringOpen, checked by the
-// caller): Postgres treats backslash as an escape inside an E-string unconditionally, regardless of
-// standard_conforming_strings, so this one case is safe to special-case rather than guess. Without
-// it (finding F1, HIGH/security): `E'\' -- '` — a real Postgres string whose content is `\` followed
-// by ` -- ` — was read as ending right after the backslash-escaped quote, with the genuine closing
-// quote and everything after it (a real `;` and a smuggled second statement) left to be swallowed by
-// what then looked like a `--` line comment starting right after the falsely-closed string,
-// bypassing both ClassifySQL and AssertNoTransactionEscalation. Every other quoted run (plain `'...'`
-// strings when standard_conforming_strings is off at runtime — unknowable here — MySQL/MariaDB's own
-// default backslash escaping, double-quoted identifiers, backtick identifiers) still treats
-// backslash as ordinary content: AssertNoTransactionEscalation's own quoteHasBackslash is the
-// fail-closed backstop for exactly those cases this scanner cannot resolve on its own.
+// (a doubled quote of the same kind repeats the quote character as content rather than closing).
+// Runs to len(r) — the caller's own EOF — when unterminated, never past it. Backslash is
+// deliberately never treated as an escape here, with one exception (escapeBackslash), unlike
+// sql-lex.ts's own default (packages/shared/domain/sqlLex.ts): this scanner backs every SQL dialect
+// this app supports without knowing which one is live, and Postgres's own standard-conforming
+// strings (the default since 9.1) do not honour a backslash escape at all. Assuming one
+// unconditionally would extend a quoted span past where a standard-conforming Postgres string
+// actually ends it, hiding a real statement separator inside what this scanner would wrongly still
+// consider a string. escapeBackslash is true only for a Postgres E'...'/e'...' string
+// (isEStringOpen, checked by the caller): Postgres treats backslash as an escape inside an E-string
+// unconditionally, regardless of standard_conforming_strings, so this one case is safe to
+// special-case rather than guess. Without it (finding F1, HIGH/security): `E'\' -- '` — a real
+// Postgres string whose content is `\` followed by ` -- ` — was read as ending right after the
+// backslash-escaped quote, with the genuine closing quote and everything after it (a real `;` and a
+// smuggled second statement) left to be swallowed by what then looked like a `--` line comment
+// starting right after the falsely-closed string, bypassing both ClassifySQL and
+// AssertNoTransactionEscalation. Every other quoted run (plain `'...'` strings when
+// standard_conforming_strings is off at runtime — unknowable here — MySQL/MariaDB's own default
+// backslash escaping, double-quoted identifiers, backtick identifiers) still treats backslash as
+// ordinary content: AssertNoTransactionEscalation's own quoteHasBackslash is the fail-closed
+// backstop for exactly those cases this scanner cannot resolve on its own.
 func scanQuote(r []rune, i int, escapeBackslash bool) int {
 	quote := r[i]
 	j := i + 1
@@ -317,9 +311,8 @@ func scanQuote(r []rune, i int, escapeBackslash bool) int {
 }
 
 // isEStringOpen reports whether the quote at r[i] opens a Postgres E'...'/e'...' string — the one
-// case backslash unconditionally escapes regardless of standard_conforming_strings.
-// Requires r[i] to be a single quote and the immediately preceding rune to be a standalone E/e:
-// a word boundary
+// case backslash unconditionally escapes regardless of standard_conforming_strings. Requires r[i]
+// to be a single quote and the immediately preceding rune to be a standalone E/e: a word boundary
 // before it (or start of input), so an identifier merely ending in e/E (`table`, `value`) is never
 // mistaken for the prefix.
 func isEStringOpen(r []rune, i int) bool {
@@ -379,9 +372,7 @@ func runesEqual(a, b []rune) bool {
 }
 
 // SQLDialect names the comment-lexing differences StripSQLComments must honour. The zero value is
-// Postgres's lexer: nesting block comments, `--` always a comment, no `#`. Every flag deviates in
-// the direction that under-strips for a server that disagrees: a scanner that strips less than the
-// server hides nothing, one that strips more can hide a statement.
+// Postgres's lexer: nesting block comments, `--` always a comment, no `#`.
 type SQLDialect struct {
 	// HashComments: `#` starts a line comment (MySQL/MariaDB/ClickHouse).
 	HashComments bool
@@ -631,18 +622,17 @@ func execCommentMarkerLen(r []rune, i int) int {
 	return j - i
 }
 
-// AssertNoTransactionEscalation is a console-Execute-only backstop for postgres/mysqlfamily:
-// both enforce a read-only connection by setting a
-// *session default* (default_transaction_read_only / SESSION TRANSACTION READ ONLY) at connect
-// time and wrapping each Execute() batch in an explicit read-only transaction, neither of which a
-// statement inside that same transaction can be trusted not to try to escape. Three angles are
-// rejected outright rather than run, each confirmed against a real server (see StripSQLComments,
-// sqlReadOnlyVarOff and endsTransaction's own doc comments for what was tried and what a
-// real server did): the SQL-standard `READ WRITE` phrase, naming a read-only GUC/session
-// variable and assigning it a falsy value, and a bare COMMIT/END/ROLLBACK that would end the
-// wrapping transaction itself. This function cannot be made complete against every possible
-// escalation a SQL dialect can express — it is a backstop on top of the real enforcement (the
-// session default plus the wrapping transaction), not a substitute for it.
+// AssertNoTransactionEscalation is a console-Execute-only backstop for postgres/mysqlfamily: both
+// enforce a read-only connection by setting a *session default* (default_transaction_read_only /
+// SESSION TRANSACTION READ ONLY) at connect time and wrapping each Execute() batch in an explicit
+// read-only transaction, neither of which a statement inside that same transaction can be trusted
+// not to try to escape. Three angles are rejected outright rather than run, each confirmed against
+// a real server (see StripSQLComments, sqlReadOnlyVarOff and endsTransaction's own doc comments for
+// what was tried and what a real server did): the SQL-standard `READ WRITE` phrase, naming a
+// read-only GUC/session variable and assigning it a falsy value, and a bare COMMIT/END/ROLLBACK
+// that would end the wrapping transaction itself. This function cannot be made complete against
+// every possible escalation a SQL dialect can express — it is a backstop on top of the real
+// enforcement (the session default plus the wrapping transaction), not a substitute for it.
 func AssertNoTransactionEscalation(statements []string, d SQLDialect) error {
 	for _, stmt := range statements {
 		if err := AssertNoHiddenStatement(stmt, d); err != nil {
@@ -712,8 +702,7 @@ func quoteHasBackslash(s string) bool {
 }
 
 // CheckNotStarted is errors.ts's assertNotCancelled(ctx) — Adapter rule 2's pre-flight check,
-// reporting a cancel that landed before the call started. Distinct message from CheckCancelled
-// (A6): the two report genuinely different moments.
+// reporting a cancel that landed before the call started.
 func CheckNotStarted(ctx context.Context) error {
 	if ctx.Err() != nil {
 		return T(CodeCancelled, "backend.studio.adapter.cancelledBeforeStart.body", nil, ctx.Err())
@@ -731,8 +720,6 @@ func CheckCancelled(ctx context.Context) error {
 }
 
 // RequireConnected is errors.ts's requireConnected(handle) — the "did connect() ever run" guard.
-// Go has no null-vs-nil-pointer distinction to worry about here: a nil handle is the same "not
-// connected" state a nullish TS handle represents.
 func RequireConnected[H any](handle *H) (*H, error) {
 	if handle == nil {
 		return nil, T(CodeConnect, "backend.studio.adapter.notConnected.body", nil, nil)

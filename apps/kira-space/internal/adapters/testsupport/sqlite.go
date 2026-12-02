@@ -15,8 +15,8 @@ import (
 
 const bigRowsSqlite = 1_000_000
 
-// SqliteFixture is sqlite.ts's SqliteFixture — D32: a temp-file fixture, not a container. No image
-// pin, no healthcheck, no wait strategy, no root-versus-app-user split, no resolveDockerHost() — a
+// SqliteFixture is sqlite.ts's SqliteFixture — a temp-file fixture, not a container. No image
+// pin, no healthcheck, no wait strategy, no root-versus-app-user split, no resolveDockerHost — a
 // file-based engine makes this the simplest fixture of the four.
 type SqliteFixture struct {
 	Path   string

@@ -106,7 +106,7 @@ func execute(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, statements
 	if err != nil {
 		return nil, err
 	}
-	// One op-log row for the whole batch (P5 D9's precedent), not one per statement.
+	// One op-log row for the whole batch (P5 precedent), not one per statement.
 	op.SetCommand(adapters.CommandWithParams(adapters.JoinConsoleStatements(statements, "--"), params, adapters.ParamQuestion))
 
 	pages := make([]page.Page, len(statements))
@@ -148,9 +148,7 @@ func (a *Adapter) RedactStatement(statement string) (string, bool) {
 	return adapters.MaskSQLLiterals(statement, adapters.SQLiteDialect)
 }
 
-// boundArgs turns bound values into driver arguments: modernc binds them natively. An integer binds as
-// an integer, any other number and text as text the column affinity converts, a boolean as 0 or 1, and
-// a list as its JSON text for json_each.
+// boundArgs turns bound values into driver arguments: modernc binds them natively.
 func boundArgs(params []model.BindParam) ([]any, error) {
 	if len(params) == 0 {
 		return nil, nil

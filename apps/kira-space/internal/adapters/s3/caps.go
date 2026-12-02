@@ -5,7 +5,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// caps is caps.ts's s3Caps, literally (P58d D18). Reuses the keyvalue shape — a single object's
+// caps is caps.ts's s3Caps, literally. Reuses the keyvalue shape — a single object's
 // metadata+body is exactly a flat field/value listing, same as a redis hash.
 var caps = adapters.Caps{
 	Tabular:    false,
@@ -14,9 +14,8 @@ var caps = adapters.Caps{
 	Stream:     false,
 	KeyBrowser: true, // a bucket's prefix/object space is unbounded — browsed in a Browse tab
 	// An S3 object has no per-item "type" the way a redis key's TYPE command reports one — every
-	// object in the list is just "a file". P63 §4.1's own out-of-scope note: object size in the
-	// list would be free (ListObjectsV2 already returns it) but SPEC scopes the type-badge work to
-	// Redis.
+	// object in the list is just "a file". out-of-scope note: object size in the list would be free
+	// (ListObjectsV2 already returns it) but SPEC scopes the type-badge work to Redis.
 	KeyTypes:        false,
 	DefaultPageKind: page.PageKindKeyValue,
 	SQL:             false,
@@ -38,9 +37,8 @@ var caps = adapters.Caps{
 	ExactCount:  true,
 	Pagination:  adapters.PaginationToken, // ListObjectsV2's own ContinuationToken
 	ForeignKeys: false,
-	// An object's body is replaced wholesale via PutObject (CanUpdate), a new object is created
-	// via a local-file upload (CanInsert), and DeleteObject removes one (CanDelete) — see
-	// mutate.go. No per-object update in place; PutObject is always a full overwrite.
+	// An object's body is replaced wholesale via PutObject (CanUpdate), a new object is created via
+	// a local-file upload (CanInsert), and DeleteObject removes one (CanDelete) — see mutate.go.
 	CanInsert:    true,
 	CanUpdate:    true,
 	CanDelete:    true,

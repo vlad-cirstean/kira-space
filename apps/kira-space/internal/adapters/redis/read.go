@@ -32,7 +32,7 @@ func readMeta(ctx context.Context, conn *goredis.Client, key string) (keyMeta, e
 		return keyMeta{}, mapError(err)
 	}
 	// A key gone at read time is an ordinary query-time condition (expired/deleted concurrently),
-	// not a connection failure — E_QUERY, deliberately not E_NOT_FOUND (P9's D10).
+	// not a connection failure — E_QUERY, deliberately not E_NOT_FOUND (P9's).
 	if rawType == "none" {
 		return keyMeta{}, adapters.New(adapters.CodeQuery, "key no longer exists: "+key, nil)
 	}
@@ -78,8 +78,7 @@ func readString(ctx context.Context, conn *goredis.Client, key string, meta keyM
 type scanRoundFn func(ctx context.Context, cursor uint64) (elements []string, nextCursor uint64, err error)
 
 // decodeScanCursor decodes readScanFamily's page token for an "after" cursor into the SCAN cursor
-// and (pairSize==1 only) the running display-index offset carried from prior pages. A zero-value
-// (mode other than "after") is the ordinary fresh-scan start.
+// and (pairSize==1 only) the running display-index offset carried from prior pages.
 func decodeScanCursor(req readReq, pairSize int, fingerprint string) (cursor uint64, rowOffset int, err error) {
 	if req.Cursor.Mode != "after" {
 		return 0, 0, nil
@@ -131,14 +130,11 @@ func scanFamilyRound(ctx context.Context, scanOnce scanRoundFn, cursor uint64, p
 
 // readScanFamily is read.ts's own shared cursor-loop body for hash/set/zset: accumulates whole SCAN
 // rounds without slicing mid-round, so a round's remaining elements are never dropped — the page
-// can overshoot req.pageSize by up to one round. An offset cursor on a cursor-paged key silently
-// restarts the scan from 0 rather than seeking or erroring
-// (views/keyvalue/state.ts depends on this).
-//
-// pairSize==1 (set) has no natural per-row key, so it synthesizes one as a running display index
-// (readList's own strconv.Itoa(offset+i) pattern) — the running total is carried across pages in
-// the token itself, alongside the SSCAN cursor, since nothing else here is a page-spanning
-// counter: without it every page's index restarted at 0, relabelling page 2's rows over page 1's.
+// can overshoot req.pageSize by up to one round. pairSize==1 (set) has no natural per-row key, so
+// it synthesizes one as a running display index (readList's own strconv.Itoa(offset+i) pattern) —
+// the running total is carried across pages in the token itself, alongside the SSCAN cursor, since
+// nothing else here is a page-spanning counter: without it every page's index restarted at 0,
+// relabelling page 2's rows over page 1's.
 func readScanFamily(ctx context.Context, scanOnce scanRoundFn, pairSize int, redisType string, meta keyMeta, req readReq, fingerprint string) (page.KeyValuePage, error) {
 	if req.Cursor.Mode == "before" {
 		return page.KeyValuePage{}, adapters.T(adapters.CodeUnsupported, "backend.studio.adapter.redisCursorForwardOnly.body", nil, nil)
@@ -211,7 +207,7 @@ func readZSet(ctx context.Context, conn *goredis.Client, key string, meta keyMet
 }
 
 // readList is read.ts's readList: offset-only, LRANGE offset..offset+pageSize-1 honouring the
-// requested page size in full (P43 iter2 D25/F18 — no LIST_WINDOW clamp).
+// requested page size in full.
 func readList(ctx context.Context, conn *goredis.Client, key string, meta keyMeta, req readReq) (page.KeyValuePage, error) {
 	if req.Cursor.Mode != "offset" {
 		return page.KeyValuePage{}, adapters.T(adapters.CodeUnsupported, "backend.studio.adapter.redisListOffsetOnly.body", nil, nil)
@@ -371,8 +367,8 @@ type readReq struct {
 	Cursor   model.PageCursor
 }
 
-// readKey is read.ts's readKey (D6): per-type dispatch after TYPE + PTTL + best-effort MEMORY
-// USAGE classification.
+// readKey is read.ts's readKey: per-type dispatch after TYPE + PTTL + best-effort MEMORY USAGE
+// classification.
 func readKey(ctx context.Context, conn *goredis.Client, key string, req readReq, op *adapters.OpCtx) (page.KeyValuePage, error) {
 	meta, err := readMeta(ctx, conn, key)
 	if err != nil {
@@ -403,7 +399,7 @@ func readKey(ctx context.Context, conn *goredis.Client, key string, req readReq,
 	}
 }
 
-// countKey is read.ts's countKey (D6): exact via O(1) type-length commands.
+// countKey is read.ts's countKey: exact via O(1) type-length commands.
 func countKey(ctx context.Context, conn *goredis.Client, key string) (adapters.CountResult, error) {
 	rawType, err := conn.Type(ctx, key).Result()
 	if err != nil {

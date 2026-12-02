@@ -21,7 +21,7 @@ func newTestRouter() *Router {
 	return NewRouter(deps, enginecache.NewCache(enginecache.DefaultPageBudgetBytes, nil))
 }
 
-// mustFrame builds a renderer -> Go request frame, which stays JSON text (P11 D3) — only the
+// mustFrame builds a renderer -> Go request frame, which stays JSON text — only the
 // response/event side (readSentFrame below) is FlatBuffers.
 func mustFrame(t *testing.T, v any) []byte {
 	t.Helper()
@@ -106,7 +106,7 @@ func TestHandleDataFrame_NativeRead_RespondsLocally(t *testing.T) {
 }
 
 // A connection with no live adapter attached still gets a real (error) response, not silence —
-// there is no child left to forward an unrecognized connection's op to (P58f Phase 4).
+// there is no child left to forward an unrecognized connection's op to ( Phase 4).
 func TestHandleDataFrame_NoLiveAdapter_RespondsWithError(t *testing.T) {
 	r := newTestRouter()
 
@@ -172,8 +172,8 @@ func TestHandleDataFrame_PreviewPanics_RespondsWithErrorInsteadOfCrashing(t *tes
 	}
 }
 
-// ping is answered locally — the engine is this process now (P58f D11) — with the same
-// PingPayload shape rpc.ts's ping handler used to return.
+// ping is answered locally — the engine is this process now — with the same PingPayload shape
+// rpc.ts's ping handler used to return.
 func TestHandleDataFrame_Ping_AnsweredLocally(t *testing.T) {
 	r := newTestRouter()
 	conn := newFakeConn()
@@ -222,7 +222,7 @@ func TestHandleDataFrame_CacheClear_ClearsGoCache(t *testing.T) {
 	}
 }
 
-// D12: a session subscribes to the Go cache's stats-changed notifications on attach and gets an
+// a session subscribes to the Go cache's stats-changed notifications on attach and gets an
 // unsolicited cache:stats event frame when they fire; detach unsubscribes.
 func TestAttachStream_PushesCacheStatsOnChange(t *testing.T) {
 	r := newTestRouter()
@@ -296,15 +296,14 @@ func TestRespond_OversizedPayloadDoesNotPanicWithNilLog(t *testing.T) {
 	}
 }
 
-// respond() used to always call encodeResponse (allocating and copying the whole
-// FlatBuffers frame, ~1.06x the page's own byte size per docs/PERF.md) before ever checking
-// whether the result would be too large to send — for a ReadResponse/ExecuteResponse, the page's
-// own Size() already answers that question. This proves the pre-check runs before
-// encoding, not just that an oversized *encoded* frame is rejected (TestRespond_
-// OversizedPayloadBecomesErrorResponse, above, already covers that): a page reporting a huge
-// ByteSize but genuinely empty Chunks/Columns would encode to a tiny frame if encodeResponse ran
-// on it — so the only way this can produce an error response is the pre-check firing on Size()
-// alone.
+// respond() used to always call encodeResponse (allocating and copying the whole FlatBuffers frame,
+// ~1.06x the page's own byte size per docs/PERF.md) before ever checking whether the result would
+// be too large to send — for a ReadResponse/ExecuteResponse, the page's own Size() already
+// answers that question. This proves the pre-check runs before encoding, not just that an oversized
+// *encoded* frame is rejected (TestRespond_ OversizedPayloadBecomesErrorResponse, above, already
+// covers that): a page reporting a huge ByteSize but genuinely empty Chunks/Columns would encode to
+// a tiny frame if encodeResponse ran on it — so the only way this can produce an error response
+// is the pre-check firing on Size() alone.
 func TestRespond_OversizedPageIsRejectedBeforeEncoding(t *testing.T) {
 	r := newTestRouter()
 	conn := newFakeConn()

@@ -59,8 +59,6 @@ const (
 )
 
 // scanNormalArm handles the top-level state: comment/quote openers switch state, ';' is the match.
-// A two-char opener (`--`, `/*`) reports nextIndex one past itself, same as the loop's own i++, so
-// the caller's for-loop increment lands past both chars together.
 func scanNormalArm(s string, i int) (nextIndex, nextState int, found bool) {
 	c := s[i]
 	switch {
@@ -281,8 +279,8 @@ func streamArrayQuery(ctx context.Context, conn *sql.Conn, sqlText string, param
 }
 
 // runCommand is mutate.ts's runQuery-for-writes counterpart — INSERT/UPDATE/DELETE, never SELECT.
-// suppressCommand mirrors mutate.ts's own "setCommand() was already called once for the whole
-// batch" rule (P5 D9's precedent).
+// suppressCommand mirrors mutate.ts's own "setCommand was already called once for the whole batch"
+// rule (P5 precedent).
 func runCommand(ctx context.Context, conn *sql.Conn, sqlText string, params []any, op *adapters.OpCtx, suppressCommand bool) (int64, error) {
 	if !suppressCommand {
 		op.SetCommand(sqlText)

@@ -190,8 +190,8 @@ func TestFixtures(t *testing.T) {
 	}
 }
 
-// TestFormatJSNumberMatchesJSToString pins Number.prototype.toString's notation switches (P168
-// Part 6 F19); expected fixtures were generated from JS String(v) for untyped metrics.
+// TestFormatJSNumberMatchesJSToString pins Number.prototype.toString's notation switches; expected
+// fixtures were generated from JS String(v) for untyped metrics.
 func TestFormatJSNumberMatchesJSToString(t *testing.T) {
 	cases := map[float64]string{
 		0: "0", 10: "10", -3: "-3", 1234567.5: "1234567.5", 0.00001: "0.00001", 0.000001: "0.000001",

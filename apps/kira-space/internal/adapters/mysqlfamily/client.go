@@ -40,13 +40,10 @@ func applyFixedDefaults(mc *mysql.Config) {
 	mc.ParseTime = false
 	mc.MultiStatements = false
 	mc.AllowNativePasswords = true
-	// Without CLIENT_FOUND_ROWS, MySQL/MariaDB report "rows changed" from an UPDATE, not
-	// "rows matched" — so editing a cell back to the value it already had returns affectedRows=0,
-	// which mutate()'s AssertAffectedExactlyOne(kind, 0) then rejects as a failed update, rolling
-	// back the whole batch even though the row was found and the statement succeeded. Postgres and
-	// SQLite both report rows matched natively; this flag is what makes MySQL/MariaDB consistent
-	// with them (the old TS client got this for free — the mariadb connector's own foundRows option
-	// defaults to true).
+	// Without CLIENT_FOUND_ROWS, MySQL/MariaDB report "rows changed" from an UPDATE, not "rows
+	// matched" — so editing a cell back to the value it already had returns affectedRows=0, which
+	// mutate()'s AssertAffectedExactlyOne(kind, 0) then rejects as a failed update, rolling back
+	// the whole batch even though the row was found and the statement succeeded.
 	mc.ClientFoundRows = true
 	// B23: the Go analogue of connectAttributes: { program_name: 'kira-studio' }.
 	mc.ConnectionAttributes = "program_name:kira-studio"
@@ -145,8 +142,7 @@ func resolveOptions(mc *mysql.Config, cfg model.ResolvedConnectionConfig, databa
 }
 
 // applyTLS sets mc.TLSConfig from options' sslmode, registering a shared, idempotent TLS config
-// under a fixed name per mode (P21 round 2 architecture/security finding 8: never a fresh registry
-// entry per connection id, which would never be deregistered).
+// under a fixed name per mode.
 func applyTLS(mc *mysql.Config, options map[string]any) error {
 	sslmode, sslEnabled, err := adapters.ParseSSLMode(options, "mysql-family", "require", "prefer", "verify-full")
 	if err != nil {
@@ -203,12 +199,6 @@ func BuildConfig(cfg model.ResolvedConnectionConfig, database string, profile Pr
 }
 
 // parseHost extracts the bare host from a "host:port" address for use as a TLS ServerName.
-// A hand-rolled strings.LastIndex split used to be
-// used here instead of the standard library's net.SplitHostPort — for a URI-mode IPv6 address
-// (net/url.Parse's own Host field, e.g. "[::1]:3306"), that returned ServerName = "[::1]",
-// brackets included, which cannot match any certificate (a real server's certificate names the
-// bare address, "::1", never the bracketed literal). net.SplitHostPort strips the brackets
-// correctly, matching how every other Go TLS ServerName in this codebase is derived.
 func parseHost(addr string) string {
 	host, _, err := net.SplitHostPort(addr)
 	if err != nil {
@@ -220,19 +210,17 @@ func parseHost(addr string) string {
 }
 
 // connEntry pairs one database's pinned *sql.Conn with the mutex that serializes every use of it
-// (mirroring postgres/client.go's own connEntry): a *sql.Conn
-// is not safe for concurrent use by multiple goroutines any more than a *pgx.Conn is, but nothing
-// above this package serializes ops against the same Adapter — adapterhost dispatches each inbound
-// frame on its own goroutine (bounded only by the session's own in-flight cap), so two Reads on two
-// tabs, or a Read racing a console Execute, can and do reach the same pinned connection
-// concurrently without this lock, which go-sql-driver on a single-conn *sql.DB (SetMaxOpenConns(1))
-// surfaces as a busy-buffer/bad-connection error rather than silently corrupting anything — still a
-// real, user-visible failure with no cause the error message names.
-//
-// inFlight is this entry's own count of still-running
-// adapters.RunWithAbortRace background goroutines — see postgres/client.go's own connEntry doc
-// comment for the full reasoning (identical here): RunWithAbortRace can return to its own caller
-// (on a Stop/cancel) well before the goroutine it spawned stops calling
+// (mirroring postgres/client.go's own connEntry): a *sql.Conn is not safe for concurrent use by
+// multiple goroutines any more than a *pgx.Conn is, but nothing above this package serializes ops
+// against the same Adapter — adapterhost dispatches each inbound frame on its own goroutine
+// (bounded only by the session's own in-flight cap), so two Reads on two tabs, or a Read racing a
+// console Execute, can and do reach the same pinned connection concurrently without this lock,
+// which go-sql-driver on a single-conn *sql.DB (SetMaxOpenConns(1)) surfaces as a
+// busy-buffer/bad-connection error rather than silently corrupting anything — still a real,
+// user-visible failure with no cause the error message names. inFlight is this entry's own count of
+// still-running adapters.RunWithAbortRace background goroutines — see postgres/client.go's own
+// connEntry doc comment for the full reasoning (identical here): RunWithAbortRace can return to its
+// own caller (on a Stop/cancel) well before the goroutine it spawned stops calling
 // conn.QueryContext/conn.ExecContext, so Acquire's release and a detached ROLLBACK/COMMIT cleanup
 // must both wait for every such goroutine this acquisition spawned before touching the connection
 // again. database/sql serializes concurrent use of one *sql.Conn rather than racing it the way
@@ -263,11 +251,10 @@ func (e *connEntry) alive() bool {
 }
 
 // ConnSet is client.ts's ConnectionSet (mirrors postgres/client.go's ConnSet): one *sql.DB per
-// (connection, database), each bounded to a single open connection (SetMaxOpenConns(1)) so a
-// pinned *sql.Conn — never a pool — is what every query in this package runs against.
-// KILL QUERY needs a known thread id, which a pool does not reliably give you. The LRU pool with
-// single-flight dial is adapters.ConnSet — only Dial and the
-// eviction Close stay dialect-specific here.
+// (connection, database), each bounded to a single open connection (SetMaxOpenConns(1)) so a pinned
+// *sql.Conn — never a pool — is what every query in this package runs against. The LRU pool
+// with single-flight dial is adapters.ConnSet — only Dial and the eviction Close stay
+// dialect-specific here.
 type ConnSet struct {
 	cfg     model.ResolvedConnectionConfig
 	profile Profile
@@ -309,8 +296,7 @@ func NewConnSet(cfg model.ResolvedConnectionConfig, profile Profile, log LogFunc
 
 // Entry is one pinned connection plus its own server-assigned thread id, cached at Acquire time
 // (the Go-only addition query.ts's own RunningQuery gets for free from the driver's own
-// conn.threadId). Conn is embedded so every existing conn.QueryContext/conn.ExecContext call site
-// stays unchanged; track/waitInFlight expose the entry's own inFlight WaitGroup.
+// conn.threadId).
 type Entry struct {
 	*sql.Conn
 	ThreadID uint32
@@ -318,9 +304,6 @@ type Entry struct {
 }
 
 // track registers one RunWithAbortRace background goroutine against this connection's own entry.
-// Call synchronously, at the same point a TrackQuery closure is called — before
-// adapters.RunWithAbortRace's own goroutine starts — and compose the returned done into whatever
-// release RunWithAbortRace already calls once that goroutine finishes.
 func (e Entry) track() (done func()) {
 	return e.entry.guard.Track()
 }
@@ -420,8 +403,6 @@ func (s *ConnSet) Acquire(ctx context.Context, database string) (Entry, func(), 
 		}
 		// An LRU eviction's own Close (adapters.ConnSet.Get's own doc comment) contends for this
 		// same entry.mu, so it may already have closed entry.conn by the time this Lock succeeds.
-		// Re-check that entry is still the set's own live entry for key before trusting it — retry
-		// from the top rather than hand back a connection that was just closed out from under it.
 		if current, ok := s.inner.Current(key); !ok || current != entry {
 			entry.guard.Unlock()
 			continue
@@ -447,8 +428,7 @@ func (s *ConnSet) Primary(ctx context.Context) (Entry, func(), error) {
 	return s.Acquire(ctx, "")
 }
 
-// CloseAll closes every open connection, taking each one's own lock first (P21 round 2 performance
-// finding 3 — see the Close closure NewConnSet builds above).
+// CloseAll closes every open connection, taking each one's own lock first.
 func (s *ConnSet) CloseAll(ctx context.Context) {
 	s.inner.CloseAll(ctx)
 }

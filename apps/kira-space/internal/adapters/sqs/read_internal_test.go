@@ -7,11 +7,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// TestReceiptHandles_ForDelete_ExpiredHandleRefused is the regression: a cached receipt
-// handle past its own recorded visibility timeout must be refused outright, rather than letting
-// AWS silently accept a delete with a stale handle and report a false success. White-box (package
-// sqs), no live queue needed — receivedAt is set directly, simulating time having passed rather
-// than sleeping in the test.
+// TestReceiptHandles_ForDelete_ExpiredHandleRefused is the regression: a cached receipt handle past
+// its own recorded visibility timeout must be refused outright, rather than letting AWS silently
+// accept a delete with a stale handle and report a false success.
 func TestReceiptHandles_ForDelete_ExpiredHandleRefused(t *testing.T) {
 	h := newReceiptHandles()
 	h.mu.Lock()

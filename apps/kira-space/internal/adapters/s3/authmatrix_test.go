@@ -1,6 +1,5 @@
-// authmatrix_test.go is the complete (Tier 2) suite's own table for s3 — P25 §2.8. Rows 1-6 mirror
-// sqs's own table (both share awscfg); rows 7-9 are s3-only, exercising options.bucket (§1.5d's
-// previously-untested least-privilege-IAM path).
+// authmatrix_test.go is the complete (Tier 2) suite's own table for s3 — P25 Rows 1-6 mirror
+// sqs's own table (both share awscfg); rows 7-9 are s3-only, exercising options.bucket.
 package s3_test
 
 import (
@@ -12,8 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// clearAwsEnv/seedAmbientAwsEnv are testsupport.ClearAwsEnv/testsupport.SeedAmbientAwsEnv (P107
-// I2-28 — byte-identical to sqs/authmatrix_test.go's own, moved to testsupport).
+// clearAwsEnv/seedAmbientAwsEnv are testsupport.ClearAwsEnv/testsupport.SeedAmbientAwsEnv.
 var (
 	clearAwsEnv       = testsupport.ClearAwsEnv
 	seedAmbientAwsEnv = testsupport.SeedAmbientAwsEnv
@@ -36,8 +34,8 @@ func TestS3_AuthMatrix(t *testing.T) {
 				return c
 			},
 			// config.go's both-or-nothing: a lone access key with no secret is refused outright,
-			// before any connection attempt (P168 Part 4 F1) — it no longer falls back to the
-			// ambient credential chain.
+			// before any connection attempt — it no longer falls back to the ambient credential
+			// chain.
 			Expect: testsupport.Outcome{FailWith: adapters.CodeConnect},
 		},
 		{
@@ -73,9 +71,7 @@ func TestS3_AuthMatrix(t *testing.T) {
 		{
 			// Every functional s3 test today runs URI mode (testsupport/s3.go's own config is
 			// URI-only). Fields mode otherwise reaches Connect and stops — awscfg's fields branch
-			// (Resolve, fields-mode arm) had never served a data-plane request before this. Relies on
-			// the sandbox's own ambient placeholder AWS_* env (CLAUDE.md), which LocalStack accepts
-			// unconditionally (P25 §2.3, measured) — no clearAwsEnv Principal here.
+			// (Resolve, fields-mode arm) had never served a data-plane request before this.
 			Name:      "fields mode, region set, ambient credentials",
 			Principal: seedAmbientAwsEnv,
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
@@ -120,9 +116,8 @@ func TestS3_AuthMatrix(t *testing.T) {
 						}
 					},
 				},
-				// P25 §1.5d: this is the code path written specifically for a single-bucket IAM
-				// policy — the least-privilege shape — and P25 asserted only Children(root) on it.
-				// Its Read, Count and download were untested under the scoped posture until now.
+				// P25: this is the code path written specifically for a single-bucket IAM policy
+				// — the least-privilege shape — and P25 asserted only Children(root) on it.
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("bucket", testsupport.S3MainBucket), testsupport.Seg("object", testsupport.S3NestedObjectKey))),
 				testsupport.CountMatchesRead(testsupport.NodePath(f.Config.ID, testsupport.Seg("bucket", testsupport.S3MainBucket), testsupport.Seg("object", testsupport.S3RootObjectKey))),
 				testsupport.DownloadRoundTrips(testsupport.NodePath(f.Config.ID, testsupport.Seg("bucket", testsupport.S3MainBucket), testsupport.Seg("object", testsupport.S3NestedObjectKey))),
@@ -160,7 +155,7 @@ func TestS3_AuthMatrix(t *testing.T) {
 		},
 	})
 
-	// §2.8 row 7, declined — see sqs/authmatrix_test.go's own identical row for the reasoning.
+	// row 7, declined — see sqs/authmatrix_test.go's own identical row for the reasoning.
 	t.Run("uri mode, valid credentials, options.endpoint absent (declined: needs real AWS network access)", func(t *testing.T) {
 		testsupport.RequireMatrix(t)
 		t.Skip("declined: reaching real AWS with no endpoint override depends on outbound network this sandbox does not have")

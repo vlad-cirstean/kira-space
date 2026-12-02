@@ -61,14 +61,11 @@ func typeClassForField(dbType string) page.TypeClass {
 // runRaw is console.ts's own low-level runner, deliberately separate from query.go's
 // runArrayQuery/runCommand — it must not call op.SetCommand() per statement, and it needs full
 // field metadata (name + DatabaseTypeName) those discard. QueryContext is used unconditionally,
-// never ExecContext: a non-row-returning statement (UPDATE/INSERT/DDL) still comes
-// back through QueryContext with zero columns, the same signal SQLite's own StatementSync gives —
-// so the console needs no per-statement leading-keyword decision the way ClickHouse's does.
-// Rows stream into the page builder and stop at limit; Close then drains the rest off the wire
-// without holding it. A zero-column statement renders a generic "OK" status, not "<N> row(s)
-// affected": go-sql-driver's Rows type exposes no affected-row count over QueryContext (confirmed
-// against its own source — mysqlRows implements no driver.Result), a real, documented capability
-// loss (docs/ARCHITECTURE.md's per-engine section), not an oversight.
+// never ExecContext: a non-row-returning statement (UPDATE/INSERT/DDL) still comes back through
+// QueryContext with zero columns, the same signal SQLite's own StatementSync gives — so the
+// console needs no per-statement leading-keyword decision the way ClickHouse's does. Rows stream
+// into the page builder and stop at limit; Close then drains the rest off the wire without holding
+// it.
 func runRaw(ctx context.Context, conn Entry, query string, op *adapters.OpCtx, track TrackQuery, limit page.ResultCap) (page.TabularPage, error) {
 	return runRawArgs(ctx, conn, query, nil, op, track, limit)
 }
@@ -244,16 +241,13 @@ func sessionReadOnly(p page.TabularPage) bool {
 	return p.RowCount > 0
 }
 
-// execute is console.ts's execute. readOnly closes the gap client.go's own
-// SET SESSION TRANSACTION READ ONLY leaves open: that session default only governs
-// transactions not yet started, so a statement in this batch could flip it back for whatever
-// runs after. Wrapping the batch in an explicit START TRANSACTION READ ONLY is a hard server-side
-// backstop here — confirmed against a real server that, unlike Postgres, MariaDB/MySQL refuse
-// outright ("Transaction characteristics can't be changed while a transaction is in progress") to
-// let any statement flip an already-open transaction's own read-only mode. A statement can still
-// end the wrap (COMMIT through a comment-lexer gap, an implicit commit) or flip the session default
-// for what follows, so verifyReadOnlyWrap re-checks after every statement;
-// AssertNoTransactionEscalation is the cheap first line of defense.
+// execute is console.ts's execute. readOnly closes the gap client.go's own SET SESSION TRANSACTION
+// READ ONLY leaves open: that session default only governs transactions not yet started, so a
+// statement in this batch could flip it back for whatever runs after. Wrapping the batch in an
+// explicit START TRANSACTION READ ONLY is a hard server-side backstop here — confirmed against a
+// real server that, unlike Postgres, MariaDB/MySQL refuse outright ("Transaction characteristics
+// can't be changed while a transaction is in progress") to let any statement flip an already-open
+// transaction's own read-only mode.
 func execute(ctx context.Context, conn Entry, op *adapters.OpCtx, track TrackQuery, readOnly, connReadOnly bool, statements []string, params []model.BindParam, limit page.ResultCap, timeout time.Duration, mariadb bool) (pages []page.Page, err error) {
 	defer func() { err = timeoutError(ctx, timeout, err) }()
 	binds, err := boundArgs(params)
@@ -304,7 +298,7 @@ func checkConsoleBatch(ctx context.Context, conn Entry, op *adapters.OpCtx, trac
 
 // beginReadOnlyWrap opens the read-only wrap and returns its cleanup.
 func beginReadOnlyWrap(ctx context.Context, conn Entry, connReadOnly bool) (func(), error) {
-	// P113 G1: adapters.BeginReadOnlyConsole carries the shared BEGIN/COMMIT wrap postgres and
+	// G1: adapters.BeginReadOnlyConsole carries the shared BEGIN/COMMIT wrap postgres and
 	// mysqlfamily hand-rolled identically. F2: waitInFlight blocks on every RunWithAbortRace
 	// goroutine this batch spawned still touching conn before COMMIT.
 	cleanup, err := adapters.BeginReadOnlyConsole(ctx, "START TRANSACTION READ ONLY", func(ctx context.Context, sql string) error {
@@ -345,9 +339,8 @@ func runStatements(ctx context.Context, conn Entry, op *adapters.OpCtx, track Tr
 }
 
 // reportTransaction records the session's transaction state on op from MariaDB's @@in_transaction.
-// MySQL 8.4 has no equivalent, so it records nothing and the renderer reads the statements. The
-// read runs on the pinned connection after the batch, with its own deadline, so a cancelled batch
-// still reports.
+// The read runs on the pinned connection after the batch, with its own deadline, so a cancelled
+// batch still reports.
 func reportTransaction(ctx context.Context, conn Entry, op *adapters.OpCtx, mariadb bool) {
 	if !mariadb {
 		return
@@ -386,8 +379,7 @@ func timeoutError(ctx context.Context, timeout time.Duration, err error) error {
 }
 
 // setSessionTimeout sets the session timeout variable for this batch and returns the restore. The
-// entry lock is held until release, so no other op sees the changed variable. Session variables are
-// not transactional: the restore applies inside a user transaction too.
+// entry lock is held until release, so no other op sees the changed variable.
 func setSessionTimeout(ctx context.Context, conn Entry, timeout time.Duration, mariadb bool) (func(), error) {
 	variable, value := "max_execution_time", strconv.FormatInt(timeout.Milliseconds(), 10)
 	if mariadb {
@@ -422,9 +414,8 @@ func (a *Adapter) RedactStatement(statement string) (string, bool) {
 	return adapters.MaskSQLLiterals(statement, adapters.MySQLDialect)
 }
 
-// boundArgs turns bound values into driver arguments for a prepared statement. An integer binds as an
-// integer, any other number and text as text the server converts, a boolean as 0 or 1. A list binds as
-// its JSON text for JSON_TABLE.
+// boundArgs turns bound values into driver arguments for a prepared statement. A list binds as its
+// JSON text for JSON_TABLE.
 func boundArgs(params []model.BindParam) ([]any, error) {
 	if len(params) == 0 {
 		return nil, nil

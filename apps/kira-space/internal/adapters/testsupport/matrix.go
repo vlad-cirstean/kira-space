@@ -1,7 +1,6 @@
-// matrix.go is the harness for the complete permutation suite — auth/config cases,
-// plus the Scenario/Then seam populated with real functional coverage per adapter.
-// Case/Outcome/RunMatrix live here, once, so a per-adapter authmatrix_test.go only ever declares
-// its own table.
+// matrix.go is the harness for the complete permutation suite — auth/config cases, plus the
+// Scenario/Then seam populated with real functional coverage per adapter. Case/Outcome/RunMatrix
+// live here, once, so a per-adapter authmatrix_test.go only ever declares its own table.
 package testsupport
 
 import (
@@ -17,18 +16,12 @@ import (
 
 const matrixEnv = "KIRA_TEST_MATRIX"
 
-// FixturePassword is the shared default password every container fixture's baked-in principal
-// uses (postgres.go, mariadb.go, mysql.go, mongo.go, clickhouse.go, redis.go, kafka_sasl.go) —
+// FixturePassword is the shared default password every container fixture's baked-in principal uses
+// (postgres.go, mariadb.go, mysql.go, mongo.go, clickhouse.go, redis.go, kafka_sasl.go) —
 // exported so a per-adapter authmatrix_test.go that needs the real credential (rather than an
 // intentionally-wrong one) references this instead of re-typing the literal, the exact drift this
-// constant exists to prevent. Deliberately not "kira": that used to be the shared default, and
-// "kira" is a substring of several fixture identifiers a driver can legitimately echo in error
-// text — the database names kira_test/kira_analytics/kira_admin, kafka's own "kira-studio" client
-// id and "kira-sasl-test-cluster" cluster id — so a passing case's incidental error text could
-// satisfy this file's own password-leak assertion below by accident, on a message that never
-// echoed the password. No case triggers that today (every failing case already overrides
-// the password to something else distinctive), but the hazard is real for future additions.
-// A fixture's own password must never collide as a substring with any other fixture identifier.
+// constant exists to prevent. A fixture's own password must never collide as a substring with any
+// other fixture identifier.
 const FixturePassword = "kira-fixture-pw"
 
 // RequireMatrix skips unless the complete suite was explicitly asked for. Call it before starting
@@ -76,10 +69,8 @@ var ClearAwsEnv = &Principal{
 // auto-restored). Some fields-mode cases need ambient credentials to exist somewhere in the
 // environment for LoadDefaultConfig to find (a lone URI key never becomes a static credential,
 // config.go's own both-or-nothing) — this sandbox's own outbound proxy happens to inject
-// placeholder AWS_* env, which is what let those cases pass in-sandbox, but a GitHub Actions
-// runner has no such proxy and fails with a real EC2-IMDS lookup error instead. Setting the env
-// directly makes the case pass on its own merits everywhere (LocalStack accepts any nonempty
-// static credentials unconditionally, measured, so the exact values don't matter).
+// placeholder AWS_* env, which is what let those cases pass in-sandbox, but a GitHub Actions runner
+// has no such proxy and fails with a real EC2-IMDS lookup error instead.
 var SeedAmbientAwsEnv = &Principal{
 	Name: "seed ambient AWS env",
 	Setup: func(t *testing.T, _ any) {
@@ -118,12 +109,8 @@ type Scenario struct {
 	Run      func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig)
 }
 
-// runMatrixCase runs one Case: Principal.Setup, build the config, Connect, assert Outcome, run
-// each Scenario whose Requires passes, Disconnect. Called once per case inside RunMatrix's own
-// t.Run. Deliberately does NOT call t.Helper(): verified empirically that marking
-// this function a helper collapses every one of its own assertions' reported line to the single
-// generic "runMatrixCase(...)" call site inside RunMatrix's loop, losing exactly which check
-// failed; leaving it unmarked keeps each t.Errorf/t.Fatalf attributed to its own line here.
+// runMatrixCase runs one Case: Principal.Setup, build the config, Connect, assert Outcome, run each
+// Scenario whose Requires passes, Disconnect.
 func runMatrixCase(t *testing.T, kind string, fixture any, deps adapters.Deps, base model.ResolvedConnectionConfig, c Case) {
 	if c.Principal != nil {
 		c.Principal.Setup(t, fixture)
@@ -203,8 +190,8 @@ var uriSecretQueryKeys = map[string]bool{
 }
 
 // secretsFromURI extracts a uri-mode case's embedded secrets: the userinfo password plus the
-// decoded value of each secret query pair (P181). A uri-mode Case carries them inside cfg.URI
-// rather than cfg.Password, and the leak assertion needs every one.
+// decoded value of each secret query pair. A uri-mode Case carries them inside cfg.URI rather than
+// cfg.Password, and the leak assertion needs every one.
 func secretsFromURI(uri *string) []string {
 	if uri == nil {
 		return nil

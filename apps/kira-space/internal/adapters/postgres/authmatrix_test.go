@@ -113,7 +113,7 @@ func TestPostgres_AuthMatrix(t *testing.T) {
 					[]string{"CREATE TABLE app.p26_matrix_scratch (id int)"},
 					adapters.CodeQuery,
 				),
-				// P602: the lane and timeout machinery under a role that cannot create or SET anything
+				// : the lane and timeout machinery under a role that cannot create or SET anything
 				// special. The admin adapter owns scratch objects the role only reads.
 				pgLaneRefusesWrite(f, admin, roleName),
 				pgLaneStatementTimeout(f),

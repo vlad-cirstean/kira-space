@@ -1,7 +1,7 @@
 // client_test.go is a pure unit test (no container) for BuildConfig's URI-mode query-string
-// handling — a connection URI's query parameters
-// used to be copied verbatim into mysql.Config.Params, which go-sql-driver executes as a literal
-// unescaped `SET <k> = <v>` statement at connect time.
+// handling — a connection URI's query parameters used to be copied verbatim into
+// mysql.Config.Params, which go-sql-driver executes as a literal unescaped `SET <k> = <v>`
+// statement at connect time.
 package mysqlfamily_test
 
 import (

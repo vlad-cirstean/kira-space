@@ -12,8 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// RunningQuery is query.ts's RunningQuery, keyed on the query_id (D8) rather than a thread id or
-// backend pid — this adapter's Cancel targets query_id, not a connection-level handle.
+// RunningQuery is query.ts's RunningQuery, keyed on the query_id rather than a thread id or backend
+// pid — this adapter's Cancel targets query_id, not a connection-level handle.
 type RunningQuery struct {
 	QueryID string
 }
@@ -69,9 +69,8 @@ func buildURL(h *Handle, queryID string, settings, extraParams map[string]string
 		for k, v := range fixedSettings {
 			q.Set(k, v)
 		}
-		// D7: sent per request, never baked into the client — every data/console/mutation request
-		// gets it; Cancel's own KILL QUERY never does (readOnly is always false there). A
-		// readonly=1/2 profile already refuses writes, so it is skipped there.
+		// sent per request, never baked into the client — every data/console/mutation request
+		// gets it; Cancel's own KILL QUERY never does (readOnly is always false there).
 		if readOnly && h.sendReadonly() {
 			q.Set("readonly", "2")
 		}
@@ -94,17 +93,15 @@ func buildURL(h *Handle, queryID string, settings, extraParams map[string]string
 }
 
 // escapeParamValue doubles a raw backslash before it goes into a `param_<name>` value. The
-// server-side value of one of these query parameters is run through ClickHouse's own
-// string-literal escape-sequence parser, not taken verbatim — url.Values.Set already handles the
-// HTTP transport encoding, but that happens after this: an un-escaped backslash server-side either
-// combines with the next character into an unintended escape (e.g. "a\bc" silently becomes
-// "a<backspace>c", since \b is a real recognized escape) or, dangling at the end of the value,
-// fails outright with CANNOT_PARSE_ESCAPE_SEQUENCE — both observed against a real table named
-// with a trailing backslash.
-//
-// A raw tab, newline or carriage return stops the same parser early ("only 1 of 3 bytes was
-// parsed"), so those are escaped too — a database or table name containing one otherwise fails
-// every catalog lookup.
+// server-side value of one of these query parameters is run through ClickHouse's own string-literal
+// escape-sequence parser, not taken verbatim — url.Values.Set already handles the HTTP transport
+// encoding, but that happens after this: an un-escaped backslash server-side either combines with
+// the next character into an unintended escape (e.g. "a\bc" silently becomes "a<backspace>c", since
+// \b is a real recognized escape) or, dangling at the end of the value, fails outright with
+// CANNOT_PARSE_ESCAPE_SEQUENCE — both observed against a real table named with a trailing
+// backslash. A raw tab, newline or carriage return stops the same parser early ("only 1 of 3 bytes
+// was parsed"), so those are escaped too — a database or table name containing one otherwise
+// fails every catalog lookup.
 func escapeParamValue(v string) string {
 	return paramEscaper.Replace(v)
 }
@@ -185,9 +182,9 @@ func streamRows(resp *http.Response, onHeader func(names, types []string), onRow
 	return nil
 }
 
-// StreamQuery is query.ts's streamQuery — registers with track but never calls op.SetCommand():
-// console.go's execute() calls it once for the whole batch (P5 D9's precedent) and read.go calls
-// it itself before this runs.
+// StreamQuery is query.ts's streamQuery — registers with track but never calls op.SetCommand:
+// console.go's execute calls it once for the whole batch (P5 precedent) and read.go calls it itself
+// before this runs.
 func StreamQuery(ctx context.Context, h *Handle, queryID string, sql string, op *adapters.OpCtx, track TrackQuery, settings, params map[string]string, onHeader func(names, types []string), onRow func(values []*string) bool) error {
 	if err := adapters.CheckNotStarted(ctx); err != nil {
 		return err
@@ -248,12 +245,10 @@ func writtenRowsFromSummary(header string) int64 {
 }
 
 // RunCatalogQuery is query.ts's runCatalogQuery — the catalog/read path's own entry point: calls
-// op.SetCommand() (Adapter rule 3), binds params as real ClickHouse query parameters
-// (`{name:Type}` placeholders — never interpolated), and parses the response as `FORMAT JSON`
-// (appended to the adapter-composed SQL text here, never to a user's own console statement) —
-// catalog rows are small metadata, not data the page builder needs to see as pre-stringified text.
-// Row fields are string/*string by convention: 64-bit integers arrive as bare numbers (no
-// output_format_json_quote_64bit_integers), so the catalog SQL casts them with toString.
+// op.SetCommand() (Adapter rule 3), binds params as real ClickHouse query parameters (`{name:Type}`
+// placeholders — never interpolated), and parses the response as `FORMAT JSON` (appended to the
+// adapter-composed SQL text here, never to a user's own console statement) — catalog rows are
+// small metadata, not data the page builder needs to see as pre-stringified text.
 func RunCatalogQuery[T any](ctx context.Context, h *Handle, queryID string, sql string, op *adapters.OpCtx, track TrackQuery, params map[string]string) ([]T, error) {
 	op.SetCommand(sql)
 	if err := adapters.CheckNotStarted(ctx); err != nil {

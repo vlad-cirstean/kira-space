@@ -1,16 +1,14 @@
 // Package queryplan is the app's one EXPLAIN normalizer: the console (ConsoleService.Explain),
 // dbmcp's explain_query and the expensive-query gate all compose, run and parse through it. Every
-// function is pure data transformation over the page each dialect's EXPLAIN returns, so the
-// package imports internal/page, stdlib and i18n only — never internal/dbmcp, never
-// internal/adapters.
+// function is pure data transformation over the page each dialect's EXPLAIN returns, so the package
+// imports internal/page, stdlib and i18n only — never internal/dbmcp, never internal/adapters.
 //
 // testdata/*.{input,expected}.json pins the parsers: parse_test.go reads each pair.
 package queryplan
 
 // CostUnit is the unit a dialect's own native cost figure is reported in — never compared across
-// dialects (MariaDB's and MySQL's identically-named `cost` field
-// disagree by three orders of magnitude for a comparable scan). "none" covers SQLite and
-// ClickHouse, which report no cost.
+// dialects (MariaDB's and MySQL's identically-named `cost` field disagree by three orders of
+// magnitude for a comparable scan).
 type CostUnit string
 
 const (
@@ -30,7 +28,7 @@ type Issue struct {
 // Metric is every field a dialect reported that this model has no typed slot for, projected as a
 // label/value pair. Go decodes each node twice (once into a typed struct, once into a map); a Go
 // map has no insertion order, so the untyped keys are emitted sorted by label through parse.go's
-// own shared helper. That order is deliberately non-contractual — see this field's own note below.
+// own shared helper.
 type Metric struct {
 	Label string `json:"label"`
 	Value string `json:"value"`
@@ -51,9 +49,9 @@ type Node struct {
 	Detail        string   `json:"detail,omitempty"`
 	EstimatedRows *float64 `json:"estimatedRows,omitempty"`
 	Cost          *Cost    `json:"cost,omitempty"`
-	// Metrics' own order is not contractual (§2.3) — sorted by label, not the server's own
-	// response order. A client that needs the server's exact field order reads Raw instead, which
-	// is verbatim.
+	// Metrics' own order is not contractual — sorted by label, not the server's own response
+	// order. A client that needs the server's exact field order reads Raw instead, which is
+	// verbatim.
 	Metrics  []Metric `json:"metrics"`
 	Issues   []Issue  `json:"issues"`
 	Children []Node   `json:"children"`

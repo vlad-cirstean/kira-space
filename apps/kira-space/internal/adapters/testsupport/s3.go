@@ -19,7 +19,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// 0007_s3_seed.ts's own constants, re-expressed in Go (P58d D24).
+// 0007_s3_seed.ts's own constants, re-expressed in Go.
 const (
 	S3MainBucket  = "main-bucket"
 	S3EmptyBucket = "empty-bucket"
@@ -41,9 +41,9 @@ const (
 	S3ReadonlyTargetBody = "must not change if a read-only connection tries to edit it"
 	S3DeleteTargetKey    = "delete-target.txt"
 	S3DeleteTargetBody   = "this object exists only to be deleted"
-	// P58d M8.0's AWS-4 found this missing from the plan's own §4.6 checklist: the TypeScript's
-	// delete scenario removes one object from a tree row and a different one from an open tab in
-	// the same test, so each needs its own key.
+	// M8.0's AWS-4 found this missing from the plan's own checklist: the TypeScript's delete
+	// scenario removes one object from a tree row and a different one from an open tab in the same
+	// test, so each needs its own key.
 	S3SecondDeleteTargetKey  = "second-delete-target.txt"
 	S3SecondDeleteTargetBody = "a second object, deleted from an open tab instead of the tree"
 	S3UploadTargetKey        = "uploaded-from-disk.txt" // never pre-seeded
@@ -61,7 +61,7 @@ type S3Fixture struct {
 	container testcontainers.Container
 }
 
-// ConnectionID satisfies hasConnectionID (P107 I2-28, FixtureNodePath's own constraint).
+// ConnectionID satisfies hasConnectionID ( I2-28, FixtureNodePath's own constraint).
 func (f S3Fixture) ConnectionID() string { return f.Config.ID }
 
 var s3Memo = fixture[S3Fixture]{reset: resetS3}

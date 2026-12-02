@@ -10,11 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Ported one for one from tests/unit/sql-text.spec.ts — see that file's own header for
-// why these cases exist (computeEffectiveOrder/decodePageToken are reached by seven adapters and
-// named in no live-server spec; the eligible-and-correct path is the only one Testcontainers-backed
-// suites ever exercise).
-
 func col(name string, position int, isPrimaryKey bool) model.ColumnMeta {
 	return model.ColumnMeta{Name: name, Position: position, DataType: "int4", Nullable: false, IsPrimaryKey: isPrimaryKey}
 }
@@ -196,8 +191,8 @@ func TestComputeEffectiveOrder_NullablePrimaryKeySortColumnStillEligible(t *test
 }
 
 // a nullable tiebreaker column itself (not a requested sort term) is unaffected by this check —
-// AssertKeysetSupported / the caller's own tiebreaker selection is responsible for only ever
-// naming a non-nullable column (D7); this guards the requested sort terms only.
+// AssertKeysetSupported / the caller's own tiebreaker selection is responsible for only ever naming
+// a non-nullable column; this guards the requested sort terms only.
 func TestComputeEffectiveOrder_NullableNonSortColumnStillEligible(t *testing.T) {
 	columns := []model.ColumnMeta{col("id", 0, true), col("name", 1, false), nullableCol("bio", 2)}
 	sort := structuredSort(model.SortTerm{Column: "name", Direction: "asc"})
@@ -362,7 +357,7 @@ func TestResolveProjection_OrdinalOrderAndDedup(t *testing.T) {
 }
 
 // P21 round 1 functional finding F1: a non-nil, empty requested slice used to resolve to "project
-// zero columns" — every SQL adapter's selectList then became an empty string, `SELECT  FROM ...`.
+// zero columns" — every SQL adapter's selectList then became an empty string, `SELECT FROM ...`.
 // The renderer now avoids ever sending one, but ResolveProjection refuses it directly too.
 func TestResolveProjection_EmptyNonNilRequestedIsRejected(t *testing.T) {
 	if _, err := ResolveProjection(testColumns(), []string{}); err == nil {
@@ -428,11 +423,11 @@ func TestWhereClause_TrailingLineCommentDoesNotEatClosingParen(t *testing.T) {
 	}
 }
 
-// A console statement whose own last line ends in a line comment used to have its
-// joining ";\n" separator land on that same line — the ";" reads as part of the comment, and
-// sql-split.ts's own re-split then merges this statement with the next one (Operations panel
-// re-run). JoinConsoleStatements must insert an extra "\n" whenever that would happen, for every
-// dialect's own comment prefix(es), and must never insert one when no prefix is present.
+// A console statement whose own last line ends in a line comment used to have its joining ";\n"
+// separator land on that same line — the ";" reads as part of the comment, and sql-split.ts's own
+// re-split then merges this statement with the next one (Operations panel re-run).
+// JoinConsoleStatements must insert an extra "\n" whenever that would happen, for every dialect's
+// own comment prefix(es), and must never insert one when no prefix is present.
 func TestJoinConsoleStatements(t *testing.T) {
 	cases := []struct {
 		name     string

@@ -25,12 +25,9 @@ const (
 	LocalStackRegion          = "us-east-1"
 )
 
-// startLocalStack is a bare GenericContainer, never testcontainers-go/modules/localstack
-// — that module's Run bind-mounts the Docker socket (a Lambda-only feature neither sqs nor s3
-// needs) behind a Must* that panics, and pulls in aws-sdk-go v1 alongside v2 for its own tests.
-// A bare container starts here with no Docker socket bind at all. services is a
-// comma-separated SERVICES value (e.g. "s3,sqs"); there is also no measurable startup
-// difference in this sandbox, but restricting it is still the right default.
+// startLocalStack is a bare GenericContainer, never testcontainers-go/modules/localstack — that
+// module's Run bind-mounts the Docker socket (a Lambda-only feature neither sqs nor s3 needs)
+// behind a Must* that panics, and pulls in aws-sdk-go v1 alongside v2 for its own tests.
 func startLocalStack(ctx context.Context, services string) (testcontainers.Container, string, error) {
 	req := testcontainers.ContainerRequest{
 		Image:        ImageFor("localstack", LocalStackImage),

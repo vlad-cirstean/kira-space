@@ -71,17 +71,12 @@ func buildConfig(cfg model.ResolvedConnectionConfig, database string, log func(l
 	case cfg.Database != nil && *cfg.Database != "":
 		connConfig.Database = *cfg.Database
 	case connConfig.Database == "":
-		// No explicit database anywhere (cfg.Database blank, and neither the URI's own path
-		// nor pgx.ParseConfig("")'s PGDATABASE fallback supplied one). Left alone, the Postgres
-		// wire protocol defaults an omitted "database" startup parameter to the connecting
-		// *user* name (pgconn's own SendStartupMessage — client.go's non-URI branch above never
-		// sets one either) — which fails outright with "database \"<user>\" does not exist" for
-		// any real least-privilege role whose name doesn't happen to match an existing database.
-		// "postgres" is the maintenance database every real server ships with, and the sane
-		// bootstrap target anyway: this connection's whole point is to enumerate every database
-		// on the server (docs/ARCHITECTURE.md's PostgreSQL / MariaDB / MySQL section, database ->
-		// schema -> table), not
-		// to land in one particular one.
+		// No explicit database anywhere (cfg.Database blank, and neither the URI's own path nor
+		// pgx.ParseConfig("")'s PGDATABASE fallback supplied one). Left alone, the Postgres wire
+		// protocol defaults an omitted "database" startup parameter to the connecting *user* name
+		// (pgconn's own SendStartupMessage — client.go's non-URI branch above never sets one
+		// either) — which fails outright with "database \"<user>\" does not exist" for any real
+		// least-privilege role whose name doesn't happen to match an existing database.
 		connConfig.Database = "postgres"
 	}
 
@@ -138,18 +133,17 @@ func buildConfig(cfg model.ResolvedConnectionConfig, database string, log func(l
 // pgx.Conn is not safe for concurrent use by multiple goroutines, but nothing above this package
 // serializes ops against the same Adapter — adapterhost dispatches each inbound frame on its own
 // goroutine (bounded only by the session's own in-flight cap), so two Reads on two tabs, or a Read
-// racing a Mutate, can and do reach the same *pgx.Conn concurrently without this lock.
-//
-// inFlight (finding F2, MEDIUM-HIGH/data integrity) is this entry's own count of still-running
+// racing a Mutate, can and do reach the same *pgx.Conn concurrently without this lock. inFlight
+// (finding F2, MEDIUM-HIGH/data integrity) is this entry's own count of still-running
 // adapters.RunWithAbortRace background goroutines — distinct from adapter.go's tracker.inFlight,
 // which is adapter-wide and only ever Waited on by Disconnect. RunWithAbortRace can return to its
 // own caller (on the op's ctx.Done(), a Stop/cancel) well before the goroutine it spawned actually
 // stops calling conn.Query/conn.Exec (by design: a local abort must not itself try to kill the
-// query — see RunWithAbortRace's own doc comment). Without this, Acquire's release unlocked mu (and
-// a detached ROLLBACK/COMMIT cleanup ran conn.Exec) the instant the aborted op's own call returned —
-// racing that still-running background goroutine on the same non-concurrency-safe *pgx.Conn,
-// silently swallowed by cleanup's own `_, _ =` and leaving the connection wedged in an aborted or
-// unexpectedly-open transaction for whatever op ran next.
+// query — see RunWithAbortRace's own doc comment). Without this, Acquire's release unlocked mu
+// (and a detached ROLLBACK/COMMIT cleanup ran conn.Exec) the instant the aborted op's own call
+// returned — racing that still-running background goroutine on the same non-concurrency-safe
+// *pgx.Conn, silently swallowed by cleanup's own `_, _ =` and leaving the connection wedged in an
+// aborted or unexpectedly-open transaction for whatever op ran next.
 type connEntry struct {
 	conn  *pgx.Conn
 	guard adapters.ConnGuard
@@ -209,11 +203,10 @@ func verifyChainSkipHostname(rawCerts [][]byte, roots *x509.CertPool) error {
 	return err
 }
 
-// ConnSet is client.ts's ClientSet — misleadingly-named "Pool" avoided on purpose: one
-// *pgx.Conn per (connection, database), never a pool, because pg_cancel_backend needs a known
-// backend pid and a pool does not reliably tell you which backend ran your query. The LRU pool
-// with single-flight dial is adapters.ConnSet — only Dial and
-// the eviction Close stay dialect-specific here.
+// ConnSet is client.ts's ClientSet — misleadingly-named "Pool" avoided on purpose: one *pgx.Conn
+// per (connection, database), never a pool, because pg_cancel_backend needs a known backend pid and
+// a pool does not reliably tell you which backend ran your query. The LRU pool with single-flight
+// dial is adapters.ConnSet — only Dial and the eviction Close stay dialect-specific here.
 type ConnSet struct {
 	cfg model.ResolvedConnectionConfig
 	log func(level, message string)
@@ -235,10 +228,9 @@ func NewConnSet(cfg model.ResolvedConnectionConfig, log func(level, message stri
 			}
 			return s.dial(ctx, database)
 		},
-		// The victim's own per-connection lock (held for its entire in-flight op) is taken
-		// here, not inside adapters.ConnSet — the pool's own mu is already released by the time
-		// Close runs (see adapters.ConnSet.Get's own doc comment). The wait is bounded; a
-		// holder stuck on a dead socket gets the socket closed under it instead.
+		// The victim's own per-connection lock (held for its entire in-flight op) is taken here,
+		// not inside adapters.ConnSet — the pool's own mu is already released by the time Close
+		// runs (see adapters.ConnSet.Get's own doc comment).
 		Close: func(ctx context.Context, e *connEntry) {
 			e.guard.CloseWithin(ctx, closeGrace, func() { _ = e.conn.Close(ctx) }, func() { _ = e.conn.PgConn().Conn().Close() })
 		},
@@ -303,9 +295,6 @@ func (s *ConnSet) Acquire(ctx context.Context, database string) (*trackedConn, f
 		}
 		// An LRU eviction's own Close (adapters.ConnSet.Get's own doc comment) contends for this
 		// same entry.mu, so it may already have closed entry.conn by the time this Lock succeeds.
-		// Re-check that entry is still the set's own live entry for key before trusting it — retry
-		// from the top (a fresh Get, dialing again if nothing else raced in first) rather than hand
-		// back a connection that was just closed out from under it.
 		if current, ok := s.inner.Current(key); !ok || current != entry {
 			entry.guard.Unlock()
 			continue

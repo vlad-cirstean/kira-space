@@ -7,11 +7,8 @@ import (
 	"strings"
 )
 
-// decodeRawObject decodes raw as a JSON object into a map of its own raw field values — the
-// "once into map[string]json.RawMessage" half of each parser's double decode. A non-object (or
-// invalid JSON) yields an empty map rather than an error: a parser's caller has already committed
-// to parsing raw as this dialect's plan, and a malformed sub-object should cost that one node's
-// metrics, not the whole parse.
+// decodeRawObject decodes raw as a JSON object into a map of its own raw field values — the "once
+// into map[string]json.RawMessage" half of each parser's double decode.
 func decodeRawObject(raw json.RawMessage) map[string]json.RawMessage {
 	out := map[string]json.RawMessage{}
 	_ = json.Unmarshal(raw, &out)

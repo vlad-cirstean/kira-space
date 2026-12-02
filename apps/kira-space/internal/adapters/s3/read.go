@@ -96,7 +96,7 @@ func sortEntries(entries []mapEntry) {
 	}
 }
 
-// isoOrNil formats t per P58d D11 (JS toISOString()'s exact format), or nil when t itself is nil.
+// isoOrNil formats t (JS toISOString's exact format), or nil when t itself is nil.
 func isoOrNil(t *time.Time) *string {
 	if t == nil {
 		return nil
@@ -108,7 +108,7 @@ func isoOrNil(t *time.Time) *string {
 var errObjectChanged = adapters.T(adapters.CodeQuery, "backend.studio.adapter.s3ObjectChanged.body", nil, nil)
 
 // readObject is read.ts's readObject. HeadObject first, always — it answers "is this too large to
-// preview" without ever opening a body stream. Every SDK call takes ctx directly (P58d D3).
+// preview" without ever opening a body stream. Every SDK call takes ctx directly.
 func readObject(ctx context.Context, client *s3.Client, bucket, key string, op *adapters.OpCtx) (page.KeyValuePage, error) {
 	if err := adapters.CheckNotStarted(ctx); err != nil {
 		return page.KeyValuePage{}, err
@@ -122,8 +122,8 @@ func readObject(ctx context.Context, client *s3.Client, bucket, key string, op *
 
 	builder := page.NewKeyValuePageBuilder("object", nil, head.ContentLength, true)
 
-	// P33 D4: one number governs fetch, decode and render alike — above it nothing is transferred
-	// and no Body row exists at all.
+	// one number governs fetch, decode and render alike — above it nothing is transferred and no
+	// Body row exists at all.
 	if head.ContentLength == nil || *head.ContentLength > int64(page.SingleRowMaxBytes) {
 		pushMetadataFields(builder, headFromHead(head))
 	} else {
@@ -150,10 +150,7 @@ func readObject(ctx context.Context, client *s3.Client, bucket, key string, op *
 				return page.KeyValuePage{}, err
 			}
 			// Lossy on purpose — a binary object opened for preview degrades to U+FFFD
-			// replacement characters rather than the whole read failing. Differs from JS's
-			// TextDecoder in one recorded way: strings.ToValidUTF8 emits one replacement char per
-			// maximal *run* of invalid bytes, TextDecoder emits one per invalid *sequence* — no
-			// scenario in this fixture observes the difference.
+			// replacement characters rather than the whole read failing.
 			builder.Push("Body", strings.ToValidUTF8(string(bodyBytes), "�"))
 		}
 	}

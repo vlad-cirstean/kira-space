@@ -4,7 +4,7 @@
 // temp-file-then-rename contract), a new mid-stream cancellation case extending 26, preview()
 // rendering byte-exact text (17), an insert refusing an existing key only on a real 404 (24),
 // update preserving ContentType/Metadata (20), and count excluding the Body row for an over-limit
-// object written relatively (19). Every mutating case runs against MUTABLE_BUCKET.
+// object written relatively (19).
 package s3_test
 
 import (
@@ -47,7 +47,7 @@ func connectedAdapter(t *testing.T, fixture *testsupport.S3Fixture) adapters.Ada
 	return a
 }
 
-// nodePath is testsupport.FixtureNodePath instantiated for *S3Fixture (P107 I2-28).
+// nodePath is testsupport.FixtureNodePath instantiated for *S3Fixture ( I2-28).
 var nodePath = testsupport.FixtureNodePath[*testsupport.S3Fixture]
 
 func bucketPath(fixture *testsupport.S3Fixture, name string) model.NodePath {
@@ -60,7 +60,7 @@ func objectPath(fixture *testsupport.S3Fixture, bucket, key string) model.NodePa
 	return nodePath(fixture, testsupport.Seg("bucket", bucket), testsupport.Seg("object", key))
 }
 
-// offsetRead is s3's own fixed-pageSize:10 shape (P107 I2-28) — sqs's and kafka's own
+// offsetRead is s3's own fixed-pageSize:10 shape ( I2-28) — sqs's and kafka's own
 // offsetRead(path, pageSize) is testsupport.OffsetRead directly; s3's never varies pageSize, so it
 // keeps its own 1-arg wrapper over it rather than passing a literal 10 at every call site.
 func offsetRead(path model.NodePath) adapters.ReadRequest {
@@ -168,7 +168,7 @@ func TestS3_Caps(t *testing.T) {
 	}
 }
 
-// P22c §4.1: the non-SQL kinds report the capability false and the method is not implemented.
+// P22c: the non-SQL kinds report the capability false and the method is not implemented.
 func TestS3_SchemaColumns_Unsupported(t *testing.T) {
 	a := newAdapter(t)
 	_, err := a.SchemaColumns(context.Background(), model.NodePath{}, adapters.NewOpCtx("op-schema-columns"))
@@ -477,7 +477,7 @@ func TestS3_Read_OversizedObjectNoBodyRow(t *testing.T) {
 	}
 }
 
-// 19. count: the Body row is excluded for an over-limit object (written relatively — P58d D16).
+// 19. count: the Body row is excluded for an over-limit object (written relatively — P58d).
 func TestS3_Count_ExcludesBodyRowForOversized(t *testing.T) {
 	fixture := testsupport.StartS3(t)
 	a := connectedAdapter(t, fixture)
@@ -638,7 +638,7 @@ func TestS3_Mutate_InsertUploadsLocalFile(t *testing.T) {
 	}
 }
 
-// 24. mutate insert refuses an existing key (on a real 404 check, P58d D14) and a missing source file.
+// 24. mutate insert refuses an existing key (on a real 404 check, P58d) and a missing source file.
 func TestS3_Mutate_InsertRefusesExistingKeyAndMissingSource(t *testing.T) {
 	fixture := testsupport.StartS3(t)
 	a := connectedAdapter(t, fixture)

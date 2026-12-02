@@ -46,12 +46,11 @@ type Adapter interface {
 	// SchemaColumns returns every relation in one container (a database or schema node) together
 	// with its columns, in ONE round trip — Describe's schema-wide sibling, backing schema-aware
 	// SQL completion/diagnostics/hover over a whole container without a per-relation Describe loop.
-	// Returns the same ColumnMeta values Describe does for the same column, never a
-	// second, parallel column shape. Indexes, foreign keys, referencedBy, row estimates and
-	// object-level comments are deliberately absent — fetching a schema's entire constraint graph
-	// to spell a column name is the cost this method exists to avoid; Describe stays the
-	// per-object, full-fidelity call. Gated by Caps().SchemaColumns; a kind that reports it false
-	// returns adapters.Unsupported, unreachable while that flag gates every caller.
+	// Returns the same ColumnMeta values Describe does for the same column, never a second,
+	// parallel column shape. Indexes, foreign keys, referencedBy, row estimates and object-level
+	// comments are deliberately absent — fetching a schema's entire constraint graph to spell a
+	// column name is the cost this method exists to avoid; Describe stays the per-object,
+	// full-fidelity call.
 	SchemaColumns(ctx context.Context, path model.NodePath, op *OpCtx) ([]model.RelationColumns, error)
 
 	// Definition returns the object's definition: executable statements for a SQL engine, a JSON
@@ -70,9 +69,9 @@ type Adapter interface {
 	// (Caps().ExactCount == false).
 	Count(ctx context.Context, req CountRequest, op *OpCtx) (CountResult, error)
 
-	// Preview never executes and never touches the network (P5 D6). It returns an error rather
-	// than panicking, so a malformed plan is a failed op and not a recovered panic (P58 D16).
-	// Gated by Caps().Writable.
+	// Preview never executes and never touches the network (P5). It returns an error rather than
+	// panicking, so a malformed plan is a failed op and not a recovered panic. Gated by
+	// Caps.Writable.
 	Preview(plan model.MutationPlan) ([]string, error)
 
 	// Mutate commits a pending-change set: fresh catalog validation in this same op (mirrors
@@ -89,9 +88,8 @@ type Adapter interface {
 	Execute(ctx context.Context, req model.ConsoleRequest, op *OpCtx) ([]page.Page, error)
 
 	// DownloadObject streams one object's bytes into req.DestPath. A read — never blocked by the
-	// connection's read-only flag. Gated by Caps().FileTransfer; every adapter with that flag
-	// false returns E_UNSUPPORTED. Honours ctx mid-stream and leaves no file behind on
-	// cancellation or failure.
+	// connection's read-only flag. Honours ctx mid-stream and leaves no file behind on cancellation
+	// or failure.
 	DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *OpCtx) (model.ObjectTransferResult, error)
 
 	// KeyTypes answers each path's engine-level value type, in the order given. Gated by
@@ -118,9 +116,10 @@ type ReadRequest struct {
 	Sort       *model.SortSpec
 	PageSize   int // already validated <= page.MaxPageSize at the dispatcher boundary
 	Cursor     model.PageCursor
-	// Conditions are ANDed after Filter. Values bind as parameters, never as SQL text (P535).
+	// Conditions are ANDed after Filter. Values bind as parameters, never as SQL text.
 	Conditions []model.Condition
-	// StatementTimeout bounds the read on engines with a session mechanism; zero means none (P529 semantics).
+	// StatementTimeout bounds the read on engines with a session mechanism; zero means none (
+	// semantics).
 	StatementTimeout time.Duration
 }
 
@@ -128,7 +127,7 @@ type ReadRequest struct {
 type CountRequest struct {
 	Path   model.NodePath
 	Filter *string
-	// Conditions are ANDed after Filter, bound as parameters (P609).
+	// Conditions are ANDed after Filter, bound as parameters.
 	Conditions []model.Condition
 	// StatementTimeout bounds the count on engines with a session mechanism; zero means none.
 	StatementTimeout time.Duration
@@ -140,9 +139,9 @@ type CountResult struct {
 	Exact bool
 }
 
-// TreeChildren carries P43 iter2 D21's optional truncation flag: Truncated is true only when the
-// adapter hit its own round budget with more still to come. A pointer, not a bool, so the eight
-// adapters that cannot truncate say nothing rather than saying false eight times.
+// TreeChildren carries iter2 optional truncation flag: Truncated is true only when the adapter hit
+// its own round budget with more still to come. A pointer, not a bool, so the eight adapters that
+// cannot truncate say nothing rather than saying false eight times.
 type TreeChildren struct {
 	Nodes     []model.TreeNode
 	Truncated *bool
@@ -156,9 +155,7 @@ type Progress struct {
 }
 
 // OpCtx is the op-scoped half of scheduler/ops.ts's RunOpCtx. Cancellation is not here — that is
-// the context.Context every Adapter method already takes. The mutex is not decorative: a driver
-// callback may call SetCommand from a goroutine other than the one running the op (postgres's
-// console batch does).
+// the context.Context every Adapter method already takes.
 type OpCtx struct {
 	OpID       string
 	OnProgress func(Progress)
@@ -229,9 +226,9 @@ func (c *OpCtx) Rows() *int {
 	return c.rows
 }
 
-// SetPath records the encoded console path (database/schema) a console execute() batch ran
-// against — P108 Part 11 F5: the Operations panel's re-run needs this to reopen at the same path,
-// not the connection's bare default. No other op kind calls this.
+// SetPath records the encoded console path (database/schema) a console execute() batch ran against
+// — F5: the Operations panel's re-run needs this to reopen at the same path, not the connection's
+// bare default.
 func (c *OpCtx) SetPath(path string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

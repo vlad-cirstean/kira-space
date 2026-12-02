@@ -1,8 +1,7 @@
-// console_internal_test.go guards: run_query classified any bare (non-ANALYZE)
-// EXPLAIN as ClassRead via the shared, dialect-agnostic adapters.ClassifySQL — safe on
-// Postgres/MySQL/MariaDB/SQLite, whose plain EXPLAIN never executes its target, but not confirmed
-// safe on ClickHouse (docs/HISTORY.md "the one it does not clear"). A connection with
-// write:deny could otherwise run a write through `EXPLAIN <DELETE ...>` typed straight into
+// console_internal_test.go guards: run_query classified any bare (non-ANALYZE) EXPLAIN as ClassRead
+// via the shared, dialect-agnostic adapters.ClassifySQL — safe on Postgres/MySQL/MariaDB/SQLite,
+// whose plain EXPLAIN never executes its target, but not confirmed safe on ClickHouse. A connection
+// with write:deny could otherwise run a write through `EXPLAIN <DELETE ...>` typed straight into
 // run_query's raw SQL argument.
 package clickhouse
 
@@ -42,10 +41,9 @@ func TestClassifyClickHouseSQLReclassifiesBareExplainByTarget(t *testing.T) {
 }
 
 // TestClassifyClickHouseSQLHandlesComposedExplainStatements guards: every statement
-// queryplan.StatementsFor("clickhouse", ...) composes must classify by its real target,
-// not ClassUnknown, so explain and run_query's auto-explain never silently fail to
-// classify. Built from the composer itself (not a hand-copied string) so the two can't drift
-// apart again.
+// queryplan.StatementsFor("clickhouse", ...) composes must classify by its real target, not
+// ClassUnknown, so explain and run_query's auto-explain never silently fail to classify. Built from
+// the composer itself (not a hand-copied string) so the two can't drift apart again.
 func TestClassifyClickHouseSQLHandlesComposedExplainStatements(t *testing.T) {
 	targets := []struct {
 		name string
@@ -91,8 +89,8 @@ func TestClassifyClickHouseSQLOtherExplainKinds(t *testing.T) {
 	}
 }
 
-// isRowReturning decides streamed query vs command: a misroute buffers a whole result and shows
-// "0 row(s) written" (P168 Part 3 F12).
+// isRowReturning decides streamed query vs command: a misroute buffers a whole result and shows "0
+// row(s) written".
 func TestIsRowReturning(t *testing.T) {
 	cases := []struct {
 		sql  string
@@ -115,7 +113,7 @@ func TestIsRowReturning(t *testing.T) {
 	}
 }
 
-// decodeRow reads the sentinel as NULL only where the column can be NULL (P168 Part 3 F11).
+// decodeRow reads the sentinel as NULL only where the column can be NULL.
 func TestDecodeRowNullSentinel(t *testing.T) {
 	got := decodeRow([]string{nullSentinel, nullSentinel, "x"}, nullableColumns([]string{"Nullable(String)", "String", "LowCardinality(Nullable(String))"}))
 	if got[0] != nil || got[1] == nil || *got[1] != nullSentinel || got[2] == nil {

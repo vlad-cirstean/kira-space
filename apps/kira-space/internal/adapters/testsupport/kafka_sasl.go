@@ -32,23 +32,21 @@ const (
 	kafkaSaslContainerPort  = "9095/tcp"
 	kafkaSaslControllerPort = "9094/tcp"
 
-	// KafkaSaslNoAclUsername/Password: a second principal baked into the same
-	// PLAIN JAAS config, granted no ACLs at all once the authorizer below is enabled — the
+	// KafkaSaslNoAclUsername/Password: a second principal baked into the same PLAIN JAAS config,
+	// granted no ACLs at all once the authorizer below is enabled — the
 	// SASL-authenticated-but-authorization-refused principal clickhouse/mongo/redis's own matrices
 	// already have and kafka's did not. Static config, same as kira/kira, since PLAIN's credential
-	// table is boot-time only (no dynamic-user API the way SCRAM has).
-	//
-	// The password must differ from the username (matrix.go's own
-	// FixturePassword comment states the rule this used to violate — a fixture password must never
-	// collide as a substring with any other fixture identifier, since the leak-assertion does a
-	// substring check). Currently inert since this row expects success, but fragile for a future
-	// case that reuses it.
+	// table is boot-time only (no dynamic-user API the way SCRAM has). The password must differ
+	// from the username (matrix.go's own FixturePassword comment states the rule this used to
+	// violate — a fixture password must never collide as a substring with any other fixture
+	// identifier, since the leak-assertion does a substring check). Currently inert since this row
+	// expects success, but fragile for a future case that reuses it.
 	KafkaSaslNoAclUsername = "kira_noacl"
 	KafkaSaslNoAclPassword = "kira-noacl-pw"
 )
 
 // KafkaSaslFixture is the SASL_PLAINTEXT/PLAIN counterpart to KafkaFixture — used only by the
-// complete matrix's kafka auth rows (§2.7). Config is fields-mode with no credentials; a case sets
+// complete matrix's kafka auth rows. Config is fields-mode with no credentials; a case sets
 // Username/Password itself.
 type KafkaSaslFixture struct {
 	Config    model.ResolvedConnectionConfig
@@ -89,11 +87,7 @@ func startKafkaSasl() (*KafkaSaslFixture, error) {
 
 	// The advertised listener has to name a port that is known *before* the broker's own
 	// server.properties is generated from its env, which testcontainers' own random port mapping
-	// cannot give us in time. Reserving a host port
-	// ourselves and binding it explicitly via HostConfigModifier — rather than kafka.go's own
-	// module's start-blocked-then-rewrite-and-launch script — sidesteps that entirely: the
-	// advertised address is known up front, so the broker boots directly with its real
-	// configuration on the first try.
+	// cannot give us in time.
 	hostPort, err := pickFreeHostPort()
 	if err != nil {
 		return nil, err
@@ -139,8 +133,7 @@ func startKafkaSasl() (*KafkaSaslFixture, error) {
 			// KAFKA_OPTS") the instant KAFKA_ADVERTISED_LISTENERS contains a SASL_ scheme, unless
 			// KAFKA_OPTS is set to *something* — the per-listener
 			// KAFKA_LISTENER_NAME_..._SASL_JAAS_CONFIG below is what configures PLAIN, so this only
-			// has to satisfy that check, not
-			// name a real login-config file.
+			// has to satisfy that check, not name a real login-config file.
 			"KAFKA_OPTS":                                 "-Dkira.kafka.matrix.sasl=true",
 			"CLUSTER_ID":                                 kafkaSaslClusterID,
 			"KAFKA_NODE_ID":                              "1",

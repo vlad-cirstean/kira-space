@@ -96,8 +96,8 @@ func listDatabases(ctx context.Context, exec queryExec, currentDatabase string) 
 
 var tableTypeToNodeKind = map[string]string{"BASE TABLE": "table", "VIEW": "view", "SEQUENCE": "sequence"}
 
-// listTablesAndRoutines is catalog.ts's listTablesAndRoutines. §5.1: database -> tables/views/
-// routines -> column. No schema level.
+// listTablesAndRoutines is catalog.ts's listTablesAndRoutines.: database -> tables/views/ routines
+// -> column. No schema level.
 func listTablesAndRoutines(ctx context.Context, exec queryExec, database string) ([]model.TreeNode, error) {
 	var nodes []model.TreeNode
 	err := exec(ctx, `SELECT TABLE_NAME AS name, TABLE_TYPE AS table_type, TABLE_ROWS AS table_rows,
@@ -126,7 +126,7 @@ func listTablesAndRoutines(ctx context.Context, exec queryExec, database string)
 			Path: model.EncodePath([]model.PathSegment{
 				{Kind: "database", Name: database}, {Kind: kind, Name: name},
 			}),
-			// P19 D5: every relation is a leaf now.
+			// every relation is a leaf now.
 			HasChildren: false, Detail: detail,
 		})
 		return nil
@@ -190,12 +190,10 @@ func listColumns(ctx context.Context, exec queryExec, database, table string) ([
 	return columns, err
 }
 
-// listSchemaColumns is the SchemaColumns, the schema-wide widening of listColumns above:
-// the same information_schema.COLUMNS join, minus the TABLE_NAME filter, plus COLUMN_KEY (already
-// on the same row — no second query) so IsPrimaryKey is populated without listIndexes' own
-// per-relation round trip. Views (COLUMN_KEY is always empty for them) are included; sequences and
-// routines have no columns and are excluded by the JOIN itself. Every column here is
-// byte-identical to what listColumns/Describe reports for the same column.
+// listSchemaColumns is the SchemaColumns, the schema-wide widening of listColumns above: the same
+// information_schema.COLUMNS join, minus the TABLE_NAME filter, plus COLUMN_KEY (already on the
+// same row — no second query) so IsPrimaryKey is populated without listIndexes' own per-relation
+// round trip.
 func listSchemaColumns(ctx context.Context, exec queryExec, database string) ([]model.RelationColumns, error) {
 	byName := map[string]*model.RelationColumns{}
 	var order []string
@@ -296,8 +294,8 @@ var constraintActionNames = map[string]string{
 	"SET NULL": "SET NULL", "SET DEFAULT": "SET DEFAULT",
 }
 
-// listForeignKeys is catalog.ts's listForeignKeys — outbound (this table's own FKs). referencedPath
-// is a two-segment path (database/table), one shallower than Postgres's three (§6d).
+// listForeignKeys is catalog.ts's listForeignKeys — outbound (this table's own FKs).
+// referencedPath is a two-segment path (database/table), one shallower than Postgres's three.
 func listForeignKeys(ctx context.Context, exec queryExec, database, table string) ([]model.ForeignKeyMeta, error) {
 	return queryForeignKeys(ctx, exec, `SELECT kcu.CONSTRAINT_NAME AS name, kcu.COLUMN_NAME AS column_name,
 	        kcu.REFERENCED_TABLE_SCHEMA AS ref_schema, kcu.REFERENCED_TABLE_NAME AS ref_table,
@@ -313,8 +311,8 @@ func listForeignKeys(ctx context.Context, exec queryExec, database, table string
 		})
 }
 
-// listReferencedBy is catalog.ts's listReferencedBy (D17): I am the referenced table, so my own
-// columns are ref_column and the other (referencing) table is src_* — the mirror image.
+// listReferencedBy is catalog.ts's listReferencedBy: I am the referenced table, so my own columns
+// are ref_column and the other (referencing) table is src_* — the mirror image.
 func listReferencedBy(ctx context.Context, exec queryExec, database, table string) ([]model.ForeignKeyMeta, error) {
 	return queryForeignKeys(ctx, exec, `SELECT kcu.CONSTRAINT_NAME AS name, kcu.TABLE_SCHEMA AS src_schema, kcu.TABLE_NAME AS src_table,
 	        kcu.COLUMN_NAME AS src_column, kcu.REFERENCED_COLUMN_NAME AS ref_column,
@@ -338,8 +336,8 @@ type fkScanRow struct {
 }
 
 // queryForeignKeys runs listForeignKeys/listReferencedBy's own shared KEY_COLUMN_USAGE +
-// REFERENTIAL_CONSTRAINTS join shape (P107 I2-11: identical query/scan/group structure, only the
-// WHERE clause and which raw column plays which ForeignKeyMeta role differ) and groups the result.
+// REFERENTIAL_CONSTRAINTS join shape ( I2-11: identical query/scan/group structure, only the WHERE
+// clause and which raw column plays which ForeignKeyMeta role differ) and groups the result.
 func queryForeignKeys(ctx context.Context, exec queryExec, query string, params []any, get func(fkScanRow) (name, col, refDatabase, refTable, refCol, onDelete, onUpdate string)) ([]model.ForeignKeyMeta, error) {
 	var rowsOut []fkScanRow
 	err := exec(ctx, query, params, func(rows *sql.Rows) error {
@@ -356,19 +354,15 @@ func queryForeignKeys(ctx context.Context, exec queryExec, query string, params 
 	return groupForeignKeys(rowsOut, get), nil
 }
 
-// groupForeignKeys folds a flat list of key-column rows into one ForeignKeyMeta per constraint,
-// in first-seen order — shared by listForeignKeys/listReferencedBy's own mirror-image column
-// mapping (get picks which raw field plays which role).
-//
-// Grouped by (refDatabase, refTable, name), not name alone — a MySQL/MariaDB constraint
-// name is only required to be unique within its own schema, not across the whole server. For
-// listForeignKeys the query is already scoped to one (database, table), so refDatabase/refTable
-// (the *referenced* table) is constant across every row of a real constraint and this is a no-op
-// widening. For listReferencedBy, though, the query spans every database on the server (any
-// table anywhere can reference this one) with refDatabase/refTable holding the *referencing*
-// table's own schema/table (see its own get closure) — there, two unrelated tables in different
-// databases reusing a common constraint name (e.g. "fk_customer_id") would otherwise fold into
-// one merged, cross-database-corrupted ForeignKeyMeta.
+// groupForeignKeys folds a flat list of key-column rows into one ForeignKeyMeta per constraint, in
+// first-seen order — shared by listForeignKeys/listReferencedBy's own mirror-image column mapping
+// (get picks which raw field plays which role). Grouped by (refDatabase, refTable, name), not name
+// alone — a MySQL/MariaDB constraint name is only required to be unique within its own schema,
+// not across the whole server. For listReferencedBy, though, the query spans every database on the
+// server (any table anywhere can reference this one) with refDatabase/refTable holding the
+// *referencing* table's own schema/table (see its own get closure) — there, two unrelated tables
+// in different databases reusing a common constraint name (e.g. "fk_customer_id") would otherwise
+// fold into one merged, cross-database-corrupted ForeignKeyMeta.
 func groupForeignKeys[R any](rows []R, get func(R) (name, col, refDatabase, refTable, refCol, onDelete, onUpdate string)) []model.ForeignKeyMeta {
 	order := []string{}
 	byKey := map[string][]R{}
@@ -427,7 +421,7 @@ type ReadTarget struct {
 }
 
 // getReadTarget is catalog.ts's getReadTarget — the read path's relation shape in one shot,
-// resolved fresh on every uncached read (D10).
+// resolved fresh on every uncached read.
 func getReadTarget(ctx context.Context, exec queryExec, database, table string) (ReadTarget, error) {
 	rawColumns, err := listColumns(ctx, exec, database, table)
 	if err != nil {

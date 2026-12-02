@@ -18,8 +18,8 @@ func init() {
 	})
 }
 
-// connState is every field Connect/Disconnect write concurrently with an in-flight op reading them
-// (F3), guarded together via adapters.Guarded (P113 G1).
+// connState is every field Connect/Disconnect write concurrently with an in-flight op reading them,
+// guarded together via adapters.Guarded.
 type connState struct {
 	client *kgo.Client
 	admin  *kadm.Client
@@ -61,9 +61,8 @@ func (a *Adapter) clearConnected() {
 func (a *Adapter) Kind() string        { return "kafka" }
 func (a *Adapter) Caps() adapters.Caps { return caps }
 
-// Connect is index.ts's connect, extended per P58e E15: kgo.NewClient -> Ping -> kadm.Metadata,
-// which recovers a real cluster ID (P32 D13, previously lost) alongside a live, cluster-wide
-// broker count (previously only the configured bootstrap-address count).
+// Connect is index.ts's connect, extended E15: kgo.NewClient -> Ping -> kadm.Metadata, which
+// recovers a real cluster ID alongside a live, cluster-wide broker count.
 func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *adapters.OpCtx) (adapters.ConnectInfo, error) {
 	cl, adm, opts, err := connect(ctx, cfg, a.deps.Log)
 	if err != nil {
@@ -134,8 +133,8 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 	return adapters.TreeChildren{Nodes: []model.TreeNode{}}, nil // a partition — leaf.
 }
 
-// Describe is index.ts's describe — caps.Describe is false (P31 D2); unreachable while that flag
-// gates every caller.
+// Describe is index.ts's describe — caps.Describe is false; unreachable while that flag gates
+// every caller.
 func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error) {
 	return model.ObjectMeta{}, adapters.Unsupported("kafka", "describe")
 }
@@ -167,12 +166,10 @@ func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapt
 	}
 }
 
-// resolveTopicTarget is Read/Count/Preview/Mutate's shared single-topic path check (P113 G2). Every
-// call site passes what="read" regardless of its own actual op — a pre-existing quirk kept as-is,
-// out of this finding's scope. RequirePath's exact-length match also newly rejects a topic path
-// with trailing segments past the root, which the old len==0 check silently allowed through: a topic
-// is a tree leaf (Children never reports children for one), so no real caller ever sends a deeper
-// path here.
+// resolveTopicTarget is Read/Count/Preview/Mutate's shared single-topic path check. RequirePath's
+// exact-length match also newly rejects a topic path with trailing segments past the root, which
+// the old len==0 check silently allowed through: a topic is a tree leaf (Children never reports
+// children for one), so no real caller ever sends a deeper path here.
 func (a *Adapter) resolveTopicTarget(path model.NodePath, what string) (string, error) {
 	segs, err := adapters.RequirePath(path, what, adapters.Seg("topic"))
 	if err != nil {
@@ -236,7 +233,7 @@ func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapt
 	return produce(ctx, client, topic, a.state.Load().readOnly, plan, op)
 }
 
-// Execute is index.ts's execute — caps.SQL is false (P10's D13); never reached.
+// Execute is index.ts's execute — caps.SQL is false (); never reached.
 func (a *Adapter) Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error) {
 	return nil, adapters.NoQueryConsole("kafka")
 }
@@ -252,13 +249,10 @@ func (a *Adapter) KeyTypes(ctx context.Context, paths []model.NodePath, op *adap
 	return nil, adapters.Unsupported("kafka", "key types")
 }
 
-// Cancel is index.ts's cancel — a permanent no-op. Unlike a sibling that
-// carries adapters.RunWithAbortRace, Kafka has no server-side kill mechanism at all — a fetch is a
-// request the broker answers or times out, there is no equivalent of pg_cancel_backend or KILL
-// QUERY. The op's own context.Context, passed directly to every kadm/kgo call, is the
-// entire cancellation story; it is confirmed to abort an in-flight PollRecords promptly.
-// caps.Cancel stays true because that mechanism is real, even though this RPC itself reports
-// nothing to forward.
+// Cancel is index.ts's cancel — a permanent no-op. The op's own context.Context, passed directly
+// to every kadm/kgo call, is the entire cancellation story; it is confirmed to abort an in-flight
+// PollRecords promptly. caps.Cancel stays true because that mechanism is real, even though this RPC
+// itself reports nothing to forward.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return false, nil
 }

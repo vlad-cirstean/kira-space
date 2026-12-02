@@ -11,13 +11,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Router is the concrete type that satisfies connections.Backend, tree.Backend and
-// bridge.Canceller structurally — one type, three small consumer-declared interfaces. It also owns
-// the data-plane routing (dataframe.go) and the per-session write queue (session.go).
-//
-// Every kind has been served in-process (ten of ten), so the Node engine child this Router used to
-// forward non-native kinds to is gone — there is no more routing decision to make, only the native
-// path.
+// Router is the concrete type that satisfies connections.Backend, tree.Backend and bridge.Canceller
+// structurally — one type, three small consumer-declared interfaces. Every kind has been served
+// in-process (ten of ten), so the Node engine child this Router used to forward non-native kinds to
+// is gone — there is no more routing decision to make, only the native path.
 type Router struct {
 	deps       adapters.Deps
 	host       *Host
@@ -34,7 +31,7 @@ type Router struct {
 	teardown *keyedMutex
 
 	// connects tracks per-id Connect activity so a slow Disconnect can tell a newer connection
-	// started while it ran (F2, P168 Part 5), guarded by teardown.lock.
+	// started while it ran, guarded by teardown.lock.
 	connects map[string]*connectState
 
 	// lanes holds the DB MCP read lanes and the resolved config each was derived from (readlane.go).
@@ -47,8 +44,8 @@ type connectState struct {
 	active int
 }
 
-// NewRouter constructs a Router. deps.Log is normalised (withDefaultLog, P21 round 3 finding 8)
-// before either Router or Host stores its own copy, so both always see a callable Log.
+// NewRouter constructs a Router. deps.Log is normalised before either Router or Host stores its own
+// copy, so both always see a callable Log.
 func NewRouter(deps adapters.Deps, cache *enginecache.Cache) *Router {
 	deps = withDefaultLog(deps)
 	host := NewHost(deps, cache)
@@ -89,12 +86,12 @@ func (k *keyedMutex) lock(key string) func() {
 const disconnectTimeout = 10 * time.Second
 
 // takeLiveAdapterForTeardown wins the exclusive right to tear connectionID's currently-registered
-// adapter down, if one is registered right now, and removes it from the registry as part of
-// winning that right — F2 (P108 Part 6). Serialized (teardown.lock) so a concurrent reconnect and
-// Disconnect for the same id can never both capture the same adapter instance and race each other
-// to delete it: whichever caller's compare-and-delete runs second inside the lock simply finds the
-// first has already removed it and reports ok=false, the same outcome as if nothing had ever been
-// live. Never returns an adapter a caller does not now exclusively own tearing down.
+// adapter down, if one is registered right now, and removes it from the registry as part of winning
+// that right — F2. Serialized (teardown.lock) so a concurrent reconnect and Disconnect for the
+// same id can never both capture the same adapter instance and race each other to delete it:
+// whichever caller's compare-and-delete runs second inside the lock simply finds the first has
+// already removed it and reports ok=false, the same outcome as if nothing had ever been live. Never
+// returns an adapter a caller does not now exclusively own tearing down.
 func (r *Router) takeLiveAdapterForTeardown(connectionID string) (adapters.Adapter, bool) {
 	adapter, _, ok := r.takeLiveAdapterWithEpoch(connectionID)
 	return adapter, ok
@@ -141,8 +138,8 @@ func (r *Router) beginConnect(connectionID string) func() {
 	}
 }
 
-// supersededSince reports whether a Connect began, ran or ended after epoch was read, or is
-// running now: the old session's cleanup must not touch the newer one's state.
+// supersededSince reports whether a Connect began, ran or ended after epoch was read, or is running
+// now: the old session's cleanup must not touch the newer one's state.
 func (r *Router) supersededSince(connectionID string, epoch uint64) bool {
 	unlock := r.teardown.lock(connectionID)
 	defer unlock()
@@ -168,18 +165,18 @@ func (r *Router) disconnectAdapter(ctx context.Context, connectionID string, ada
 }
 
 // Host returns the router's own scheduler, for callers that need to Subscribe to op:start/op:end
-// (oplog.New, main.go — P58f D9) or push cache config to the same Cache the router's Backend
-// methods use.
+// (oplog.New, main.go — ) or push cache config to the same Cache the router's Backend methods
+// use.
 func (r *Router) Host() *Host { return r.host }
 
-// SetThrottle delegates to the host's own registry — P28 §5.5's connections.Backend method,
-// called on connect and on a live edit (connections/service.go), and cleared in Disconnect below.
+// SetThrottle delegates to the host's own registry — P28 connections.Backend method, called on
+// connect and on a live edit (connections/service.go), and cleared in Disconnect below.
 func (r *Router) SetThrottle(connectionID string, perSec float64) {
 	r.host.SetThrottle(connectionID, perSec)
 }
 
 // PushCacheConfig pushes engine-relevant settings (today: the L2 cache byte budget) into the
-// Go-native cache this router's Dispatcher reads (§4.9).
+// Go-native cache this router's Dispatcher reads.
 func (r *Router) PushCacheConfig(settings model.Settings) {
 	r.cache.Configure(settings.Cache.L2BudgetMb * 1024 * 1024)
 }
@@ -205,7 +202,7 @@ func (r *Router) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig
 	// replaced this one with (it cannot: only one of them will ever be live at a time under the
 	// same id, and only one CAS can win it).
 	if existing, ok := r.takeLiveAdapterForTeardown(cfg.ID); ok {
-		// F3 (P168 Part 5): drop before the slow teardown so cache hits stop serving a dying session.
+		// F3: drop before the slow teardown so cache hits stop serving a dying session.
 		r.cache.DropConnection(cfg.ID)
 		r.lanes.forgetConfig(cfg.ID)
 		r.CloseReadLane(ctx, cfg.ID)
@@ -288,9 +285,7 @@ func (r *Router) RunPreconnect(ctx context.Context, connectionID *string, comman
 }
 
 // Disconnect covers all three fire-and-forget call sites (onPreconnectExit, Remove, Disconnect —
-// the count settled on three connections.Backend methods, not four). Every one of them
-// passes context.Background() by contract (connections/service.go), so disconnectAdapter's own
-// bound is what keeps this from hanging on a dead adapter regardless of what ctx arrives here.
+// the count settled on three connections.Backend methods, not four).
 func (r *Router) Disconnect(ctx context.Context, connectionID string) error {
 	// F1: see Connect's reconnect branch for why this runs first.
 	r.host.CancelOpsForConnection(connectionID, "")
@@ -298,15 +293,14 @@ func (r *Router) Disconnect(ctx context.Context, connectionID string) error {
 	// takeLiveAdapterForTeardown, not a bare GetLiveAdapter+DeleteLiveAdapter — a concurrent
 	// reconnect (Router.Connect) racing this same id can otherwise install a newer adapter that
 	// this call's own delete-by-id would then remove out from under it (the adapter leaks, never
-	// itself disconnected, while the UI still reports "connected" and every op on it starts
-	// failing with E_ENGINE_DOWN). ok is false both when nothing was ever live and when a racing
-	// caller already won teardown of it — either way, fire-and-forget Disconnect has nothing left
-	// to do.
+	// itself disconnected, while the UI still reports "connected" and every op on it starts failing
+	// with E_ENGINE_DOWN). ok is false both when nothing was ever live and when a racing caller
+	// already won teardown of it — either way, fire-and-forget Disconnect has nothing left to do.
 	adapter, epoch, ok := r.takeLiveAdapterWithEpoch(connectionID)
 	if !ok {
 		return nil
 	}
-	// F3 (P168 Part 5): drop before the slow teardown so cache hits stop serving a dying session.
+	// F3: drop before the slow teardown so cache hits stop serving a dying session.
 	r.cache.DropConnection(connectionID)
 	r.CloseReadLane(ctx, connectionID)
 	// Always attempted below, even on disconnectAdapter's own internal error (it only logs) —
@@ -314,15 +308,12 @@ func (r *Router) Disconnect(ctx context.Context, connectionID string) error {
 	// there is no error path left that could skip the cache/throttle cleanup a partial-then-return
 	// used to risk.
 	r.disconnectAdapter(ctx, connectionID, adapter)
-	// F2 (P168 Part 5): a Connect that ran meanwhile owns the throttle and cache now.
+	// F2: a Connect that ran meanwhile owns the throttle and cache now.
 	if r.supersededSince(connectionID, epoch) {
 		return nil
 	}
 	r.lanes.forgetConfig(connectionID)
 	// Disconnecting releases the connection's driver state; its pages already dropped above.
-	// A limiter's lifetime matches the live adapter's — cleared alongside it, covering
-	// every disconnect path (Remove, onPreconnectExit, an explicit Disconnect) with no second call
-	// site needed in the service.
 	r.host.SetThrottle(connectionID, 0)
 	return nil
 }
@@ -397,7 +388,7 @@ func (r *Router) Definition(ctx context.Context, connectionID string, path model
 		})
 }
 
-// SchemaColumns is P22c D1/D2's schema-wide sibling of Describe.
+// SchemaColumns is P22c / schema-wide sibling of Describe.
 func (r *Router) SchemaColumns(ctx context.Context, connectionID string, path model.NodePath) ([]model.RelationColumns, error) {
 	adapter, err := requireLiveAdapter(connectionID)
 	if err != nil {
@@ -429,8 +420,8 @@ func (r *Router) SchemaColumns(ctx context.Context, connectionID string, path mo
 	return relations, nil
 }
 
-// KeyTypes is P63 §4.3's tree.Backend method — mirrors SchemaColumns' shape, uncached (tree/
-// service.go's own KeyTypes never reads/writes the metadata cache, see its doc comment).
+// KeyTypes is tree.Backend method — mirrors SchemaColumns' shape, uncached (tree/ service.go's
+// own KeyTypes never reads/writes the metadata cache, see its doc comment).
 func (r *Router) KeyTypes(ctx context.Context, connectionID string, paths []model.NodePath) ([]string, error) {
 	adapter, err := requireLiveAdapter(connectionID)
 	if err != nil {
@@ -504,8 +495,8 @@ func (r *Router) RedactStatement(connectionID, statement string) (string, bool) 
 
 // ---- bridge.Canceller ----
 
-// Cancel asks the in-process scheduler — the only place an op can be running now that P58f's
-// Phase 4 deleted the Node engine child it used to fall back to.
+// Cancel asks the in-process scheduler — the only place an op can be running now that Phase 4
+// deleted the Node engine child it used to fall back to.
 func (r *Router) Cancel(ctx context.Context, opID string) (bool, error) {
 	return r.host.CancelOp(ctx, opID)
 }

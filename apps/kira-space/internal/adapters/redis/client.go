@@ -37,9 +37,7 @@ func resolveFields(cfg model.ResolvedConnectionConfig, log func(level, message s
 	var host, username, password, database string
 	var port int
 	// uriWantsTLS is true only for the standard `rediss://` scheme — the universally documented
-	// spelling for a TLS Redis connection. Previously this parser never read the scheme at all, so
-	// a rediss:// URI silently connected in plaintext (with the password on the wire) whenever no
-	// sslmode option happened to be set.
+	// spelling for a TLS Redis connection.
 	uriWantsTLS := false
 
 	if cfg.Mode == "uri" && cfg.URI != nil && *cfg.URI != "" {
@@ -262,9 +260,8 @@ func (s *dbConnectionSet) primary(ctx context.Context) (*goredis.Client, func(),
 // isReadOnlyCommand answers the read-only guard by asking Redis's own COMMAND table rather than
 // hand-maintaining a read/write command list — the server is authoritative, including for Lua
 // scripts (EVAL/EVALSHA/FCALL) and admin commands, which COMMAND INFO already flags as
-// non-readonly.
-// The table is fetched once per connection set and cached; command flags don't change mid-session.
-// An unrecognized command name is treated as a write (deny by default) rather than assumed safe.
+// non-readonly. An unrecognized command name is treated as a write (deny by default) rather than
+// assumed safe.
 func (s *dbConnectionSet) isReadOnlyCommand(ctx context.Context, client *goredis.Client, name string, args []string) bool {
 	s.cmdMu.Lock()
 	defer s.cmdMu.Unlock()

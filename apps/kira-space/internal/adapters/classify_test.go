@@ -52,9 +52,6 @@ func TestClassifySQL(t *testing.T) {
 		{"embedded semicolon is unknown", "SELECT 1; DROP TABLE t", adapters.ClassUnknown},
 		{"embedded semicolon mid-statement", "DROP TABLE t; SELECT 1", adapters.ClassUnknown},
 
-		// M6 finding #1 (critical): a comment marker hidden inside a string literal must not be
-		// read as a real comment, swallowing the real embedded ";" that follows and letting the
-		// statement misclassify as a plain read.
 		{"block comment marker inside a string is not a real comment", "SELECT '/*' AS a; CREATE TABLE pwned(x int)", adapters.ClassUnknown},
 		{"line comment marker inside a string is not a real comment", "SELECT '--' ; DROP TABLE users", adapters.ClassUnknown},
 		{"dollar-quoted string hides no comment marker either", "SELECT $$/*$$ ; DROP TABLE users", adapters.ClassUnknown},
@@ -93,9 +90,6 @@ func TestClassifySQL(t *testing.T) {
 		{"explain analyze select is a read", "EXPLAIN ANALYZE SELECT * FROM t", adapters.ClassRead},
 		{"explain analyze create is ddl", "EXPLAIN ANALYZE CREATE TABLE t (id int)", adapters.ClassDDL},
 
-		// M6 finding #2 (high): Postgres's parenthesised EXPLAIN option-list form must also be
-		// recognized as running the target statement when ANALYZE is one of the options — the
-		// token right after EXPLAIN there is "(ANALYZE)"/"(ANALYZE,", never bare "ANALYZE".
 		{"explain parenthesized analyze delete is a write", "EXPLAIN (ANALYZE, BUFFERS) DELETE FROM users", adapters.ClassWrite},
 		{"explain parenthesized bare analyze delete is a write", "EXPLAIN (ANALYZE) DELETE FROM users", adapters.ClassWrite},
 		{"explain parenthesized analyze select is a read", "EXPLAIN (ANALYZE) SELECT * FROM t", adapters.ClassRead},
@@ -139,7 +133,7 @@ func TestClassifySQL(t *testing.T) {
 		{"postgres E-string backslash-escaped quote hides a real semicolon and delete", `SELECT E'\' -- ' ; DELETE FROM t`, adapters.ClassUnknown},
 		{"lowercase e-string backslash-escaped quote hides a real semicolon", `SELECT e'\' -- ' ; DELETE FROM t`, adapters.ClassUnknown},
 
-		// P168 Part 3 F3: ANALYSE executes the target, and WITH ... SELECT INTO creates a table.
+		// F3: ANALYSE executes the target, and WITH... SELECT INTO creates a table.
 		{"explain analyse delete is a write", "EXPLAIN ANALYSE DELETE FROM t", adapters.ClassWrite},
 		{"explain parenthesized analyse delete is a write", "EXPLAIN (ANALYSE) DELETE FROM t", adapters.ClassWrite},
 		{"explain parenthesized analyse with options", "EXPLAIN (BUFFERS, ANALYSE) DELETE FROM t", adapters.ClassWrite},

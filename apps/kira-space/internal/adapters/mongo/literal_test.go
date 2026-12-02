@@ -1,8 +1,4 @@
 // The table-driven oracle for literal.go, written before literal.go itself.
-// Case groups mirror docs/HISTORY.md's bar exactly: every escape, both
-// quote styles, both comment forms, trailing commas, the six constructors with and without an
-// argument, the thirteen EJSON wrapper keys, and the position-bearing error messages ported
-// byte-for-byte from src/engine/adapters/mongo/literal.ts.
 package mongo_test
 
 import (
@@ -185,9 +181,8 @@ func TestLiteral_BareIdentifierRejected(t *testing.T) {
 }
 
 func TestLiteral_ObjectIdWithoutParensRejected(t *testing.T) {
-	// No call parentheses: the lookahead in ParseValue means a bare `ObjectId` is not a
-	// constructor call and falls through to the same rejection as any other bare word
-	// (literal.ts:177).
+	// No call parentheses: the lookahead in ParseValue means a bare `ObjectId` is not a constructor
+	// call and falls through to the same rejection as any other bare word (literal.ts:177).
 	_, err := mongo.ParseJSON5Literal("ObjectId")
 	wantQueryError(t, err, `Unrecognized identifier “ObjectId” at position 0.`)
 }
@@ -327,7 +322,7 @@ func looksStillWrapped(d bson.D, key string) bool {
 
 func TestLiteral_EJSONRefWrapper(t *testing.T) {
 	// $ref/$id is the one wrapper shaped as a sub-document rather than a scalar (a DBRef) — still
-	// exercised so all thirteen keys have a case, per §5.5.
+	// exercised so all thirteen keys have a case,
 	d, err := mongo.ParseDocumentLiteral(`{v: {"$ref": "widgets", "$id": "` + `507f191e810c19729de860ea` + `"}}`)
 	if err != nil {
 		t.Fatalf("ParseDocumentLiteral: %v", err)

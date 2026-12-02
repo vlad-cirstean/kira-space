@@ -33,7 +33,7 @@ func expectColumn(c model.ColumnMeta, quoted string) (string, bool) {
 	return quoted, !singlePrecision.MatchString(strings.ToLower(c.DataType))
 }
 
-// preview is mutate.ts's preview — synchronous (D6): no catalog lookup, no network.
+// preview is mutate.ts's preview — synchronous: no catalog lookup, no network.
 func preview(plan model.MutationPlan) ([]string, error) {
 	database, table, err := adapters.ResolveDatabaseTablePath(plan.Path)
 	if err != nil {

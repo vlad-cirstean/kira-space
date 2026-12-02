@@ -23,7 +23,7 @@ func literalRenderer(name string, value *string, _ *[]any) (string, error) {
 	return adapters.LiteralRenderer(name, value)
 }
 
-// preview is mutate.ts's preview — synchronous (D6): no catalog lookup, no network.
+// preview is mutate.ts's preview — synchronous: no catalog lookup, no network.
 func preview(plan model.MutationPlan) ([]string, error) {
 	database, table, err := adapters.ResolveDatabaseTablePath(plan.Path)
 	if err != nil {
@@ -33,9 +33,8 @@ func preview(plan model.MutationPlan) ([]string, error) {
 	return adapters.PreviewSQLMutation(plan, relationSQL, literalRenderer, quoteIdent)
 }
 
-// mutate is mutate.ts's own — D25: BEGIN IMMEDIATE, not a deferred BEGIN, so a contended file fails
-// before a single row has changed rather than mid-batch. Issued on the op's own dedicated
-// *sql.Conn (the one runOnConn already obtained), which is what makes the transaction real.
+// mutate is mutate.ts's own — BEGIN IMMEDIATE, not a deferred BEGIN, so a contended file fails
+// before a single row has changed rather than mid-batch.
 func mutate(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, readOnly bool, plan model.MutationPlan) (model.MutationResult, error) {
 	resolve := func() (relationSQL, qualifiedName string, columns []model.ColumnMeta, primaryKey []string, err error) {
 		database, table, err := adapters.ResolveDatabaseTablePath(plan.Path)
@@ -69,9 +68,8 @@ func mutate(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, readOnly bo
 		_, _ = runCommand(cleanupCtx, conn, "ROLLBACK", nil, op, true)
 	}
 
-	// D23: the table's own rowid, even when it exists and is used internally for keyset paging, is
-	// never an acceptable key here — it is not a column the renderer ever shows. ValidateMutationOps
-	// (inside RunRelationalMutate) enforces that against target.Columns/PrimaryKey as before.
+	// the table's own rowid, even when it exists and is used internally for keyset paging, is never
+	// an acceptable key here — it is not a column the renderer ever shows.
 	return adapters.RunRelationalMutate(ctx, op, readOnly, plan, adapters.RelationalMutateDeps{
 		Resolve: resolve, Quote: quoteIdent, Placeholder: questionPlaceholder,
 		TypeClassFor: typeClassFor, LiteralRenderer: literalRenderer,

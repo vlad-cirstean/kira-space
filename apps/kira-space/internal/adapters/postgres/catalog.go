@@ -95,7 +95,7 @@ func listDatabases(ctx context.Context, exec queryExec, currentDatabase string) 
 	return nodes, err
 }
 
-// listSchemas is catalog.ts's listSchemas. D15: system schemas are hidden.
+// listSchemas is catalog.ts's listSchemas. system schemas are hidden.
 func listSchemas(ctx context.Context, exec queryExec, databaseSegment string) ([]model.TreeNode, error) {
 	var nodes []model.TreeNode
 	err := exec(ctx, `SELECT nspname AS name
@@ -124,8 +124,8 @@ var relkindToNodeKind = map[string]string{
 	"r": "table", "p": "table", "v": "view", "m": "matview", "S": "sequence",
 }
 
-// listRelationsAndFunctions is catalog.ts's listRelationsAndFunctions. D15: a schema's children
-// are the objects themselves, no Tables/Views folder nodes; functions share the level.
+// listRelationsAndFunctions is catalog.ts's listRelationsAndFunctions. a schema's children are the
+// objects themselves, no Tables/Views folder nodes; functions share the level.
 func listRelationsAndFunctions(ctx context.Context, exec queryExec, databaseSegment, schema string) ([]model.TreeNode, error) {
 	var nodes []model.TreeNode
 	err := exec(ctx, `SELECT c.relname AS name, c.relkind,
@@ -160,8 +160,6 @@ func listRelationsAndFunctions(ctx context.Context, exec queryExec, databaseSegm
 					model.PathSegment{Kind: "schema", Name: schema},
 					model.PathSegment{Kind: kind, Name: name},
 				),
-				// P19 D5: a relation is a leaf — columns moved into the definition view — except
-				// a partitioned table, whose partitions nest under it.
 				HasChildren: relkind == "p", Detail: detail,
 			})
 			return nil
@@ -298,12 +296,11 @@ func listColumns(ctx context.Context, exec queryExec, schema, table string) ([]m
 	return columns, err
 }
 
-// listSchemaColumns is the SchemaColumns, the schema-wide widening of listColumns above:
-// the same join, minus the relname filter, plus one LEFT JOIN against pg_index to fold in
-// IsPrimaryKey (cheap — a single index lookup, not the full listIndexes/listForeignKeys graph
-// Describe pays for) so a completion source built from this can say "not null, pk" without a
-// second per-relation round trip. Every column here is byte-identical to what listColumns/Describe
-// reports for the same column.
+// listSchemaColumns is the SchemaColumns, the schema-wide widening of listColumns above: the same
+// join, minus the relname filter, plus one LEFT JOIN against pg_index to fold in IsPrimaryKey
+// (cheap — a single index lookup, not the full listIndexes/listForeignKeys graph Describe pays
+// for) so a completion source built from this can say "not null, pk" without a second per-relation
+// round trip.
 func listSchemaColumns(ctx context.Context, exec queryExec, schema string) ([]model.RelationColumns, error) {
 	byName := map[string]*model.RelationColumns{}
 	var order []string
@@ -381,7 +378,7 @@ type ReadTarget struct {
 	// PrimaryKey is nil when the relation has none.
 	PrimaryKey []string
 	// UniqueKeys are unique indexes whose columns are all NOT NULL — keyset tiebreaker
-	// candidates (D7).
+	// candidates.
 	UniqueKeys [][]string
 }
 
@@ -393,8 +390,6 @@ type QualifiedName struct {
 
 // getReadTarget is catalog.ts's getReadTarget — the read path's relation shape in one shot,
 // resolved fresh on every uncached read, in the same op, right before the data statement.
-// Sequential, not concurrent: pgx's *Conn, like node-postgres's Client, does not support
-// concurrent queries on one connection.
 func getReadTarget(ctx context.Context, exec queryExec, schema, relation string) (ReadTarget, error) {
 	info, err := getRelationInfo(ctx, exec, schema, relation)
 	if err != nil {
@@ -469,11 +464,8 @@ func queryForeignKeyEdges(ctx context.Context, exec queryExec, relOID, direction
 			}
 			meta := model.ForeignKeyMeta{Name: name, OnDelete: mapConstraintAction(onDelete), OnUpdate: mapConstraintAction(onUpdate)}
 			edge := foreignKeyEdge{meta: meta}
-			// Outbound: I am conrelid, so my own columns are conkey (columns) and the other
-			// table is confrelid (ref_*). Inbound: I am confrelid, so my own columns are
-			// confkey (ref_columns) and the other (referencing) table is conrelid (src_*) — the
-			// mirror image, keeping meta.Columns = mine, referencedSchema/Table = the other table,
-			// for both directions.
+			// Outbound: I am conrelid, so my own columns are conkey (columns) and the other table
+			// is confrelid (ref_*).
 			if direction == "inbound" {
 				edge.meta.Columns = refColumns
 				edge.meta.ReferencedColumns = columns
@@ -512,8 +504,8 @@ func listForeignKeys(ctx context.Context, exec queryExec, relOID, databaseSegmen
 	return edgesToForeignKeys(edges, databaseSegment), nil
 }
 
-// listReferencedBy is catalog.ts's listReferencedBy (D17): see queryForeignKeyEdges' own comment
-// for the inbound/outbound mirror-image rule.
+// listReferencedBy is catalog.ts's listReferencedBy: see queryForeignKeyEdges' own comment for the
+// inbound/outbound mirror-image rule.
 func listReferencedBy(ctx context.Context, exec queryExec, relOID, databaseSegment string) ([]model.ForeignKeyMeta, error) {
 	edges, err := queryForeignKeyEdges(ctx, exec, relOID, "inbound")
 	if err != nil {

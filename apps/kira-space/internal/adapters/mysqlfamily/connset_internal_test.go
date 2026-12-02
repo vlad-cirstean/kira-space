@@ -9,14 +9,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// White-box (package mysqlfamily) coverage for ConnSet.Acquire's per-connection lock.
-// A real dial (BuildConfig -> mysql.NewConnector -> db.Conn) needs a live
-// server, so these tests wire a fake Dial that hands back a pre-built connEntry instead, reaching
-// Acquire's cache-hit path the same way an already-open connection would, without ever touching the
-// network. *sql.Conn is never dereferenced by these tests (no query is ever run on it), so a nil
-// one is a faithful enough stand-in for "some already-open connection". The LRU/single-flight
-// behaviour of the pool underneath Acquire is covered once, generically, by internal/adapters's
-// own connset_test.go — not re-tested per adapter.
+// White-box (package mysqlfamily) coverage for ConnSet.Acquire's per-connection lock. A real dial
+// (BuildConfig -> mysql.NewConnector -> db.Conn) needs a live server, so these tests wire a fake
+// Dial that hands back a pre-built connEntry instead, reaching Acquire's cache-hit path the same
+// way an already-open connection would, without ever touching the network. *sql.Conn is never
+// dereferenced by these tests (no query is ever run on it), so a nil one is a faithful enough
+// stand-in for "some already-open connection".
 
 func connSetWithFakeEntries(entries map[string]*connEntry) *ConnSet {
 	return &ConnSet{inner: adapters.NewConnSet(adapters.ConnSetOptions[string, *connEntry]{

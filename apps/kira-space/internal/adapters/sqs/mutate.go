@@ -18,9 +18,8 @@ const (
 	bodyField    = "$body"
 	headersField = "$headers"
 	idField      = "messageId" // the row's key column is already the MessageId (read.go's pushMessage)
-	// F9: FIFO-only sentinels — AWS requires MessageGroupId on every SendMessage to a .fifo queue,
-	// and MessageDeduplicationId unless the queue has content-based dedup enabled. Neither has any
-	// non-FIFO meaning, so both stay optional/absent for a standard queue's own insert.
+	// F9: FIFO-only sentinels — AWS requires MessageGroupId on every SendMessage to a .fifo
+	// queue, and MessageDeduplicationId unless the queue has content-based dedup enabled.
 	messageGroupIDField         = "$messageGroupId"
 	messageDeduplicationIDField = "$messageDeduplicationId"
 )
@@ -47,8 +46,7 @@ func queueContentBasedDedupEnabled(ctx context.Context, client *sqs.Client, queu
 // resolveFIFOInsertFields is the fix: SendMessage never set MessageGroupId or
 // MessageDeduplicationId, both required by AWS on a .fifo queue (the former unconditionally, the
 // latter unless content-based dedup is on) — every FIFO insert failed with AWS's own opaque
-// rejection despite caps.CanInsert reporting true for every queue, FIFO included. A non-FIFO queue
-// name is untouched (nil, nil, no extra GetQueueAttributes round trip).
+// rejection despite caps.CanInsert reporting true for every queue, FIFO included.
 func resolveFIFOInsertFields(ctx context.Context, client *sqs.Client, queueURL, queueName string, values model.RowValues) (groupID, dedupID *string, err error) {
 	if !isFIFOQueueName(queueName) {
 		return nil, nil, nil

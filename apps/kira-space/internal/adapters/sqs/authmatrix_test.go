@@ -19,8 +19,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// clearAwsEnv/seedAmbientAwsEnv are testsupport.ClearAwsEnv/testsupport.SeedAmbientAwsEnv (P107
-// I2-28 — byte-identical to s3/authmatrix_test.go's own, moved to testsupport).
+// clearAwsEnv/seedAmbientAwsEnv are testsupport.ClearAwsEnv/testsupport.SeedAmbientAwsEnv.
 var (
 	clearAwsEnv       = testsupport.ClearAwsEnv
 	seedAmbientAwsEnv = testsupport.SeedAmbientAwsEnv
@@ -43,8 +42,8 @@ func TestSqs_AuthMatrix(t *testing.T) {
 				return c
 			},
 			// config.go's both-or-nothing: a lone access key with no secret is refused outright,
-			// before any connection attempt (P168 Part 4 F1) — it no longer falls back to the
-			// ambient credential chain.
+			// before any connection attempt — it no longer falls back to the ambient credential
+			// chain.
 			Expect: testsupport.Outcome{FailWith: adapters.CodeConnect},
 		},
 		{
@@ -80,10 +79,7 @@ func TestSqs_AuthMatrix(t *testing.T) {
 		{
 			// Every functional SQS test today runs URI mode (testsupport/sqs.go's own config is
 			// URI-only), so awscfg's fields branch had never served a data-plane request for this
-			// adapter either. Kept to one scenario deliberately: LocalStack does not enforce
-			// IAM at any configuration this fixture can drive (measured twice), so there is
-			// no least-privilege principal to cross this with — the same reason this table has no
-			// auth-posture rows at all.
+			// adapter either.
 			Name:      "fields mode, region set, ambient credentials",
 			Principal: seedAmbientAwsEnv,
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
@@ -145,9 +141,8 @@ func TestSqs_AuthMatrix(t *testing.T) {
 		},
 	})
 
-	// "options.endpoint absent" sends the request to real AWS, which this
-	// sandbox's outbound network cannot reach unassisted (a bare TCP route to AWS's own endpoints,
-	// not proxied).
+	// "options.endpoint absent" sends the request to real AWS, which this sandbox's outbound
+	// network cannot reach unassisted (a bare TCP route to AWS's own endpoints, not proxied).
 	t.Run("uri mode, valid credentials, options.endpoint absent (declined: needs real AWS network access)", func(t *testing.T) {
 		testsupport.RequireMatrix(t)
 		t.Skip("declined: reaching real AWS with no endpoint override depends on outbound network this sandbox does not have")

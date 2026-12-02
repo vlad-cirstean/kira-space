@@ -1,5 +1,5 @@
-// authmatrix_test.go is the complete (Tier 2) suite's own table for redis — P25 §2.6. Its axes
-// are ACL shape and db index; it has no "database name" at all.
+// authmatrix_test.go is the complete (Tier 2) suite's own table for redis — P25 Its axes are ACL
+// shape and db index; it has no "database name" at all.
 package redis_test
 
 import (
@@ -53,8 +53,8 @@ func TestRedis_AuthMatrix(t *testing.T) {
 			// that assertion.
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"database": "db0"}},
 			Then: []testsupport.Scenario{
-				// P25 §1.3's headline "most commonly recommended application ACL" — P25 proved only
-				// that it can connect. A read and a write must both work under it too.
+				// P25 headline "most commonly recommended application ACL" — P25 proved only that
+				// it can connect. A read and a write must both work under it too.
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "db0"), testsupport.Seg("key", "counter"))),
 				testsupport.MutateSucceeds(model.MutationPlan{
 					Path: testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "db0")),
@@ -66,7 +66,8 @@ func TestRedis_AuthMatrix(t *testing.T) {
 						},
 					}},
 				}, 1),
-				// P602: the lane's app-side write refusal holds under an ACL that allows the write itself.
+				// : the lane's app-side write refusal holds under an ACL that allows the write
+				// itself.
 				testsupport.ReadLaneRefusesWrite(testsupport.ReadLaneCase{
 					Path: testsupport.NodePath(f.Config.ID), Write: "SET kira_lane_probe 1", WantErr: "read-only",
 				}),
@@ -97,10 +98,9 @@ func TestRedis_AuthMatrix(t *testing.T) {
 			// Deviation from the plan's own row: it asserts "~* +@read" connects post-fix. Verified
 			// against a real container that it still does not — PING (the "left fatal,
 			// deliberately") is in Redis's @connection/@fast categories, not @read, so a bare
-			// +@read grant was never enough even before this phase, matching the transcript
-			// for "~* +@read +client|setname" (still NOPERM on ping there too, pre-fix). Dropping
+			// +@read grant was never enough even before this phase, matching the transcript for "~*
+			// +@read +client|setname" (still NOPERM on ping there too, pre-fix). Dropping
 			// ClientName only removed the *first* blocker for a read-only ACL; PING remains one.
-			// This row now asserts the real, current behaviour rather than the plan's claim.
 			Name:      "ACL user ~* +@read (still fails: PING is not in @read)",
 			Principal: testsupport.RedisAclUser("p25_matrix_read_only", "p25_pw", "~*", "+@read"),
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
@@ -120,12 +120,11 @@ func TestRedis_AuthMatrix(t *testing.T) {
 			Then: []testsupport.Scenario{
 				{
 					// redis/errors.go's authPrefixRE maps *every* NOPERM (command-category or
-					// key-pattern) to E_AUTH, not merely a credential failure — verified directly.
-					// So a permission refusal from a missing keyspace pattern still surfaces as
-					// E_AUTH today; the fix only concerned Connect's own probe sequence, not this
-					// broader "every NOPERM is E_AUTH" mapping, which is a real permission/auth
-					// conflation of its own. This case is left asserting the real, current
-					// behaviour rather than the not-yet-true "not E_AUTH".
+					// key-pattern) to E_AUTH, not merely a credential failure — verified
+					// directly. So a permission refusal from a missing keyspace pattern still
+					// surfaces as E_AUTH today; the fix only concerned Connect's own probe
+					// sequence, not this broader "every NOPERM is E_AUTH" mapping, which is a real
+					// permission/auth conflation of its own.
 					Name: "Read of a key fails, and today that is coded E_AUTH (not yet distinguished from a credential failure)",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 						_, err := a.Read(context.Background(), adapters.ReadRequest{
@@ -188,9 +187,8 @@ func TestRedis_AuthMatrix(t *testing.T) {
 				c.Database = testsupport.Strp("mydb")
 				return c
 			},
-			// §1.3's own adjacent, not-fixed observation: a non-numeric database is silently
-			// treated as index 0 (strconv.Atoi's error discarded). Pinned here as known, so a
-			// later phase changing it breaks a test on purpose rather than silently.
+			// adjacent, not-fixed observation: a non-numeric database is silently treated as index
+			// 0 (strconv.Atoi's error discarded).
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"database": "db0"}},
 		},
 		{

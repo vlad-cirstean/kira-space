@@ -30,9 +30,9 @@ type connState struct {
 	readOnly bool
 }
 
-// Adapter is index.ts's SqliteAdapter — P35 D17/D18: stands alone, no "family" pattern (that
-// exists in mysqlfamily/ because two engines share one wire protocol and one driver, P34 D7).
-// SQLite shares neither with anything.
+// Adapter is index.ts's SqliteAdapter — /stands alone, no "family" pattern (that exists in
+// mysqlfamily/ because two engines share one wire protocol and one driver, ). SQLite shares neither
+// with anything.
 type Adapter struct {
 	deps adapters.Deps
 
@@ -115,8 +115,8 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	}
 	db.SetMaxOpenConns(1)
 
-	// P13 D1: assigned before anything is opened, not after the probe succeeds — the handle must
-	// be reachable by Disconnect from the instant sql.Open's own lazy dial could happen.
+	// assigned before anything is opened, not after the probe succeeds — the handle must be
+	// reachable by Disconnect from the instant sql.Open's own lazy dial could happen.
 	a.setConnected(db, path, cfg.ReadOnly)
 
 	conn, err := db.Conn(ctx)
@@ -144,7 +144,7 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 		return adapters.ConnectInfo{}, adapters.Contract("connect probe returned no rows", nil)
 	}
 
-	// D6: read-only pragma reads for the connection tooltip — never written by this adapter.
+	// read-only pragma reads for the connection tooltip — never written by this adapter.
 	var journalMode string
 	_ = runRows(ctx, conn, "PRAGMA journal_mode", nil, op, false, func(r *sql.Rows) error {
 		return r.Scan(&journalMode)
@@ -215,15 +215,16 @@ func (a *Adapter) Disconnect(ctx context.Context) error {
 	return nil
 }
 
-// runOnConn is the cancellation design B8/P58 D8 exists for: every statement runs on a context the
-// adapter owns, derived from Background rather than from the op's own ctx. adapterhost.Host.CancelOp
-// cancels the op context first (unblocking the caller immediately) and then calls Cancel(opID) —
-// and only that second step may reach the statement, or "cancelled" would mean "we stopped
-// waiting", not "the server actually stopped". modernc.org/sqlite's own interruptOnDone semantics
-// turn cancelling driverCtx into a real sqlite3_interrupt on this op's own dedicated *sql.Conn, so
-// it can only ever reach the statement it was aimed at (P58 D8's third part: a conn per op, not a
-// shared pinned one — mysqlfamily's and postgres's own dedicated connection is pinned per adapter
-// instance instead, since their cancellation goes through a side connection, not sqlite3_interrupt).
+// runOnConn is the cancellation design B8/ exists for: every statement runs on a context the
+// adapter owns, derived from Background rather than from the op's own ctx.
+// adapterhost.Host.CancelOp cancels the op context first (unblocking the caller immediately) and
+// then calls Cancel(opID) — and only that second step may reach the statement, or "cancelled"
+// would mean "we stopped waiting", not "the server actually stopped". modernc.org/sqlite's own
+// interruptOnDone semantics turn cancelling driverCtx into a real sqlite3_interrupt on this op's
+// own dedicated *sql.Conn, so it can only ever reach the statement it was aimed at ( third part: a
+// conn per op, not a shared pinned one — mysqlfamily's and postgres's own dedicated connection is
+// pinned per adapter instance instead, since their cancellation goes through a side connection, not
+// sqlite3_interrupt).
 func runOnConn[T any](ctx context.Context, a *Adapter, opID string, fn func(context.Context, *sql.Conn) (T, error)) (T, error) {
 	var zero T
 	db := a.state.Load().db
@@ -277,7 +278,7 @@ func runOnConn[T any](ctx context.Context, a *Adapter, opID string, fn func(cont
 
 // Cancel is index.ts's cancel — B8's second half. caps.Cancel is true because this actually
 // interrupts a running statement, a change from the TypeScript adapter, whose node:sqlite had no
-// sqlite3_interrupt at all (P58 D8).
+// sqlite3_interrupt at all.
 func (a *Adapter) Cancel(_ context.Context, opID string) (bool, error) {
 	a.mu.Lock()
 	cancel, ok := a.runningByOp[opID]
@@ -318,8 +319,8 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 
 		objectSegment := segments[1]
 		if len(segments) == 2 {
-			// Rule 5 (Adapter doc comment): every relation is a leaf (P19 D5) — its columns live
-			// in the definition view, not the tree.
+			// Rule 5 (Adapter doc comment): every relation is a leaf — its columns live in the
+			// definition view, not the tree.
 			return adapters.LeafChildren(objectSegment.Kind, leafObjectKinds)
 		}
 
@@ -375,8 +376,8 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	})
 }
 
-// SchemaColumns is P22c D1's schema-wide sibling of Describe: every relation in the database
-// together with its columns, in one round trip.
+// SchemaColumns is P22c schema-wide sibling of Describe: every relation in the database together
+// with its columns, in one round trip.
 func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error) {
 	segs, err := adapters.RequirePath(path, "schemaColumns", adapters.Seg("database"))
 	if err != nil {

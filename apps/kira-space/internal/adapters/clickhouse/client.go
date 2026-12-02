@@ -16,8 +16,7 @@ import (
 // session). `readonly` is not here: query.go sends it per request, never on Cancel's KILL QUERY.
 // output_format_json_quote_64bit_integers and output_format_json_validate_utf8 are gone: a
 // readonly=1 profile refuses to change either (measured), catalog SQL casts 64-bit columns with
-// toString and Go's JSON decode already replaces invalid UTF-8. A readonly=1 profile gets
-// no settings at all (query.go buildURL).
+// toString and Go's JSON decode already replaces invalid UTF-8.
 var fixedSettings = map[string]string{
 	"show_table_uuid_in_table_create_query_if_not_nil": "0",
 	"date_time_output_format":                          "simple",
@@ -97,17 +96,15 @@ func targetFromFields(cfg model.ResolvedConnectionConfig) (host, database, usern
 	return cfg.Host, cfg.Database, cfg.Username, cfg.Password, cfg.Port
 }
 
-// resolveScheme is resolveTarget's own sslmode switch — D12: sslmode's only real distinction here
-// is http vs https; require/verify-full/prefer all just mean "speak https", the same collapsed
+// resolveScheme is resolveTarget's own sslmode switch — sslmode's only real distinction here is
+// http vs https; require/verify-full/prefer all just mean "speak https", the same collapsed
 // distinction client.ts's own comment already committed to for this driver.
 func resolveScheme(options map[string]any) (string, error) {
-	// `prefer` is a valid, documented value for
-	// every other engine (postgres/mysqlfamily/redis/mongo/kafka) — ClickHouse rejecting it
-	// was the one adapter out of step, and since Options only ever comes from a connection
-	// string's own query parameters (there is no fields-mode sslmode UI), a user carrying one
-	// connection-string style across engines hit this immediately. ClickHouse has no
-	// plaintext-with-opportunistic-upgrade transport, so `prefer` means the same as `require`
-	// here, same as it already does for postgres/mysqlfamily.
+	// `prefer` is a valid, documented value for every other engine
+	// (postgres/mysqlfamily/redis/mongo/kafka) — ClickHouse rejecting it was the one adapter out
+	// of step, and since Options only ever comes from a connection string's own query parameters
+	// (there is no fields-mode sslmode UI), a user carrying one connection-string style across
+	// engines hit this immediately.
 	_, sslEnabled, err := adapters.ParseSSLMode(options, "clickhouse", "require", "prefer", "verify-full")
 	if err != nil {
 		return "", err

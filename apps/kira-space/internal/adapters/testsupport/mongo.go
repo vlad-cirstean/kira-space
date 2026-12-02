@@ -16,12 +16,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// packages/db-fixtures/support/mongo.ts's own constants, ported verbatim (C21) — this Go seeder re-expresses
-// that TS function rather than reading a shared fixture file, since Mongo has no .sql-file seeding
-// path.
-//
-// MongoImage stays on 7.0: 8.x/9.x exit at startup on kernels 6.19-7.0.13 (SERVER-125742). Do not bump
-// until no runner kernel is in that range.
+// packages/db-fixtures/support/mongo.ts's own constants, ported verbatim — this Go seeder
+// re-expresses that TS function rather than reading a shared fixture file, since Mongo has no
+// .sql-file seeding path. Do not bump until no runner kernel is in that range.
 const (
 	MongoImage             = "mongo:7.0.45"
 	mongoRootUsername      = "root"
@@ -46,7 +43,7 @@ type MongoFixture struct {
 	container testcontainers.Container
 }
 
-// ConnectionID satisfies hasConnectionID (P107 I2-28, FixtureNodePath's own constraint).
+// ConnectionID satisfies hasConnectionID ( I2-28, FixtureNodePath's own constraint).
 func (f MongoFixture) ConnectionID() string { return f.Config.ID }
 
 var mongoMemo = fixture[MongoFixture]{reset: resetMongo}
@@ -72,17 +69,14 @@ func startMongo() (*MongoFixture, error) {
 			"MONGO_INITDB_ROOT_USERNAME": mongoRootUsername,
 			"MONGO_INITDB_ROOT_PASSWORD": mongoRootPassword,
 		},
-		// With MONGO_INITDB_ROOT_USERNAME set, the entrypoint boots a
-		// temporary auth-less instance to create the root user, shuts it down, then starts the
-		// real instance with --auth — waiting for only the first "Waiting for connections" gets a
-		// refused connection a moment later. The module's own default wait strategy resolves on
-		// that throwaway first boot; this is spelled out explicitly instead.
-		//
-		// Case-insensitive on purpose. 4.4+ logs structured JSON with
-		// "msg":"Waiting for connections" (capital W, verified against mongo:7.0.45); 4.2's plain-text
-		// logging spells the identical line lowercase — "waiting for connections on port 27017"
-		// (verified against mongo:4.2) — and the exact-case match above never saw it, timing out at
-		// 0/2 occurrences. A regex match with (?i) covers both without needing two wait strategies.
+		// With MONGO_INITDB_ROOT_USERNAME set, the entrypoint boots a temporary auth-less instance
+		// to create the root user, shuts it down, then starts the real instance with --auth —
+		// waiting for only the first "Waiting for connections" gets a refused connection a moment
+		// later. Case-insensitive on purpose. 4.4+ logs structured JSON with "msg":"Waiting for
+		// connections" (capital W, verified against mongo:7.0.45); 4.2's plain-text logging spells
+		// the identical line lowercase — "waiting for connections on port 27017" (verified
+		// against mongo:4.2) — and the exact-case match above never saw it, timing out at 0/2
+		// occurrences. A regex match with (?i) covers both without needing two wait strategies.
 		WaitingFor: wait.ForLog("(?i)waiting for connections").AsRegexp().WithOccurrence(2).WithStartupTimeout(mongoStartupTimeout),
 	}
 	container, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
@@ -225,8 +219,8 @@ func seedMongo(ctx context.Context, db *mongodriver.Database) error {
 		return err
 	}
 
-	// P27 §5/D22: a document well past MaxCellBytes (64 KB) on a multi-row page, so a
-	// real read exercises the tree's raw-text fallback rather than a synthetic string.
+	// P27 /a document well past MaxCellBytes (64 KB) on a multi-row page, so a real read exercises
+	// the tree's raw-text fallback rather than a synthetic string.
 	oversizedID, err := bson.ObjectIDFromHex(hexID(900))
 	if err != nil {
 		return err
@@ -260,7 +254,7 @@ func seedMongo(ctx context.Context, db *mongodriver.Database) error {
 		return err
 	}
 
-	// P19 D17: a validated collection so the definition view's Validation section has both a real
+	// a validated collection so the definition view's Validation section has both a real
 	// $jsonSchema (rendered as a field table) and validationLevel/validationAction to show.
 	validator := bson.D{{Key: "$jsonSchema", Value: bson.D{
 		{Key: "bsonType", Value: "object"},

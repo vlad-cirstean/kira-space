@@ -34,9 +34,7 @@ var (
 	dockerProbeResult bool
 )
 
-// IsDockerAvailable is docker.ts's isDockerAvailable. Memoized per test binary (sync.Once): the
-// daemon does not appear or disappear mid-run, and this is called from every Start<Kind> plus
-// Prewarm — 144 call sites across the suite before this change, each a 60ms `docker info` shell-out.
+// IsDockerAvailable is docker.ts's isDockerAvailable.
 func IsDockerAvailable() bool {
 	dockerProbeOnce.Do(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), dockerProbeTimeout)
@@ -53,7 +51,7 @@ type PgFixture struct {
 	container testcontainers.Container
 }
 
-// ConnectionID satisfies hasConnectionID (P107 I2-28, FixtureNodePath's own constraint).
+// ConnectionID satisfies hasConnectionID ( I2-28, FixtureNodePath's own constraint).
 func (f PgFixture) ConnectionID() string { return f.Config.ID }
 
 var pgMemo fixture[PgFixture]
@@ -73,12 +71,8 @@ const (
 )
 
 // StartPostgres is postgres.ts's startPostgres. Skips the test (never a silent pass, never a hard
-// failure that makes go test ./internal/adapters/postgres unusable without Docker) when the
-// daemon is unreachable.
-//
-// Memoized process-wide by fixture[T] (bun:test's own beforeAll/afterAll-per-file precedent) —
-// termination is deliberately NOT wired to any one test's t.Cleanup: see fixture.go's
-// own doc comment for why. Call StopPostgres from the package's own TestMain instead.
+// failure that makes go test ./internal/adapters/postgres unusable without Docker) when the daemon
+// is unreachable.
 func StartPostgres(t *testing.T) *PgFixture {
 	return pgMemo.start(t, "postgres container", startPostgres)
 }

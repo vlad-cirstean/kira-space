@@ -6,10 +6,7 @@ import (
 	"strings"
 )
 
-// ImageFor returns the container image for kind. An on-demand compatibility run
-// (scripts/db-compat.sh) overrides the pinned default through KIRA_COMPAT_IMAGE_<KIND>; with the
-// variable unset every caller gets exactly the image it pinned, so `bun run test:go`
-// and CI are unchanged.
+// ImageFor returns the container image for kind.
 func ImageFor(kind, pinned string) string {
 	v := strings.TrimSpace(os.Getenv("KIRA_COMPAT_IMAGE_" + strings.ToUpper(kind)))
 	if v == "" {
@@ -20,9 +17,7 @@ func ImageFor(kind, pinned string) string {
 
 // ServerMajor returns the major-version component of the image tag resolved for kind ("17" for
 // postgres:17-alpine, "12" for mariadb:12.3, "8" for mongo:8.3), or "" when the tag carries no
-// leading number (":latest", a digest pin). Conformance suites build their own ServerVersion
-// assertion from it, so running against a different image still asserts the version that was
-// asked for instead of asserting nothing. See docs/HISTORY.md for the parsing rule.
+// leading number (":latest", a digest pin).
 func ServerMajor(kind, pinned string) string {
 	image := ImageFor(kind, pinned)
 	// A "@sha256:…" digest suffix is never the tag — strip it before hunting for a ":tag", so a
@@ -52,11 +47,9 @@ func lastSegment(image string) string {
 	return image
 }
 
-// VersionPattern builds the ^<prefix> <major>\. assertion a conformance suite's own
-// ServerVersion check runs against — "^PostgreSQL 17\." for major "17" — or falls back to
-// "^<prefix> \d+\." when ServerMajor could not derive one (P16 D4). Every kind whose pin is
-// wired through ImageFor uses this so the assertion tracks whichever image the compat run
-// actually asked for, instead of a version baked in at the time the suite was written.
+// VersionPattern builds the ^<prefix> <major>\. assertion a conformance suite's own ServerVersion
+// check runs against — "^PostgreSQL 17\." for major "17" — or falls back to "^<prefix> \d+\."
+// when ServerMajor could not derive one.
 func VersionPattern(prefix, major string) *regexp.Regexp {
 	digits := `\d+`
 	if major != "" {

@@ -15,10 +15,9 @@ const (
 )
 
 // Caps mirrors shared/caps.ts's Caps exactly — field order follows caps.ts's own declaration
-// order so the two files diff against each other. MaxPageSize is a pointer with
-// omitempty: a plain int without omitempty would emit "maxPageSize": 0 for the ten adapters that
-// have none, which capsSchema.parse (positive-int) rejects on the TypeScript side while the two
-// coexist.
+// order so the two files diff against each other. MaxPageSize is a pointer with omitempty: a plain
+// int without omitempty would emit "maxPageSize": 0 for the ten adapters that have none, which
+// capsSchema.parse (positive-int) rejects on the TypeScript side while the two coexist.
 type Caps struct {
 	Tabular         bool          `json:"tabular"`
 	Documents       bool          `json:"documents"`
@@ -30,9 +29,9 @@ type Caps struct {
 	SQL             bool          `json:"sql"`
 	Definition      bool          `json:"definition"`
 	Describe        bool          `json:"describe"`
-	// SchemaColumns: the adapter implements SchemaColumns() — P22c D1. true for the five SQL
-	// kinds (postgres/mariadb/mysql/sqlite/clickhouse); false for mongo (no field-level schema at
-	// all, F11) and every non-SQL kind.
+	// SchemaColumns: the adapter implements SchemaColumns — P22c. true for the five SQL kinds
+	// (postgres/mariadb/mysql/sqlite/clickhouse); false for mongo (no field-level schema at all,
+	// F11) and every non-SQL kind.
 	SchemaColumns bool               `json:"schemaColumns"`
 	Projection    bool               `json:"projection"`
 	ServerFilter  bool               `json:"serverFilter"`

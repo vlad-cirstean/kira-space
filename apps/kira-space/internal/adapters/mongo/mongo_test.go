@@ -1,7 +1,8 @@
 // Ported from packages/db-fixtures/mongo.spec.ts, case by case where practical — the spec's own
 // numbering is kept in each test's name so the two can be diffed. The four cases that carry the
 // most weight: the _id text/parser closure round-trip, byte-stable EJSON rendering, field order
-// surviving a read, and cancel asserted server-side via killOp — all four are here, none softened.
+// surviving a read, and cancel asserted server-side via killOp — all four are here, none
+// softened.
 package mongo_test
 
 import (
@@ -78,11 +79,11 @@ func connectedAdapter(t *testing.T, fixture *testsupport.MongoFixture) adapters.
 	return a
 }
 
-// nodePath is testsupport.FixtureNodePath instantiated for *MongoFixture (P107 I2-28).
+// nodePath is testsupport.FixtureNodePath instantiated for *MongoFixture ( I2-28).
 var nodePath = testsupport.FixtureNodePath[*testsupport.MongoFixture]
 
-// rootClient is a side connection for test-side assertions only (§1.6/C24: mutate_probe,
-// literal_probe and slow_probe are created per test from the root client, never widgets).
+// rootClient is a side connection for test-side assertions only (/C24: mutate_probe, literal_probe
+// and slow_probe are created per test from the root client, never widgets).
 func rootClient(t *testing.T, fixture *testsupport.MongoFixture) *mongodriver.Client {
 	t.Helper()
 	client, err := mongodriver.Connect(options.Client().ApplyURI(fixture.RootURI))
@@ -114,7 +115,7 @@ func TestMongo_ConnectDisconnect(t *testing.T) {
 	}
 }
 
-// P25 §2.1(1): the missing auth-failure case — wrong password is E_AUTH.
+// P25 (1): the missing auth-failure case — wrong password is E_AUTH.
 func TestMongo_Connect_AuthFailure(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	badCfg := fixture.Config
@@ -131,9 +132,9 @@ func TestMongo_Connect_AuthFailure(t *testing.T) {
 	}
 }
 
-// P25 §1.2/§2.1(2): a user created in `admin` with roles on kira_test cannot authenticate in
-// fields mode without options.authSource — the URI path is MongoDB's own defaultauthdb, not merely
-// the browse target. Regression test for buildURIFromFields's authSource handling.
+// P25 /(2): a user created in `admin` with roles on kira_test cannot authenticate in fields mode
+// without options.authSource — the URI path is MongoDB's own defaultauthdb, not merely the browse
+// target.
 func TestMongo_Connect_AuthSourceOption(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	root := rootClient(t, fixture)
@@ -429,15 +430,15 @@ func TestMongo_Read_Filter(t *testing.T) {
 	}
 }
 
-// A scalar _id filter (a single-document lookup) combined with a keyset
-// pagination token used to be silently dropped — read.go's old merge only recognized an existing
-// _id value shaped as an operator document, so a bare scalar failed that type assertion and the
-// keyset boundary condition overwrote it outright. A hand-minted token (matching the fingerprint
-// readPage itself computes from path/filter/sort/pageSize) exercises the exact request shape a
-// client legitimately resuming keyset pagination alongside a scalar _id filter would send, without
-// depending on the current UI's own token-reset behavior to ever construct one. widget-9's _id
-// sorts past widget-4 (the keyset boundary chosen below): if the scalar filter survives the merge,
-// only widget-9 comes back; if it was dropped, every widget past the boundary would match instead.
+// A scalar _id filter (a single-document lookup) combined with a keyset pagination token used to be
+// silently dropped — read.go's old merge only recognized an existing _id value shaped as an
+// operator document, so a bare scalar failed that type assertion and the keyset boundary condition
+// overwrote it outright. A hand-minted token (matching the fingerprint readPage itself computes
+// from path/filter/sort/pageSize) exercises the exact request shape a client legitimately resuming
+// keyset pagination alongside a scalar _id filter would send, without depending on the current UI's
+// own token-reset behavior to ever construct one. widget-9's _id sorts past widget-4 (the keyset
+// boundary chosen below): if the scalar filter survives the merge, only widget-9 comes back; if it
+// was dropped, every widget past the boundary would match instead.
 func TestMongo_Read_KeysetWithScalarIDFilter(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -540,14 +541,10 @@ func TestMongo_IDText_RoundTrips(t *testing.T) {
 	}
 
 	// Two real consumers of IDText's own output exist, and both must accept it: mutate.go's
-	// parseIdKey treats the text as a bare *value* (exactly
-	// mutate.ts's own "an _id is a value, not a document" comment — this is what "Copy _id" then
-	// "paste into the mutation key box" round-trips through); a filter box instead wraps it as
-	// {_id: <text>}, a genuine document, which is what "Copy _id" then "paste into the filter box"
-	// round-trips through. Neither path feeds the bare id text straight into ParseFilterObject:
-	// for an ObjectId that text is itself a one-key document ({"$oid": "..."}), and resolving it
-	// whole collapses to the scalar ObjectID, not a {_id: ...} filter — a real trap this test
-	// exists to keep documented rather than rediscovered.
+	// parseIdKey treats the text as a bare *value* (exactly mutate.ts's own "an _id is a value, not
+	// a document" comment — this is what "Copy _id" then "paste into the mutation key box"
+	// round-trips through); a filter box instead wraps it as {_id: <text>}, a genuine document,
+	// which is what "Copy _id" then "paste into the filter box" round-trips through.
 	check := func(name string, coll string, id any) {
 		text, err := mongoadapter.IDText(id)
 		if err != nil {
@@ -730,8 +727,8 @@ func TestMongo_Mutate_InsertUpdateDelete(t *testing.T) {
 	}
 }
 
-// mutate: an insert whose values carry no $document sentinel is E_UNSUPPORTED (rewritten per
-// §1.12 — mongo.spec.ts 16's own title was stale; mongoCaps.canInsert is true).
+// mutate: an insert whose values carry no $document sentinel is E_UNSUPPORTED (rewritten —
+// mongo.spec.ts 16's own title was stale; mongoCaps.canInsert is true).
 func TestMongo_Mutate_InsertWithoutDocumentSentinelIsUnsupported(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -777,13 +774,12 @@ func TestMongo_Mutate_DeleteZeroRowsIsError(t *testing.T) {
 	}
 }
 
-// mongo/adapter.go:60 sets a.readOnly from the config and nothing anywhere asserted
-// it — mongo and redis are the two writable adapters with no such test (every other writable
-// adapter has one: postgres, mysqlfamily, clickhouse, sqlite, s3). Preview is deliberately not
-// asserted here: unlike Mutate, no adapter's Preview ever consults readOnly — it is pure local text
-// generation that "never executes and never touches the network" by design (adapter.go's own
-// Adapter interface doc), so there is nothing for a read-only connection to change about its
-// output.
+// mongo/adapter.go:60 sets a.readOnly from the config and nothing anywhere asserted it — mongo
+// and redis are the two writable adapters with no such test (every other writable adapter has one:
+// postgres, mysqlfamily, clickhouse, sqlite, s3). Preview is deliberately not asserted here: unlike
+// Mutate, no adapter's Preview ever consults readOnly — it is pure local text generation that
+// "never executes and never touches the network" by design (adapter.go's own Adapter interface
+// doc), so there is nothing for a read-only connection to change about its output.
 func TestMongo_ReadOnlyConnectionCannotWrite(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	ro := fixture.Config
@@ -830,9 +826,7 @@ func TestMongo_ReadOnlyConnectionCannotWrite(t *testing.T) {
 }
 
 // Mongo's whole DDL analogue — Mutate an insert into a collection name that does not exist yet,
-// then Children(database) lists it, then Read returns the document, then Mutate deletes it. The
-// closest thing Mongo has to "does DDL reach the catalog", exercising catalog.go's
-// ListCollectionSpecifications against an object created in the same test.
+// then Children(database) lists it, then Read returns the document, then Mutate deletes it.
 func TestMongo_Mutate_InsertCreatesTheCollectionAndItAppearsInTheTree(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -922,7 +916,7 @@ func TestMongo_Console_Execute(t *testing.T) {
 	}
 }
 
-// P174: find stops at the result cap; exactly-cap results are not flagged.
+// : find stops at the result cap; exactly-cap results are not flagged.
 func TestMongo_Console_StopsAtResultCap(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -990,8 +984,8 @@ func TestMongo_Caps(t *testing.T) {
 	}
 }
 
-// P22c §4.1/D8: Mongo has no field-level schema — SchemaColumns is unreachable, and its own D8
-// mechanism (field names sampled from loaded documents) is a different one entirely.
+// P22c /Mongo has no field-level schema — SchemaColumns is unreachable, and its own mechanism
+// (field names sampled from loaded documents) is a different one entirely.
 func TestMongo_SchemaColumns_Unsupported(t *testing.T) {
 	a := newAdapter(t)
 	_, err := a.SchemaColumns(context.Background(), model.NodePath{}, adapters.NewOpCtx("op-schema-columns"))

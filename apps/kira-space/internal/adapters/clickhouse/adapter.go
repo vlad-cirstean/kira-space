@@ -34,7 +34,7 @@ type Adapter struct {
 
 	state adapters.Guarded[connState]
 
-	// tracker's Q is the bare query_id string (D8), not a thread id or backend pid.
+	// tracker's Q is the bare query_id string, not a thread id or backend pid.
 	tracker adapters.QueryTracker[string]
 }
 
@@ -60,8 +60,8 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	if err != nil {
 		return adapters.ConnectInfo{}, err
 	}
-	// P13 D1: assigned before the probe runs, not after it succeeds — Disconnect must reach the
-	// handle from the instant OpenClient returns.
+	// assigned before the probe runs, not after it succeeds — Disconnect must reach the handle
+	// from the instant OpenClient returns.
 	a.setConnected(handle)
 
 	rows, err := RunCatalogQuery[struct {
@@ -140,9 +140,8 @@ func (a *Adapter) nextQueryID(opID string, seq int) string {
 	return "kira-" + opID + "-" + strconv.Itoa(seq)
 }
 
-// trackerFor is index.ts's trackerFor (P13 D3): registers the running query_id and hands back its
-// own release. The identity check in the release closure is what makes a multi-statement op
-// (mutate's insert, console's "Run all") correct.
+// trackerFor is index.ts's trackerFor: registers the running query_id and hands back its own
+// release.
 func (a *Adapter) trackerFor(opID string) TrackQuery {
 	inner := a.tracker.TrackerFor(opID)
 	return func(q RunningQuery) func() {
@@ -197,7 +196,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 	objectSegment := segments[1]
 	if len(segments) == 2 {
 		// Adapter rule 5: Children returns [] for a leaf, never an error — a table/view/matview's
-		// columns live in describe()/definition() (P19 D5).
+		// columns live in describe()/definition().
 		if relationKinds[objectSegment.Kind] {
 			return adapters.TreeChildren{Nodes: []model.TreeNode{}}, nil
 		}
@@ -207,9 +206,9 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 	return adapters.TreeChildren{}, adapters.Contract("unrecognized path depth", nil)
 }
 
-// requireRelationPath is Describe/Definition/Read/Count's shared database/table path check (P113
-// G2) — the object segment accepts relationKinds's own set (table/view/matview), same as Children's
-// own leaf check above.
+// requireRelationPath is Describe/Definition/Read/Count's shared database/table path check — the
+// object segment accepts relationKinds's own set (table/view/matview), same as Children's own leaf
+// check above.
 func requireRelationPath(path model.NodePath, opName string) (databaseSegment, objectSegment model.PathSegment, err error) {
 	segs, err := adapters.RequirePath(path, opName, adapters.Seg("database"), adapters.Seg("table", "table", "view", "matview"))
 	if err != nil {
@@ -250,16 +249,16 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	return model.ObjectMeta{
 		Path: model.EncodePath(path.Segments), Kind: objectSegment.Kind, Name: objectSegment.Name,
 		QualifiedName: databaseSegment.Name + "." + objectSegment.Name, Columns: target.Columns,
-		// D18: a MergeTree PRIMARY KEY is a sparse index, not a uniqueness constraint (F16) — never
-		// claimed as ObjectMeta.PrimaryKey, even though individual columns still carry their own
-		// IsPrimaryKey badge... which toColumnMeta already always reports false too (D18/D23).
+		// a MergeTree PRIMARY KEY is a sparse index, not a uniqueness constraint — never claimed
+		// as ObjectMeta.PrimaryKey, even though individual columns still carry their own
+		// IsPrimaryKey badge... which toColumnMeta already always reports false too.
 		PrimaryKey: nil, ForeignKeys: []model.ForeignKeyMeta{}, ReferencedBy: []model.ForeignKeyMeta{},
 		Indexes: indexes, RowEstimate: totalRows, Comment: target.Comment,
 	}, nil
 }
 
-// SchemaColumns is P22c D1's schema-wide sibling of Describe: every relation in the database
-// together with its columns, in one round trip (well, two — relevantTables plus one schema-wide
+// SchemaColumns is P22c schema-wide sibling of Describe: every relation in the database together
+// with its columns, in one round trip (well, two — relevantTables plus one schema-wide
 // system.columns query — still orders of magnitude cheaper than a listColumnsRaw call per table).
 func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error) {
 	segs, err := adapters.RequirePath(path, "schemaColumns", adapters.Seg("database"))
@@ -318,8 +317,8 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 	return result, nil
 }
 
-// Count is index.ts's count — no getReadTarget call (D19/scenario 30): count() needs only the
-// qualified name, not the columns/engine/keys catalog round trips read() genuinely uses.
+// Count is index.ts's count — no getReadTarget call (/scenario 30): count needs only the
+// qualified name, not the columns/engine/keys catalog round trips read genuinely uses.
 func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error) {
 	databaseSegment, objectSegment, err := requireRelationPath(req.Path, "count")
 	if err != nil {
@@ -383,9 +382,9 @@ func (a *Adapter) KeyTypes(context.Context, []model.NodePath, *adapters.OpCtx) (
 	return nil, adapters.Unsupported("clickhouse", "key types")
 }
 
-// Cancel is index.ts's cancel — D7/D8: the KILL QUERY request never carries readonly, a second,
-// free HTTP request on the client's own connection pool (F7/F9), never scoped by this connection's
-// own read-only flag.
+// Cancel is index.ts's cancel — /the KILL QUERY request never carries readonly, a second, free
+// HTTP request on the client's own connection pool, never scoped by this connection's own read-only
+// flag.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	queryID, ok := a.tracker.PopRunning(opID)
 	handle := a.state.Load().handle

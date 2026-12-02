@@ -104,8 +104,8 @@ func constraintMetaFor(c constraintRow, cols []keyColumnRow) model.ConstraintMet
 }
 
 // listConstraints is definition.ts's listConstraints. MariaDB/MySQL have no
-// pg_get_constraintdef-style builtin (P19 D11) — the key-column list and the FK's referenced
-// table/columns are composed from information_schema itself.
+// pg_get_constraintdef-style builtin — the key-column list and the FK's referenced table/columns
+// are composed from information_schema itself.
 func listConstraints(ctx context.Context, exec queryExec, database, table string) ([]model.ConstraintMeta, error) {
 	constraints, err := fetchConstraintRows(ctx, exec, database, table)
 	if err != nil {

@@ -50,7 +50,7 @@ func listBuckets(ctx context.Context, client *s3.Client, scopedBucket string) ([
 	return nodes, nil
 }
 
-// prefixLister is the one *s3.Client method listPrefixChildren needs (P58f D14) — declared here so
+// prefixLister is the one *s3.Client method listPrefixChildren needs — declared here so
 // catalog_test.go can drive the truncation conjunction with a fake instead of a live server.
 type prefixLister interface {
 	ListObjectsV2(context.Context, *s3.ListObjectsV2Input, ...func(*s3.Options)) (*s3.ListObjectsV2Output, error)
@@ -121,8 +121,6 @@ func listPrefixChildren(ctx context.Context, client prefixLister, bucket string,
 	sort.Slice(objectNodes, func(i, j int) bool { return objectNodes[i].Name < objectNodes[j].Name })
 	prefixNodes = append(prefixNodes, objectNodes...)
 
-	// P43 iter2 F16/D21: true only when the round cap cut the listing short — never for an
-	// ordinary complete listing that happened to take fewer rounds.
 	if continuationToken != nil && rounds >= maxListRounds {
 		truncated := true
 		return adapters.TreeChildren{Nodes: prefixNodes, Truncated: &truncated}, nil

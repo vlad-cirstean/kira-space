@@ -45,7 +45,7 @@ var (
 	strp         = testsupport.Strp
 )
 
-// nodePath is testsupport.NodePath (P107 I2-28).
+// nodePath is testsupport.NodePath ( I2-28).
 var nodePath = testsupport.NodePath
 
 func newAdapter(t *testing.T) adapters.Adapter {
@@ -73,7 +73,7 @@ func TestSqlite(t *testing.T) {
 	fixture := testsupport.StartSqlite(t)
 	cfg := fixture.Config
 
-	// P168 Part 3 F9: Connect honours its ctx (Part 2's abort of an in-flight Connect depends on it).
+	// F9: Connect honours its ctx (Part 2's abort of an in-flight Connect depends on it).
 	t.Run("connect: a cancelled ctx aborts with E_CANCELLED and leaves nothing connected", func(t *testing.T) {
 		a := newAdapter(t)
 		ctx, cancel := context.WithCancel(context.Background())
@@ -90,8 +90,8 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// P168 Part 3 F8: ops racing Disconnect either run or are refused, never Add to a WaitGroup a
-	// Wait is already running on (a panic) or run on a database whose close is pending. Run with -race.
+	// F8: ops racing Disconnect either run or are refused, never Add to a WaitGroup a Wait is
+	// already running on (a panic) or run on a database whose close is pending. Run with -race.
 	t.Run("disconnect racing new ops neither panics nor leaks work onto a closing database", func(t *testing.T) {
 		for i := 0; i < 25; i++ {
 			a := newAdapter(t)
@@ -223,7 +223,7 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// P22c §4.1: SchemaColumns is Describe's schema-wide sibling — every relation in one container
+	// P22c: SchemaColumns is Describe's schema-wide sibling — every relation in one container
 	// together with its columns, in one query, never one per relation.
 	t.Run("SchemaColumns: relations with their columns, byte-identical to Describe", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
@@ -261,7 +261,7 @@ func TestSqlite(t *testing.T) {
 		}
 
 		// Every column's DataType (and IsPrimaryKey) must be byte-identical to what Describe
-		// reports for the same column — the property D6's shared supply depends on.
+		// reports for the same column — the property shared supply depends on.
 		meta, err := a.Describe(ctx, nodePath(cfg.ID, seg("database", "main"), seg("table", "order_items")), adapters.NewOpCtx("op-schema-columns-2"))
 		if err != nil {
 			t.Fatalf("Describe: %v", err)
@@ -363,7 +363,7 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// P168 Part 3 F4: a binary key's token must bind as raw bytes, not its 0x<hex> display text.
+	// F4: a binary key's token must bind as raw bytes, not its 0x<hex> display text.
 	t.Run("read: keyset over a blob primary key terminates and covers every row", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		ctx := context.Background()
@@ -479,9 +479,7 @@ func TestSqlite(t *testing.T) {
 	})
 
 	// caps.go declares ServerFilter/Projection both true; there was no Filter test at all before
-	// this, and Projection appeared only inside a value-codec test. Wired through scenarios.go's
-	// shared constructors rather than hand-rolled, so this scenario also backs Tier 2 via
-	// RunMatrix's own Then slices for the same capability.
+	// this, and Projection appeared only inside a value-codec test.
 	testsupport.RunScenarios(t, connectedAdapter(t, cfg), cfg,
 		testsupport.PingAnswers(),
 		testsupport.FilterNarrowsResult(
@@ -623,10 +621,10 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// P26 §3.3(3), including the CREATE INDEX step (worth taking here and nowhere else: SQLite is
-	// the engine where Describe's index list is cheapest to assert). One implementer trap from this
-	// package's own suite (query.go rejects a smuggled second statement in one string, ":494"): each
-	// DDL statement here is its own Statements element, never one semicolon-joined string.
+	// P26 (3), including the CREATE INDEX step (worth taking here and nowhere else: SQLite is the
+	// engine where Describe's index list is cheapest to assert). One implementer trap from this
+	// package's own suite (query.go rejects a smuggled second statement in one string, ":494"):
+	// each DDL statement here is its own Statements element, never one semicolon-joined string.
 	t.Run("execute: a DDL round trip is visible to the catalog", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		ctx := context.Background()
@@ -706,7 +704,7 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// P26 §3.3(4): a scratch table, so no seeded table is touched (§2.4).
+	// P26 (4): a scratch table, so no seeded table is touched.
 	t.Run("mutate: insert then delete round-trips", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		ctx := context.Background()
@@ -746,9 +744,9 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// P26 §3.3(5): a read-only connection's DSN carries mode=ro (client.go) — the honest
-	// SQLite-specific property of a refused write, extending the file-level assertion ":742" already
-	// makes for reads to a refused write: no -wal/-shm sidecar appears either.
+	// P26 (5): a read-only connection's DSN carries mode=ro (client.go) — the honest
+	// SQLite-specific property of a refused write, extending the file-level assertion ":742"
+	// already makes for reads to a refused write: no -wal/-shm sidecar appears either.
 	t.Run("read-only connection cannot run DDL, and creates no sidecar", func(t *testing.T) {
 		ro := cfg
 		ro.ReadOnly = true
@@ -958,9 +956,9 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// B8/P58 D8: cancel actually interrupts a running statement, and — the mattn-regression-class
-	// proof — a cancel is scoped to the op's own dedicated *sql.Conn, so an unrelated query on the
-	// same adapter right afterward succeeds rather than hanging on the pool's sole connection.
+	// B8/ cancel actually interrupts a running statement, and — the mattn-regression-class proof
+	// — a cancel is scoped to the op's own dedicated *sql.Conn, so an unrelated query on the same
+	// adapter right afterward succeeds rather than hanging on the pool's sole connection.
 	t.Run("cancel actually interrupts, and the adapter is immediately reusable afterward", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 
@@ -1190,7 +1188,7 @@ func sqliteExplainPlan(connID string) testsupport.Scenario {
 	})
 }
 
-// P680: bound parameters on the console path. The probes need no table beyond the seeded regions.
+// : bound parameters on the console path. The probes need no table beyond the seeded regions.
 func TestSqlite_BoundParams(t *testing.T) {
 	fixture := testsupport.StartSqlite(t)
 	testsupport.RunScenarios(t, connectedAdapter(t, fixture.Config), fixture.Config, sqliteBoundParams(fixture.Config.ID, true))

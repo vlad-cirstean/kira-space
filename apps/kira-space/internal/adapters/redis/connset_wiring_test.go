@@ -11,11 +11,10 @@ import (
 	goredis "github.com/redis/go-redis/v9"
 )
 
-// White-box (package redis) coverage for newDbConnectionSet's own wiring onto adapters.ConnSet:
-// the LRU/single-flight behaviour itself is covered once, generically, by
-// internal/adapters's own connset_test.go — this confirms get (via the real Dial/Close
-// closures newDbConnectionSet builds) still serializes concurrent dials for the same db index with
-// no real Redis server needed.
+// White-box (package redis) coverage for newDbConnectionSet's own wiring onto adapters.ConnSet: the
+// LRU/single-flight behaviour itself is covered once, generically, by internal/adapters's own
+// connset_test.go — this confirms get (via the real Dial/Close closures newDbConnectionSet
+// builds) still serializes concurrent dials for the same db index with no real Redis server needed.
 func TestGet_SingleFlightPerDbIndex(t *testing.T) {
 	old := redisPing
 	t.Cleanup(func() { redisPing = old })

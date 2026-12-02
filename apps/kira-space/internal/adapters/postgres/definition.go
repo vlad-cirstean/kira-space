@@ -116,8 +116,8 @@ type constraintRow struct {
 	name, def, contype string
 }
 
-// fetchConstraints is buildDefinition's constraint query, also the source for constraintMetas
-// (D11: same rows, zero extra round trips).
+// fetchConstraints is buildDefinition's constraint query, also the source for constraintMetas (same
+// rows, zero extra round trips).
 func fetchConstraints(ctx context.Context, exec queryExec, oid string) ([]constraintRow, error) {
 	var constraints []constraintRow
 	err := exec(ctx, `SELECT format('%I', con.conname) AS name, pg_get_constraintdef(con.oid, true) AS def,
@@ -172,10 +172,9 @@ func fetchIndexes(ctx context.Context, exec queryExec, oid string) ([]indexDDLRo
 
 type serialSeqRow struct{ col, seq string }
 
-// fetchSerialSequences resolves each column's nextval(...) sequence via pg_get_serial_sequence.
-// An identity column is excluded (attidentity): pg_get_serial_sequence returns its internal
-// sequence, which the identity clause recreates itself. The referenced sequence must exist before
-// CREATE TABLE runs, since the column's default resolves its ::regclass cast eagerly.
+// fetchSerialSequences resolves each column's nextval(...) sequence via pg_get_serial_sequence. The
+// referenced sequence must exist before CREATE TABLE runs, since the column's default resolves its
+// ::regclass cast eagerly.
 func fetchSerialSequences(ctx context.Context, exec queryExec, oid string, qname string) ([]serialSeqRow, error) {
 	var serialSequences []serialSeqRow
 	err := exec(ctx, `SELECT format('%I', a.attname) AS col, pg_get_serial_sequence($2::text, a.attname) AS seq
@@ -197,7 +196,7 @@ func fetchSerialSequences(ctx context.Context, exec queryExec, oid string, qname
 
 // buildTableStatements composes the CREATE SEQUENCE/TABLE/ALTER statements for objectKind ==
 // "table" and returns them alongside the constraint metas and a note when the table is itself a
-// partition. Statement append order drives the emitted DDL text (D11) and must stay exactly as-is.
+// partition. Statement append order drives the emitted DDL text and must stay exactly as-is.
 func buildTableStatements(ctx context.Context, exec queryExec, oid string, qname string, m relationMeta) ([]string, []model.ConstraintMeta, []string, error) {
 	columns, err := fetchColumns(ctx, exec, oid)
 	if err != nil {
@@ -306,10 +305,7 @@ func fetchComments(ctx context.Context, exec queryExec, oid string, qname, keywo
 }
 
 // buildDefinition is definition.ts's buildDefinition: composes a SourceText from the catalog —
-// there is no pg_get_tabledef. Every identifier and literal inside the emitted statements is
-// quoted by the server (format('%I'/'%L'), pg_get_constraintdef, pg_get_indexdef, pg_get_viewdef);
-// this file authors no quoting of its own. Queries run sequentially against exec — the same
-// single-connection rule describe() and getReadTarget() already document.
+// there is no pg_get_tabledef.
 func buildDefinition(ctx context.Context, exec queryExec, segments []model.PathSegment, schema string, objectKind, objectName string) (model.ObjectDefinition, error) {
 	info, err := getRelationInfo(ctx, exec, schema, objectName)
 	if err != nil {

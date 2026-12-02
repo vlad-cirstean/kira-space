@@ -7,11 +7,9 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// mariadb.go parses MariaDB's `EXPLAIN FORMAT=JSON` — same
-// statement spelling as MySQL's, a genuinely different response schema: every table sits
-// inside a nested_loop array (even a single-table query), wrapped in read_sorted_file/filesort for
-// a sort. The scalar cost field is named `cost` (≈ seconds under MariaDB 11.x's model) rather than
-// MySQL's cost_info.query_cost, and `filtered` is a plain number, not MySQL's string.
+// mariadb.go parses MariaDB's `EXPLAIN FORMAT=JSON` — same statement spelling as MySQL's, a
+// genuinely different response schema: every table sits inside a nested_loop array (even a
+// single-table query), wrapped in read_sorted_file/filesort for a sort.
 
 type mariadbRawTable struct {
 	TableName         *string  `json:"table_name"`
@@ -83,7 +81,7 @@ func mariadbTableNode(raw json.RawMessage, thresholdRows int, scans *[]float64) 
 		relationOrPlaceholder = *table.TableName
 	}
 
-	// D15: full scan / unused index.
+	// full scan / unused index.
 	pushIndexIssues(&node, relationOrPlaceholder, table.AccessType, table.PossibleKeys, table.Key)
 
 	if table.Rows != nil {
@@ -99,7 +97,7 @@ func mariadbEntryNode(entry mariadbLoopEntry, scans *[]float64, thresholdRows in
 		return &n
 	}
 
-	// D15: filesort — a read_sorted_file/filesort wrapper node is present.
+	// filesort — a read_sorted_file/filesort wrapper node is present.
 	if entry.ReadSortedFile != nil && entry.ReadSortedFile.Filesort != nil {
 		fs := entry.ReadSortedFile.Filesort
 		var child *Node

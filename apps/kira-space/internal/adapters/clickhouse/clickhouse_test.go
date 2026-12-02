@@ -38,7 +38,7 @@ var (
 	strp         = testsupport.Strp
 )
 
-// nodePath is testsupport.NodePath (P107 I2-28).
+// nodePath is testsupport.NodePath ( I2-28).
 var nodePath = testsupport.NodePath
 
 func newAdapter(t *testing.T) adapters.Adapter {
@@ -132,7 +132,7 @@ func TestClickHouse(t *testing.T) {
 			t.Fatalf("Children(root): %v", err)
 		}
 		dbNames := childNames(t, dbs)
-		// D15: system is genuinely browsable and kept, unlike mysql-family's own SYSTEM_SCHEMAS hiding.
+		// system is genuinely browsable and kept, unlike mysql-family's own SYSTEM_SCHEMAS hiding.
 		if !containsName(dbNames, "kira_test") || !containsName(dbNames, "default") || !containsName(dbNames, "system") {
 			t.Errorf("databases = %v, want kira_test, default and system all present", dbNames)
 		}
@@ -161,8 +161,8 @@ func TestClickHouse(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Describe: %v", err)
 		}
-		// D18: a MergeTree PRIMARY KEY is a sparse index, not a uniqueness constraint — never
-		// claimed as ObjectMeta.PrimaryKey.
+		// a MergeTree PRIMARY KEY is a sparse index, not a uniqueness constraint — never claimed
+		// as ObjectMeta.PrimaryKey.
 		if meta.PrimaryKey != nil {
 			t.Errorf("PrimaryKey = %v, want nil (D18)", meta.PrimaryKey)
 		}
@@ -180,7 +180,7 @@ func TestClickHouse(t *testing.T) {
 		}
 	})
 
-	// P22c §4.1: SchemaColumns is Describe's schema-wide sibling — every relation in one database
+	// P22c: SchemaColumns is Describe's schema-wide sibling — every relation in one database
 	// together with its columns, in one round trip, byte-identical to what Describe reports.
 	t.Run("SchemaColumns: relations with their columns, byte-identical to Describe", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
@@ -213,8 +213,8 @@ func TestClickHouse(t *testing.T) {
 			t.Error("order_summary (a view) has no columns")
 		}
 		for _, c := range orderItems.Columns {
-			// D18/D23: IsPrimaryKey is always false — a MergeTree PRIMARY KEY is a sparse index,
-			// not a uniqueness constraint, exactly like toColumnMeta's own per-object rule.
+			// /IsPrimaryKey is always false — a MergeTree PRIMARY KEY is a sparse index, not a
+			// uniqueness constraint, exactly like toColumnMeta's own per-object rule.
 			if c.IsPrimaryKey {
 				t.Errorf("column %q: IsPrimaryKey = true, want false (D18/D23)", c.Name)
 			}
@@ -363,8 +363,6 @@ func TestClickHouse(t *testing.T) {
 	})
 
 	// Projection/ServerFilter are both declared true in caps.go.
-	// Wired through scenarios.go's shared constructors rather than hand-rolled, so this scenario
-	// also backs Tier 2 via RunMatrix's own Then slices for the same capability.
 	testsupport.RunScenarios(t, connectedAdapter(t, cfg), cfg,
 		testsupport.PingAnswers(),
 		testsupport.FilterNarrowsResult(
@@ -381,7 +379,7 @@ func TestClickHouse(t *testing.T) {
 		chCapKill(fixture),
 	)
 
-	// P26 §3.1(3), the phase's flagship test for this adapter: catalog.go's own parser is exercised
+	// P26 (3), the phase's flagship test for this adapter: catalog.go's own parser is exercised
 	// only against strings this repo wrote (catalog_test.go); this is the one place it meets
 	// ClickHouse's own re-rendered create_table_query output for DDL this test itself issued.
 	t.Run("execute: a DDL round trip is visible to the catalog", func(t *testing.T) {
@@ -568,7 +566,7 @@ func TestClickHouse(t *testing.T) {
 		}
 	})
 
-	// P168 Part 3 F11: the *Strings formats render NULL as a sentinel a real string can equal.
+	// F11: the *Strings formats render NULL as a sentinel a real string can equal.
 	t.Run("NULL sentinel text: a real string is a value, a real NULL is NULL", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		ctx := context.Background()
@@ -613,8 +611,8 @@ func TestClickHouse(t *testing.T) {
 		}
 	})
 
-	// P168 Part 3 F12: a leading # comment, a parenthesised SELECT and a FROM-first query all
-	// return rows, like the --/block-comment forms.
+	// F12: a leading # comment, a parenthesised SELECT and a FROM-first query all return rows, like
+	// the --/block-comment forms.
 	t.Run("execute: # comment, parenthesised and FROM-first queries return rows", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		pages, err := a.Execute(context.Background(), model.ConsoleRequest{
@@ -632,7 +630,7 @@ func TestClickHouse(t *testing.T) {
 		}
 	})
 
-	// P168 Part 3 F13: a tab or newline in an identifier travels in a catalog query parameter.
+	// F13: a tab or newline in an identifier travels in a catalog query parameter.
 	t.Run("quoting: a table name containing a tab and a newline", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		ctx := context.Background()
@@ -667,7 +665,7 @@ func TestClickHouse(t *testing.T) {
 		}
 	})
 
-	// §5.5's own three highest-weight scenarios for judging B11, combined into one read.
+	// three highest-weight scenarios for judging B11, combined into one read.
 	t.Run("wide types: exact cell values, big integers keep every digit, NULL is not \"null\", NaN is not NULL", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		p, err := a.Read(context.Background(), adapters.ReadRequest{
@@ -724,10 +722,9 @@ func TestClickHouse(t *testing.T) {
 		}
 	})
 
-	// The scenario that must not be softened: a real slow
-	// query, a real KILL QUERY from a separate side connection's own HTTP request, and — the
-	// assertion that matters — system.processes confirms the query is gone afterward, not
-	// merely that the local call returned.
+	// The scenario that must not be softened: a real slow query, a real KILL QUERY from a separate
+	// side connection's own HTTP request, and — the assertion that matters — system.processes
+	// confirms the query is gone afterward, not merely that the local call returned.
 	t.Run("cancel, asserted server-side", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		side := connectedAdapter(t, cfg)
@@ -945,8 +942,7 @@ func chCapKill(fixture *testsupport.ClickHouseFixture) testsupport.Scenario {
 	}
 }
 
-// chExplainPlan: EXPLAIN PLAN plus EXPLAIN ESTIMATE on the lane. The estimate is granule based
-// (8192 rows), so the point bound is looser than the row-exact engines.
+// chExplainPlan: EXPLAIN PLAN plus EXPLAIN ESTIMATE on the lane.
 func chExplainPlan(fixture *testsupport.ClickHouseFixture) testsupport.Scenario {
 	return testsupport.ExplainPlan(testsupport.ExplainPlanCase{
 		Path:     nodePath(fixture.Config.ID),
@@ -963,8 +959,7 @@ func TestClickHouse_ExplainPlan(t *testing.T) {
 	testsupport.RunScenarios(t, connectedAdapter(t, fixture.Config), fixture.Config, chExplainPlan(fixture))
 }
 
-// P680: bound parameters on the console path ({name:Type} placeholders, param_<name> in the URL). The
-// probes need no table beyond the seeded kira_test.regions.
+// : bound parameters on the console path ({name:Type} placeholders, param_<name> in the URL).
 func TestClickHouse_BoundParams(t *testing.T) {
 	fixture := testsupport.StartClickHouse(t)
 	testsupport.ClickHouseRun(t, fixture)

@@ -28,8 +28,8 @@ func OrderedOps(ops []model.MutationRowOp) []model.MutationRowOp {
 }
 
 // AssertColumnsKnown ports sql-mutate.ts's assertColumnsKnown. A generated column is deliberately
-// NOT blocked here (P36 D28) — an explicit mutate() call that targets one is left for the server
-// to refuse in its own words.
+// NOT blocked here — an explicit mutate() call that targets one is left for the server to refuse
+// in its own words.
 func AssertColumnsKnown(columns []model.ColumnMeta, names []string) error {
 	known := make(map[string]struct{}, len(columns))
 	for _, c := range columns {
@@ -51,9 +51,9 @@ func AssertAffectedExactlyOne(kind string, n int64) error {
 	return nil
 }
 
-// AssertKeyIsPrimaryKey ports sql-mutate.ts's assertKeyIsPrimaryKey — a partial or missing primary
-// key is not a safe row identifier (P5 D1/D2). qualifiedName is the already-built display string
-// each adapter spells its own way.
+// AssertKeyIsPrimaryKey ports sql-mutate.ts's assertKeyIsPrimaryKey — a partial or missing
+// primary key is not a safe row identifier (P5 /). qualifiedName is the already-built display
+// string each adapter spells its own way.
 func AssertKeyIsPrimaryKey(primaryKey []string, key model.RowValues, qualifiedName string) error {
 	if len(primaryKey) == 0 {
 		return New(CodeUnsupported, qualifiedName+" has no primary key", nil)
@@ -299,8 +299,8 @@ func BinaryColumnsOf(columns []model.ColumnMeta, typeClassFor func(dataType stri
 	return func(name string) bool { return binary[name] }
 }
 
-// PreviewSQLMutation is mutate.ts's preview — synchronous (D6): no catalog lookup, no network,
-// trusts the plan's column names as given.
+// PreviewSQLMutation is mutate.ts's preview — synchronous: no catalog lookup, no network, trusts
+// the plan's column names as given.
 func PreviewSQLMutation(plan model.MutationPlan, relationSQL string, literalRenderer ValueRenderer, quote func(string) string) ([]string, error) {
 	ordered := OrderedOps(plan.Ops)
 	statements := make([]string, len(ordered))
@@ -357,7 +357,7 @@ func RunSQLMutation(ctx context.Context, beginSQL string, exec func(sqlText stri
 }
 
 // RelationalMutateDeps is mutate.ts's own mutate body, beyond CompileMutationOps/RunSQLMutation
-// above: what postgres/mysqlfamily/sqlite's own mutate() functions still differ on (P107 I2-11).
+// above: what postgres/mysqlfamily/sqlite's own mutate() functions still differ on ( I2-11).
 type RelationalMutateDeps struct {
 	// Resolve parses plan.Path, re-fetches the target's live columns/primary key against the
 	// catalog (never trusts a stale value the caller sent — same discipline the read path's
@@ -376,8 +376,7 @@ type RelationalMutateDeps struct {
 }
 
 // applyExpectColumn drops the expect entries of columns the dialect cannot compare reliably and
-// returns the spelling for the rest. An op left with no expect is unguarded, so a missing row stays
-// the plain "affected 0" failure rather than a conflict.
+// returns the spelling for the rest.
 func applyExpectColumn(ops []model.MutationRowOp, columns []model.ColumnMeta, rule ExpectColumn) ([]model.MutationRowOp, exprFor) {
 	if rule == nil {
 		return ops, nil
@@ -410,10 +409,9 @@ func applyExpectColumn(ops []model.MutationRowOp, columns []model.ColumnMeta, ru
 }
 
 // RunRelationalMutate is mutate.ts's own mutate, shared verbatim across postgres/mysqlfamily/
-// sqlite: AssertWritable, resolve+validate, compile, one SetCommand call, then
-// RunSQLMutation. deps.Resolve, deps.Exec and deps.Rollback stay adapter-owned because their own
-// driver calls (execFor/getReadTarget/runCommand signatures, the rollback statement itself) differ
-// per package.
+// sqlite: AssertWritable, resolve+validate, compile, one SetCommand call, then RunSQLMutation.
+// deps.Resolve, deps.Exec and deps.Rollback stay adapter-owned because their own driver calls
+// (execFor/getReadTarget/runCommand signatures, the rollback statement itself) differ per package.
 func RunRelationalMutate(ctx context.Context, op *OpCtx, readOnly bool, plan model.MutationPlan, deps RelationalMutateDeps) (model.MutationResult, error) {
 	if err := AssertWritable(readOnly); err != nil {
 		return model.MutationResult{}, err
@@ -434,7 +432,7 @@ func RunRelationalMutate(ctx context.Context, op *OpCtx, readOnly bool, plan mod
 	if err != nil {
 		return model.MutationResult{}, err
 	}
-	// One op-log row, one setCommand call, before anything executes (Adapter rule 3, P5 D9).
+	// One op-log row, one setCommand call, before anything executes (Adapter rule 3, P5).
 	op.SetCommand(strings.Join(previewParts, ";\n"))
 
 	return RunSQLMutation(ctx, deps.BeginSQL, deps.Exec, deps.Rollback, compiled)

@@ -11,8 +11,7 @@ import (
 )
 
 // This file is dataframe.go's envelope: every response, error and event frame it sends is built
-// here, through the generated FlatBuffers code, and finished with the "KIF1" file identifier
-// (P11). Renderer -> Go frames are unaffected — they stay JSON text (P11 D3).
+// here, through the generated FlatBuffers code, and finished with the "KIF1" file identifier.
 
 // encodePayload writes payload into b and returns its offset and union tag. payload is always one
 // of the nine wire.Payload member types handleDataOp's own nine r.respond call sites produce

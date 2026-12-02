@@ -6,10 +6,9 @@ import (
 	"time"
 )
 
-// ConnGuard serialises use of one pinned database connection for postgres and mysqlfamily: a
-// 1-slot semaphore (acquired with a ctx, so a queued op can be cancelled), the count of
-// RunWithAbortRace goroutines still touching the connection, and the count of server-side cancels
-// still aimed at it. The zero value is ready to use.
+// ConnGuard serialises use of one pinned database connection for postgres and mysqlfamily: a 1-slot
+// semaphore (acquired with a ctx, so a queued op can be cancelled), the count of RunWithAbortRace
+// goroutines still touching the connection, and the count of server-side cancels still aimed at it.
 type ConnGuard struct {
 	once sync.Once
 	sem  chan struct{}

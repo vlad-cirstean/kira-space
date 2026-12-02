@@ -5,9 +5,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// caps is caps.ts's mongoCaps, literally (§4.2, C18). Document-shaped, cursor pagination,
-// estimate-only count, no FK navigation, a shell-style console. Definition is true (P19 D12) —
-// a collection's creation options + validator, via definition.go.
+// caps is caps.ts's mongoCaps, literally. Document-shaped, cursor pagination, estimate-only count,
+// no FK navigation, a shell-style console.
 var caps = adapters.Caps{
 	Tabular:         false,
 	Documents:       true,

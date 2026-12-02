@@ -102,9 +102,9 @@ func TestDispatcher_Read_CacheAsideDiscipline(t *testing.T) {
 	}
 }
 
-// Mutate's cache invalidation must run even when the mutation itself fails (P43 F12/D17): six of
-// the eleven adapters mutate without a transaction, so a partially-applied plan still changed the
-// server, and the pre-mutation page must not be left cached as a (now wrong) hit.
+// Mutate's cache invalidation must run even when the mutation itself fails: six of the eleven
+// adapters mutate without a transaction, so a partially-applied plan still changed the server, and
+// the pre-mutation page must not be left cached as a (now wrong) hit.
 func TestDispatcher_Mutate_InvalidatesEvenOnFailure(t *testing.T) {
 	d, _ := newDispatcher()
 	fake := &dataFakeAdapter{mutateFn: func() (model.MutationResult, error) {

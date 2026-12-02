@@ -26,7 +26,7 @@ type ClientHandle struct {
 	DefaultDatabase *string
 }
 
-// Connect is client.ts's connectMongo. D8: one pooled *mongo.Client per adapter instance — the
+// Connect is client.ts's connectMongo. one pooled *mongo.Client per adapter instance — the
 // driver's own internal pool handles concurrency, so there is no ConnSet/LRU analog to MariaDB's.
 func Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(level, message string)) (*ClientHandle, error) {
 	// The connection dialog's own uri builder already spells the mongodb scheme literally for
@@ -61,10 +61,7 @@ func Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(l
 		clientOpts.SetTLSConfig(tlsConfig)
 	}
 
-	// mongo.Connect (v2) is lazy — it validates and parses options but opens no socket. The real
-	// connectivity check is adapter.go's own admin().buildInfo() probe immediately after this
-	// returns (mirroring client.ts's structure, where a v1 driver's blocking client.connect()
-	// call and the TS adapter's own buildInfo() probe were two separate steps too).
+	// mongo.Connect (v2) is lazy — it validates and parses options but opens no socket.
 	client, err := mongodriver.Connect(clientOpts)
 	if err != nil {
 		return nil, mapError(err)
@@ -113,10 +110,9 @@ func buildURIFromFields(cfg model.ResolvedConnectionConfig) string {
 	if cfg.Username != nil && *cfg.Username != "" {
 		// The driver decodes URI userinfo with url.PathUnescape (connstring.go), not the
 		// url.QueryEscape scheme this used to hand-roll with — the two diverge on a space
-		// (QueryEscape
-		// writes "+", which PathUnescape never turns back into one), breaking auth for any password
-		// containing one. url.UserPassword builds userinfo exactly the way net/url's own URI writer
-		// does, matching what PathUnescape expects on the way back in.
+		// (QueryEscape writes "+", which PathUnescape never turns back into one), breaking auth for
+		// any password containing one. url.UserPassword builds userinfo exactly the way net/url's
+		// own URI writer does, matching what PathUnescape expects on the way back in.
 		var userinfo *url.Userinfo
 		if cfg.Password != nil && *cfg.Password != "" {
 			userinfo = url.UserPassword(*cfg.Username, *cfg.Password)

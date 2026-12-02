@@ -25,9 +25,8 @@ func ParseSSLMode(options map[string]any, engine string, accepted ...string) (mo
 	return "", false, New(CodeConnect, engine+`: unknown sslmode "`+raw+`"`, nil)
 }
 
-// SkipsVerification reports whether mode is the "skip certificate verification" escape hatch
-// redis, mongo and kafka's own sslmode vocabularies agree on — verify-none/insecure. Postgres,
-// mysql-family and ClickHouse have no equivalent value in their own accepted sets.
+// SkipsVerification reports whether mode is the "skip certificate verification" escape hatch redis,
+// mongo and kafka's own sslmode vocabularies agree on — verify-none/insecure.
 func SkipsVerification(mode string) bool {
 	return mode == "verify-none" || mode == "insecure"
 }

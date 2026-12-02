@@ -10,7 +10,7 @@ import (
 )
 
 // mapError is errors.ts's mapError. B22 removes the two RSA-key branches (errno 45044/45063):
-// go-sql-driver has no allowPublicKeyRetrieval gate to fail this specific way (§1.11).
+// go-sql-driver has no allowPublicKeyRetrieval gate to fail this specific way.
 func mapError(err error) *adapters.Error {
 	if err == nil {
 		return nil

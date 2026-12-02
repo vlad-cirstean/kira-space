@@ -1,5 +1,5 @@
-// The console tokenizer, unit-level, no container (C12, per docs/HISTORY.md (v1 P58c)
-// §5.5): three interacting rules and one error, and it is the console's entire input path.
+// The console tokenizer, unit-level, no container (C12, per docs/HISTORY.md (v1 ) ): three
+// interacting rules and one error, and it is the console's entire input path.
 package redis
 
 import (
@@ -144,11 +144,10 @@ func kvEntry(t *testing.T, pg page.KeyValuePage, i int) (field, value string) {
 	return *f, *v
 }
 
-// TestResultToPage_HGETCarriesRealFieldName: resultToPage previously named
-// every scalar reply's Field after the upper-cased command ("HGET"), never the real hash field
-// requested — so a mask rule on that field could never match it through run_query, though
-// list reported the connection as protected. HGET's own field name comes from the
-// command's own argument, not the reply.
+// TestResultToPage_HGETCarriesRealFieldName: resultToPage previously named every scalar reply's
+// Field after the upper-cased command ("HGET"), never the real hash field requested — so a mask
+// rule on that field could never match it through run_query, though list reported the connection as
+// protected.
 func TestResultToPage_HGETCarriesRealFieldName(t *testing.T) {
 	pg := resultToPage("HGET", []string{"email"}, "person@example.com", page.ResultCap{})
 	if !pg.FieldsAreColumns {

@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// fakeScanner ports catalog-listing.spec.ts's fakeRedis (P58f D14): a scripted round per call,
-// driving the truncation conjunction without a live server.
+// fakeScanner ports catalog-listing.spec.ts's fakeRedis: a scripted round per call, driving the
+// truncation conjunction without a live server.
 type fakeScanner struct {
 	round func(call int) (keys []string, nextCursor uint64)
 	calls []struct {

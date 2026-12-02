@@ -22,8 +22,8 @@ var binaryDatabaseTypes = map[string]bool{
 	"BINARY": true, "VARBINARY": true, "GEOMETRY": true, "BIT": true,
 }
 
-// cellText is B3's cellText: a binary column's raw bytes render as 0x<hex> (D3, mirroring
-// Postgres's bytea handling); everything else is the server's own text bytes, unmodified.
+// cellText is B3's cellText: a binary column's raw bytes render as 0x<hex> (mirroring Postgres's
+// bytea handling); everything else is the server's own text bytes, unmodified.
 func cellText(raw []byte, dbType string) string {
 	if binaryDatabaseTypes[dbType] {
 		return "0x" + hex.EncodeToString(raw)
@@ -44,8 +44,8 @@ var temporalType = regexp.MustCompile(`^(date|datetime|timestamp|time|year)\b`)
 // strict mode or storing the wrong bits otherwise.
 var binaryType = regexp.MustCompile(`^(binary|varbinary|tinyblob|blob|mediumblob|longblob|geometry|bit)\b`)
 
-// typeClassFor is read.ts's typeClassFor — §5d's MariaDB/MySQL mapping. tinyint(1) is checked
-// ahead of the general number match — it is how this family spells boolean.
+// typeClassFor is read.ts's typeClassFor — MariaDB/MySQL mapping. tinyint(1) is checked ahead of
+// the general number match — it is how this family spells boolean.
 func typeClassFor(dataType string) page.TypeClass {
 	base := strings.ToLower(dataType)
 	if tinyint1.MatchString(base) {
@@ -78,7 +78,7 @@ func readPage(ctx context.Context, conn Entry, op *adapters.OpCtx, track TrackQu
 		PrimaryKey: target.PrimaryKey, UniqueKeys: target.UniqueKeys,
 		Sort: req.Sort, CursorMode: req.Cursor.Mode,
 		TypeClassFor: typeClassFor,
-		// P36 D28: not detected here yet — false rather than a guess.
+		// not detected here yet — false rather than a guess.
 		GeneratedFor: func(string) bool { return false },
 		QuoteIdent:   quoteIdent,
 		Fingerprint: adapters.RelationalFingerprint[QualifiedName]{
@@ -116,10 +116,10 @@ func readPage(ctx context.Context, conn Entry, op *adapters.OpCtx, track TrackQu
 
 	// Streamed straight into the builder (P2 R1) rather than materialized into a [][]*string and
 	// transposed afterward: BuildKeysetPosition's CellAt is only ever called for the first and last
-	// displayed row (sqltext.go), so those two full-width fetch rows are the only ones worth keeping
-	// around past the row's own AppendRow call. The SQL's own "LIMIT pageSize+1" (D24) guarantees at
-	// most one row ever arrives past req.PageSize, so probing it needs no early cancellation — the
-	// callback just declines to push or track it.
+	// displayed row (sqltext.go), so those two full-width fetch rows are the only ones worth
+	// keeping around past the row's own AppendRow call. The SQL's own "LIMIT pageSize+1" guarantees
+	// at most one row ever arrives past req.PageSize, so probing it needs no early cancellation —
+	// the callback just declines to push or track it.
 	builder := page.NewTabularPageBuilder(columns)
 	var collector adapters.KeysetPageCollector
 	var firstRow, lastRow []*string

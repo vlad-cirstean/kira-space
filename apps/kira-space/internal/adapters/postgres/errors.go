@@ -12,13 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// mapError is errors.ts's mapError. Go's error model has no single ".code" string the way a pg
-// driver error does, so the three categories map from different sources: a *pgconn.PgError's own
-// SQLSTATE code for E_AUTH/E_CANCELLED (28P01/28000 invalid password/authorization, 57014
-// query_canceled — the same three SQLSTATEs errors.ts checks), and Go's own network-error types
-// for E_CONNECT (a DNS failure, ECONNREFUSED, or a timeout during dial — errors.ts's
-// ECONNREFUSED/ENOTFOUND/ETIMEDOUT, which are Node's names for the same three failure shapes).
-// Anything else is E_QUERY, same as errors.ts's own fallback.
+// mapError is errors.ts's mapError. Anything else is E_QUERY, same as errors.ts's own fallback.
 func mapError(err error) *adapters.Error {
 	if err == nil {
 		return nil

@@ -65,8 +65,7 @@ func FirstCell(t *testing.T, a adapters.Adapter, path model.NodePath, sql string
 }
 
 // ReadLaneRefusesWrite asserts the DB MCP read lane (a second adapter on adapters.LaneConfig of the
-// same credentials) makes the engine itself refuse Write, and that nothing changed. Gated on c.SQL
-// plus the kind's own reading of the lane (document and key-value kinds enforce in Kira's code).
+// same credentials) makes the engine itself refuse Write, and that nothing changed.
 func ReadLaneRefusesWrite(c ReadLaneCase) Scenario {
 	return Scenario{
 		Name:     "read lane: the engine refuses a write",

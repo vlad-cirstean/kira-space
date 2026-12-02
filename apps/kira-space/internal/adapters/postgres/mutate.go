@@ -35,9 +35,7 @@ func expectColumn(c model.ColumnMeta, quoted string) (string, bool) {
 
 // resolveTablePath is mutate.ts's own resolveTablePath — postgres's three-segment
 // database/schema/table form, distinct from sql-mutate.go's ResolveDatabaseTablePath (the
-// two-segment form clickhouse/mysql-family/sqlite share). The database segment stays
-// kind-unconstrained, same as before: Mutate's own root check already ran by the time this
-// is called.
+// two-segment form clickhouse/mysql-family/sqlite share).
 func resolveTablePath(path model.NodePath) (schema, table string, err error) {
 	segs, err := adapters.RequirePath(path, "mutate", adapters.AnySeg("database"), adapters.Seg("schema"), adapters.Seg("table"))
 	if err != nil {
@@ -46,8 +44,8 @@ func resolveTablePath(path model.NodePath) (schema, table string, err error) {
 	return segs[1].Name, segs[2].Name, nil
 }
 
-// preview is mutate.ts's preview — synchronous (D6): no catalog lookup, no network, trusts the
-// plan's column names as given.
+// preview is mutate.ts's preview — synchronous: no catalog lookup, no network, trusts the plan's
+// column names as given.
 func preview(plan model.MutationPlan) ([]string, error) {
 	schema, table, err := resolveTablePath(plan.Path)
 	if err != nil {
@@ -64,7 +62,7 @@ func mutate(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track Tr
 		if err != nil {
 			return "", "", nil, nil, err
 		}
-		// Fresh in this same op (D7, mirrors resolveProjection's P2 D10 discipline) — never trusts a
+		// Fresh in this same op (mirrors resolveProjection's P2 discipline) — never trusts a
 		// column name the renderer sent without re-checking it against the catalog right now.
 		exec := execFor(conn, op, track)
 		target, err := getReadTarget(ctx, exec, schema, table)
@@ -96,8 +94,8 @@ func mutate(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track Tr
 		_, _ = conn.Exec(cleanupCtx, "ROLLBACK")
 	}
 
-	// §8.12's standard: enforced by RunRelationalMutate's own AssertWritable, not only greyed out in
-	// the UI (P5 D11).
+	// standard: enforced by RunRelationalMutate's own AssertWritable, not only greyed out in the UI
+	// (P5).
 	return adapters.RunRelationalMutate(ctx, op, readOnly, plan, adapters.RelationalMutateDeps{
 		Resolve: resolve, Quote: quoteIdent, Placeholder: dollarPlaceholder,
 		TypeClassFor: typeClassFor, ExpectColumn: expectColumn, LiteralRenderer: literalRenderer,

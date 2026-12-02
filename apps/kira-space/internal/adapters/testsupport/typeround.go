@@ -82,8 +82,7 @@ func TypeRoundTrip(c TypeRoundTripCase) Scenario {
 func assertEveryGuard(t *testing.T, a adapters.Adapter, c TypeRoundTripCase, val *string, before [][]*string) {
 	t.Helper()
 	// Every guarded column must detect a change, not only the edited one: a guard that always
-	// matches would pass the untouched-row check above. The row's own text is swapped for the
-	// text another row holds, which is valid for the type by construction.
+	// matches would pass the untouched-row check above.
 	for _, g := range c.Guard {
 		gi := columnIndex(c.Columns, g)
 		if g == c.EditColumn || gi < 0 {

@@ -1,10 +1,9 @@
 // Ported from packages/db-fixtures/redis.spec.ts, case by case where practical — the spec's own
 // numbering is kept in each test's name so the two can be diffed. docs/HISTORY.md names the cases
-// that carry the most weight: hash/set/zset paging asserting "some rows, more to come" rather
-// than an exact count where overshoot is possible, the offset-cursor-restarts-the-scan contract,
-// a vanished key being E_QUERY not E_NOT_FOUND, truncated only when the round cap cut a scan short,
-// children() of a key leaf marshalling as [] not null, and cancel being a permanent, honest
-// no-op.
+// that carry the most weight: hash/set/zset paging asserting "some rows, more to come" rather than
+// an exact count where overshoot is possible, the offset-cursor-restarts-the-scan contract, a
+// vanished key being E_QUERY not E_NOT_FOUND, truncated only when the round cap cut a scan short,
+// children() of a key leaf marshalling as [] not null, and cancel being a permanent, honest no-op.
 package redis_test
 
 import (
@@ -64,7 +63,7 @@ func connectedAdapter(t *testing.T, fixture *testsupport.RedisFixture) adapters.
 	return a
 }
 
-// nodePath is testsupport.FixtureNodePath instantiated for *RedisFixture (P107 I2-28).
+// nodePath is testsupport.FixtureNodePath instantiated for *RedisFixture ( I2-28).
 var nodePath = testsupport.FixtureNodePath[*testsupport.RedisFixture]
 
 // 1. connect / disconnect
@@ -105,9 +104,8 @@ func TestRedis_Connect_WrongPasswordIsAuthError(t *testing.T) {
 	}
 }
 
-// P25 §1.3/§2.1(3): a least-privilege ACL user (~* +@all -@dangerous — the single most commonly
-// recommended application ACL) must be able to connect at all. Pins INFO's non-fatal handling by
-// asserting the *degraded* "Redis unknown" version string, not merely that Connect succeeds.
+// P25 /(3): a least-privilege ACL user (~* +@all -@dangerous — the single most commonly
+// recommended application ACL) must be able to connect at all.
 func TestRedis_Connect_LeastPrivilegeAclUser(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	admin := goredis.NewClient(&goredis.Options{
@@ -361,8 +359,7 @@ func TestRedis_Read_ZSet(t *testing.T) {
 	}
 }
 
-// list: offset paging honours the requested page size in full — no LIST_WINDOW clamp (P43 iter2
-// D25/F18).
+// list: offset paging honours the requested page size in full — no LIST_WINDOW clamp.
 func TestRedis_Read_List_NoWindowClamp(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -455,7 +452,7 @@ func TestRedis_Read_StringWithTTL(t *testing.T) {
 	}
 }
 
-// 15: a vanished key is E_QUERY, not E_NOT_FOUND (P9 D10) — the wrong code gates a tab behind
+// 15: a vanished key is E_QUERY, not E_NOT_FOUND (P9) — the wrong code gates a tab behind
 // "Reconnect & load" for a key that merely expired.
 func TestRedis_Read_VanishedKeyIsQueryError(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
@@ -592,7 +589,7 @@ func TestRedis_Mutate_InsertUpdateDelete(t *testing.T) {
 
 func strp(s string) *string { return &s }
 
-// mutate: editing a non-string-type key is rejected server-side too (§8.12's standard).
+// mutate: editing a non-string-type key is rejected server-side too ( standard).
 func TestRedis_Mutate_NonStringTypeUneditable(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -670,7 +667,7 @@ func TestRedis_Console_Execute(t *testing.T) {
 	}
 }
 
-// P174: collection reads stop at the cap through their bounded forms (SCAN, HSCAN, clamped LRANGE).
+// : collection reads stop at the cap through their bounded forms (SCAN, HSCAN, clamped LRANGE).
 func TestRedis_Console_CollectionReadsStopAtResultCap(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -756,8 +753,8 @@ func TestRedis_ReadOnlyConnection_ConsoleAllowsReadsRefusesWrites(t *testing.T) 
 	}
 }
 
-// P26 §3.6(2): Redis's implicit-creation analogue and the only place its four surfaces (console,
-// tree, read, mutate) are asserted to agree with each other.
+// P26 (2): Redis's implicit-creation analogue and the only place its four surfaces (console, tree,
+// read, mutate) are asserted to agree with each other.
 func TestRedis_ConsoleCreatedKeyAppearsInTreeAndReads(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -837,7 +834,7 @@ func TestRedis_Caps(t *testing.T) {
 	}
 }
 
-// P22c §4.1: the non-SQL kinds report the capability false and the method is not implemented.
+// P22c: the non-SQL kinds report the capability false and the method is not implemented.
 func TestRedis_SchemaColumns_Unsupported(t *testing.T) {
 	a := newAdapter(t)
 	_, err := a.SchemaColumns(context.Background(), model.NodePath{}, adapters.NewOpCtx("op-schema-columns"))

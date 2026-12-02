@@ -17,7 +17,7 @@ var ErrStreamFull = errors.New("adapterhost: stream sink full")
 
 // StreamSession is the whole of what the router needs from a renderer connection — the same
 // method set as bridge.StreamSession (A11's per-consumer-interface discipline; this package must
-// not import bridge or Wails, the same rule P54 §2 D14 gives enginehost.Sink).
+// not import bridge or Wails, the same rule gives enginehost.Sink).
 type StreamSession interface {
 	Send(frame []byte) error
 	Receive() ([]byte, error)
@@ -31,10 +31,7 @@ const (
 	sessionQueueBytes  = 32 << 20
 
 	// maxDataFrameBytes mirrors Wails' own streamMaxFrameBytes, same as enginehost's own copy of
-	// this constant. A pathological Go-produced page can approach it (MaxPageSize 10 000 rows,
-	// MaxCellBytes 64 KiB) — this is the check that catches it. The FlatBuffers wire format
-	// carries raw bytes with no base64 inflation, so this budget is more headroom than it
-	// used to be, not less.
+	// this constant.
 	maxDataFrameBytes = 64 << 20
 
 	// sessionMaxInFlightOps bounds HandleDataFrameAsync's own goroutine-per-frame: without
@@ -59,12 +56,12 @@ type Session struct {
 	done        chan struct{}
 	closeOnce   sync.Once
 
-	// ctx/cancel back handleDataOp's own per-op context: it used to be
-	// context.Background(), so an op outlived its session indefinitely — a renderer reload/close
-	// abandons the pending request client-side, but nothing ever told the adapter call itself to
-	// stop. Close cancels ctx, so a session going away unblocks whatever op is still
-	// running against it (a well-behaved adapter observes ctx and returns; CancelOp's explicit,
-	// opID-addressed path is unaffected — RunOp derives its own context from this one either way).
+	// ctx/cancel back handleDataOp's own per-op context: it used to be context.Background(), so an
+	// op outlived its session indefinitely — a renderer reload/close abandons the pending request
+	// client-side, but nothing ever told the adapter call itself to stop. Close cancels ctx, so a
+	// session going away unblocks whatever op is still running against it (a well-behaved adapter
+	// observes ctx and returns; CancelOp's explicit, opID-addressed path is unaffected — RunOp
+	// derives its own context from this one either way).
 	ctx    context.Context
 	cancel context.CancelFunc
 
@@ -120,8 +117,8 @@ func (s *Session) writeLoop() {
 			}
 			if err := s.conn.Send(frame); err != nil {
 				s.Close()
-				// Close the conn too so the renderer sees onclose rather than silent no-answer (F5,
-				// P168 Part 5); *application.StreamConn has Close, the interface stays Wails-free.
+				// Close the conn too so the renderer sees onclose rather than silent no-answer;
+				// *application.StreamConn has Close, the interface stays Wails-free.
 				if c, ok := s.conn.(interface{ Close() error }); ok {
 					_ = c.Close()
 				}

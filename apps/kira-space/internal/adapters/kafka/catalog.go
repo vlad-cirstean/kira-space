@@ -13,7 +13,7 @@ import (
 )
 
 // isInternalGroup mirrors catalog.ts's isInternal — kept for groups only. kadm.ListedGroup has no
-// internal flag the broker itself supplies, unlike a topic's own IsInternal (P58e E10).
+// internal flag the broker itself supplies, unlike a topic's own IsInternal ( E10).
 func isInternalGroup(name string) bool {
 	return strings.HasPrefix(name, "__")
 }
@@ -33,8 +33,8 @@ func listRoot(ctx context.Context, adm *kadm.Client) ([]model.TreeNode, error) {
 	return append(topics, groups...), nil
 }
 
-// listTopics is catalog.ts's listTopics. kadm.TopicDetail.IsInternal is the broker's own answer
-// (P58e E10), replacing the TypeScript's name.startsWith('__') heuristic for topics.
+// listTopics is catalog.ts's listTopics. kadm.TopicDetail.IsInternal is the broker's own answer (
+// E10), replacing the TypeScript's name.startsWith('__') heuristic for topics.
 func listTopics(ctx context.Context, adm *kadm.Client) ([]model.TreeNode, error) {
 	meta, err := adm.Metadata(ctx)
 	if err != nil {
@@ -81,8 +81,8 @@ func listGroups(ctx context.Context, adm *kadm.Client) ([]model.TreeNode, error)
 }
 
 // listPartitions is catalog.ts's listPartitions. Still called even though the tree no longer
-// expands a topic (P23 D4): StreamView.vue's partition filter popover is a second, live caller,
-// re-fetched every time it opens.
+// expands a topic: StreamView.vue's partition filter popover is a second, live caller, re-fetched
+// every time it opens.
 func listPartitions(ctx context.Context, adm *kadm.Client, topic string) ([]model.TreeNode, error) {
 	meta, err := adm.Metadata(ctx, topic)
 	if err != nil {

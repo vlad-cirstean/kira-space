@@ -82,10 +82,9 @@ func jsonQuoteString(s string) string {
 	return strings.TrimRight(buf.String(), "\n")
 }
 
-// skipInsignificant consumes one run of whitespace, a `//` line comment, or a `/* */` block
-// comment starting at runes[i], returning the index past it and true — or (i, false) when none of
-// the three starts there. A trailing, unterminated `/*` walks off the end and is ignored, not
-// rejected, matching literal.ts:46 (the final `+2` runs regardless of whether a closer was found).
+// skipInsignificant consumes one run of whitespace, a `//` line comment, or a `/* */` block comment
+// starting at runes[i], returning the index past it and true — or (i, false) when none of the
+// three starts there.
 func skipInsignificant(runes []rune, i int) (next int, matched bool) {
 	n := len(runes)
 	c := runes[i]
@@ -279,10 +278,7 @@ var constructors = map[string]constructorFn{
 	},
 	// ISODate/Date: literal.ts's `new Date(String(arg))` never throws — an unparseable string
 	// becomes JS's own "Invalid Date" (getTime() is NaN), which BSON would then encode as a date
-	// with a NaN millisecond count. Go's time.Time has no such value and bson.DateTime is a plain
-	// int64, so there is no faithful equivalent to silently produce; this port surfaces an E_QUERY
-	// error instead (a deliberate, documented, tested divergence, the same shape as the
-	// "invalid number" addition) rather than fabricating an arbitrary timestamp no user asked for.
+	// with a NaN millisecond count.
 	"ISODate": func(arg any, hasArg bool, pos int) (any, error) {
 		s := jsToString(arg, hasArg)
 		t, ok := parseISODate(s)
@@ -337,9 +333,7 @@ var constructors = map[string]constructorFn{
 
 // --- parser --------------------------------------------------------------------------------
 
-// LiteralParser is the Go analogue of literal.ts's own LiteralParser class. Its exported surface —
-// ExpectIdent/ExpectPunct/PeekPunct/ParseValue/AtEnd — is exactly what console.go (M7.3) drives to
-// parse the `db.<coll>.<method>(...)` shell-statement grammar on top of this same tokenizer.
+// LiteralParser is the Go analogue of literal.ts's own LiteralParser class.
 type LiteralParser struct {
 	tokens []token
 	pos    int
@@ -422,9 +416,7 @@ func (p *LiteralParser) ParseValue() (any, error) {
 		p.nextTok()
 		f, err := strconv.ParseFloat(t.value, 64)
 		if err != nil {
-			// literal.ts's Number("1.2.3") is NaN, silently. This Go port rejects it instead
-			// (P58c C4's one deliberate new message) rather than encoding a double NaN nobody
-			// asked for.
+			// literal.ts's Number("1.2.3") is NaN, silently.
 			return nil, adapters.T(adapters.CodeQuery, "backend.studio.adapter.numberInvalid.body", map[string]string{"value": t.value, "position": fmt.Sprint(t.pos)}, nil)
 		}
 		return f, nil
@@ -566,10 +558,7 @@ func ParseJSON5Literal(text string) (any, error) {
 // --- EJSON wrapper resolution ----------------------------------------------------------------
 
 // The EJSON v2 wrapper keys (literal.ts:259-273) plus the deprecated
-// `$symbol`/`$undefined`/`$dbPointer` canonical output emits. A plain object
-// matching one of these shapes is a BSON value spelled as extended JSON rather than a shell
-// constructor call — `ObjectId(...)` is already resolved to a real bson.ObjectID by the
-// constructor table above, at parse time; `{"$oid": "..."}` is not.
+// `$symbol`/`$undefined`/`$dbPointer` canonical output emits.
 var ejsonWrapperKeys = map[string]struct{}{
 	"$oid":               {},
 	"$date":              {},
@@ -604,14 +593,12 @@ func looksLikeEJSONWrapper(d bson.D) bool {
 // tryResolveEJSONWrapper is literal.ts's `EJSON.parse(JSON.stringify(value))` (literal.ts:306):
 // json.Marshal renders the wrapper subtree as plain JSON text (bson.D/bson.A both carry their own
 // MarshalJSON, so this recurses correctly through nested wrappers), then bson.UnmarshalExtJSON
-// decodes it into the real BSON value the wrapper denotes.
-//
-// The wrapper is wrapped in a one-field document ({"v": <wrapper>}) before marshalling, exactly
-// like IDText's own MarshalExtJSON direction: the extJSON
-// reader only special-cases a `$oid`/`$date`/… shape when it appears as a *field's* value inside a
-// document, not at the very top level being decoded directly into a scalar — a top-level `{"$oid":
-// "..."}` decodes as an ordinary two-key-lookalike document, silently failing to resolve, which is
-// exactly backwards from what this function exists to do.
+// decodes it into the real BSON value the wrapper denotes. The wrapper is wrapped in a one-field
+// document ({"v": <wrapper>}) before marshalling, exactly like IDText's own MarshalExtJSON
+// direction: the extJSON reader only special-cases a `$oid`/`$date`/… shape when it appears as a
+// *field's* value inside a document, not at the very top level being decoded directly into a scalar
+// — a top-level `{"$oid": "..."}` decodes as an ordinary two-key-lookalike document, silently
+// failing to resolve, which is exactly backwards from what this function exists to do.
 func tryResolveEJSONWrapper(d bson.D) (any, bool) {
 	data, err := json.Marshal(bson.D{{Key: "v", Value: d}})
 	if err != nil {
@@ -630,10 +617,9 @@ func tryResolveEJSONWrapper(d bson.D) (any, bool) {
 // ResolveEJSONWrappers recursively replaces every extended-JSON wrapper object ({$oid}, {$date},
 // {$numberLong}, {$binary}, …) with the BSON value it denotes. Leaves every other value alone —
 // including an already-resolved BSON instance (bson.ObjectID, time.Time, int64, bson.Decimal128):
-// those never match the bson.D/bson.A cases below, so they fall through the default case
-// untouched, which is Go's structural equivalent of literal.ts's own explicit
-// isResolvedBsonInstance check (literal.ts:285-292) — walking a resolved instance's own fields
-// would be wrong.
+// those never match the bson.D/bson.A cases below, so they fall through the default case untouched,
+// which is Go's structural equivalent of literal.ts's own explicit isResolvedBsonInstance check
+// (literal.ts:285-292) — walking a resolved instance's own fields would be wrong.
 func ResolveEJSONWrappers(value any) any {
 	switch v := value.(type) {
 	case bson.A:

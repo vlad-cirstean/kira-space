@@ -140,8 +140,7 @@ func applyDelete(ctx context.Context, conn *goredis.Client, rowOp model.Mutation
 }
 
 // applyInsert is mutateDB's default (insert) arm: NX — creating a brand-new key must never
-// silently overwrite an existing one; that's what update (a plain SET) is for. A collision
-// surfaces as a query-time condition, not a connection failure.
+// silently overwrite an existing one; that's what update (a plain SET) is for.
 func applyInsert(ctx context.Context, conn *goredis.Client, rowOp model.MutationRowOp) (int, error) {
 	key, err := keyNameFrom(rowOp.Values, "insert")
 	if err != nil {
@@ -163,7 +162,7 @@ func applyInsert(ctx context.Context, conn *goredis.Client, rowOp model.Mutation
 
 // mutateDB is mutate.ts's mutate.
 func mutateDB(ctx context.Context, conn *goredis.Client, op *adapters.OpCtx, readOnly bool, plan model.MutationPlan) (model.MutationResult, error) {
-	// §8.12's standard: enforced here, not only greyed out in the UI.
+	// standard: enforced here, not only greyed out in the UI.
 	if err := adapters.AssertWritable(readOnly); err != nil {
 		return model.MutationResult{}, err
 	}

@@ -42,9 +42,9 @@ type sqsMessageAttribute struct {
 	BinaryListValues []string `json:"BinaryListValues,omitempty"` // base64, one per entry
 }
 
-// encodeHeaders is P58d D8. The outer map is a plain map[string]sqsMessageAttribute, which
-// encoding/json marshals with sorted keys — a harmless difference from JS's insertion order that
-// no consumer observes (the cell is parsed, not compared byte-for-byte against a live order).
+// encodeHeaders is. The outer map is a plain map[string]sqsMessageAttribute, which encoding/json
+// marshals with sorted keys — a harmless difference from JS's insertion order that no consumer
+// observes (the cell is parsed, not compared byte-for-byte against a live order).
 func encodeHeaders(attrs map[string]types.MessageAttributeValue) (string, error) {
 	out := make(map[string]sqsMessageAttribute, len(attrs))
 	for name, v := range attrs {
@@ -87,12 +87,12 @@ type receiptHandleEntry struct {
 }
 
 // receiptHandles is the adapter-local, mutex-guarded FIFO map SqsAdapter threads through from
-// pollQueue (keyed by MessageId) to mutate.go — P58d D9. A receipt handle is an AWS-internal token
-// with no reason to round-trip through the wire protocol, and it is only ever valid for the
-// message that was actually received, not a stable identifier of the message itself. Two
-// JavaScript guarantees this type must reproduce by hand: single-threadedness (a mutex) and Map's
-// insertion order (an explicit eviction queue) — Go's own map iteration order is deliberately
-// randomised, so a literal port would evict an arbitrary handle rather than the oldest one.
+// pollQueue (keyed by MessageId) to mutate.go —. A receipt handle is an AWS-internal token with
+// no reason to round-trip through the wire protocol, and it is only ever valid for the message that
+// was actually received, not a stable identifier of the message itself. Two JavaScript guarantees
+// this type must reproduce by hand: single-threadedness (a mutex) and Map's insertion order (an
+// explicit eviction queue) — Go's own map iteration order is deliberately randomised, so a
+// literal port would evict an arbitrary handle rather than the oldest one.
 type receiptHandles struct {
 	mu      sync.Mutex
 	entries map[string]receiptHandleEntry
@@ -162,7 +162,7 @@ func pushMessage(builder *page.StreamPageBuilder, m types.Message, handles *rece
 	var timestamp *string
 	if raw, ok := attrs["SentTimestamp"]; ok {
 		if ms, err := strconv.ParseInt(raw, 10, 64); err == nil {
-			// P58d D11: JS toISOString()'s exact format.
+			// JS toISOString's exact format.
 			s := time.UnixMilli(ms).UTC().Format("2006-01-02T15:04:05.000Z07:00")
 			timestamp = &s
 		}
@@ -197,8 +197,8 @@ func pushMessage(builder *page.StreamPageBuilder, m types.Message, handles *rece
 	return nil
 }
 
-// position is P58d D11 (§4.5): SQS has no addressable position at all — every poll is an
-// independent, non-resumable snapshot.
+// position is SQS has no addressable position at all — every poll is an independent,
+// non-resumable snapshot.
 func position(pageSize int) page.PagePosition {
 	return page.PagePosition{Offset: nil, PageSize: pageSize, HasMore: false, NextToken: nil, PrevToken: nil, Strategy: "batch"}
 }
@@ -251,8 +251,7 @@ type sqsStreamFilter struct {
 	VisibilityTimeoutSeconds *int `json:"visibilityTimeoutSeconds"`
 }
 
-// parseStreamFilter returns the hide seconds a read-only poll asks for. A nil filter or missing
-// field gives the default; unknown fields, non-integers and out-of-range values are query errors.
+// parseStreamFilter returns the hide seconds a read-only poll asks for.
 func parseStreamFilter(raw *string) (int, error) {
 	if raw == nil {
 		return defaultBrowseVisibilityTimeout, nil
@@ -277,12 +276,8 @@ func parseStreamFilter(raw *string) (int, error) {
 }
 
 // pollQueue is read.ts's pollQueue. Never called automatically — always an explicit user-
-// initiated poll. Loops ReceiveMessage (hard-capped at 10 messages per call) up to
-// ceil(pageSize/10) times, stopping early on any short/empty batch (the queue is plausibly
-// drained for this poll). One GetQueueAttributes call per poll feeds both this page's
-// visibilityTimeoutSeconds and countQueue's approximate count. Every SDK call takes ctx directly:
-// SQS has no server-side kill mechanism, so the op's own context is the entire
-// cancellation story.
+// initiated poll. Every SDK call takes ctx directly: SQS has no server-side kill mechanism, so the
+// op's own context is the entire cancellation story.
 func pollQueue(ctx context.Context, client *sqs.Client, queueURL string, req adapters.ReadRequest, op *adapters.OpCtx, handles *receiptHandles, readOnly bool, browseSeconds int) (page.StreamPage, error) {
 	attrs := fetchQueueAttributes(ctx, client, queueURL)
 	visibilityTimeoutSeconds := attrs.visibilityTimeoutSeconds

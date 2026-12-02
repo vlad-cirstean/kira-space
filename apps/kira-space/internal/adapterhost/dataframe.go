@@ -13,16 +13,14 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/enginecache"
 )
 
-// This file is bridge/stream.go's real subject: the data plane stops being a
-// byte forwarder and becomes a server. A frame from the renderer is parsed just enough to decide
-// routing (op, and for a connection-scoped op, its connectionId) — never fully, and never at all
-// for a frame the router only relays. Requests arrive as JSON text; responses, errors and
-// events leave through frame.go as FlatBuffers frames.
+// This file is bridge/stream.go's real subject: the data plane stops being a byte forwarder and
+// becomes a server. A frame from the renderer is parsed just enough to decide routing (op, and for
+// a connection-scoped op, its connectionId) — never fully, and never at all for a frame the
+// router only relays.
 
 // AttachStream makes conn the current renderer connection: a Session (A18's single writer)
-// subscribed to the Go cache's own stats-changed notifications (D12), which is what feeds the
-// status bar's cache readout. detach supersedes this session — call it when the renderer's side
-// closes.
+// subscribed to the Go cache's own stats-changed notifications, which is what feeds the status
+// bar's cache readout. detach supersedes this session — call it when the renderer's side closes.
 func (r *Router) AttachStream(conn StreamSession) (session *Session, detach func()) {
 	session = newSession(conn)
 	unsubscribeStats := r.cache.OnStatsChanged(func(stats enginecache.CacheStats) {
@@ -60,14 +58,10 @@ func (r *Router) HandleDataFrame(session *Session, frame []byte) {
 		return
 	}
 
-	// P2 R2: host.go's safeRun (P58 D16) only wraps a call already routed through Host.RunOp — but
+	// P2 R2: host.go's safeRun only wraps a call already routed through Host.RunOp — but
 	// Dispatcher.Preview deliberately never goes through RunOp (it must not appear in the op log,
 	// data.go's own doc comment on Preview), and several other paths here (Invalidate, the cache
 	// fast paths around Read/Count, every RunOp result's own `any` type assertion) never do either.
-	// Each of those runs on this frame's own goroutine (HandleDataFrameAsync), so an unrecovered
-	// panic here previously took the whole process down instead of failing just this one request.
-	// This mirrors safeRun's own contract (recover, log, answer with E_INTERNAL) at the one point
-	// that actually covers every op dispatched from a frame, known-request-id included.
 	defer func() {
 		if rec := recover(); rec != nil {
 			r.deps.Log("error", fmt.Sprintf("data frame panic: %v\n%s", rec, debug.Stack()))
@@ -106,9 +100,9 @@ func (r *Router) HandleDataFrameAsync(session *Session, frame []byte) {
 	}()
 }
 
-// pingPayload is port.ts's PingPayload (packages/shared/protocol/port.ts:18-22), byte-compatible with
-// what rpc.ts's own ping handler used to return — state/engine.ts and StatusBar.vue read it
-// unchanged (P58f D11).
+// pingPayload is port.ts's PingPayload (packages/shared/protocol/port.ts:18-22), byte-compatible
+// with what rpc.ts's own ping handler used to return — state/engine.ts and StatusBar.vue read it
+// unchanged.
 type pingPayload struct {
 	Pong      bool  `json:"pong"`
 	EnginePid int   `json:"enginePid"`
@@ -206,8 +200,7 @@ const maxResponsePayloadBytes = maxDataFrameBytes - 4096
 
 // internalErrorFrame is respondError's answer for the vanishingly unlikely case that encodeError
 // itself panics (the flatbuffers builder's own internal limits) — built once, with id 0, so the
-// fallback path cannot also fail. Replaces the hand-written JSON literal the base64 wire format
-// used for the same purpose.
+// fallback path cannot also fail.
 var internalErrorFrame []byte
 
 func init() {
@@ -230,12 +223,8 @@ func (r *Router) respond(session *Session, id int, payload any, err error) {
 		r.respondError(session, id, err)
 		return
 	}
-	// A page's own byte size is already known before encoding (it's exactly what estimateFrameSize
-	// below uses to pre-size the FlatBuffers builder, docs/PERF.md) — an oversized page used to be
-	// fully built into a frame (~1.06x the page's own size, tens of MB for a pathological one)
-	// purely to be discarded by the post-encode check further down. The post-encode check stays as
-	// the correctness backstop for every payload type this estimate doesn't cover (or
-	// underestimates).
+	// The post-encode check stays as the correctness backstop for every payload type this estimate
+	// doesn't cover (or underestimates).
 	if oversizedPagePayload(payload) {
 		r.deps.Log("error", "response frame exceeds the size limit, substituting an error response")
 		r.respondError(session, id, adapters.T(adapters.CodeQuery, "backend.studio.adapter.responseTooLarge.body", nil, nil))
@@ -279,7 +268,7 @@ func pageTooLarge(rawBytes int) bool {
 }
 
 // maxErrorMessageBytes caps an error frame's text: a driver can echo a huge statement back, and an
-// error frame over the Wails frame limit would otherwise kill the writer (F5, P168 Part 5).
+// error frame over the Wails frame limit would otherwise kill the writer.
 const maxErrorMessageBytes = 64 << 10
 
 func capErrorMessage(msg string) string {

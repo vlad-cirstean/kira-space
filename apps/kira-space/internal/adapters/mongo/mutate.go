@@ -28,9 +28,9 @@ func parseIdKey(key model.RowValues) (any, error) {
 	if raw == nil {
 		return nil, nil
 	}
-	// P27 D16: an _id is a value, not a document — this composes the same two primitives
-	// ParseDocumentLiteral does (JSON5-lite parse + wrapper resolution) rather than routing
-	// through ParseDocumentLiteral's own object-only shape, since _id need not be an object.
+	// P27 an _id is a value, not a document — this composes the same two primitives
+	// ParseDocumentLiteral does (JSON5-lite parse + wrapper resolution) rather than routing through
+	// ParseDocumentLiteral's own object-only shape, since _id need not be an object.
 	value, err := ParseJSON5Literal(*raw)
 	if err != nil {
 		return nil, adapters.Contract("malformed _id in mutation key", nil)
@@ -205,7 +205,7 @@ func applyInsert(ctx context.Context, collection *mongodriver.Collection, op *ad
 
 // mutateDB ports mutate.ts's mutate.
 func mutateDB(ctx context.Context, db *mongodriver.Database, op *adapters.OpCtx, readOnly bool, plan model.MutationPlan, track TrackQuery) (model.MutationResult, error) {
-	// §8.12's standard: enforced here, not only greyed out in the UI.
+	// standard: enforced here, not only greyed out in the UI.
 	if err := adapters.AssertWritable(readOnly); err != nil {
 		return model.MutationResult{}, err
 	}

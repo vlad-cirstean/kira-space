@@ -24,7 +24,7 @@ func TestStripSQLComments(t *testing.T) {
 		{"doubly nested block comment", "a /* b /* c /* d */ e */ f */ g", "a   g"},
 		{"unterminated block comment consumes to EOF", "SELECT 1 /* oops", "SELECT 1 "},
 		// A `'`, `"` or backtick-quoted run is skipped whole before comment markers inside it are
-		// considered (finding #1, M6) — a `--`/`/*` inside a string literal is not a real comment.
+		// considered — a `--`/`/*` inside a string literal is not a real comment.
 		{"line comment marker inside single-quoted string is not a comment", "SELECT '--' AS note", "SELECT '--' AS note"},
 		{"block comment marker inside double-quoted string is not a comment", `SELECT "/*" AS note`, `SELECT "/*" AS note`},
 		{"comment marker inside backtick identifier is not a comment", "SELECT `--col` FROM t", "SELECT `--col` FROM t"},
@@ -34,8 +34,8 @@ func TestStripSQLComments(t *testing.T) {
 		{"dollar-quoted string hides a comment marker", "SELECT $$--not a comment$$", "SELECT $$--not a comment$$"},
 		{"tagged dollar quote hides a comment marker", "SELECT $tag$/* not */ $tag$", "SELECT $tag$/* not */ $tag$"},
 		{"bare dollar sign is not a quote", "SELECT $1", "SELECT $1"},
-		// MySQL/MariaDB executable comments run their body as real SQL — only the marker and closing
-		// */ are stripped, the body stays (finding #2, M7).
+		// MySQL/MariaDB executable comments run their body as real SQL — only the marker and
+		// closing */ are stripped, the body stays.
 		{"mysql executable comment body survives", "/*!COMMIT*/", " COMMIT "},
 		{"mariadb executable comment body survives", "/*M!COMMIT*/", " COMMIT "},
 		{"version-gated executable comment body survives", "/*!50000 COMMIT */", "  COMMIT  "},
@@ -88,15 +88,15 @@ func TestAssertNoTransactionEscalation(t *testing.T) {
 		{"unrelated word write alone", []string{"UPDATE t SET note = 'write'"}, false},
 		{"unrelated word read alone", []string{"SELECT * FROM t WHERE note = 'read'"}, false},
 		{"empty batch", nil, false},
-		// Nested block comments (review finding, case 3): confirmed against a real Postgres server
-		// that `READ /* /* */ x */ WRITE` parses identically to `READ WRITE` — the outer /* runs to
-		// its own matching, correctly-nested */, so a non-nesting single regexp pass misses it.
+		// Nested block comments: confirmed against a real Postgres server that `READ /* /* */ x */
+		// WRITE` parses identically to `READ WRITE` — the outer /* runs to its own matching,
+		// correctly-nested */, so a non-nesting single regexp pass misses it.
 		{"nested block comment collapses to read write", []string{"SET TRANSACTION READ /* /* */ x */ WRITE"}, true},
 		{"doubly nested block comment", []string{"SET TRANSACTION READ /* a /* b /* c */ d */ e */ WRITE"}, true},
-		// Naming the read-only GUC/session variable directly and assigning it a falsy value (review
-		// finding, case 1): confirmed against a real Postgres server that `SET transaction_read_only
-		// = off` inside the wrapping transaction flips it writable, with no "READ WRITE" phrase
-		// anywhere for sqlReadWrite to catch.
+		// Naming the read-only GUC/session variable directly and assigning it a falsy value:
+		// confirmed against a real Postgres server that `SET transaction_read_only = off` inside
+		// the wrapping transaction flips it writable, with no "READ WRITE" phrase anywhere for
+		// sqlReadWrite to catch.
 		{"transaction_read_only off", []string{"SET transaction_read_only = off"}, true},
 		{"transaction_read_only off, session, uppercase", []string{"SET SESSION TRANSACTION_READ_ONLY = OFF"}, true},
 		{"transaction_read_only false", []string{"SET transaction_read_only = false"}, true},
@@ -104,8 +104,8 @@ func TestAssertNoTransactionEscalation(t *testing.T) {
 		{"tx_read_only off (mariadb spelling)", []string{"SET SESSION tx_read_only = OFF"}, true},
 		{"default_transaction_read_only off", []string{"SET default_transaction_read_only = off"}, true},
 		{"transaction_read_only TO off", []string{"SET transaction_read_only TO off"}, true},
-		// P168 Part 3 F1: Postgres parse_bool accepts any unique prefix; GUC and value may be quoted;
-		// ABORT is ROLLBACK's synonym.
+		// F1: Postgres parse_bool accepts any unique prefix; GUC and value may be quoted; ABORT is
+		// ROLLBACK's synonym.
 		{"transaction_read_only no", []string{"SET transaction_read_only = no"}, true},
 		{"transaction_read_only n", []string{"SET transaction_read_only = n"}, true},
 		{"transaction_read_only f", []string{"SET transaction_read_only = f"}, true},
