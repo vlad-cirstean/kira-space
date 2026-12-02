@@ -236,7 +236,8 @@ test('scroll and the highlighted cell persist per tab and across a reload', asyn
 }) => {
   const control = () =>
     proofControl([
-      stepSnapshot(SESSION_ID, 1, 1, 'table', { data: bigTable(), query: LONG_QUERY }),
+      // 20 columns: the grid is one scroller now (no frozen pane), so 12 fit inside the window.
+      stepSnapshot(SESSION_ID, 1, 1, 'table', { data: bigTable(160, 20), query: LONG_QUERY }),
       stepSnapshot(SESSION_ID, 1, 2, 'document'),
     ]);
   const { window: page, control: log } = await relaunch({ control: control() });
@@ -246,7 +247,9 @@ test('scroll and the highlighted cell persist per tab and across a reload', asyn
   const viewport = page.locator(RESULT_VIEWPORT);
   await viewport.evaluate((el) => {
     el.scrollTop = 1200;
-    el.scrollLeft = 260;
+    // Small enough that the clicked column_2 stays visible: Playwright would otherwise scroll it
+    // into view, and the sticky gutter covers the left edge it aligns to.
+    el.scrollLeft = 100;
   });
   const rows = page.locator('[data-testid="proof-step-result"] [data-testid="console-result-row"]');
   await expect

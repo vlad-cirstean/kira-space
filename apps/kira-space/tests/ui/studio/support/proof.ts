@@ -220,8 +220,7 @@ export async function openProofWindow(page: Page, baseUrl: string, key = 'proof-
 }
 
 /** The grid's scroll container inside a proof step. */
-export const RESULT_VIEWPORT =
-  '[data-testid="proof-step-result"] .slick-viewport-top.slick-viewport-right';
+export const RESULT_VIEWPORT = '[data-testid="proof-step-result"] .slick-viewport';
 
 /** Mean and over-threshold share of per-channel differences between a copied PNG and a Playwright
  *  screenshot of the same element. */

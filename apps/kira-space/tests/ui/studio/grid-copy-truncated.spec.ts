@@ -60,7 +60,7 @@ test('copying a truncated cell announces the truncation', async ({ relaunch }) =
   await (await findRow(page, NULLS_PATH)).dblclick();
   const live = page.locator('[data-testid="app-live-region"]');
   const chord = await primaryChord(page, 'c');
-  const grid = page.locator('[data-testid="data-grid"] .grid-canvas').first();
+  const grid = page.locator('[data-testid="data-grid"] .kira-sg > [tabindex="0"]').first();
 
   await gridCell(page, 3, 'big_text').click();
   await grid.evaluate((el) => (el as HTMLElement).focus());

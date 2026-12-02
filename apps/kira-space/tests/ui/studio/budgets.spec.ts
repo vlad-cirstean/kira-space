@@ -602,8 +602,10 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
       let top = Number.POSITIVE_INFINITY;
       let bottom = Number.NEGATIVE_INFINITY;
       for (const el of els) {
-        if (el.offsetTop < top) top = el.offsetTop;
-        if (el.offsetTop + el.offsetHeight > bottom) bottom = el.offsetTop + el.offsetHeight;
+        // slickgrid 6 positions rows with translateY; offsetTop ignores transforms.
+        const y = Number(/translateY\((-?[\d.]+)px\)/.exec(el.style.transform)?.[1] ?? 0);
+        if (y < top) top = y;
+        if (y + el.offsetHeight > bottom) bottom = y + el.offsetHeight;
       }
       return { top, bottom };
     });

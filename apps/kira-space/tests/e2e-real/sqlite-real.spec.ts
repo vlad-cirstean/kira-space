@@ -92,10 +92,9 @@ test('real backend through a plain browser tab: connect, tree, rows', async ({
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(3, { timeout: 10_000 });
   // The DOM shape (tests/ui/support/grid.ts's `gridCellSelector` documents this):
   // `data-row` is written on the `.slick-row`/`[data-testid="grid-row"]` ancestor, never on the
-  // `.slick-cell` itself, and with `frozenColumn: 0` that row element is cloned once per pane, so
-  // the cell lookup has to be scoped to the right (non-frozen) pane's row to stay unambiguous.
+  // `.slick-cell` itself, so the cell lookup is scoped to the row.
   const firstIdCell = page.locator(
-    '[data-testid="data-grid"] .grid-canvas-top.grid-canvas-right [data-testid="grid-row"][data-row="0"] [data-testid="grid-cell"][data-column="id"]',
+    '[data-testid="data-grid"] .grid-canvas [data-testid="grid-row"][data-row="0"] [data-testid="grid-cell"][data-column="id"]',
   );
   await expect(firstIdCell).toHaveText('1');
 

@@ -90,7 +90,7 @@ test('hostile cells copy as the contract bytes in every format', async ({
 
   await clipboardReset(page, browserName);
   await page
-    .locator('[data-testid="data-grid"] .grid-canvas')
+    .locator('[data-testid="data-grid"] .kira-sg > [tabindex="0"]')
     .first()
     .evaluate((el) => (el as HTMLElement).focus());
   await page.keyboard.press(await primaryChord(page, 'c'));

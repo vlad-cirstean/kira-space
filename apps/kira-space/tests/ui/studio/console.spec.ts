@@ -431,10 +431,7 @@ test('Query console — a filter change clears the tabular selection, and a gutt
     results.locator(
       `[data-testid="console-result-row"][data-row="${row}"] [data-testid="console-result-cell"][data-column="n"]`,
     );
-  // The gutter (frozenColumn: 0) renders in a separate left-pane row clone from the data columns
-  // — `tagRenderedRows` (ConsoleSlickGrid.vue) only tags the right-pane clone with
-  // `data-testid="console-result-row"`, but both clones carry the same corrected `data-row`, so
-  // this reaches the gutter cell via that shared attribute rather than the right-pane testid.
+  // The gutter cell sits in the same row node as the data cells.
   const gutterAt = (row: number) =>
     results.locator(`.slick-row[data-row="${row}"] [data-testid="console-result-gutter-cell"]`);
 

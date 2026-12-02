@@ -4,15 +4,8 @@ import type { Locator, Page } from '@playwright/test';
 // resolved once for the SlickGrid DOM shape (the only grid engine this app has — the user's own
 // call, "no turning back": no incumbent survives to A/B against, so no engine branch here either).
 //
-// SlickGrid's own `appendRowHtml` clones the row div per frozen pane — with `frozenColumn: 0`
-// a row's `.slick-row` exists TWICE (the gutter's left-pane clone and the data cells' right-pane
-// clone), both carrying the same `data-row`, while `.slick-cell` exists once. `data-testid=
-// "grid-row"` is written onto the right pane only (`SlickGridHost.vue`'s own `onRendered` pass),
-// so a plain `[data-testid="grid-row"][data-row="N"]` already resolves to exactly one
-// element — only the cell/gutter selectors, which must additionally scope into the correct pane,
-// need the pane prefix below.
-
-const RIGHT_PANE = '.grid-canvas-top.grid-canvas-right';
+// slickgrid 6 has one canvas and one DOM node per row: `.slick-row` carries the gutter cell and the
+// data cells, and `data-testid="grid-row"` is written onto it (`SlickGridHost.vue`'s `tagRenderedRows`).
 
 /** The raw CSS string behind `gridCell()` below — exported separately for the handful of call
  *  sites (`measureClickToDom`'s own `click`/`until.selector` options, budgets.spec.ts) that need a
@@ -22,7 +15,7 @@ const RIGHT_PANE = '.grid-canvas-top.grid-canvas-right';
  *  row's own ancestor scope,
  *  same as `gridCell()`. */
 export function gridCellSelector(row: number, column: string): string {
-  return `[data-testid="data-grid"] ${RIGHT_PANE} [data-testid="grid-row"][data-row="${row}"] [data-testid="grid-cell"][data-column="${column}"]`;
+  return `[data-testid="data-grid"] [data-testid="grid-row"][data-row="${row}"] [data-testid="grid-cell"][data-column="${column}"]`;
 }
 
 /** A data cell, addressed the way every other subsystem addresses one: a page row plus a display
@@ -35,10 +28,7 @@ export async function cellText(page: Page, row: number, column: string): Promise
   return (await gridCell(page, row, column)).innerText();
 }
 
-/** The gutter (row-number) cell for one page row. The gutter lives in the frozen left pane, which
- *  carries no `data-testid="grid-row"` of its own — `data-row` is still written on both
- *  panes, and only the left pane has a `[data-testid="grid-gutter-cell"]` descendant, so the
- *  combination is unambiguous without a right/left-pane prefix. */
+/** The gutter (row-number) cell for one page row: the first cell of the row node. */
 export function gutterCell(page: Page, row: number): Locator {
   return page.locator(
     `[data-testid="data-grid"] .slick-row[data-row="${row}"] [data-testid="grid-gutter-cell"]`,
@@ -57,8 +47,7 @@ export async function headerNames(page: Page): Promise<string[]> {
     .evaluateAll((els) => els.map((el) => el.getAttribute('data-column') ?? ''));
 }
 
-/** A whole rendered row, by page row index. Right-pane-only `data-testid="grid-row"` (D10) already
- *  disambiguates the two panes. */
+/** A whole rendered row, by page row index. */
 export function gridRow(page: Page, row: number): Locator {
   return page.locator(`[data-testid="grid-row"][data-row="${row}"]`);
 }
@@ -83,16 +72,14 @@ export function fkPreview(page: Page): Locator {
   return page.locator('[data-testid="fk-preview"]');
 }
 
-/** Every pending-insert row — `data-testid="grid-row-insert"` is written once per insert row, the
- *  right pane only. */
+/** Every pending-insert row — `data-testid="grid-row-insert"` is written once per insert row. */
 export function insertRow(page: Page): Locator {
   return page.locator('[data-testid="grid-row-insert"]');
 }
 
 /** The element that actually scrolls. The host div (`[data-testid="data-grid"]`) never scrolls —
- *  SlickGrid owns its own internal viewport div, `.slick-viewport-top.slick-viewport-right`. */
-export const GRID_SCROLLER_SELECTOR =
-  '[data-testid="data-grid"] .slick-viewport-top.slick-viewport-right';
+ *  SlickGrid owns its own internal viewport div, `.slick-viewport`. */
+export const GRID_SCROLLER_SELECTOR = '[data-testid="data-grid"] .slick-viewport';
 
 export function gridScroller(page: Page): Locator {
   return page.locator(GRID_SCROLLER_SELECTOR);

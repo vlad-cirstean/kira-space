@@ -263,9 +263,9 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
 // viewport-relative box into a `.slick-header-columns`-relative one before assigning it (the same
 // math the containing-block reassignment implies) restores that. That alone still isn't enough,
 // though: the reassignment also means this "fixed" child no longer escapes the normal box/paint
-// tree the way a real viewport-fixed element does, so it's now clipped by `.slick-pane`'s own
-// `overflow: hidden` (slick.grid.css) two ancestors up whenever it's positioned outside that
-// pane's own ~29px header band — confirmed live (`getBoundingClientRect()` reports the intended
+// tree the way a real viewport-fixed element does, so it's now clipped by `.slick-header`'s own
+// `overflow: clip` (slickTheme.css) one ancestor up whenever it's positioned outside that
+// header's own ~29px header band — confirmed live (`getBoundingClientRect()` reports the intended
 // coordinate correctly; `elementFromPoint()` at that same coordinate finds an unrelated element
 // underneath instead). A real `.hover()` therefore can't reach it for either geometry scenario
 // below (both intentionally place it away from the header's own natural position, to force reka's

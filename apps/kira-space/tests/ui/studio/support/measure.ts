@@ -238,8 +238,10 @@ export function measureSustainedScroll(
         let mountedStart = Number.POSITIVE_INFINITY;
         let mountedEnd = Number.NEGATIVE_INFINITY;
         for (const row of rows) {
-          if (row.offsetTop < mountedStart) mountedStart = row.offsetTop;
-          const end = row.offsetTop + row.offsetHeight;
+          // slickgrid 6 positions rows with translateY; offsetTop ignores transforms.
+          const rowY = Number(/translateY\((-?[\d.]+)px\)/.exec(row.style.transform)?.[1] ?? 0);
+          if (rowY < mountedStart) mountedStart = rowY;
+          const end = rowY + row.offsetHeight;
           if (end > mountedEnd) mountedEnd = end;
         }
         const above = Math.max(0, mountedStart - viewStart);

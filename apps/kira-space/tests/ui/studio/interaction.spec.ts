@@ -1051,6 +1051,14 @@ async function menuItemIds(page: Page): Promise<string[]> {
     );
 }
 
+// v6 anchors a drag at the cell under the FIRST pointer move, not under the mousedown. Playwright
+// teleports the pointer, so nudge inside the start cell first, as a real pointer does.
+async function nudgeInside(page: Page, locator: Locator): Promise<void> {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error('drag start cell has no box');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 4);
+}
+
 // Mirrors tests/ui/support/tree.ts's openRowMenu: Playwright's own actionability check can trigger
 // an internal scroll-into-view whose 'scroll' event lands asynchronously right after the click
 // opens a fresh menu, closing it before the next assertion sees it. Draining any pending scroll
@@ -1248,6 +1256,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   // =============================================================================================
   await gutterCell(page, 0).hover();
   await page.mouse.down();
+  await nudgeInside(page, gutterCell(page, 0));
   await gutterCell(page, 1).hover();
   await gutterCell(page, 2).hover();
   await page.mouse.up();
@@ -1266,6 +1275,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   // `.selected`.
   await gridCell(page, 0, 'name').hover();
   await page.mouse.down();
+  await nudgeInside(page, gridCell(page, 0, 'name'));
   await gridCell(page, 1, 'name').hover();
   await gridCell(page, 2, 'name').hover();
   await page.mouse.up();

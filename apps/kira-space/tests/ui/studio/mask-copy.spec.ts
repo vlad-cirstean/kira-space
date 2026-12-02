@@ -77,7 +77,7 @@ async function copyRows(page: Page, browserName: string, id: string): Promise<st
 async function keyboardCopy(page: Page, browserName: string): Promise<string> {
   await clipboardReset(page, browserName);
   await page
-    .locator('[data-testid="data-grid"] .grid-canvas')
+    .locator('[data-testid="data-grid"] .kira-sg > [tabindex="0"]')
     .first()
     .evaluate((el) => (el as HTMLElement).focus());
   await page.keyboard.press(await primaryChord(page, 'c'));

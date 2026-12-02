@@ -248,7 +248,7 @@ const CONTROL: ControlSnapshot[] = [
 const PORT: PortSnapshot[] = [readSnapshot(100), readSnapshot(1000)];
 
 /** The connect/expand/open flow — SlickGridHost.vue's own `.slick-cell`/
- *  `.slick-viewport-top.slick-viewport-right` DOM shape, the only engine `relaunch()` (fixtures.ts)
+ *  `.slick-viewport` DOM shape, the only engine `relaunch()` (fixtures.ts)
  *  ever boots since P22 Pass B's cutover (C17), so `readySelector` no longer needs to vary. */
 async function connectAndOpenSpikeGrid(
   page: import('@playwright/test').Page,
@@ -289,7 +289,7 @@ async function reopenSpikeGridTab(page: import('@playwright/test').Page): Promis
 }
 
 function rightViewport(page: import('@playwright/test').Page) {
-  return page.locator('[data-testid="data-grid"] .slick-viewport-top.slick-viewport-right');
+  return page.locator('[data-testid="data-grid"] .slick-viewport');
 }
 
 // Counts <style> elements holding a `.slickgrid_<uid>` rule, SlickGrid's per-grid sheet signature.
@@ -371,7 +371,7 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
   await settleFrames(page);
   function dataRow(p: import('@playwright/test').Page, row: number) {
     return p.locator(
-      `[data-testid="data-grid"] .grid-canvas-top.grid-canvas-right .slick-row[data-row="${row}"] .slick-cell`,
+      `[data-testid="data-grid"] .grid-canvas .slick-row[data-row="${row}"] .slick-cell:not(.kira-gutter)`,
     );
   }
   await expect(dataRow(page, 0).nth(3)).toHaveText('row 0 col 1');
@@ -380,9 +380,7 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
   // The frozen gutter shows the page-global row number (rowNumberBase + row + 1), unfiltered here
   // so display position === page row (§5 item 5) — the gutter is the left pane's own one cell.
   await expect(
-    page.locator(
-      '[data-testid="data-grid"] .grid-canvas-top.grid-canvas-left .slick-row[data-row="0"] .slick-cell',
-    ),
+    page.locator('[data-testid="data-grid"] .grid-canvas .slick-row[data-row="0"] .kira-gutter'),
   ).toHaveText('1');
 
   // Type-based cell colour: the numeric/boolean/datetime columns each carry their own
@@ -504,15 +502,15 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
   const slickBand = () =>
     page.evaluate(() => {
       const els = Array.from(
-        document.querySelectorAll<HTMLElement>(
-          '[data-testid="data-grid"] .grid-canvas-top.grid-canvas-right .slick-row',
-        ),
+        document.querySelectorAll<HTMLElement>('[data-testid="data-grid"] .grid-canvas .slick-row'),
       );
       let top = Number.POSITIVE_INFINITY;
       let bottom = Number.NEGATIVE_INFINITY;
       for (const el of els) {
-        if (el.offsetTop < top) top = el.offsetTop;
-        const end = el.offsetTop + el.offsetHeight;
+        // slickgrid 6 positions rows with translateY; offsetTop ignores transforms.
+        const y = Number(/translateY\((-?[\d.]+)px\)/.exec(el.style.transform)?.[1] ?? 0);
+        if (y < top) top = y;
+        const end = y + el.offsetHeight;
         if (end > bottom) bottom = end;
       }
       return { top, bottom, rows: els.length };
@@ -689,16 +687,11 @@ test('P22 iter2-pacing — tearing down the grid with a catch-up render still ar
   expect(closedBytes).toBe(baselineBytes);
 });
 
-// P22 Pass B postscript §14.2 — root cause: stock `bindAncestorScrollEvents` (slick.grid.ts) binds
-// a capture-phase 'scroll' listener directly on `document` via `BindingEventService.bind(document,
-// "scroll", handler, true)`, but `BindingEventService.unbind()` (called by every `destroy()` path)
-// calls `removeEventListener(eventName, listener)` with no capture argument — a spec-defined no-op
-// against a capture-phase listener, so it is never actually removed. It survives the grid's own
-// teardown and throws `_viewport.includes` (`_viewport` nulled by the same `destroy(true)`) on the
-// next scroll event ANYWHERE in the document, not just the grid's own viewport. kiraSlickGrid.ts's
-// own `bindAncestorScrollEvents`/`destroy` overrides bind and remove it directly, bypassing the
-// buggy service. Reproduced against the pre-fix code before writing this test: the exact
-// `TypeError: null is not an object (evaluating 'this._viewport.includes')` WebKit throws.
+// P22 Pass B postscript §14.2 — slickgrid 5 bound a capture-phase 'scroll' listener on `document`
+// that `BindingEventService.unbind()` never removed (no capture argument), so it threw
+// `_viewport.includes` on the next scroll anywhere after teardown. slickgrid 6 fixes both halves
+// upstream (the service stores and passes the capture option; `destroy()` clears `initialized`);
+// the two tests below stay as the regression guard.
 test('P22 postscript — a scroll event anywhere in the document after grid teardown never throws', async ({
   relaunch,
 }) => {
@@ -719,7 +712,7 @@ test('P22 postscript — a scroll event anywhere in the document after grid tear
   await expect(page.locator('.slick-viewport')).toHaveCount(0);
 
   // A document-level scroll — not scoped to the (now-gone) grid's own viewport at all, matching
-  // bindAncestorScrollEvents' own global-capture reach — plus one from an unrelated scrollable
+  // the library's own global-capture reach — plus one from an unrelated scrollable
   // element (bubbling through document), the two ways this listener could ever be invoked.
   await page.evaluate(() => {
     document.dispatchEvent(new Event('scroll'));
@@ -732,16 +725,9 @@ test('P22 postscript — a scroll event anywhere in the document after grid tear
   expect(pageErrors).toEqual([]);
 });
 
-// The "no exception" test above proves the listener's *effects* are
-// harmless once it's still attached wrongly (its target refs happen to be non-null this run), but
-// says nothing about whether `destroy()` calls `removeEventListener` at all. It previously
-// didn't: `ancestorScrollHandler`'s class-field initializer (`= null`) ran *after* `super()` — i.e.
-// after `bindAncestorScrollEvents()` already set the real handler during construction — clobbering
-// it back to `null` every time, so `destroy()`'s `if (this.ancestorScrollHandler)` guard was always
-// false and the real capture-phase `document` listener was never removed, leaking the grid (and
-// everything its closure retains) for the life of the process. This test counts the actual
-// `document`-level capture-phase `'scroll'` listeners SlickGrid's own binding path adds and
-// removes, so a regression back to the clobbering pattern fails here even if it stops throwing.
+// The "no exception" test above says nothing about whether `destroy()` removes the listener at
+// all. This test counts the actual `document`-level capture-phase `'scroll'` listeners SlickGrid's
+// own binding path adds and removes, so a leak fails here even if it stops throwing.
 test('P22 postscript follow-up — grid teardown actually removes the document scroll listener, not just avoids throwing', async ({
   relaunch,
 }) => {
@@ -1204,13 +1190,13 @@ test('P22 Pass B follow-up — select-all under an active row filter copies only
   await corner.click();
   await expect(page.locator('.slick-grid-host.kira-select-all')).toHaveCount(1);
 
-  // The corner click above lands DOM focus on the header pane (SlickGrid's own header panes
+  // The corner click above lands DOM focus on the header (SlickGrid's own header cells
   // carry `tabIndex=0`) rather than the grid canvas — true of clicking any header cell, not
   // specific to select-all. `onKeyDown`'s Ctrl+C handling is bound to the canvas/focus-sink
-  // elements only (slick.grid.ts), so refocus the canvas directly (never via another cell click,
+  // elements only (slick.grid.ts), so refocus the focus sink directly (never via another cell click,
   // which would collapse the very selection under test) before sending Ctrl+C.
   await page.evaluate(() =>
-    (document.querySelector('.grid-canvas') as HTMLElement | null)?.focus(),
+    (document.querySelector('.kira-sg > [tabindex="0"]') as HTMLElement | null)?.focus(),
   );
   await page.keyboard.press(await primaryChord(page, 'c'));
   const tsv = await page.evaluate(() => navigator.clipboard.readText());
@@ -1318,7 +1304,7 @@ test('P22b D17 — a staged insert row scrolls into view, and a discard does not
   await expect(viewport.evaluate((el) => el.scrollTop)).resolves.toBe(0);
 });
 
-// P182 stage 2 — the gutter canvas is one sticky column in the same scroller as the rows.
+// P182 — the gutter is a per-row sticky cell in the same scroller as the rows.
 test('P182 — the gutter moves with the rows in the same task as a scrollTop write and stays pinned when scrolled right', async ({
   relaunch,
 }) => {
@@ -1330,10 +1316,9 @@ test('P182 — the gutter moves with the rows in the same task as a scrollTop wr
   const lockstep = await viewport.evaluate((el) => {
     el.scrollTop = 500;
     // Same task: no scroll event has run, so only one native scroller keeps these equal.
-    const rows = [...el.querySelectorAll<HTMLElement>('.grid-canvas-right .slick-row')];
+    const rows = [...el.querySelectorAll<HTMLElement>('.grid-canvas .slick-row')];
     const row = rows.find((r) => r.getBoundingClientRect().top > 0) ?? rows[0];
-    const n = row?.dataset.row;
-    const gutter = el.querySelector(`.grid-canvas-left .slick-row[data-row="${n}"] .slick-cell`);
+    const gutter = row?.querySelector('.kira-gutter');
     return {
       gutterTop: gutter?.getBoundingClientRect().top ?? Number.NaN,
       rowTop: row?.getBoundingClientRect().top ?? Number.NaN,
@@ -1355,10 +1340,13 @@ test('P182 — the gutter moves with the rows in the same task as a scrollTop wr
       gutterLeft: box.left,
       viewportLeft: Element.prototype.getBoundingClientRect.call(el).left,
       hit: top === gutter || gutter.contains(top),
+      cornerLeft:
+        el.querySelector('.kira-gutter-header')?.getBoundingClientRect().left ?? Number.NaN,
     };
   });
   expect(Math.abs(pinned.gutterLeft - pinned.viewportLeft)).toBeLessThanOrEqual(1);
   expect(pinned.hit).toBe(true);
+  expect(Math.abs(pinned.cornerLeft - pinned.viewportLeft)).toBeLessThanOrEqual(1);
 });
 
 test('P182 — keyboard navigation past the right edge keeps the active cell clear of the pinned gutter and the edge', async ({
@@ -1371,11 +1359,11 @@ test('P182 — keyboard navigation past the right edge keeps the active cell cle
   for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
   await expect.poll(() => viewport.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
   const fit = await viewport.evaluate((el) => {
-    const active = el.querySelector('.grid-canvas-right .slick-cell.active');
+    const active = el.querySelector('.grid-canvas .slick-cell.active');
     if (!active) throw new Error('no active cell');
     const a = active.getBoundingClientRect();
     const v = Element.prototype.getBoundingClientRect.call(el);
-    const gutter = el.querySelector('.grid-canvas-left')?.getBoundingClientRect();
+    const gutter = el.querySelector('.kira-gutter')?.getBoundingClientRect();
     return {
       rightGap: v.right - (v.width - el.clientWidth) - a.right,
       leftGap: a.left - (gutter?.right ?? v.left),
@@ -1871,7 +1859,7 @@ test('P22 Pass B follow-up — the cell selection highlight tracks its row throu
 
   // --- a destructive shortcut still targets the highlighted row (id=2/page row 1), not id=4 -----
   await page.evaluate(() =>
-    (document.querySelector('.grid-canvas') as HTMLElement | null)?.focus(),
+    (document.querySelector('.kira-sg > [tabindex="0"]') as HTMLElement | null)?.focus(),
   );
   await page.keyboard.press(DELETE_KEY);
   await expect(gridRow(page, 1)).toHaveClass(/pending-delete/);
@@ -1962,7 +1950,7 @@ test('P22 Pass B follow-up — a range selection under an active filter only cop
 
   // --- Ctrl+C only copies the 4 visible rows, not all 90 page rows the pre-fix range spanned -----
   await page.evaluate(() =>
-    (document.querySelector('.grid-canvas') as HTMLElement | null)?.focus(),
+    (document.querySelector('.kira-sg > [tabindex="0"]') as HTMLElement | null)?.focus(),
   );
   await page.keyboard.press(await primaryChord(page, 'c'));
   const tsv = await page.evaluate(() => navigator.clipboard.readText());
@@ -2078,6 +2066,39 @@ test('P16 D3/D4 — a column min-width knows what its header renders, and oversc
   // P182: the in-viewport header must not add a spurious vertical scroll to a table that fits.
   const fits = await scroller.evaluate((el) => el.scrollHeight - el.clientHeight);
   expect(fits).toBe(0);
+});
+
+// slickgrid 6 renders horizontally only after 0.8 viewport widths; KiraSlickGrid renders from 20 px
+// because its column overscan is clamped to OVERSCAN_PX (kiraSlickGrid.ts `_handleScroll`).
+test('P802 — a horizontal scroll past the column overscan leaves no visible header column without body cells', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
+  await connectAndOpenSpikeGrid(page);
+  const viewport = rightViewport(page);
+  for (const step of [600, 600, 600]) {
+    await viewport.evaluate((el, dx) => {
+      el.scrollLeft += dx;
+    }, step);
+    await settleFrames(page);
+    await settleFrames(page);
+    const missing = await viewport.evaluate((el) => {
+      const vp = Element.prototype.getBoundingClientRect.call(el);
+      const row = el.querySelector('[data-testid="grid-row"]');
+      const gaps: string[] = [];
+      for (const header of el.querySelectorAll<HTMLElement>('[data-testid="grid-header-cell"]')) {
+        const box = header.getBoundingClientRect();
+        if (box.right <= vp.left || box.left >= vp.right) continue;
+        const column = header.dataset.column ?? '';
+        if (!row?.querySelector(`[data-testid="grid-cell"][data-column="${column}"]`)) {
+          gaps.push(column);
+        }
+      }
+      return gaps;
+    });
+    expect(missing).toEqual([]);
+  }
+  expect(await viewport.evaluate((el) => el.scrollLeft)).toBeGreaterThan(1000);
 });
 
 // P182 stage 1 — the scrolling header is a sticky child of the same scroller as the rows.
