@@ -4,8 +4,3 @@
 @source "./";
 @source "../src/ade/v2";
 @source "../../../../packages/workbench/src/components";
-
-body {
-  overscroll-behavior: none;
-  -webkit-tap-highlight-color: transparent;
-}

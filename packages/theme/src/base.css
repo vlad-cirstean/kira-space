@@ -24,19 +24,7 @@
    here rather than moving into the host-neutral core. */
 @custom-variant dark (&:is(.dark *));
 
-html,
-body,
-#app {
-  @apply h-full m-0 overflow-hidden;
-}
-
-body {
-  /* P26: was --kira-font-family (the data font). Chrome — everything with no font-family of its
-     own, which preflight's `font: inherit` extends to every form control too — now renders in the
-     fixed interface font; every genuinely-data surface names --kira-font-data explicitly. */
-  @apply font-ui text-kira-md text-fg bg-chrome antialiased select-none;
-}
-
+/* Kept CSS: element-type baseline over every field, third-party editors included. */
 input,
 textarea,
 [contenteditable="true"],
@@ -44,6 +32,8 @@ textarea,
   user-select: text;
 }
 
+/* Kept CSS: document-wide pseudo-elements (selection, scrollbars); WebKit repaints the thumb only
+   via the custom-property trick below. */
 /* P710: text selection is neutral grey, not the system accent. */
 ::selection {
   background-color: var(--kira-select-text);
@@ -97,6 +87,7 @@ textarea,
   }
 }
 
+/* Kept CSS: universal override of every animation, third-party included. */
 /* P266: reduced motion. Spinner keeps rotating (the loading signal); StatusDot pulse stops. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -117,6 +108,7 @@ textarea,
   }
 }
 
+/* Kept CSS: must beat every descendant's own cursor-* utility, so it stays unlayered. */
 /* P267: while a pane-resize drag runs, usePaneResize marks <html> so the resize cursor shows
    everywhere, over every surface the pointer crosses. */
 html.kira-resizing-x,
@@ -131,6 +123,7 @@ html.kira-resizing-y * {
   user-select: none;
 }
 
+/* Kept CSS: rendered markdown (v-html); no template exists per node. */
 /* P267: the one rendered-prose layer (markdown reading view, notes editor). Headings scale in em, so
    the scale follows the Appearance font size. Uses @layer components so utility classes on the
    host still win. Tailwind's preflight zeroes margins, heading sizes and list styles, so each block
