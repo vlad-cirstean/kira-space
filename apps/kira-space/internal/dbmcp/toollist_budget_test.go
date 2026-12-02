@@ -20,8 +20,8 @@ type (
 const (
 	// toolListTokenBudget caps what a client loads on connect: instructions plus every tool, as the
 	// repo estimates tokens (ceil(runes/3)). Aim is efficient texts, not the number: lower it with the
-	// texts; raise it only by what a new arg needs, after trimming duplicated text and with terse arg text (P742: 4000 to 4020; P769: exec, measured at 427 tokens, 4020 to 4447; P769 iter2: exec environmentId and select with jq patterns, +128, to 4575; keep, +72, to 4647; P774: exec description names no CLI, +6, to 4653; P774: docker +233, gh +202, to 5088; P775: git +301, to 5389; P773: api_request and kube_read removed, exec confirm, inputs, review added; measured 4097; P776: time caps and Stop note in exec, exec in operations, +54, to 4151; P792: exec grammar lists every flag, no hidden ones, plus one-word flag, no-shell and outsideSubset text, +924, to 5075).
-	toolListTokenBudget = 5075
+	// texts; raise it only by what a new arg needs, after trimming duplicated text and with terse arg text (P742: 4000 to 4020; P769: exec, measured at 427 tokens, 4020 to 4447; P769 iter2: exec environmentId and select with jq patterns, +128, to 4575; keep, +72, to 4647; P774: exec description names no CLI, +6, to 4653; P774: docker +233, gh +202, to 5088; P775: git +301, to 5389; P773: api_request and kube_read removed, exec confirm, inputs, review added; measured 4097; P776: time caps and Stop note in exec, exec in operations, +54, to 4151; P792: exec grammar lists every flag, no hidden ones, plus one-word flag, no-shell and outsideSubset text, +924, to 5075; P798: exec text deduped, -63, to 5012).
+	toolListTokenBudget = 5012
 	toolDescriptionMax  = 300
 )
 
