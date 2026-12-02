@@ -163,6 +163,14 @@ func TestViewEveryVerb(t *testing.T) {
 			t.Errorf("%s: tokens %q differ from raw %q", line, joined(v), v.Raw)
 		}
 		ent, _ := Lookup(res.Binary)
+		for i, f := range v.Fields {
+			if fieldLabels[f.ID] == "" || f.Label != fieldLabels[f.ID] || len(f.Values) == 0 {
+				t.Errorf("%s: field %q has no label or no value", line, f.ID)
+			}
+			if f.ID == "action" && i != 0 {
+				t.Errorf("%s: action is not the first field", line)
+			}
+		}
 		for _, tk := range v.Tokens {
 			if tk.Kind == KindFlag && tk.Flag != "" && res.Binary != "git" {
 				if _, ok := ent.flag(tk.Flag); !ok {
@@ -322,6 +330,65 @@ func TestFlagsOneWord(t *testing.T) {
 		if _, err := ent.Render(s.Stages[0][0].Argv, RenderCtx{Worktree: wt}); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: err %v, want %q", tc.line, err, tc.want)
 		}
+	}
+}
+
+// fieldSum is a compact field list: `id=v1|v2`, `id` alone for a boolean that is on, `!` after a value with a note.
+func fieldSum(v View) string {
+	var out []string
+	for _, f := range v.Fields {
+		var vals []string
+		for _, val := range f.Values {
+			s := partsText(val.Parts)
+			if val.Note != "" {
+				s += "!"
+			}
+			vals = append(vals, s)
+		}
+		switch {
+		case len(f.Values) == 1 && len(f.Values[0].Parts) == 0 && f.Values[0].Note != "":
+			out = append(out, f.ID+"!")
+		case len(f.Values) == 1 && len(f.Values[0].Parts) == 0:
+			out = append(out, f.ID)
+		default:
+			out = append(out, f.ID+"="+strings.Join(vals, "|"))
+		}
+	}
+	return strings.Join(out, " ")
+}
+
+func TestViewFields(t *testing.T) {
+	wt := viewWorktree(t)
+	tests := []struct{ line, want string }{
+		{"kubectl --context acme-staging scale deployment/orders-api -n default --replicas 3",
+			"action=scale resource=deployment/orders-api namespace=default replicas=3"},
+		{"kubectl --context c exec web-1 -- sh -c 'ls /'", "action=exec pod=web-1 command=sh -c 'ls /'"},
+		{"docker --context colima run --rm -v ./data:/data:ro -p 8080:80 -e LOG=debug --network web alpine ls /data",
+			"action=run image=alpine autoRemove! mounts=./data:/data:ro! ports=8080:80! env=LOG=debug! network=web command=ls /data"},
+		{"docker --context c ps -a -f status=exited", "action=ps filter=status=exited all"},
+		{"docker --context c rm -f web", "action=rm container=web force!"},
+		{"gh pr merge 12 --squash --delete-branch -R acme/api", "action=pr merge pullRequest=12 mergeMethod=squash! deleteBranch!"},
+		{"gh api repos/a/b/issues -X DELETE", "action=api endpoint=repos/a/b/issues method=DELETE!"},
+		{"git -C /w worktree remove --force /w/x", "action=worktree remove path=/w/x directory=/w force!"},
+		{"git commit -a -m 'fix: a b'", "action=commit all message=fix: a b"},
+		{"git branch -m old new", "action=branch branch=old|new move"},
+		{"git clean -f -d -x", "action=clean force! directories! ignored!"},
+		{"curl -X POST https://a.test/x -L -d '{}'", "followRedirects!"},
+		{"docker --context c run -e TOKEN=sk-live123456 alpine ls", "action=run image=alpine env=TOKEN=••••! command=ls"},
+	}
+	for _, tc := range tests {
+		_, v := viewOfLine(t, wt, tc.line)
+		if got := fieldSum(v); got != tc.want {
+			t.Errorf("%s\n got: %s\nwant: %s", tc.line, got, tc.want)
+		}
+	}
+	p, err := classify(t, "kubectl --context c get pods -n web > out.txt", wt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, _ := ViewOf(p.Stages[0][0])
+	if got := fieldSum(v); got != "action=get kind=pods namespace=web writesTo=out.txt" {
+		t.Errorf("redirect fields: %s", got)
 	}
 }
 

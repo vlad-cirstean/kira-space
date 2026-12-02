@@ -25,11 +25,17 @@ var (
 
 const applyManifestMax = 64 << 10
 
+// Field ids of the positionals: KIND [NAME...] and KIND/NAME or KIND NAME.
+var (
+	kindName = []string{"kind", "name"}
+	resName  = []string{"resource", "name"}
+)
+
 var kubectlRenderer = Renderer{
 	Binary: "kubectl",
 	Global: []string{"context", "namespace"},
 	Flags: []Flag{
-		{Long: "context", Meta: "CTX", Pattern: reCtx, Role: RoleTarget},
+		{Long: "context", Meta: "CTX", Pattern: reCtx, Role: RoleTarget, Field: FieldNone},
 		{Long: "namespace", Short: "n", Meta: "NS", Pattern: reNS, Role: RoleTarget},
 		{Long: "selector", Short: "l", Meta: "SEL", Pattern: reSel, Role: RoleTarget},
 		{Long: "output", Short: "o", Meta: "FMT", Enum: []string{"wide", "yaml", "json", "name"}, Role: RoleOutput},
@@ -43,23 +49,23 @@ var kubectlRenderer = Renderer{
 		{Long: "replicas", Meta: "N", Pattern: reNum},
 		{Long: "to-revision", Meta: "N", Pattern: reNum},
 		{Long: "dry-run", Meta: "MODE", Enum: []string{"client", "server"}},
-		{Long: "filename", Short: "f", Meta: "FILE", Shape: ShapePath},
-		{Long: "kustomize", Short: "k", Meta: "DIR", Shape: ShapePath},
+		{Long: "filename", Short: "f", Meta: "FILE", Shape: ShapePath, Field: "file"},
+		{Long: "kustomize", Short: "k", Meta: "DIR", Shape: ShapePath, Field: "kustomization"},
 	},
 	Verbs: []Verb{
-		{Names: []string{"get"}, Effect: Read, Args: "KIND [NAME...]", Flags: []string{"selector", "output", "all-namespaces", "show-labels"}, Min: 1, Max: -1},
-		{Names: []string{"describe"}, Effect: Read, Args: "KIND [NAME...]", Flags: []string{"selector", "all-namespaces"}, Min: 1, Max: -1},
-		{Names: []string{"logs"}, Effect: Read, Args: "POD", Flags: []string{"container", "tail", "since", "previous"}, Min: 1, Max: 1},
+		{Names: []string{"get"}, Effect: Read, Args: "KIND [NAME...]", Pos: kindName, Flags: []string{"selector", "output", "all-namespaces", "show-labels"}, Min: 1, Max: -1},
+		{Names: []string{"describe"}, Effect: Read, Args: "KIND [NAME...]", Pos: kindName, Flags: []string{"selector", "all-namespaces"}, Min: 1, Max: -1},
+		{Names: []string{"logs"}, Effect: Read, Args: "POD", Pos: []string{"pod"}, Flags: []string{"container", "tail", "since", "previous"}, Min: 1, Max: 1},
 		{Names: []string{"api-resources"}, Effect: Read, Flags: []string{"output"}, Min: 0, Max: 0},
 		{Names: []string{"config"}, Subs: []string{"get-contexts", "current-context"}, Effect: Read, Min: 0, Max: 0},
-		{Names: []string{"top"}, Effect: Read, Args: "pod|node [NAME]", Flags: []string{"selector", "all-namespaces", "containers"}, Min: 1, Max: 2},
-		{Names: []string{"rollout"}, Subs: []string{"status", "history"}, Effect: Read, Args: "KIND/NAME", Min: 1, Max: 2},
+		{Names: []string{"top"}, Effect: Read, Args: "pod|node [NAME]", Pos: kindName, Flags: []string{"selector", "all-namespaces", "containers"}, Min: 1, Max: 2},
+		{Names: []string{"rollout"}, Subs: []string{"status", "history"}, Effect: Read, Args: "KIND/NAME", Pos: resName, Min: 1, Max: 2},
 		{Names: []string{"apply"}, Effect: Write, Flags: []string{"filename", "kustomize", "dry-run"}, Need: [][]string{{"filename", "kustomize"}}, Min: 0, Max: 0},
-		{Names: []string{"scale"}, Effect: Write, Args: "KIND/NAME", Flags: []string{"replicas", "dry-run"}, Need: [][]string{{"replicas"}}, Min: 1, Max: 2},
-		{Names: []string{"rollout"}, Subs: []string{"restart", "pause", "resume"}, Effect: Write, Args: "KIND/NAME", Min: 1, Max: 2},
-		{Names: []string{"rollout"}, Subs: []string{"undo"}, Effect: Write, Args: "KIND/NAME", Flags: []string{"to-revision"}, Min: 1, Max: 2},
-		{Names: []string{"delete"}, Effect: Destructive, Args: "KIND NAME...", Flags: []string{"filename", "dry-run"}, Min: 0, Max: -1},
-		{Names: []string{"exec"}, Effect: Write, Args: "POD -- CMD...", Flags: []string{"container"}, Min: 1, Max: 1},
+		{Names: []string{"scale"}, Effect: Write, Args: "KIND/NAME", Pos: resName, Flags: []string{"replicas", "dry-run"}, Need: [][]string{{"replicas"}}, Min: 1, Max: 2},
+		{Names: []string{"rollout"}, Subs: []string{"restart", "pause", "resume"}, Effect: Write, Args: "KIND/NAME", Pos: resName, Min: 1, Max: 2},
+		{Names: []string{"rollout"}, Subs: []string{"undo"}, Effect: Write, Args: "KIND/NAME", Pos: resName, Flags: []string{"to-revision"}, Min: 1, Max: 2},
+		{Names: []string{"delete"}, Effect: Destructive, Args: "KIND NAME...", Pos: kindName, Flags: []string{"filename", "dry-run"}, Min: 0, Max: -1},
+		{Names: []string{"exec"}, Effect: Write, Args: "POD -- CMD...", Pos: []string{"pod"}, Flags: []string{"container"}, Min: 1, Max: 1},
 	},
 	Notes:        kubectlNotes,
 	OutsideNotes: kubectlOutsideNotes,

@@ -177,6 +177,44 @@ func TestNeedGroupsAllowed(t *testing.T) {
 	}
 }
 
+// Every field id any table emits has a label, and every label names an id some table can emit.
+func TestFieldLabels(t *testing.T) {
+	ids := FieldIDs()
+	for _, id := range ids {
+		if fieldLabels[id] == "" {
+			t.Errorf("field %q has no label", id)
+		}
+	}
+	for id := range fieldLabels {
+		if !slices.Contains(ids, id) {
+			t.Errorf("label %q names no field any table emits", id)
+		}
+	}
+}
+
+// Pos covers every verb with positional text, verbs of one name share it, and Choice marks only boolean flags
+// that fill a shared field.
+func TestVerbPos(t *testing.T) {
+	for _, e := range Entries() {
+		r := e.Renderer
+		for i, v := range r.Verbs {
+			if v.Args != "" && len(v.Pos) == 0 {
+				t.Errorf("%s %v: Args %q without Pos", e.Binary, v.Names, v.Args)
+			}
+			for _, w := range r.Verbs[i+1:] {
+				if slices.Equal(v.Names, w.Names) && slices.Equal(v.Subs, w.Subs) && !slices.Equal(v.Pos, w.Pos) {
+					t.Errorf("%s %v %v: entries disagree on Pos: %v vs %v", e.Binary, v.Names, v.Subs, v.Pos, w.Pos)
+				}
+			}
+		}
+		for _, f := range r.Flags {
+			if f.Choice && (!f.isBool() || f.Field == "") {
+				t.Errorf("%s --%s: Choice needs a boolean flag with a Field", e.Binary, f.Long)
+			}
+		}
+	}
+}
+
 // grammarBudget caps the generated grammar the agent loads with the exec tool, in runes. Raise it only with
 // a reason in the commit message.
 const grammarBudget = 5550

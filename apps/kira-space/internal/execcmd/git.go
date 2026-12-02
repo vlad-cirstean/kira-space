@@ -264,11 +264,18 @@ var gitReadArgs = map[string]string{
 	"describe": "[REV]", "rev-list": "REV", "shortlog": "[REV]", "blame": "PATH",
 }
 
+// gitReadPos is the card field of each positional of the read verbs; verbs not listed take none.
+var gitReadPos = map[string][]string{
+	"diff": {"revision"}, "log": {"revision"}, "show": {"revision"}, "grep": {"pattern"}, "rev-parse": {"revision"},
+	"merge-base": {"revision"}, "ls-tree": {"revision", "path"}, "describe": {"revision"}, "rev-list": {"revision"},
+	"shortlog": {"revision"}, "blame": {"path"},
+}
+
 // gitReadEntries is one Verb per plain read verb, so each lists its own flags.
 func gitReadEntries() []Verb {
 	out := make([]Verb, 0, len(gitReadVerbs))
 	for _, v := range gitReadVerbs {
-		out = append(out, Verb{Names: []string{v}, Effect: Read, Args: gitReadArgs[v], Max: -1})
+		out = append(out, Verb{Names: []string{v}, Effect: Read, Args: gitReadArgs[v], Pos: gitReadPos[v], Max: -1})
 	}
 	return out
 }
@@ -278,35 +285,35 @@ var gitReadVerbs = []string{"status", "diff", "log", "show", "blame", "grep", "r
 var gitRenderer = Renderer{
 	Binary: "git",
 	Global: []string{"dir"},
-	Flags:  []Flag{{Long: "dir", Short: "C", Meta: "DIR"}},
+	Flags:  []Flag{{Long: "dir", Short: "C", Meta: "DIR", Role: RoleTarget, Field: "directory"}},
 	Verbs: slices.Concat(gitReadEntries(), []Verb{
-		{Names: []string{"branch"}, Effect: Read, Args: "[NAME]", Max: -1},
-		{Names: []string{"tag"}, Effect: Read, Max: -1},
+		{Names: []string{"branch"}, Effect: Read, Args: "[NAME]", Pos: []string{"branch"}, Max: -1},
+		{Names: []string{"tag"}, Effect: Read, Pos: []string{"tag", "revision"}, Max: -1},
 		{Names: []string{"worktree"}, Subs: []string{"list"}, Effect: Read, Max: -1},
-		{Names: []string{"remote"}, Effect: Read, Args: "[-v] | show NAME", Max: -1},
-		{Names: []string{"stash"}, Subs: []string{"list", "show"}, Effect: Read, Max: -1},
-		{Names: []string{"add"}, PathArgs: true, Effect: Write, Args: "PATH...", Max: -1},
-		{Names: []string{"rm"}, PathArgs: true, Effect: Write, Args: "PATH...", Max: -1},
-		{Names: []string{"mv"}, PathArgs: true, Effect: Write, Args: "SRC DST", Max: -1},
-		{Names: []string{"restore"}, PathArgs: true, Effect: Write, Args: "PATH...", Max: -1},
+		{Names: []string{"remote"}, Effect: Read, Args: "[-v] | show NAME", Pos: []string{"args"}, Max: -1},
+		{Names: []string{"stash"}, Subs: []string{"list", "show"}, Effect: Read, Pos: []string{"stash"}, Max: -1},
+		{Names: []string{"add"}, PathArgs: true, Effect: Write, Args: "PATH...", Pos: []string{"path"}, Max: -1},
+		{Names: []string{"rm"}, PathArgs: true, Effect: Write, Args: "PATH...", Pos: []string{"path"}, Max: -1},
+		{Names: []string{"mv"}, PathArgs: true, Effect: Write, Args: "SRC DST", Pos: []string{"source", "destination"}, Max: -1},
+		{Names: []string{"restore"}, PathArgs: true, Effect: Write, Args: "PATH...", Pos: []string{"path"}, Max: -1},
 		{Names: []string{"commit"}, Effect: Write, Max: -1},
-		{Names: []string{"switch"}, Effect: Write, Args: "BRANCH", Max: -1},
-		{Names: []string{"checkout"}, Effect: Write, Args: "BRANCH | -- PATH...", Max: -1},
-		{Names: []string{"merge"}, Effect: Write, Args: "REV", Max: -1},
-		{Names: []string{"cherry-pick"}, Effect: Write, Args: "REV...", Max: -1},
-		{Names: []string{"revert"}, Effect: Write, Args: "REV...", Max: -1},
-		{Names: []string{"stash"}, Subs: []string{"push", "apply", "pop", "branch"}, Effect: Write, Args: "[STASH|NEW]", Max: -1},
-		{Names: []string{"branch"}, Effect: Write, Args: "NEW [START] | -m [OLD] NEW | -u UP", Max: -1},
-		{Names: []string{"tag"}, Effect: Write, Args: "NAME [REV]", Max: -1},
-		{Names: []string{"worktree"}, Subs: []string{"add", "prune"}, PathArgs: true, Effect: Write, Args: "PATH [START]", Max: -1},
-		{Names: []string{"fetch"}, Effect: Write, Args: "[REMOTE [REFSPEC]]", Max: -1},
-		{Names: []string{"pull"}, Effect: Write, Args: "[REMOTE [BRANCH]]", Max: -1},
-		{Names: []string{"branch"}, Effect: Destructive, Args: "NAME...", Max: -1},
-		{Names: []string{"tag"}, Effect: Destructive, Args: "NAME", Max: -1},
-		{Names: []string{"push"}, Effect: Destructive, Args: "REMOTE BRANCH", Max: -1},
-		{Names: []string{"stash"}, Subs: []string{"drop", "clear"}, Effect: Destructive, Max: -1},
-		{Names: []string{"worktree"}, Subs: []string{"remove"}, PathArgs: true, Effect: Destructive, Args: "PATH", Max: -1},
-		{Names: []string{"clean"}, Effect: Destructive, Args: "[PATH...]", Max: -1},
+		{Names: []string{"switch"}, Effect: Write, Args: "BRANCH", Pos: []string{"branch"}, Max: -1},
+		{Names: []string{"checkout"}, Effect: Write, Args: "BRANCH | -- PATH...", Pos: []string{"branch"}, Max: -1},
+		{Names: []string{"merge"}, Effect: Write, Args: "REV", Pos: []string{"revision"}, Max: -1},
+		{Names: []string{"cherry-pick"}, Effect: Write, Args: "REV...", Pos: []string{"revision"}, Max: -1},
+		{Names: []string{"revert"}, Effect: Write, Args: "REV...", Pos: []string{"revision"}, Max: -1},
+		{Names: []string{"stash"}, Subs: []string{"push", "apply", "pop", "branch"}, Effect: Write, Args: "[STASH|NEW]", Pos: []string{"stash"}, Max: -1},
+		{Names: []string{"branch"}, Effect: Write, Args: "NEW [START] | -m [OLD] NEW | -u UP", Pos: []string{"branch"}, Max: -1},
+		{Names: []string{"tag"}, Effect: Write, Args: "NAME [REV]", Pos: []string{"tag", "revision"}, Max: -1},
+		{Names: []string{"worktree"}, Subs: []string{"add", "prune"}, PathArgs: true, Effect: Write, Args: "PATH [START]", Pos: []string{"path", "startPoint"}, Max: -1},
+		{Names: []string{"fetch"}, Effect: Write, Args: "[REMOTE [REFSPEC]]", Pos: []string{"remote", "refspec"}, Max: -1},
+		{Names: []string{"pull"}, Effect: Write, Args: "[REMOTE [BRANCH]]", Pos: []string{"remote", "branch"}, Max: -1},
+		{Names: []string{"branch"}, Effect: Destructive, Args: "NAME...", Pos: []string{"branch"}, Max: -1},
+		{Names: []string{"tag"}, Effect: Destructive, Args: "NAME", Pos: []string{"tag", "revision"}, Max: -1},
+		{Names: []string{"push"}, Effect: Destructive, Args: "REMOTE BRANCH", Pos: []string{"remote", "branch"}, Max: -1},
+		{Names: []string{"stash"}, Subs: []string{"drop", "clear"}, Effect: Destructive, Pos: []string{"stash"}, Max: -1},
+		{Names: []string{"worktree"}, Subs: []string{"remove"}, PathArgs: true, Effect: Destructive, Args: "PATH", Pos: []string{"path"}, Max: -1},
+		{Names: []string{"clean"}, Effect: Destructive, Args: "[PATH...]", Pos: []string{"path"}, Max: -1},
 	}),
 	Notes:        gitNotes,
 	OutsideNotes: gitOutsideNotes,

@@ -88,7 +88,7 @@ type RenderCtx struct {
 	Worktree string
 }
 
-// Role groups a flag on the approval card: what it points at, how it behaves, how it shapes output.
+// Role orders a flag's field on the approval card: what it points at, how it behaves, how it shapes output.
 // The zero value reads as behaviour.
 type Role string
 
@@ -118,6 +118,12 @@ type Flag struct {
 	Repeat      bool
 	Role        Role
 	Shape       Shape
+	// Field is the card field id the flag fills; empty means camelCase of Long, FieldNone means no field (the
+	// header or another view shows it). Flags sharing an id merge into one field.
+	Field string
+	// Choice: a boolean flag whose value is its long name, in a field shared with its alternatives
+	// (`--squash` in mergeMethod shows `squash`). Needs Field; a Field alone is a rename.
+	Choice bool
 }
 
 // FlagNote is one consequence note on a flag. Long names the flag (the renderer's, or for an outside-only
@@ -156,8 +162,10 @@ type Verb struct {
 	Names  []string
 	Subs   []string
 	Effect Effect
-	Args   string   // grammar text for positionals
-	Flags  []string // Long names allowed beyond the renderer's Global
+	Args   string // grammar text for positionals
+	// Pos names the card field of each positional after the verb words; the last entry repeats.
+	Pos   []string
+	Flags []string // Long names allowed beyond the renderer's Global
 	// Need groups flag longs, exactly one of each group must be given; every member is also in Flags.
 	Need [][]string
 	Min  int // positionals after the verb words
@@ -175,6 +183,8 @@ type Renderer struct {
 	Flags  []Flag
 	Verbs  []Verb
 	Note   string // grammar text the tables cannot express
+	// Pos is the positional field list of a renderer without verbs (curl: FieldNone for the URL).
+	Pos []string
 	// Notes explain consequential flags on the card; OutsideNotes only apply to a command no table covers.
 	Notes, OutsideNotes []FlagNote
 	// Split: global flags, then the verb words, then the verb's own flags (docker, gh), as split parses.
