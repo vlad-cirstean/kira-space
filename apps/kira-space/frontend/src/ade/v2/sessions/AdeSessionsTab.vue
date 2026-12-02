@@ -2,9 +2,9 @@
 import InlineState from '@theme/components/InlineState.vue';
 import { t } from '@theme/i18n';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
-import { useArchivedTask } from '../readQueries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdePanelTabsStore } from '../state/adePanelTabs';
+import type { ArchivedTask } from '../wire';
 import AdeHeadlessPane from './AdeHeadlessPane.vue';
 import AdeSessionActions from './AdeSessionActions.vue';
 import AdeSessionStrip from './AdeSessionStrip.vue';
@@ -17,12 +17,11 @@ import { useSessionViews } from './useSessionViews';
 
 // Sessions of a task (every one) or of one branch: the running ones in a strip with the selected
 // one's pane, every one in a dropdown beside it. Archived tasks list them inline.
-const props = defineProps<{ taskId: string; branchId?: string; archived?: boolean }>();
+const props = defineProps<{ taskId: string; branchId?: string; archived?: ArchivedTask }>();
 
 const ui = useAdeBoardUiStore();
 const tabs = useAdePanelTabsStore();
-const archivedTask = useArchivedTask(() => (props.archived ? props.taskId : null));
-const { sessions, view } = useSessionViews(() => archivedTask.data.value);
+const { sessions, view } = useSessionViews(() => props.archived);
 
 const scoped = computed(() =>
   sessions.value.filter(

@@ -102,7 +102,6 @@ apps/kira-space/frontend/src/ade/v2/panel/AdePanel.vue
 apps/kira-space/frontend/src/ade/v2/panel/AdePanelFrame.vue
 apps/kira-space/frontend/src/ade/v2/panel/AdeTaskPanel.vue
 apps/kira-space/frontend/src/ade/v2/panel/AdeBranchPanel.vue
-apps/kira-space/frontend/src/ade/v2/panel/AdeArchivedPanel.vue
 apps/kira-space/frontend/src/ade/v2/later/AdeLaterPage.vue
 apps/kira-space/frontend/src/ade/v2/later/AdeShelfSection.vue
 apps/kira-space/frontend/src/ade/v2/later/AdeShelfRow.vue
@@ -395,7 +394,7 @@ U210@@v@@@@task step action without its tone (variant="dialog" or icon variant="
 U211@@v@@AdeTaskActionButton.vue|TooltipIconButton.vue@@Button outline tone off the task step action (only AdeTaskActionButton, P692)@@<(?:Button|TooltipIconButton|SplitButton)\b(?&t)\s:?outline=
 U212@@v@@GitCredentialDialog.vue|UpdateDialog.vue@@dismiss-only button in a dialog footer (the header X closes; keep buttons with their own outcome, P696)@@<DialogFooter\b(?&t)>(?:(?!</DialogFooter\s*>)[\s\S])*?(?:<DialogClose\b|t\('common\.action\.(?:cancel|close)\.label'\))
 U213@@vt@@@@progress or success toast (the op chip and the Operations panel show progress and result; toast only errors, P698)@@\btoast(?:\.(?:loading|success|promise|info|warning|message|custom))?\(
-U214@@vt@@AdeTaskPanel.vue|queries.ts|/bridge/@@task Files window opened outside the task panel header icon (no menu entry, P704)@@\buseOpenFilesWindow\(|\badeTaskOpenFilesWindow\b
+U214@@vt@@AdeTaskActions.vue|queries.ts|/bridge/@@task Files window opened outside the task panel header icon (no menu entry, P704)@@\buseOpenFilesWindow\(|\badeTaskOpenFilesWindow\b
 U215@@vt@@ade/v2/pr/prGlyph.ts@@PR status icon outside prGlyph (use PR_STATE_GLYPH, CHECK_GLYPH, REVIEW_GLYPH, P706)@@['\"](?:git-pull-request-(?:draft|closed)|request-changes)['\"]
 GUARDS
 

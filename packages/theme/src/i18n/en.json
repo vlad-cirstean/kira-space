@@ -7382,14 +7382,8 @@
         "title": "Archive task?"
       },
       "archived": {
-        "comments": {
-          "label": "Review comments ({count})"
-        },
         "restore": {
           "hint": "Restore to edit."
-        },
-        "snapshot": {
-          "hint": "Taken when the task was archived."
         }
       },
       "artifacts": {
@@ -9875,9 +9869,6 @@
         },
         "notMerging": {
           "hint": "Stays on the plan; never merged."
-        },
-        "pr": {
-          "label": "PR"
         }
       },
       "tui": {

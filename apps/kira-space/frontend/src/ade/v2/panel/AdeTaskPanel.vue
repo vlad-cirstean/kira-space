@@ -1,211 +1,184 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import DetailHeader from '@theme/components/DetailHeader.vue';
-import TextTooltip from '@theme/components/TextTooltip.vue';
-import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Badge } from '@theme/components/ui/badge';
 import { Button } from '@theme/components/ui/button';
-import { Input } from '@theme/components/ui/input';
-import { TooltipDisabledTrigger } from '@theme/components/ui/tooltip';
 import { t } from '@theme/i18n';
-import { useInlineEdit } from '@workbench/behaviour/inlineEdit';
-import { errorText } from '@workbench/bridge/codedError';
+import { useMutationAction } from '@workbench/behaviour/asyncAction';
+import { formatDateTime } from '@workbench/behaviour/format';
 import { computed, ref, watch } from 'vue';
 import AdeChip from '../AdeChip.vue';
 import AdeOrchestratorBadge from '../AdeOrchestratorBadge.vue';
-import AdeAutomationsBlock from '../automation/AdeAutomationsBlock.vue';
-import { taskPatch } from '../board/panelFacts';
-import { taskReviewTip } from '../board/reviewCode';
+import AdeParentChip from '../AdeParentChip.vue';
+import { statusOf } from '../board/status';
 import AdeDetailsTab from '../details/AdeDetailsTab.vue';
-import type { CardModel, PlanModel } from '../plan/usePlanModel';
-import { useTaskMenu } from '../plan/useTaskMenu';
-import { useOpenFilesWindow, useUpdateTask } from '../queries';
-import { useReviewCode } from '../review/useReviewCode';
-import AdeTaskActionButton from '../run/AdeTaskActionButton.vue';
+import { type CardModel, type ParentModel, usePlanModel } from '../plan/usePlanModel';
+import { useRestoreTask } from '../queries';
 import AdeSessionsTab from '../sessions/AdeSessionsTab.vue';
-import { useSessionViews } from '../sessions/useSessionViews';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdePanelTabsStore } from '../state/adePanelTabs';
+import type { ArchivedTask } from '../wire';
 import AdeMainTab from './AdeMainTab.vue';
-import AdePanelForwardBar from './AdePanelForwardBar.vue';
 import AdePanelFrame from './AdePanelFrame.vue';
+import AdeTaskActions from './AdeTaskActions.vue';
+import AdeTaskHeader from './AdeTaskHeader.vue';
 
-// Task mode: header, then the Main, Details and Sessions tabs.
-const props = defineProps<{ card: CardModel; model: PlanModel }>();
+// Task mode, live (`card`) or archived (`archived`, read-only; set exactly one). Live: header, then
+// Main, Details and Sessions tabs. Archived: Details and Sessions, with Restore to edit again.
+const props = defineProps<{ card?: CardModel; archived?: ArchivedTask }>();
 
 const ui = useAdeBoardUiStore();
 const tabs = useAdePanelTabsStore();
+const { model, history, sessions, repoLabel } = usePlanModel();
+
+const task = computed(() => (props.card ? props.card.task : props.archived!.task));
 const tab = computed({
-  get: () => tabs.taskTab(props.card.task.id),
+  get: () => {
+    const v = tabs.taskTab(task.value.id);
+    return !props.card && v === 'main' ? 'details' : v;
+  },
   set: (v) => {
-    if (v === 'sessions') tabs.requestAgentFocus(props.card.task.id);
-    tabs.setTaskTab(props.card.task.id, v);
+    if (props.card && v === 'sessions') tabs.requestAgentFocus(task.value.id);
+    tabs.setTaskTab(task.value.id, v);
   },
 });
 // Details mounts on its first visit and then stays mounted (hidden) while the panel shows this task,
 // so a return neither refetches its links nor re-renders the chain. Panel-local: no shared state.
 const detailsSeenFor = ref<string | null>(null);
 watch(
-  [tab, () => props.card.task.id],
+  [tab, () => task.value.id],
   ([t, id]) => {
     if (t === 'details') detailsSeenFor.value = id;
   },
   { immediate: true },
 );
-const detailsMounted = computed(() => detailsSeenFor.value === props.card.task.id);
-const { sessions } = useSessionViews();
+const detailsMounted = computed(() => detailsSeenFor.value === task.value.id);
 const sessionCount = computed(
   () =>
-    sessions.value.filter((x) => x.taskId === props.card.task.id && x.state === 'running').length,
+    sessions.value.filter(
+      (x) => x.taskId === task.value.id && (!props.card || x.state === 'running'),
+    ).length,
 );
-const update = useUpdateTask();
-const taskMenu = useTaskMenu(() => props.card);
-function openMore(ev: MouseEvent): void {
-  if (ev.currentTarget instanceof Element) taskMenu.openAt(ev.currentTarget);
-}
-const reviewCode = useReviewCode();
-const choices = computed(() => reviewCode.choicesOf(props.card));
-const reviewTip = computed(() => taskReviewTip(choices.value));
-const reviewDisabled = computed(
-  () =>
-    reviewCode.pendingFor(choices.value.map((c) => c.branchId)) ||
-    choices.value.every((c) => c.disabled),
+const tabItems = computed(() => [
+  ...(props.card ? [{ value: 'main' as const, label: t('common.main.label') }] : []),
+  { value: 'details' as const, label: t('common.details.title') },
+  {
+    value: 'sessions' as const,
+    label: t('space.common.sessions.label'),
+    count: sessionCount.value,
+  },
+]);
+const branches = computed(() =>
+  props.card
+    ? props.card.rows.map((r) => r.branch)
+    : props.archived!.branches.filter((b) => !b.removed),
 );
 
-// The task's Files window: a quiet icon, below the labelled Review button.
-const openFiles = useOpenFilesWindow();
-const hasRepo = computed(() => props.card.rows.length > 0);
-const filesDisabled = computed(() => openFiles.isPending.value);
-function openFilesWindow(ev: MouseEvent): void {
-  const taskId = props.card.task.id;
-  const returnTo = ev.currentTarget as HTMLElement | null;
-  delete ui.actionError[taskId];
-  openFiles.mutate(
-    { taskId },
-    {
-      onError: (err) => {
-        ui.actionError[taskId] = errorText(err);
-      },
-      onSettled: () => {
-        if (returnTo?.isConnected) returnTo.focus({ preventScroll: true });
-      },
-    },
-  );
+function showSession(sessionId: string): void {
+  tabs.selectSession(task.value.id, sessionId);
+  ui.revealSessionId = sessionId;
+  tab.value = 'sessions';
 }
 
-const titleEdit = useInlineEdit({
-  source: () => props.card.task.title,
-  commit: async (title) => {
-    await update.mutateAsync({ taskId: props.card.task.id, patch: taskPatch({ title }) });
-  },
-  // A task without a Jira key needs its title.
-  get allowEmpty() {
-    return Boolean(props.card.task.jira);
-  },
+// Archived only: Restore, then the live task opens.
+const restore = useRestoreTask();
+const restoring = useMutationAction(restore);
+watch(
+  () => task.value.id,
+  () => restoring.reset(),
+);
+async function onRestore(): Promise<void> {
+  if (await restoring.run({ taskId: task.value.id })) ui.openTask(task.value.id);
+}
+
+const archivedTitle = computed(
+  () => history.value.find((h) => h.taskId === task.value.id)?.title || task.value.title,
+);
+const archivedStatus = computed(() =>
+  model.value ? statusOf(task.value, model.value.board.statuses) : null,
+);
+const archivedParent = computed<ParentModel | null>(() => {
+  const { parentId, parentTitle, parentArchived } = task.value;
+  return parentId
+    ? { id: parentId, title: parentTitle ?? '', archived: parentArchived ?? true }
+    : null;
 });
-
-const label = computed(() =>
-  props.card.parked ? t('space.ade.board.notMerging.label') : props.card.status.name,
-);
+const stepText = computed(() => {
+  const wf = task.value.workflow;
+  if (!wf) return '';
+  const step =
+    task.value.entryStepId === 'done'
+      ? t('common.done.status')
+      : (wf.steps.find((x) => x.id === task.value.entryStepId)?.name ?? '');
+  return step ? `${wf.name} · ${step}` : wf.name;
+});
+const facts = computed(() => {
+  const a = props.archived;
+  if (!a) return '';
+  const repos = [
+    ...new Set(a.branches.filter((b) => !b.removed).map((b) => repoLabel(b.codeRepoId))),
+  ].join(' · ');
+  return [repos, stepText.value, task.value.est, formatDateTime(a.archivedAt)]
+    .filter(Boolean)
+    .join(' · ');
+});
 </script>
 
 <template>
-  <AdePanelFrame
-    v-model="tab"
-    :color-slot="card.task.color"
-    :tabs="[
-      { value: 'main', label: t('common.main.label') },
-      { value: 'details', label: t('common.details.title') },
-      { value: 'sessions', label: t('space.common.sessions.label'), count: sessionCount },
-    ]"
-  >
+  <AdePanelFrame v-model="tab" :color-slot="task.color" :tabs="tabItems">
     <template #actions>
-      <AdeTaskActionButton :card="card" />
-      <TextTooltip v-if="choices.length" :parts="reviewTip">
-        <TooltipDisabledTrigger :disabled="reviewDisabled">
-          <Button
-            variant="toolbar"
-            size="kira"
-            :disabled="reviewDisabled"
-            data-testid="ade-panel-review"
-            @click="(ev: MouseEvent) => reviewCode.openTask(card, ev.currentTarget as HTMLElement)"
-          >
-            <CodiconIcon name="git-compare" :size="13" />
-            {{ t('space.ade.board.taskMenu.reviewCode.label') }}
-          </Button>
-        </TooltipDisabledTrigger>
-      </TextTooltip>
-      <TooltipIconButton
-        v-if="hasRepo"
-        icon="files"
-        :label="t('space.ade.panel.files.tooltip')"
-        disabled-trigger
-        :disabled="filesDisabled"
-        class="shrink-0"
-        data-testid="ade-panel-files"
-        @click="openFilesWindow"
-      />
-      <TooltipIconButton
-        icon="ellipsis"
-        :label="t('common.moreActions.tooltip')"
-        class="shrink-0"
-        data-testid="ade-panel-more"
-        @click="openMore"
-      />
+      <AdeTaskActions v-if="card" :card="card" />
+      <Button
+        v-else
+        variant="toolbar"
+        size="kira"
+        :pending="restore.isPending.value"
+        data-testid="ade-archived-restore"
+        @click="onRestore"
+        ><CodiconIcon name="discard" :size="13" />{{ t('common.action.restore.label') }}
+      </Button>
     </template>
     <template #header>
-      <DetailHeader flush class="px-3 pt-2 pb-1" @contextmenu="taskMenu.open">
+      <AdeTaskHeader v-if="card" :card="card" />
+      <DetailHeader v-else wrap :title="archivedTitle" title-testid="ade-panel-title">
         <template #leading>
-          <Badge v-if="card.parked" variant="default">{{ label }}</Badge>
-          <AdeChip v-else :label="label" :color="card.status.color" />
-          <AdeOrchestratorBadge v-if="card.orchestrator" />
-          <Badge v-if="card.blocked" variant="error" data-testid="ade-panel-blocked">{{
-            t('space.common.status.blocked.status')
-          }}</Badge>
-        </template>
-        <template #control>
-          <Input
-            :model-value="titleEdit.text.value"
-            :placeholder="card.defaultTitle"
-            :aria-label="t('common.field.name.label')"
-            appearance="inline"
-            size="fluid"
-            class="min-w-0 flex-1 text-kira-lg font-medium text-ellipsis"
-            data-testid="ade-panel-title"
-            @update:model-value="titleEdit.onInput"
-            @blur="titleEdit.onCommit"
-            @keydown="titleEdit.onKeydown"
+          <Badge variant="default">{{ t('space.ade.panel.archived.label') }}</Badge>
+          <AdeChip
+            v-if="archivedStatus"
+            :label="archivedStatus.name"
+            :color="archivedStatus.color"
+            data-testid="ade-panel-status"
+          />
+          <AdeOrchestratorBadge v-if="task.kind === 'orchestrator'" />
+          <AdeParentChip
+            v-if="archivedParent"
+            :parent="archivedParent"
+            @select="ui.select(task.parentId ?? '')"
           />
         </template>
-        <Alert v-if="titleEdit.error.value" variant="error" data-testid="ade-title-error"
-          ><AlertDescription>{{ titleEdit.error.value }}</AlertDescription></Alert
+        <template #description>
+          <div class="truncate" data-testid="ade-panel-facts">{{ facts }}</div>
+          <div>{{ t('space.ade.archived.restore.hint') }}</div>
+        </template>
+        <Alert v-if="restoring.error.value" variant="error" data-testid="ade-archived-restore-error"
+          ><AlertDescription>{{ restoring.error.value }}</AlertDescription></Alert
         >
-        <Alert
-          v-if="ui.actionError[card.task.id]"
-          variant="error"
-          data-testid="ade-panel-action-error"
-          ><AlertDescription>{{ ui.actionError[card.task.id] }}</AlertDescription></Alert
-        >
-        <AdePanelForwardBar v-if="!card.review" :task-id="card.task.id" />
-        <AdeAutomationsBlock :task-id="card.task.id" />
-        <Alert v-if="card.review" variant="info" data-testid="ade-panel-review-note"
-          ><AlertDescription>{{
-            t('space.ade.taskPanel.reviewNote.body', {
-              owner: card.task.owner || t('space.ade.taskPanel.someone.label'),
-            })
-          }}</AlertDescription></Alert
+        <Alert v-if="ui.actionError[task.id]" variant="error" data-testid="ade-panel-action-error"
+          ><AlertDescription>{{ ui.actionError[task.id] }}</AlertDescription></Alert
         >
       </DetailHeader>
     </template>
-    <AdeMainTab v-if="tab === 'main'" :card="card" />
-    <AdeSessionsTab v-else-if="tab === 'sessions'" :task-id="card.task.id" />
+    <AdeMainTab v-if="card && tab === 'main'" :card="card" />
+    <AdeSessionsTab v-else-if="tab === 'sessions'" :task-id="task.id" :archived="archived" />
     <AdeDetailsTab
       v-if="detailsMounted"
       v-show="tab === 'details'"
-      :task="card.task"
-      :branches="card.rows.map((r) => r.branch)"
+      :task="task"
+      :branches="branches"
       :active="tab === 'details'"
+      :readonly="!card"
+      @open-session="showSession"
     />
   </AdePanelFrame>
 </template>

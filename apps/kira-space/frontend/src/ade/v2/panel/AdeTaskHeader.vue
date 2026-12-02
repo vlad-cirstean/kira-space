@@ -1,0 +1,82 @@
+<script setup lang="ts">
+import DetailHeader from '@theme/components/DetailHeader.vue';
+import { Alert, AlertDescription } from '@theme/components/ui/alert';
+import { Badge } from '@theme/components/ui/badge';
+import { Input } from '@theme/components/ui/input';
+import { t } from '@theme/i18n';
+import { useInlineEdit } from '@workbench/behaviour/inlineEdit';
+import { computed } from 'vue';
+import AdeChip from '../AdeChip.vue';
+import AdeOrchestratorBadge from '../AdeOrchestratorBadge.vue';
+import AdeAutomationsBlock from '../automation/AdeAutomationsBlock.vue';
+import { taskPatch } from '../board/panelFacts';
+import type { CardModel } from '../plan/usePlanModel';
+import { useTaskMenu } from '../plan/useTaskMenu';
+import { useUpdateTask } from '../queries';
+import { useAdeBoardUiStore } from '../state/adeBoardUi';
+import AdePanelForwardBar from './AdePanelForwardBar.vue';
+
+// Header of a live task: status, editable title, errors, forward bar and automations.
+const props = defineProps<{ card: CardModel }>();
+
+const ui = useAdeBoardUiStore();
+const update = useUpdateTask();
+const taskMenu = useTaskMenu(() => props.card);
+
+const titleEdit = useInlineEdit({
+  source: () => props.card.task.title,
+  commit: async (title) => {
+    await update.mutateAsync({ taskId: props.card.task.id, patch: taskPatch({ title }) });
+  },
+  // A task without a Jira key needs its title.
+  get allowEmpty() {
+    return Boolean(props.card.task.jira);
+  },
+});
+
+const label = computed(() =>
+  props.card.parked ? t('space.ade.board.notMerging.label') : props.card.status.name,
+);
+</script>
+
+<template>
+  <DetailHeader flush class="px-3 pt-2 pb-1" @contextmenu="taskMenu.open">
+    <template #leading>
+      <Badge v-if="card.parked" variant="default">{{ label }}</Badge>
+      <AdeChip v-else :label="label" :color="card.status.color" data-testid="ade-panel-status" />
+      <AdeOrchestratorBadge v-if="card.orchestrator" />
+      <Badge v-if="card.blocked" variant="error" data-testid="ade-panel-blocked">{{
+        t('space.common.status.blocked.status')
+      }}</Badge>
+    </template>
+    <template #control>
+      <Input
+        :model-value="titleEdit.text.value"
+        :placeholder="card.defaultTitle"
+        :aria-label="t('common.field.name.label')"
+        appearance="inline"
+        size="fluid"
+        class="min-w-0 flex-1 text-kira-lg font-medium text-ellipsis"
+        data-testid="ade-panel-title"
+        @update:model-value="titleEdit.onInput"
+        @blur="titleEdit.onCommit"
+        @keydown="titleEdit.onKeydown"
+      />
+    </template>
+    <Alert v-if="titleEdit.error.value" variant="error" data-testid="ade-title-error"
+      ><AlertDescription>{{ titleEdit.error.value }}</AlertDescription></Alert
+    >
+    <Alert v-if="ui.actionError[card.task.id]" variant="error" data-testid="ade-panel-action-error"
+      ><AlertDescription>{{ ui.actionError[card.task.id] }}</AlertDescription></Alert
+    >
+    <AdePanelForwardBar v-if="!card.review" :task-id="card.task.id" />
+    <AdeAutomationsBlock :task-id="card.task.id" />
+    <Alert v-if="card.review" variant="info" data-testid="ade-panel-review-note"
+      ><AlertDescription>{{
+        t('space.ade.taskPanel.reviewNote.body', {
+          owner: card.task.owner || t('space.ade.taskPanel.someone.label'),
+        })
+      }}</AlertDescription></Alert
+    >
+  </DetailHeader>
+</template>
