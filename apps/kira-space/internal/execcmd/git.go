@@ -80,14 +80,15 @@ func (g GitCmd) Tree() bool { return g.Op == GitTree || g.Op == GitSwitch || g.O
 // gitFlagRec is one flag element as parsed: its canonical name and whether it took the next element.
 type gitFlagRec struct {
 	Canon string
-	Next  bool
+	// Next: the value is the next element; Attached: it is part of this one (--x=v, -mfoo).
+	Next, Attached bool
 }
 
-func (g *GitCmd) record(elem, canon string, next bool) {
+func (g *GitCmd) record(elem, canon string, next, attached bool) {
 	if g.flags == nil {
 		g.flags = map[string]gitFlagRec{}
 	}
-	g.flags[elem] = gitFlagRec{canon, next}
+	g.flags[elem] = gitFlagRec{canon, next, attached}
 }
 
 func gitRefuse(format string, a ...any) *Refusal {
@@ -151,7 +152,7 @@ func (t gitFlags) parse(g *GitCmd, verb string, args []string, read bool) (gitAr
 		}
 		if c, ok := t.bools[s]; ok {
 			a.f[c] = append(a.f[c], "")
-			g.record(s, c, false)
+			g.record(s, c, false, false)
 			continue
 		}
 		name, val, hasVal := s, "", false
@@ -165,9 +166,9 @@ func (t gitFlags) parse(g *GitCmd, verb string, args []string, read bool) (gitAr
 				}
 				i++
 				val = args[i]
-				g.record(s, c, true)
+				g.record(s, c, true, false)
 			} else {
-				g.record(s, c, false)
+				g.record(s, c, false, true)
 			}
 			a.f[c] = append(a.f[c], val)
 			continue
@@ -175,7 +176,7 @@ func (t gitFlags) parse(g *GitCmd, verb string, args []string, read bool) (gitAr
 		if !strings.HasPrefix(s, "--") {
 			if c, ok := t.vals[s[:2]]; ok {
 				a.f[c] = append(a.f[c], s[2:])
-				g.record(s, c, false)
+				g.record(s, c, false, true)
 				continue
 			}
 		}

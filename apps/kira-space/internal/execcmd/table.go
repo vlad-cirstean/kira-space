@@ -182,6 +182,8 @@ type Renderer struct {
 	// Split: global flags, then the verb words, then the verb's own flags (docker, gh), as split parses.
 	Split  bool
 	Render func(argv []string, rc RenderCtx) (Result, error)
+	// onFlag, set only by the command view, sees every accepted flag; args is the slice being scanned.
+	onFlag func(args []string, at, valAt int, f Flag, val string)
 }
 
 func (r Renderer) flag(long string) (Flag, bool) {
@@ -243,6 +245,14 @@ type flagScan struct {
 	byShort map[string]Flag
 }
 
+// saw reports one accepted flag to the renderer's onFlag hook (the card's command view): at is the arg that
+// holds the flag, valAt the arg that holds its value (at for `--x=v` and `-n3`, -1 for a boolean).
+func (sc *flagScan) saw(args []string, at, valAt int, f Flag, val string) {
+	if sc.r.onFlag != nil {
+		sc.r.onFlag(args, at, valAt, f, val)
+	}
+}
+
 // add records one flag value after checking it against the flag's enum, pattern and repeat rule.
 func (sc *flagScan) add(f Flag, v string) error {
 	if !f.isBool() {
@@ -262,6 +272,7 @@ func (sc *flagScan) add(f Flag, v string) error {
 
 // long handles `--name` or `--name=value` at args[i] and returns the index of the last arg it used.
 func (sc *flagScan) long(args []string, i int) (int, error) {
+	at, valAt := i, -1
 	name, val, hasVal := strings.Cut(args[i][2:], "=")
 	f, ok := sc.byLong[name]
 	if !ok {
@@ -276,12 +287,20 @@ func (sc *flagScan) long(args []string, i int) (int, error) {
 		}
 		i++
 		val = args[i]
+		valAt = i
+	case hasVal:
+		valAt = at
 	}
-	return i, sc.add(f, val)
+	if err := sc.add(f, val); err != nil {
+		return i, err
+	}
+	sc.saw(args, at, valAt, f, val)
+	return i, nil
 }
 
 // short handles a cluster of short flags such as `-lA` or `-n ns` at args[i] and returns the last index used.
 func (sc *flagScan) short(args []string, i int) (int, error) {
+	at := i
 	cluster := args[i][1:]
 	for j := 0; j < len(cluster); j++ {
 		f, ok := sc.byShort[string(cluster[j])]
@@ -292,17 +311,22 @@ func (sc *flagScan) short(args []string, i int) (int, error) {
 			if err := sc.add(f, ""); err != nil {
 				return i, err
 			}
+			sc.saw(args, at, -1, f, "")
 			continue
 		}
-		val := cluster[j+1:]
+		val, valAt := cluster[j+1:], at
 		if val == "" {
 			if i+1 >= len(args) {
 				return i, sc.r.deny("flag -%s needs a value", f.Short)
 			}
 			i++
-			val = args[i]
+			val, valAt = args[i], i
 		}
-		return i, sc.add(f, val)
+		if err := sc.add(f, val); err != nil {
+			return i, err
+		}
+		sc.saw(args, at, valAt, f, val)
+		return i, nil
 	}
 	return i, nil
 }
