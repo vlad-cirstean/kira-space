@@ -38,8 +38,7 @@ const (
 	ViewTable    = "table"
 	ViewDocument = "document"
 	ViewKeyValue = "keyvalue"
-	ViewChart    = "chart"
-	ViewDiagram  = "diagram"
+	ViewMarkdown = "markdown"
 	ViewImage    = "image"
 )
 
@@ -115,14 +114,12 @@ func ValidateStep(view string, data json.RawMessage) ([]byte, error) {
 		payload, err = checkDocuments(data)
 	case ViewKeyValue:
 		payload, err = checkEntries(data)
-	case ViewChart:
-		payload, err = checkChart(data)
-	case ViewDiagram:
-		payload, err = checkDiagram(data)
+	case ViewMarkdown:
+		payload, err = checkMarkdown(data)
 	case ViewImage:
 		return nil, invalid("an image step takes a file: set data to the image file in the proof folder")
 	default:
-		return nil, invalid("view must be one of table, document, keyvalue, chart, diagram, image")
+		return nil, invalid("view must be one of table, document, keyvalue, markdown, image")
 	}
 	if err != nil {
 		return nil, withShape(view, err)
@@ -142,8 +139,7 @@ var viewShapes = map[string]string{
 	ViewTable:    `Table shape: {columns: [{name, type: number|text|boolean|temporal|json|other}], rows: [[value per column]]}`,
 	ViewDocument: `Document shape: {documents: [{id, body}]} where body is any JSON, for example {documents: [{id: why, body: {text: "..."}}]}`,
 	ViewKeyValue: `Key-value shape: {entries: [{field, value}]}`,
-	ViewChart:    `Chart shape: {type: bar|line|area|scatter|pie, x: {type: category|time|value, name}, y: {name, unit}, stacked, horizontal, series: [{name, points: [[x, y]]}]}; pie takes {type: pie, unit, slices: [{name, value}]} instead of x, y and series. Example: {type: bar, x: {type: category}, series: [{name: errors, points: [[api, 3], [web, 5]]}]}`,
-	ViewDiagram:  `Diagram shape: Mermaid text as a block scalar, "inline: |" then the indented source`,
+	ViewMarkdown: "Markdown shape: {text: \"...\"}; GFM tables and ```mermaid blocks",
 }
 
 // withShape appends the view's format to a rejection of the data's shape.
@@ -153,8 +149,7 @@ func withShape(view string, err error) error {
 		return err
 	}
 	shape := viewShapes[view]
-	if shape == "" || !(strings.HasPrefix(ie.Msg, "data is not valid for this view") || strings.HasPrefix(ie.Msg, "data has trailing") ||
-		view == ViewChart && strings.HasPrefix(ie.Msg, "data.type")) {
+	if shape == "" || !(strings.HasPrefix(ie.Msg, "data is not valid for this view") || strings.HasPrefix(ie.Msg, "data has trailing")) {
 		return err
 	}
 	return invalid("%s. %s", ie.Msg, shape)
