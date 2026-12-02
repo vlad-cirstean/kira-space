@@ -494,8 +494,7 @@ func TestExecTool(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() {
-			empty := map[string]execcmd.Levels{}
-			_, _ = k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecDefaults: &empty}}})
+			k.setDefaults(t, nil)
 		})
 		k.contractExec(t, "args:SettingsService.Set#defaultDeny", args)
 		res := callTool(t, sess, "exec", execCall("kubectl delete pod web-1 -n default --context kind-dev", "destructive", false))

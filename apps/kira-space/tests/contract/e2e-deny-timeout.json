@@ -400,7 +400,6 @@
           "query": [],
           "reviewOffered": false,
           "reviewResult": false,
-          "script": null,
           "timeoutSeconds": 30,
           "url": "http://127.0.0.1:<port>/echo",
           "variables": [

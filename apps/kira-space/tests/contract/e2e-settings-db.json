@@ -194,21 +194,21 @@
   "args:SettingsService.Set#scriptsOff": {
     "patch": {
       "dbMcp": {
-        "apiScripts": false
+        "scripts": false
       }
     }
   },
   "args:SettingsService.Set#scriptsOffReview": {
     "patch": {
       "dbMcp": {
-        "apiScripts": false
+        "scripts": false
       }
     }
   },
   "args:SettingsService.Set#scriptsOn": {
     "patch": {
       "dbMcp": {
-        "apiScripts": true
+        "scripts": true
       }
     }
   },

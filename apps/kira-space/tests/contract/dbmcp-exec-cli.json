@@ -267,7 +267,7 @@
         "builtin": false,
         "defaults": {
           "destructive": "ask",
-          "read": "allow",
+          "read": "ask",
           "write": "ask"
         },
         "effects": [

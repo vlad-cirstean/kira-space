@@ -220,10 +220,7 @@ func (f *fixture) finish(t *testing.T, h heldCall, send bool) *mcp.CallToolResul
 func (f *fixture) setDefault(t *testing.T, action string) {
 	t.Helper()
 	a := execcmd.Action(action)
-	defaults := map[string]execcmd.Levels{"curl": {Read: a, Write: a, Destructive: a}}
-	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecDefaults: &defaults}}}); err != nil {
-		t.Fatal(err)
-	}
+	f.setDefaults(t, map[string]execcmd.Levels{"curl": {Read: a, Write: a, Destructive: a}})
 }
 
 type responseItem struct {

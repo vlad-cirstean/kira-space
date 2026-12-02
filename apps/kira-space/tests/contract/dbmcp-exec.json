@@ -218,7 +218,7 @@
         "builtin": false,
         "defaults": {
           "destructive": "ask",
-          "read": "allow",
+          "read": "ask",
           "write": "ask"
         },
         "effects": [
@@ -312,7 +312,7 @@
         "builtin": false,
         "defaults": {
           "destructive": "ask",
-          "read": "allow",
+          "read": "ask",
           "write": "ask"
         },
         "effects": [
@@ -406,7 +406,6 @@
         "query": [],
         "reviewOffered": false,
         "reviewResult": false,
-        "script": null,
         "timeoutSeconds": 30,
         "url": "<http>/asked",
         "variables": []
@@ -510,7 +509,6 @@
         "query": [],
         "reviewOffered": false,
         "reviewResult": false,
-        "script": null,
         "timeoutSeconds": 30,
         "url": "<http>/envcheck",
         "variables": [
@@ -640,7 +638,6 @@
         "query": [],
         "reviewOffered": false,
         "reviewResult": false,
-        "script": null,
         "timeoutSeconds": 30,
         "url": "<http>/echo",
         "variables": []
@@ -713,7 +710,7 @@
       "request": null,
       "reviewOffered": true,
       "reviewResult": false,
-      "server": "<kube>",
+      "server": "",
       "stages": [
         [
           {
@@ -749,7 +746,7 @@
     "target": {
       "color": "",
       "kind": "kubernetes",
-      "location": "<kube>",
+      "location": "",
       "name": "kind-dev",
       "readOnly": false
     }
@@ -799,7 +796,6 @@
         "query": [],
         "reviewOffered": false,
         "reviewResult": false,
-        "script": null,
         "timeoutSeconds": 30,
         "url": "<http>/login",
         "variables": []
@@ -934,7 +930,6 @@
         ],
         "reviewOffered": false,
         "reviewResult": false,
-        "script": null,
         "timeoutSeconds": 30,
         "url": "<http>/lines?n=3",
         "variables": []
@@ -1029,7 +1024,6 @@
         ],
         "reviewOffered": false,
         "reviewResult": false,
-        "script": null,
         "timeoutSeconds": 30,
         "url": "<http>/lines?n=300000",
         "variables": []
@@ -1115,7 +1109,6 @@
         ],
         "reviewOffered": false,
         "reviewResult": false,
-        "script": null,
         "timeoutSeconds": 30,
         "url": "<http>/raw?hex=737461727465640a4552524f52206469736b2066756c6c0a6f6b0a4552524f5220616761696e0a&ct=text/plain",
         "variables": []

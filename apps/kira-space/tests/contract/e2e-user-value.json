@@ -104,7 +104,6 @@
           ],
           "reviewOffered": false,
           "reviewResult": false,
-          "script": null,
           "timeoutSeconds": 30,
           "url": "http://127.0.0.1:<port>/echo?k={{secret.apikey}}",
           "variables": [
@@ -259,7 +258,6 @@
           ],
           "reviewOffered": false,
           "reviewResult": false,
-          "script": null,
           "timeoutSeconds": 30,
           "url": "http://127.0.0.1:<port>/echo?k={{secret.apikey}}",
           "variables": [
@@ -414,7 +412,6 @@
           ],
           "reviewOffered": false,
           "reviewResult": false,
-          "script": null,
           "timeoutSeconds": 30,
           "url": "http://127.0.0.1:<port>/echo/retention?k={{secret.apikey}}",
           "variables": [
@@ -569,7 +566,6 @@
           ],
           "reviewOffered": false,
           "reviewResult": false,
-          "script": null,
           "timeoutSeconds": 30,
           "url": "http://127.0.0.1:<port>/echo/second?k={{secret.apikey}}",
           "variables": [

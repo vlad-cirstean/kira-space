@@ -47,7 +47,6 @@
           ],
           "reviewOffered": false,
           "reviewResult": false,
-          "script": null,
           "timeoutSeconds": 30,
           "url": "http://127.0.0.1:<port>/echo?n=a1",
           "variables": []
@@ -133,7 +132,6 @@
           ],
           "reviewOffered": false,
           "reviewResult": false,
-          "script": null,
           "timeoutSeconds": 30,
           "url": "http://127.0.0.1:<port>/echo?n=a2",
           "variables": []
@@ -219,7 +217,6 @@
           ],
           "reviewOffered": false,
           "reviewResult": false,
-          "script": null,
           "timeoutSeconds": 30,
           "url": "http://127.0.0.1:<port>/echo?n=b1",
           "variables": []
@@ -305,7 +302,6 @@
           ],
           "reviewOffered": false,
           "reviewResult": false,
-          "script": null,
           "timeoutSeconds": 30,
           "url": "http://127.0.0.1:<port>/echo?n=b2",
           "variables": []
