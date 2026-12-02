@@ -411,6 +411,8 @@ Exec accepts a strict registry subset: one flag per word (no clusters), repeated
 
 Review round 1 fixes: kubectl Secret output is redacted on every exit code (stdout withheld when it does not parse); raw `outsideSubset` commands of a registered binary obey deny rules and the docker context check (verb and target read lexically, an unreadable target counts as every target); git and curl honor `> FILE` through `execcmd.ApplyRedirect` (the one redirect writer; a failed write, a cut or a binary body is an error); the parser refuses more than one redirect; git honors `confirm`; `push --delete` of a reserved branch is refused; git reads skip the reconcile pass; the git gate test asserts Kira's own refusal text.
 
+Review round 2 fixes (R1 to R9, all real): a redirect never lands on `.git` or a file the sandbox denies; raw gh targets are `HOST/OWNER/REPO`; kubectl and docker override flags make the target unreadable and an unknown-arity flag before the verb makes the verb unknown; docker `-c` after the verb is no context; `git push` reads `refs/heads/` and `heads/` names; a redirect file is written only after the review hold releases the result; git exec keeps a 2 MiB stdout tail; select or keep with a redirect is refused on every table path; withheld secret output and the curl raw refusal say so.
+
 ## P793
 
 Plan: `plans/P793.md` (Opus).
