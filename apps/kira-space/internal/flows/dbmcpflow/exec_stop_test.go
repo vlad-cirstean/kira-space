@@ -81,7 +81,7 @@ func TestExecStop(t *testing.T) {
 	})
 
 	t.Run("time cap", func(t *testing.T) {
-		k.app.W.DbMcp.ExecTimeCapScale = 0.0001 // the 30 minute follow cap becomes 180 ms
+		k.app.W.DbMcp.ExecTimeCapScale = 0.001 // the 30 minute follow cap becomes 1.8 s; 180 ms fired before the fake process printed under load
 		t.Cleanup(func() { k.app.W.DbMcp.ExecTimeCapScale = 0 })
 		res := wait(t, follow("cap-pod"))
 		if !res.IsError || !strings.Contains(text(res), "time cap for kubectl follow form") || !strings.Contains(text(res), "capped") {
