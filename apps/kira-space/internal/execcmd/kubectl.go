@@ -36,12 +36,12 @@ var kubectlRenderer = Renderer{
 		{Long: "all-namespaces", Short: "A", Role: RoleTarget},
 		{Long: "container", Short: "c", Meta: "NAME", Pattern: reName, Role: RoleTarget},
 		{Long: "tail", Meta: "N", Pattern: reTail, Role: RoleOutput},
-		{Long: "since", Meta: "DUR", Pattern: reSince, Hide: true, Role: RoleOutput},
-		{Long: "previous", Hide: true, Role: RoleOutput},
-		{Long: "replicas", Meta: "N", Pattern: reNum, Hide: true},
-		{Long: "dry-run", Meta: "MODE", Enum: []string{"client", "server"}, Hide: true},
-		{Long: "filename", Short: "f", Meta: "FILE", Hide: true, Shape: ShapePath},
-		{Long: "kustomize", Short: "k", Meta: "DIR", Hide: true, Shape: ShapePath},
+		{Long: "since", Meta: "DUR", Pattern: reSince, Role: RoleOutput},
+		{Long: "previous", Role: RoleOutput},
+		{Long: "replicas", Meta: "N", Pattern: reNum},
+		{Long: "dry-run", Meta: "MODE", Enum: []string{"client", "server"}},
+		{Long: "filename", Short: "f", Meta: "FILE", Shape: ShapePath},
+		{Long: "kustomize", Short: "k", Meta: "DIR", Shape: ShapePath},
 	},
 	Verbs: []Verb{
 		{Names: []string{"get", "describe"}, Effect: Read, Args: "KIND [NAME...]", Flags: []string{"selector", "output", "all-namespaces"}, Min: 1, Max: -1},
@@ -109,6 +109,14 @@ func kubectlGuards(r Renderer, p Parsed, v Verb, remote []string) (ctxName strin
 	return ctxName, nil
 }
 
+// kubectlKey is the verb as written: `rollout undo`, `get`.
+func kubectlKey(pos []string, v Verb) string {
+	if len(v.Subs) > 0 && len(pos) > 1 {
+		return pos[0] + " " + pos[1]
+	}
+	return pos[0]
+}
+
 func renderKubectl(argv []string, rc RenderCtx) (Result, error) {
 	r := kubectlRenderer
 	args, remote := splitRemote(argv[1:])
@@ -120,7 +128,7 @@ func renderKubectl(argv []string, rc RenderCtx) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	if err := r.checkFlags(p, v); err != nil {
+	if err := r.checkFlags(p, v, kubectlKey(p.Pos, v)); err != nil {
 		return Result{}, err
 	}
 	ctxName, err := kubectlGuards(r, p, v, remote)

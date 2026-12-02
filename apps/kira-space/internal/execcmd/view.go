@@ -380,7 +380,7 @@ func viewTable(ent Entry, argv []string) (View, bool) {
 		case isVal[i]:
 			// emitted with its flag
 		case len(flagAt[i]) > 0:
-			emitTableFlags(b, r, sc, flagAt[i], e, masked, &group)
+			emitTableFlags(b, r, sc, flagAt[i][0], e, masked, &group)
 		case i == sc.ddAt:
 			b.elem(e, []Token{{Text: e, Kind: KindSep}}, elemCtx{part: PartTail}, false)
 		case sc.ddAt >= 0 && i > sc.ddAt:
@@ -454,47 +454,21 @@ func maskedValue(r Renderer, ev flagEv) string {
 	return ev.val
 }
 
-// emitTableFlags emits the flag occurrences held in one argv element, and for a separate value its element.
-func emitTableFlags(b *builder, r Renderer, sc scanResult, evs []flagEv, e string, masked []string, group *int) {
-	valueOf := func(ev flagEv, c elemCtx) {
-		if ev.valAt > ev.at {
-			b.elem(masked[ev.valAt], shapeParts(ev.f.Shape, ev.val), c, false)
-		}
+// emitTableFlags emits the flag held in argv element e, and for a separate value its element.
+func emitTableFlags(b *builder, r Renderer, sc scanResult, ev flagEv, e string, masked []string, group *int) {
+	*group++
+	c := elemCtx{part: PartFlag, group: *group, role: roleOf(ev.f.Role)}
+	text := e
+	if ev.valAt == ev.at {
+		text = e[:len(e)-len(ev.val)-1]
 	}
-	if strings.HasPrefix(e, "--") {
-		ev := evs[0]
-		*group++
-		c := elemCtx{part: PartFlag, group: *group, role: roleOf(ev.f.Role)}
-		text := e
-		parts := []Token{}
-		if ev.valAt == ev.at {
-			text = e[:len(e)-len(ev.val)-1]
-		}
-		flag := Token{Text: text, Kind: KindFlag, Flag: ev.f.Long, Note: noteFor(r.Notes, ev.f.Long, ev.val, sc.key)}
-		parts = append(parts, flag)
-		if ev.valAt == ev.at {
-			parts = concat(parts, []Token{sepTok("=")}, shapeParts(ev.f.Shape, ev.val))
-		}
-		b.elem(e, parts, c, false)
-		valueOf(ev, c)
-		return
+	parts := []Token{{Text: text, Kind: KindFlag, Flag: ev.f.Long, Note: noteFor(r.Notes, ev.f.Long, ev.val, sc.key)}}
+	if ev.valAt == ev.at {
+		parts = concat(parts, []Token{sepTok("=")}, shapeParts(ev.f.Shape, ev.val))
 	}
-	pos := 1
-	for _, ev := range evs {
-		*group++
-		c := elemCtx{part: PartFlag, group: *group, role: roleOf(ev.f.Role)}
-		text := "-" + string(e[pos])
-		pos++
-		flag := Token{Text: text, Kind: KindFlag, Flag: ev.f.Long, Note: noteFor(r.Notes, ev.f.Long, ev.val, sc.key)}
-		parts := []Token{flag}
-		piece := text
-		if ev.valAt == ev.at {
-			parts = concat(parts, shapeParts(ev.f.Shape, ev.val))
-			piece += ev.val
-			pos = len(e)
-		}
-		b.elem(piece, parts, c, false)
-		valueOf(ev, c)
+	b.elem(e, parts, c, false)
+	if ev.valAt > ev.at {
+		b.elem(masked[ev.valAt], shapeParts(ev.f.Shape, ev.val), c, false)
 	}
 }
 

@@ -307,3 +307,23 @@ func TestShellQuote(t *testing.T) {
 		}
 	}
 }
+
+func TestFlagsOneWord(t *testing.T) {
+	wt := viewWorktree(t)
+	for _, tc := range []struct{ line, want string }{
+		{"kubectl --context c get pod -Aoyaml", `"-Aoyaml": write each flag as its own word (-A -o yaml)`},
+		{"kubectl --context c get pod -Ao yaml", `"-Ao": write each flag as its own word (-A -o FMT)`},
+		{"kubectl --context c logs web --tail 5 -n3", `"-n3": write each flag as its own word (-n 3)`},
+		{"docker --context c ps -aq", `unknown flag -aq`},
+		{"gh pr list -R acme/api -- x", `"--": not used by gh`},
+	} {
+		s, err := Parse(tc.line, wt)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.line, err)
+		}
+		ent, _ := Lookup(s.Stages[0][0].Argv[0])
+		if _, err := ent.Render(s.Stages[0][0].Argv, RenderCtx{Worktree: wt}); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: err %v, want %q", tc.line, err, tc.want)
+		}
+	}
+}

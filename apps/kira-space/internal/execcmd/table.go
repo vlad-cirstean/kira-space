@@ -124,7 +124,6 @@ type Flag struct {
 	Enum        []string
 	Pattern     *regexp.Regexp
 	Repeat      bool
-	Hide        bool // accepted, left out of the grammar text
 	Role        Role
 	Shape       Shape
 }
@@ -141,11 +140,16 @@ type FlagNote struct {
 
 func (f Flag) isBool() bool { return f.Meta == "" }
 
-func (f Flag) display() string {
-	n := "--" + f.Long
+// name is the flag as written: the short form when it has one.
+func (f Flag) name() string {
 	if f.Short != "" {
-		n = "-" + f.Short
+		return "-" + f.Short
 	}
+	return "--" + f.Long
+}
+
+func (f Flag) display() string {
+	n := f.name()
 	if f.isBool() {
 		return n
 	}
@@ -162,8 +166,10 @@ type Verb struct {
 	Effect Effect
 	Args   string   // grammar text for positionals
 	Flags  []string // Long names allowed beyond the renderer's Global
-	Min    int      // positionals after the verb words
-	Max    int      // -1 unlimited
+	// Need groups flag longs, exactly one of each group must be given; every member is also in Flags.
+	Need [][]string
+	Min  int // positionals after the verb words
+	Max  int // -1 unlimited
 	// PathArgs: the positionals are paths (the card marks them so).
 	PathArgs bool
 	// Inner: flags stop after the first positional; the rest is a command that runs inside (docker run, exec).
@@ -246,7 +252,7 @@ type flagScan struct {
 }
 
 // saw reports one accepted flag to the renderer's onFlag hook (the card's command view): at is the arg that
-// holds the flag, valAt the arg that holds its value (at for `--x=v` and `-n3`, -1 for a boolean).
+// holds the flag, valAt the arg that holds its value (at for `--x=v`, -1 for a boolean).
 func (sc *flagScan) saw(args []string, at, valAt int, f Flag, val string) {
 	if sc.r.onFlag != nil {
 		sc.r.onFlag(args, at, valAt, f, val)
@@ -298,41 +304,59 @@ func (sc *flagScan) long(args []string, i int) (int, error) {
 	return i, nil
 }
 
-// short handles a cluster of short flags such as `-lA` or `-n ns` at args[i] and returns the last index used.
+// short handles one short flag `-n` at args[i] and returns the last index used. Clusters (`-lA`) and attached
+// values (`-n3`) are refused: each flag is its own word.
 func (sc *flagScan) short(args []string, i int) (int, error) {
-	at := i
-	cluster := args[i][1:]
+	a := args[i]
+	if len(a) > 2 {
+		if hint := sc.splitHint(a[1:]); hint != "" {
+			return i, sc.r.deny("%q: write each flag as its own word (%s)", a, hint)
+		}
+		return i, sc.r.deny("unknown flag %s", a)
+	}
+	f, ok := sc.byShort[a[1:]]
+	if !ok {
+		return i, sc.r.deny("unknown flag %s", a)
+	}
+	if f.isBool() {
+		if err := sc.add(f, ""); err != nil {
+			return i, err
+		}
+		sc.saw(args, i, -1, f, "")
+		return i, nil
+	}
+	if i+1 >= len(args) {
+		return i, sc.r.deny("flag %s needs a value", a)
+	}
+	if err := sc.add(f, args[i+1]); err != nil {
+		return i, err
+	}
+	sc.saw(args, i, i+1, f, args[i+1])
+	return i + 1, nil
+}
+
+// splitHint spells a cluster such as `Aoyaml` as separate words (-A -o yaml); empty when a letter is unknown.
+func (sc *flagScan) splitHint(cluster string) string {
+	var out []string
 	for j := 0; j < len(cluster); j++ {
 		f, ok := sc.byShort[string(cluster[j])]
 		if !ok {
-			return i, sc.r.deny("unknown flag -%c", cluster[j])
+			return ""
 		}
-		if f.isBool() {
-			if err := sc.add(f, ""); err != nil {
-				return i, err
+		out = append(out, "-"+f.Short)
+		if !f.isBool() {
+			val := cluster[j+1:]
+			if val == "" {
+				val = f.Meta
 			}
-			sc.saw(args, at, -1, f, "")
-			continue
+			return strings.Join(append(out, val), " ")
 		}
-		val, valAt := cluster[j+1:], at
-		if val == "" {
-			if i+1 >= len(args) {
-				return i, sc.r.deny("flag -%s needs a value", f.Short)
-			}
-			i++
-			val, valAt = args[i], i
-		}
-		if err := sc.add(f, val); err != nil {
-			return i, err
-		}
-		sc.saw(args, at, valAt, f, val)
-		return i, nil
 	}
-	return i, nil
+	return strings.Join(out, " ")
 }
 
 // parseUntil is parseFlags that stops after the n-th positional and returns the remaining args
-// verbatim (n <= 0 parses everything). `--` ends flag parsing as in parseFlags.
+// verbatim (n <= 0 parses everything). `--` is refused.
 func (r Renderer) parseUntil(args []string, n int) (Parsed, []string, error) {
 	sc := &flagScan{r: r, byLong: map[string]Flag{}, byShort: map[string]Flag{}}
 	for _, f := range r.Flags {
@@ -346,8 +370,7 @@ func (r Renderer) parseUntil(args []string, n int) (Parsed, []string, error) {
 		a := args[i]
 		switch {
 		case a == "--":
-			sc.p.Pos = append(sc.p.Pos, args[i+1:]...)
-			return sc.p, nil, nil
+			return sc.p, nil, r.deny("%q: not used by %s", "--", r.Binary)
 		case strings.HasPrefix(a, "--"):
 			i, err = sc.long(args, i)
 		case len(a) > 1 && a[0] == '-':
@@ -463,7 +486,8 @@ func (r Renderer) finish(sp verbSplit, p Parsed) (Parsed, []string, error) {
 	if err != nil {
 		return p, nil, err
 	}
-	return p, args, r.checkFlags(p, sp.Verb)
+	key := strings.TrimSpace(sp.Word + " " + sp.Sub)
+	return p, args, r.checkFlags(p, sp.Verb, key)
 }
 
 // worktreePath checks a path argument is a plain path inside the worktree; stdin, URLs and remote
@@ -497,11 +521,31 @@ func credential(binary, what string) *Refusal {
 	return &Refusal{Code: "credential", Binary: binary, Msg: fmt.Sprintf("exec refused: %s touches %s's credentials; Kira never runs it. Nothing ran.", what, binary)}
 }
 
-// checkFlags refuses a flag the matched verb does not allow.
-func (r Renderer) checkFlags(p Parsed, v Verb) error {
+// checkFlags refuses a flag the matched verb does not allow and enforces its Need groups. key names the
+// verb in the refusal text ("pr merge").
+func (r Renderer) checkFlags(p Parsed, v Verb, key string) error {
 	for _, f := range p.Flags {
 		if !slices.Contains(r.Global, f.Flag.Long) && !slices.Contains(v.Flags, f.Flag.Long) {
-			return r.deny("flag --%s is not allowed for %s", f.Flag.Long, strings.Join(append([]string{v.Names[0]}, v.Subs...), "|"))
+			return r.deny("flag %s is not allowed for %s", f.Flag.name(), key)
+		}
+	}
+	for _, group := range v.Need {
+		var names []string
+		given := 0
+		for _, long := range group {
+			f, _ := r.flag(long)
+			names = append(names, f.name())
+			if p.Has(long) {
+				given++
+			}
+		}
+		switch {
+		case given == 0 && len(group) == 1:
+			return r.deny("%s needs %s", key, names[0])
+		case given == 0:
+			return r.deny("%s needs one of %s", key, strings.Join(names, ", "))
+		case given > 1:
+			return r.deny("%s takes only one of %s", key, strings.Join(names, ", "))
 		}
 	}
 	return nil

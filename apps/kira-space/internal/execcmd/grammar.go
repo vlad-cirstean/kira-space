@@ -1,6 +1,9 @@
 package execcmd
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // Grammar renders every renderer table as compact text, one line per binary, sorted by name.
 func Grammar() string {
@@ -12,11 +15,9 @@ func Grammar() string {
 	return strings.Join(lines, "\n")
 }
 
-// GrammarLine renders one binary's table compactly (Hide flags left out), empty for an unknown binary.
-func GrammarLine(binary string) string { return grammarLine(binary, false) }
-
-// grammarLine renders one binary's table; full adds the Hide flags, which a refusal shows.
-func grammarLine(binary string, full bool) string {
+// GrammarLine renders one binary's table compactly, empty for an unknown binary. Every flag a table
+// accepts is in it.
+func GrammarLine(binary string) string {
 	e, ok := Lookup(binary)
 	if !ok {
 		return ""
@@ -34,14 +35,11 @@ func grammarLine(binary string, full bool) string {
 	}
 	if len(r.Verbs) == 0 {
 		for _, f := range r.Flags {
-			if f.Hide && !full {
-				continue
-			}
-			b.WriteString(" [" + f.display() + "]")
+			b.WriteString(" " + optional(f))
 		}
 	}
 	for _, eff := range []Effect{Read, Write, Destructive} {
-		if parts := grammarVerbs(r, eff, full); len(parts) > 0 {
+		if parts := grammarVerbs(r, eff); len(parts) > 0 {
 			b.WriteString(" " + string(eff) + ": " + strings.Join(parts, "; ") + ".")
 		}
 	}
@@ -51,8 +49,17 @@ func grammarLine(binary string, full bool) string {
 	return b.String()
 }
 
-// grammarVerbs renders each verb of effect eff.
-func grammarVerbs(r Renderer, eff Effect, full bool) []string {
+// optional renders an optional flag: `[-l K=V]...` when it repeats.
+func optional(f Flag) string {
+	s := "[" + f.display() + "]"
+	if f.Repeat {
+		s += "..."
+	}
+	return s
+}
+
+// grammarVerbs renders each verb of effect eff: required groups bare, optional flags in brackets.
+func grammarVerbs(r Renderer, eff Effect) []string {
 	var parts []string
 	for _, v := range r.Verbs {
 		if v.Effect != eff {
@@ -65,9 +72,23 @@ func grammarVerbs(r Renderer, eff Effect, full bool) []string {
 		if v.Args != "" {
 			p += " " + v.Args
 		}
+		needed := map[string]bool{}
+		for _, group := range v.Need {
+			var fs []string
+			for _, long := range group {
+				needed[long] = true
+				f, _ := r.flag(long)
+				fs = append(fs, f.display())
+			}
+			if len(fs) == 1 {
+				p += " " + fs[0]
+			} else {
+				p += " (" + strings.Join(fs, " | ") + ")"
+			}
+		}
 		for _, fl := range v.Flags {
-			if f, ok := r.flag(fl); ok && (full || !f.Hide) {
-				p += " [" + f.display() + "]"
+			if f, ok := r.flag(fl); ok && !needed[fl] && !slices.Contains(r.Global, fl) {
+				p += " " + optional(f)
 			}
 		}
 		parts = append(parts, p)
@@ -81,9 +102,9 @@ func (r *Refusal) Error() string {
 	if !r.Escapable {
 		return r.Msg
 	}
-	supported := grammarLine(r.Binary, true)
+	supported := GrammarLine(r.Binary)
 	if supported == "" {
 		supported = strings.ReplaceAll(Grammar(), "\n", " | ")
 	}
-	return "exec refused: " + r.Msg + ". Supported: " + supported + " Pass outsideSubset:true to ask the owner for this exact command."
+	return "exec refused: " + r.Msg + ". Supported: " + supported + " Rewrite it in this grammar; only if no form can do the job, pass outsideSubset:true and say why in intent."
 }

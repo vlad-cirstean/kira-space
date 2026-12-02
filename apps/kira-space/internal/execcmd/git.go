@@ -378,7 +378,7 @@ func gitDispatch(g *GitCmd, rest []string) error {
 	case "fetch", "pull", "push":
 		return gitRemoteOp(g, rest)
 	}
-	return gitRefuse("git subcommand %q is not supported. Supported: %s", g.Verb, grammarLine("git", true))
+	return gitRefuse("git subcommand %q is not supported. Supported: %s", g.Verb, GrammarLine("git"))
 }
 
 func (g *GitCmd) set(op string, e Effect, summary string) {

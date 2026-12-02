@@ -114,11 +114,11 @@ func TestClassifyCurl(t *testing.T) {
 		body   string
 	}{
 		{"curl https://api.test/items", Read, "GET", ""},
-		{"curl -sS -X HEAD --url https://api.test/items", Read, "HEAD", ""},
+		{"curl -s -S -X HEAD --url https://api.test/items", Read, "HEAD", ""},
 		{`curl https://api.test/items -H 'Authorization: Bearer {{secret.tok}}' --json '{"a":1}'`, Write, "POST", `{"a":1}`},
 		{`curl -X PUT https://api.test/items/1 -d '{"a":2}'`, Write, "PUT", `{"a":2}`},
 		{"curl -X DELETE https://api.test/items/1", Destructive, "DELETE", ""},
-		{"curl -sSfX PATCH {{base}}/x --data-raw '[]'", Write, "PATCH", "[]"},
+		{"curl -X PATCH {{base}}/x -d '[]'", Write, "PATCH", "[]"},
 	}
 	for _, c := range cases {
 		p, err := classify(t, c.src, "")

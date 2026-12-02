@@ -6,6 +6,7 @@ import (
 	"go/token"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -154,6 +155,21 @@ func TestNotesNameFlags(t *testing.T) {
 			for _, v := range n.Verbs {
 				if !keys[v] {
 					t.Errorf("%s outside note on %q names unknown verb %q", r.Binary, n.Long, v)
+				}
+			}
+		}
+	}
+}
+
+// Need groups name flags the verb allows.
+func TestNeedGroupsAllowed(t *testing.T) {
+	for _, e := range Entries() {
+		for _, v := range e.Renderer.Verbs {
+			for _, group := range v.Need {
+				for _, long := range group {
+					if _, ok := e.Renderer.flag(long); !ok || !slices.Contains(v.Flags, long) {
+						t.Errorf("%s %v: need %q is not an allowed flag", e.Binary, v.Names, long)
+					}
 				}
 			}
 		}
