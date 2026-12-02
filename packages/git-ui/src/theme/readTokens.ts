@@ -54,10 +54,7 @@ interface LengthProbe {
 function createProbe(token: LengthToken): LengthProbe | undefined {
   if (typeof document === 'undefined' || !document.body) return undefined;
   const el = document.createElement('div');
-  el.style.position = 'absolute';
-  el.style.visibility = 'hidden';
-  el.style.pointerEvents = 'none';
-  el.style.width = '0';
+  el.className = 'pointer-events-none invisible absolute w-0';
   const property = PROBE_PROPERTY[token];
   if (property === 'height') el.style.height = `var(${token})`;
   else el.style.fontSize = `var(${token})`;

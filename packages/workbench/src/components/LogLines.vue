@@ -127,9 +127,7 @@ function lineClass(index: number): string {
 // The gutter is a pseudo-element, so it never reaches a copied selection.
 const gutterDigits = computed(() => String(props.lines.length).length);
 const gutterStyle = computed(() =>
-  props.lineNumbers
-    ? { '--gutter': `${gutterDigits.value}ch`, paddingLeft: 'calc(var(--gutter) + 0.75rem)' }
-    : undefined,
+  props.lineNumbers ? { '--gutter': `${gutterDigits.value}ch` } : undefined,
 );
 </script>
 
@@ -166,7 +164,7 @@ const gutterStyle = computed(() =>
               wrap === false ? 'whitespace-pre' : 'whitespace-pre-wrap break-words',
               lineClass(item.index),
               lineNumbers &&
-                'before:absolute before:top-0 before:left-0 before:w-(--gutter) before:text-right before:text-subtle before:tabular-nums before:select-none before:content-[attr(data-n)]',
+                'pl-[calc(var(--gutter)+0.75rem)] before:absolute before:top-0 before:left-0 before:w-(--gutter) before:text-right before:text-subtle before:tabular-nums before:select-none before:content-[attr(data-n)]',
             )
           "
           :style="{
