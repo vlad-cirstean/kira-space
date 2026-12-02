@@ -114,7 +114,7 @@ func TestE2EReviewRequestDB(t *testing.T) {
 
 func TestE2EReviewRequestKubectl(t *testing.T) {
 	captureLog(t)
-	k := newKubeFixture(t)
+	k := newExecFixture(t)
 	k.app.Scenario(fakeagentScenario())
 	k.setMcp(t, "kind-dev", on("allow"))
 	k.setExecTool(t, true)
@@ -122,7 +122,7 @@ func TestE2EReviewRequestKubectl(t *testing.T) {
 	sess := k.externalSession(t)
 	k.setExecReview(t, "kubectl", execcmd.ReviewClasses{Read: true, Write: true, Destructive: true})
 	opts := []flowharness.ContractOption{
-		flowharness.Replace(k.fake.URL, "<kube>"), flowharness.Replace(k.cfg, "<kubeconfig>"),
+		flowharness.Replace(k.cfg, "<kubeconfig>"),
 		flowharness.Mask("id", "clusterId", "requestId", "connectionId", "expiresAtMs", "expiresAt", "createdAt", "startedAt", "durationMs", "cwd", "hash", "rawBytes", "bytes"),
 	}
 

@@ -18,7 +18,7 @@ const execKubeSelectKey = "e2e-exec-kube-select"
 // as {{secret.pod}}. UI half: tests/ui/studio/e2e-exec-kube-select.spec.ts (contract e2e-exec-kube-select).
 func TestE2EExecKubeSelect(t *testing.T) {
 	captureLog(t)
-	k := newKubeFixture(t, flowharness.WithoutKubeExposure())
+	k := newExecFixture(t)
 	k.app.Scenario(fakeagent.Scenario{Kubectl: []fakeagent.KubectlRule{
 		{Match: "get pods", Stdout: `{"items":[{"metadata":{"name":"web-1"}},{"metadata":{"name":"web-2"}}]}`},
 	}})

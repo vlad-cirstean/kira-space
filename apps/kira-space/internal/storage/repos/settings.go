@@ -66,12 +66,8 @@ func (r *SettingsRepo) GetAll() (model.Settings, error) {
 	appsettings.Leaf(stored, "dbMcp.serverEnabled", &result.DbMcp.ServerEnabled)
 	appsettings.Leaf(stored, "dbMcp.previewResponses", &result.DbMcp.PreviewResponses)
 	appsettings.Leaf(stored, "dbMcp.focusOnApproval", &result.DbMcp.FocusOnApproval)
-	appsettings.Leaf(stored, "dbMcp.apiRequests", &result.DbMcp.APIRequests)
-	appsettings.Leaf(stored, "dbMcp.apiScripts", &result.DbMcp.APIScripts)
-	appsettings.Leaf(stored, "dbMcp.apiReviewResponses", &result.DbMcp.APIReviewResponses)
-	appsettings.Leaf(stored, "dbMcp.kubeReviewResponses", &result.DbMcp.KubeReviewResponses)
+	appsettings.Leaf(stored, "dbMcp.scripts", &result.DbMcp.Scripts)
 	appsettings.Leaf(stored, "dbMcp.execTool", &result.DbMcp.ExecTool)
-	appsettings.LeafValid(stored, "dbMcp.apiApproval", &result.DbMcp.APIApproval, model.ValidAPIApproval)
 	appsettings.LeafValid(stored, "dbMcp.keptRetentionMinutes", &result.DbMcp.KeptRetentionMinutes, model.ValidKeptRetentionMinutes)
 	readExecRules(stored, &result.DbMcp)
 	result.DbMcp.ExecReview = map[string]execcmd.ReviewClasses{}
@@ -352,19 +348,7 @@ func upsertDbMcpSection(tx *sql.Tx, dm *model.DbMcpPatch) error {
 	if err := appsettings.UpsertOptional(tx, "dbMcp.focusOnApproval", dm.FocusOnApproval); err != nil {
 		return err
 	}
-	if err := appsettings.UpsertOptional(tx, "dbMcp.apiRequests", dm.APIRequests); err != nil {
-		return err
-	}
-	if err := appsettings.UpsertOptional(tx, "dbMcp.apiApproval", dm.APIApproval); err != nil {
-		return err
-	}
-	if err := appsettings.UpsertOptional(tx, "dbMcp.apiScripts", dm.APIScripts); err != nil {
-		return err
-	}
-	if err := appsettings.UpsertOptional(tx, "dbMcp.apiReviewResponses", dm.APIReviewResponses); err != nil {
-		return err
-	}
-	if err := appsettings.UpsertOptional(tx, "dbMcp.kubeReviewResponses", dm.KubeReviewResponses); err != nil {
+	if err := appsettings.UpsertOptional(tx, "dbMcp.scripts", dm.Scripts); err != nil {
 		return err
 	}
 	if err := appsettings.UpsertOptional(tx, "dbMcp.execTool", dm.ExecTool); err != nil {

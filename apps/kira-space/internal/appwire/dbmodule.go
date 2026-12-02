@@ -32,7 +32,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/jsengine"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/kubernetes"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/maskreview"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/maskrules"
@@ -205,12 +204,10 @@ type dbEmbedded struct {
 	dbMcpSvc      *bridge.DbMcpService
 	dbMcpSessions *dbmcp.SessionPool
 	dockerSvc     *bridge.DockerService
-	kubeSvc       *bridge.KubernetesService
 	eventsDetach  func()
 }
 
-// wireEmbedded wires the embedded services: DB MCP (with its own approval broker), Docker and
-// Kubernetes. Process-wide singletons (terminal registry, prompt router, agent settings, events) come
+// wireEmbedded wires the embedded services: DB MCP (with its own approval broker), and Docker. Process-wide singletons (terminal registry, prompt router, agent settings, events) come
 // from w.
 func (w *Wired) wireEmbedded(deps appcore.Deps, installer harness.MCPInstaller, connectionsSvc *connections.Service, oplogWiring *oplog.DbSource, proofSvc *proof.Service, agentAPI *agentapi.Service, opts Options) dbEmbedded {
 	// The approval broker outlives the server's own start/stop (constructed here, not inside
@@ -218,12 +215,7 @@ func (w *Wired) wireEmbedded(deps appcore.Deps, installer harness.MCPInstaller, 
 	// embedded server within one app run. StartIfEnabled's own failure (a bind conflict) is logged,
 	// never fatal.
 	dbMcpApprovals := dbmcp.NewApprovalBroker(time.Now, w.Approvals)
-	kubeSvc := &bridge.KubernetesService{BoundService: kubernetes.NewBoundService(deps.Repos.KubeClusters, deps.Events, append([]kubernetes.Option{kubernetes.WithRecorder(bridge.KubeRecorder{Host: deps.Router.Host()})}, opts.KubernetesExtra...)...)}
-	var kubeReader dbmcp.KubeReader = kubernetes.ServiceOf(kubeSvc.BoundService)
-	if opts.NoKubeGate {
-		kubeReader = nil
-	}
-	dbMcpSvc := bridge.NewDbMcpService(deps, installer, dbMcpApprovals, kubeReader)
+	dbMcpSvc := bridge.NewDbMcpService(deps, installer, dbMcpApprovals)
 	dbMcpSvc.Port = opts.DbMcpPort
 	dbMcpSvc.SessionAudit = w.dbAudit
 	dbMcpApprovals.SetObserver(w.dbAudit)
@@ -250,7 +242,7 @@ func (w *Wired) wireEmbedded(deps appcore.Deps, installer harness.MCPInstaller, 
 
 	return dbEmbedded{
 		dbMcpSvc: dbMcpSvc, dbMcpSessions: dbMcpSessions,
-		dockerSvc: dockerSvc, kubeSvc: kubeSvc, eventsDetach: eventsDetach,
+		dockerSvc: dockerSvc, eventsDetach: eventsDetach,
 	}
 }
 
@@ -332,7 +324,6 @@ func (w *Wired) wireDbServices(dbm *dbModule, opts Options) (*proof.Service, *db
 	w.DbMcp = embedded.dbMcpSvc
 	w.DbMcpSessions = embedded.dbMcpSessions
 	w.Docker = embedded.dockerSvc
-	w.Kubernetes = embedded.kubeSvc
 	w.ProofStore = proofSvc
 	w.Proof = &bridge.ProofService{
 		Svc: proofSvc, Dialogs: opts.Dialogs, Windows: repositories.Windows, Events: emitter, Targets: proofTargets,
@@ -342,7 +333,6 @@ func (w *Wired) wireDbServices(dbm *dbModule, opts Options) (*proof.Service, *db
 	w.proofShell = shellForProof
 	w.OnWindowClosing = []func(string){func(key string) {
 		docker.CloseWindowBound(embedded.dockerSvc.BoundService, key)
-		kubernetes.CloseWindowBound(embedded.kubeSvc.BoundService, key)
 	}, proofTargets.Forget}
 
 	w.dbTeardown = func() {
@@ -357,7 +347,6 @@ func (w *Wired) wireDbServices(dbm *dbModule, opts Options) (*proof.Service, *db
 		w.Kept.Close()
 		dbm.connectionsSvc.Shutdown()
 		docker.StopRestoreBound(embedded.dockerSvc.BoundService)
-		kubernetes.ServiceOf(embedded.kubeSvc.BoundService).Shutdown()
 		dbm.apiFiles.Close()
 		dbm.connFiles.Close()
 	}

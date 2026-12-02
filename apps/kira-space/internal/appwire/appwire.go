@@ -42,7 +42,6 @@ import (
 	githostproviders "github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/providers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/kubernetes"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/lannet"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mobileterm"
@@ -156,12 +155,8 @@ type Options struct {
 	DockerHubAPI string
 	// DockerExtra appends docker options (flow-test seams for the restore tracker).
 	DockerExtra []docker.Option
-	// KubernetesExtra appends kubernetes options (flow-test seams: environment, list limits).
-	KubernetesExtra []kubernetes.Option
 	// ExecEnv replaces the login-shell probe for exec's PATH and kubeconfig (flow-test seam).
 	ExecEnv func() execcmd.Env
-	// NoKubeGate lets exec's kubectl reach every kube context, without the module's exposure gate (flow-test seam).
-	NoKubeGate bool
 	// DbMcpPort overrides dbmcp.DefaultPort (flow-test seam); zero keeps the default.
 	DbMcpPort int
 	// WindowFocus replaces the registry's focus state and raise (a flow-test seam); nil keeps the registry.
@@ -314,7 +309,6 @@ type Wired struct {
 	Kept       *keptvars.Store
 	KeptVars   *bridge.KeptVarsService
 	Docker     *bridge.DockerService
-	Kubernetes *bridge.KubernetesService
 	Proof      *bridge.ProofService
 	// ProofStore is the validation-proof store behind Proof and the DB MCP proof tools.
 	ProofStore *proof.Service
@@ -741,7 +735,7 @@ func (w *Wired) Bound() []application.Service {
 		application.NewService(w.Collections), application.NewService(w.Variables), application.NewService(w.ApiConfig),
 		application.NewService(w.ConnectionConfig), application.NewService(w.ResponseHistory), application.NewService(w.GrpcHistory),
 		application.NewService(w.DataGrip), application.NewService(w.DbMcp), application.NewService(w.Docker),
-		application.NewService(w.Kubernetes), application.NewService(w.Proof), application.NewService(w.KeptVars),
+		application.NewService(w.Proof), application.NewService(w.KeptVars),
 	}
 }
 

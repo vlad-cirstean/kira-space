@@ -15,7 +15,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/kubernetes"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -289,42 +288,9 @@ func (r execRun) dir() string {
 	return os.TempDir()
 }
 
-// execCluster finds the exposed cluster whose kube context is name.
-func (s *Server) execCluster(ctx context.Context, name string) (kubernetes.Cluster, bool, []string, error) {
-	res, err := s.cfg.Kube.Clusters(ctx)
-	if err != nil {
-		return kubernetes.Cluster{}, false, nil, err
-	}
-	var exposed []string
-	for _, c := range res.Clusters {
-		if !kubeExposed(c.Mcp) {
-			continue
-		}
-		if c.Context == name {
-			return c, true, nil, nil
-		}
-		exposed = append(exposed, c.Context)
-	}
-	return kubernetes.Cluster{}, false, exposed, nil
-}
-
 func (r execRun) kubectl() (*mcp.CallToolResult, any, error) {
 	s := r.s
 	res := r.plan.Stages[0][0]
-	var c kubernetes.Cluster
-	if s.cfg.Kube != nil && res.Context != "" {
-		var found bool
-		var exposed []string
-		var err error
-		if c, found, exposed, err = s.execCluster(r.ctx, res.Context); err != nil {
-			return toolError(err)
-		}
-		if !found {
-			return errResult(fmt.Sprintf("no cluster with kube context %q exposed to MCP; exposed: %s. %s", res.Context, strings.Join(exposed, ", "), execNothingRan))
-		}
-	} else {
-		c.Context = res.Context
-	}
 	d, err := r.decide(res)
 	if err != nil {
 		return errResult(err.Error())
@@ -341,8 +307,8 @@ func (r execRun) kubectl() (*mcp.CallToolResult, any, error) {
 	requested := r.review
 	if policyAsks := r.plan.Prompt || d.Action != execcmd.Allow; policyAsks || r.confirm != "" {
 		req := r.request(ApprovalRequest{
-			ConnectionID: c.ID, ConnectionName: c.Context, Kind: "kubernetes", Statement: argvText(res.Argv),
-			Exec:        &ApprovalExec{Plan: r.plan, Declared: r.declared, Server: c.Server, Select: r.selectExpr, Keeps: r.keepNames()},
+			ConnectionName: res.Context, Kind: "kubernetes", Statement: argvText(res.Argv),
+			Exec:        &ApprovalExec{Plan: r.plan, Declared: r.declared, Select: r.selectExpr, Keeps: r.keepNames()},
 			OfferReview: true, ReviewOn: s.execReviewSetting("kubectl", r.plan.Effect, agentapi.EnvInfo{}),
 		})
 		ans, res2 := r.ask(req, policyAsks, nil)
@@ -350,15 +316,9 @@ func (r execRun) kubectl() (*mcp.CallToolResult, any, error) {
 			return res2, nil, nil
 		}
 		requested = requested || ans.requested
-		// The wait can be long: a switch, cluster or rule changed meanwhile wins.
+		// The wait can be long: a switch or rule changed meanwhile wins.
 		if !s.execEnabled() {
 			return errResult(execOff + ". " + execNothingRan)
-		}
-		if s.cfg.Kube != nil && res.Context != "" {
-			_, still, _, err := s.execCluster(r.ctx, res.Context)
-			if err != nil || !still {
-				return errResult(fmt.Sprintf("the cluster %q was turned off while the request waited. %s", res.Context, execNothingRan))
-			}
 		}
 		d, err := r.decide(res)
 		if err != nil {

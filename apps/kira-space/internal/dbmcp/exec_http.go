@@ -157,3 +157,56 @@ func (r execRun) curl() (*mcp.CallToolResult, any, error) {
 	d.recheck = r.recheckExecHeld(d.held)
 	return r.deliver(d)
 }
+
+// apiResponsePayload is a curl review item's snapshot payload. It fans out to every Studio window, so it
+// carries no body, text or raw response.
+type apiResponsePayload struct {
+	Method      string         `json:"method"`
+	URL         string         `json:"url"`
+	Host        string         `json:"host"`
+	Environment *apiEnvPayload `json:"environment"`
+	Status      int            `json:"status"`
+	StatusText  string         `json:"statusText"`
+	IsError     bool           `json:"isError"`
+	Scripted    bool           `json:"scripted"`
+	Bytes       int            `json:"bytes"`
+	RawBytes    int            `json:"rawBytes"`
+	Class       string         `json:"class"`
+	Reason      string         `json:"reason"`
+	// Masked names the secret variables the request masker hid in the held text; never a value.
+	Masked []string `json:"masked"`
+	// Request is the request as the prompt showed it, for the review's collapsed Request section.
+	Request apiRequestView `json:"request"`
+}
+
+// apiRequestView is the part of the prompt's payload a review repeats: the headers and body the request
+// carried, the variables it used and the kept values it read. The query rides in the URL.
+type apiRequestView struct {
+	Headers   []apiHeaderPayload `json:"headers"`
+	Body      *apiBodyPayload    `json:"body"`
+	Variables []agentapi.VarUse  `json:"variables"`
+	Kept      []agentapi.KeptUse `json:"kept,omitempty"`
+}
+
+func apiResponsePayloadOf(p *agentapi.Planned, held *ApprovalResponse, status int, statusText string, read bool, reason string) apiResponsePayload {
+	if p == nil {
+		p = &agentapi.Planned{}
+	}
+	if held == nil {
+		held = &ApprovalResponse{}
+	}
+	out := apiResponsePayload{
+		Method: p.Method, URL: p.URL, Host: p.Host, Status: status, StatusText: statusText,
+		IsError: held.IsError, Scripted: held.Script != nil, Bytes: len(held.Text), RawBytes: len(held.Raw),
+		Class: "write", Reason: reason, Masked: maskedNames(p),
+	}
+	prompt := apiPayloadOf(p)
+	out.Request = apiRequestView{Headers: prompt.Headers, Body: prompt.Body, Variables: prompt.Variables, Kept: prompt.Kept}
+	if read {
+		out.Class = "read"
+	}
+	if p.Env.ID != "" {
+		out.Environment = &apiEnvPayload{ID: p.Env.ID, Name: p.Env.Name, Color: p.Env.Color}
+	}
+	return out
+}

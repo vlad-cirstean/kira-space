@@ -2,20 +2,15 @@ package dbmcp
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"slices"
 	"strings"
 	"unicode/utf16"
 	"unicode/utf8"
 
 	"github.com/google/jsonschema-go/jsonschema"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apivars"
 	"github.com/kirathecat/kira-studio/internal/approvals"
-	"github.com/kirathecat/kira-studio/internal/llmprompts"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // APIRequester is dbmcp's consumer-declared view of the agent API service: *agentapi.Service.
@@ -29,52 +24,9 @@ type APIRequester interface {
 	Send(ctx context.Context, in agentapi.Input, approved *agentapi.Planned) (agentapi.Result, error)
 }
 
-// APISettings is the user's switch for the API tools.
-type APISettings struct {
-	// Enabled lists the tools to agents.
-	Enabled bool
-	// Approval is "always" (each request waits for the user) or "never".
-	Approval string
-	// Scripts lets agents attach JavaScript to api_request (dbMcp.apiScripts). Listed in the schema only
-	// while the server also has an engine.
-	Scripts bool
-	// ReviewResponses holds API responses for the user's review (dbMcp.apiReviewResponses); an environment's
-	// agentReview overrides it per request class.
-	ReviewResponses bool
-}
-
-func (s *Server) apiSettings() APISettings {
-	if s.cfg.APISettings == nil {
-		return APISettings{Approval: "always"}
-	}
-	return s.cfg.APISettings()
-}
-
-func (s *Server) apiEnabled() bool { return s.cfg.API != nil && s.apiSettings().Enabled }
-
 type apiPair struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`
-}
-
-type apiRequestArgs struct {
-	EnvironmentID    string    `json:"environmentId,omitempty"`
-	Method           string    `json:"method"`
-	URL              string    `json:"url"`
-	Headers          []apiPair `json:"headers,omitempty"`
-	Query            []apiPair `json:"query,omitempty"`
-	Body             string    `json:"body,omitempty"`
-	ContentType      string    `json:"contentType,omitempty"`
-	Form             []apiPair `json:"form,omitempty"`
-	TimeoutSeconds   int       `json:"timeoutSeconds,omitempty"`
-	MaxResponseBytes int       `json:"maxResponseBytes,omitempty"`
-	FollowRedirects  *bool     `json:"followRedirects,omitempty"`
-	// Script is set by an agent that attaches JavaScript to the request.
-	Script *apiScriptArgs `json:"script,omitempty"`
-	// Inputs are values only the user has; the user types them in the approval.
-	Inputs []string `json:"inputs,omitempty"`
-	// Confirm asks the user to approve the request even when the settings allow it.
-	Confirm string `json:"confirm,omitempty"`
 }
 
 func pairs(in []apiPair) []agentapi.NameValue {
@@ -85,208 +37,7 @@ func pairs(in []apiPair) []agentapi.NameValue {
 	return out
 }
 
-func (a apiRequestArgs) input(scope string) agentapi.Input {
-	return agentapi.Input{
-		EnvironmentID: a.EnvironmentID, Method: a.Method, URL: a.URL,
-		Headers: pairs(a.Headers), Query: pairs(a.Query), Body: a.Body, ContentType: a.ContentType, Form: pairs(a.Form),
-		TimeoutSeconds: a.TimeoutSeconds, MaxResponseBytes: a.MaxResponseBytes, FollowRedirects: a.FollowRedirects, Scope: scope,
-		Inputs: inputDecls(a.Inputs),
-	}
-}
-
-const apiRequestsOff = "API requests are turned off in Kira Space's Studio MCP settings"
-
-func (s *Server) apiRequest(ctx context.Context, _ *mcp.CallToolRequest, a apiRequestArgs) (*mcp.CallToolResult, any, error) {
-	settings := s.apiSettings()
-	if !settings.Enabled {
-		return errResult(apiRequestsOff)
-	}
-	confirm, msg := confirmText(a.Confirm, "Nothing was sent.")
-	if msg != "" {
-		return errResult(msg)
-	}
-	in := a.input(keptScope(ctx))
-	var sc *apiScripts
-	if a.Script != nil {
-		var refusal string
-		if sc, refusal = s.openScripts(ctx, a.Script); refusal != "" {
-			return errResult(refusal)
-		}
-		if sc.kept, refusal = s.keptRunFor(in.Scope, sc, "api_request", "Nothing was sent."); refusal != "" {
-			return errResult(refusal)
-		}
-		if sc.Prepare != "" {
-			var text string
-			if in, text = s.prepareAPI(ctx, in, sc); text != "" {
-				return errResult(text)
-			}
-		}
-	}
-	plan, err := s.cfg.API.Plan(in)
-	if err != nil {
-		return errResult(err.Error())
-	}
-	var ap apiApproval
-	// A missing input forces the card whatever the rules say: the card is the only place the value is typed.
-	if policyAsks := needsAPIApproval(settings, plan) || plan.MissingInputs() > 0; policyAsks || confirm != "" {
-		var res *mcp.CallToolResult
-		if ap, res, err = s.approveAPI(ctx, plan, sc, confirmReason(policyAsks), confirm); res != nil || err != nil {
-			return res, nil, err
-		}
-		// The card may have waited a long time: the switches are read again before anything is sent.
-		if refusal := s.recheckAPISwitches(sc); refusal != "" {
-			ap.supplied.Wipe()
-			res, _, err := errResult(refusal)
-			return withNoValueKept(res, plan), nil, err
-		}
-	}
-	statuses, plan, refusal := s.settleInputs(ctx, &in, plan, sc, ap.supplied)
-	if refusal != "" {
-		return errResult(refusal)
-	}
-	if sc.hasTransform() {
-		in.ScriptBodyBytes = transformBodyBytes
-	}
-	raw, err := s.cfg.API.Send(ctx, in, &plan)
-	if err != nil {
-		return errResult(err.Error())
-	}
-	o := apiOutcome{Raw: raw, Inputs: statuses}
-	if sc.hasTransform() {
-		o = s.transformAPI(ctx, plan, sc, raw)
-		o.Inputs = statuses
-	}
-	// The environment's agentReview may have changed while the card waited or the request ran.
-	if fresh, perr := s.cfg.API.Plan(in); perr == nil {
-		plan.Env = fresh.Env
-	}
-	return s.deliverAPI(ctx, plan, sc, o, ap.requested)
-}
-
-// recheckAPISwitches is the refusal text when the tools or the scripts were turned off while the approval
-// card waited, "" when the request may go. Nothing has been sent at that point.
-func (s *Server) recheckAPISwitches(sc *apiScripts) string {
-	switch {
-	case !s.apiEnabled():
-		return apiRequestsOff + ". Nothing was sent."
-	case sc != nil && !s.scriptsOn():
-		return apiScriptsOff + ". Nothing was sent."
-	}
-	return ""
-}
-
-// settleInputs stores what the user typed, then plans again so the plan binds the entries' ids (a needed input had none, a replaced one has a new id) and
-// the scripts read the fresh entries. The refusal is non-empty when a value could not be kept or the request
-// no longer plans.
-func (s *Server) settleInputs(ctx context.Context, in *agentapi.Input, plan agentapi.Planned, sc *apiScripts, supplied SuppliedInputs) ([]agentapi.InputStatus, agentapi.Planned, string) {
-	if len(plan.Inputs) == 0 {
-		supplied.Wipe()
-		return nil, plan, ""
-	}
-	statuses, err := s.keepInputs(ctx, plan, supplied)
-	if err != nil {
-		return nil, plan, err.Error()
-	}
-	next, err := s.cfg.API.Plan(*in)
-	if err != nil {
-		return nil, plan, err.Error()
-	}
-	s.fillReused(ctx, statuses)
-	return statuses, next, ""
-}
-
-// openScripts validates the script argument and syntax-checks both scripts before anything runs.
-// A non-empty string is the refusal text.
-func (s *Server) openScripts(ctx context.Context, a *apiScriptArgs) (*apiScripts, string) {
-	if !s.scriptsOn() {
-		return nil, apiScriptsOff
-	}
-	sc := newAPIScripts(a)
-	switch {
-	case sc.Prepare == "" && sc.Transform == "":
-		return nil, apiScriptEmpty
-	case len(sc.Input) > 0 && sc.Prepare == "":
-		return nil, apiScriptNoPrep
-	case len(sc.Input) > apiScriptInputBytes:
-		return nil, fmt.Sprintf("script.input is %d bytes; the limit is %d", len(sc.Input), apiScriptInputBytes)
-	}
-	for _, p := range []struct {
-		stage scriptStage
-		src   string
-	}{{stagePrepare, sc.Prepare}, {stageTransform, sc.Transform}} {
-		if p.src == "" {
-			continue
-		}
-		if text := s.checkScript(ctx, p.stage, p.src, string(p.stage)+" script", "Nothing was sent."); text != "" {
-			return nil, text
-		}
-	}
-	return sc, ""
-}
-
-// needsAPIApproval says whether the request waits for the user: always when an ask rule matched, never when
-// an allow rule matched; otherwise always, unless the user turned approval off or the environment lets
-// body-less reads through.
-func needsAPIApproval(st APISettings, p agentapi.Planned) bool {
-	if p.AskByRule {
-		return true
-	}
-	if p.AllowedByRule {
-		return false
-	}
-	if st.Approval == "never" {
-		return false
-	}
-	return !(p.Env.AutoApproveReads && isReadMethod(p.Method) && !p.HasBody())
-}
-
 func isReadMethod(m string) bool { return m == "GET" || m == "HEAD" || m == "OPTIONS" }
-
-// apiApproval is what an approved card hands back: the review tick and the typed values.
-type apiApproval struct {
-	requested bool
-	supplied  SuppliedInputs
-}
-
-// approveAPI asks the user. A non-nil result stops the call; requested says the user ticked "review the
-// response" on the card and supplied holds the values the user typed.
-func (s *Server) approveAPI(ctx context.Context, plan agentapi.Planned, sc *apiScripts, reason ApprovalReason, note string) (apiApproval, *mcp.CallToolResult, error) {
-	ctx, stop := s.watchKept(ctx, keptUsesOf(plan, sc))
-	defer stop()
-	outcome, choice, supplied := s.cfg.Approvals.RequestInputs(ctx, ApprovalRequest{
-		Subject: approvals.KindAPIRequest, ConnectionName: plan.Host, Kind: "http", Class: adapters.ClassUnknown,
-		Statement: plan.Method + " " + plan.URL, Reason: reason, AgentNote: note, Origin: originFrom(ctx), API: &plan, APIScript: sc,
-		OfferReview: true, KeepMinutes: s.keepMinutes(), ReviewOn: s.apiReviewSetting(plan.Env, apiReadClass(plan)), Inputs: approvalInputsOf(plan),
-	})
-	if outcome != ApprovalApproved {
-		supplied.Wipe()
-		var gone *keptGoneError
-		if errors.As(context.Cause(ctx), &gone) {
-			res, _, err := errResult(gone.Error())
-			return apiApproval{}, res, err
-		}
-		res, _, err := approvalOutcomeError(outcome, "request")
-		return apiApproval{}, withNoValueKept(res, plan), err
-	}
-	return apiApproval{requested: choice.ReviewResult, supplied: supplied}, nil, nil
-}
-
-// addAPITools registers api_request.
-func (s *Server) addAPITools(srv *mcp.Server, src llmprompts.Source) {
-	limits := map[string]any{
-		"timeoutSeconds":   llmprompts.LimitVars{Default: 30, Max: 300},
-		"maxResponseBytes": llmprompts.LimitVars{Default: 64 << 10, Max: apiMaxResponseBytes},
-	}
-	sch := llmprompts.RequireNonEmpty(llmprompts.InputSchema[apiRequestArgs](src, llmprompts.DbmcpToolAPIRequest.ID(), limits), "method", "url")
-	fixScriptSchema(sch)
-	sch.Properties["method"].Enum = []any{"GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"}
-	if !s.scriptsOn() {
-		delete(sch.Properties, "script")
-	}
-	mcp.AddTool(srv, &mcp.Tool{
-		Name: "api_request", Description: llmprompts.DbmcpToolAPIRequest.Text(src, llmprompts.NoVars{}), InputSchema: sch,
-	}, withPanicRecovery(s, "api_request", s.apiRequest))
-}
 
 // pinScriptObject pins script to an object (the generated schema is a nullable object) and returns it.
 func pinScriptObject(sch *jsonschema.Schema) *jsonschema.Schema {
@@ -345,69 +96,11 @@ type apiPayload struct {
 	FollowRedirects bool                  `json:"followRedirects"`
 	TimeoutSeconds  int                   `json:"timeoutSeconds"`
 	Kept            []agentapi.KeptUse    `json:"kept,omitempty"`
-	Script          *apiScriptPayload     `json:"script"`
 	// Inputs are the values the card asks the user to type, or reuses; never a value.
 	Inputs []apiInputPayload `json:"inputs"`
 	// ReviewOffered shows "review the response"; ReviewResult says the settings already hold it.
 	ReviewOffered bool `json:"reviewOffered"`
 	ReviewResult  bool `json:"reviewResult"`
-}
-
-// apiResponsePayload is the review item's snapshot payload. It fans out to every Studio window, so it
-// carries no body, text, raw response or script.
-type apiResponsePayload struct {
-	Method      string         `json:"method"`
-	URL         string         `json:"url"`
-	Host        string         `json:"host"`
-	Environment *apiEnvPayload `json:"environment"`
-	Status      int            `json:"status"`
-	StatusText  string         `json:"statusText"`
-	IsError     bool           `json:"isError"`
-	Scripted    bool           `json:"scripted"`
-	Bytes       int            `json:"bytes"`
-	RawBytes    int            `json:"rawBytes"`
-	Class       string         `json:"class"`
-	Reason      string         `json:"reason"`
-	// Masked names the secret variables the request masker hid in the held text; never a value.
-	Masked []string `json:"masked"`
-	// Request is the request as the prompt showed it, for the review's collapsed Request section.
-	Request apiRequestView `json:"request"`
-}
-
-// apiRequestView is the part of the prompt's payload a review repeats: the headers and body the request
-// carried, the variables it used and the kept values it read. The query rides in the URL.
-type apiRequestView struct {
-	Headers   []apiHeaderPayload `json:"headers"`
-	Body      *apiBodyPayload    `json:"body"`
-	Variables []agentapi.VarUse  `json:"variables"`
-	Kept      []agentapi.KeptUse `json:"kept,omitempty"`
-}
-
-func apiResponsePayloadOf(r ApprovalRequest) apiResponsePayload {
-	p, held, meta := r.API, r.Response, r.APIReview
-	if p == nil {
-		p = &agentapi.Planned{}
-	}
-	if held == nil {
-		held = &ApprovalResponse{}
-	}
-	if meta == nil {
-		meta = &apiReviewMeta{}
-	}
-	out := apiResponsePayload{
-		Method: p.Method, URL: p.URL, Host: p.Host, Status: meta.Status, StatusText: meta.StatusText,
-		IsError: held.IsError, Scripted: held.Script != nil, Bytes: len(held.Text), RawBytes: len(held.Raw),
-		Class: "write", Reason: meta.Reason, Masked: maskedNames(p),
-	}
-	prompt := apiPayloadOf(p)
-	out.Request = apiRequestView{Headers: prompt.Headers, Body: prompt.Body, Variables: prompt.Variables, Kept: prompt.Kept}
-	if meta.Read {
-		out.Class = "read"
-	}
-	if p.Env.ID != "" {
-		out.Environment = &apiEnvPayload{ID: p.Env.ID, Name: p.Env.Name, Color: p.Env.Color}
-	}
-	return out
 }
 
 // maskedNames lists the plan's secret variable names, sorted and unique.
@@ -418,24 +111,6 @@ func maskedNames(p *agentapi.Planned) []string {
 	}
 	slices.Sort(out)
 	return slices.Compact(out)
-}
-
-// apiItemParts projects a planned request into its approval item. It reads the plan only, which holds
-// no secret value.
-func apiItemParts(r ApprovalRequest) (approvals.Target, approvals.Operation, []byte) {
-	p := r.API
-	if p == nil {
-		p = &agentapi.Planned{}
-	}
-	target, op := apiTargetOp(p)
-	payload := apiPayloadOf(p)
-	payload.Inputs = apiInputsPayload(p, r.KeepMinutes)
-	payload.Script = apiScriptPayloadOf(r.APIScript)
-	if r.APIScript != nil && r.APIScript.kept != nil {
-		payload.Kept = mergeKept(payload.Kept, r.APIScript.kept.uses)
-	}
-	payload.ReviewOffered, payload.ReviewResult = r.OfferReview, r.ReviewOn
-	return target, op, mustJSON(payload)
 }
 
 // apiTargetOp is the host, environment and method an API item shows in its header.

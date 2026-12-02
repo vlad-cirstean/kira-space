@@ -127,7 +127,7 @@ func (s *Server) resolveParams(ctx context.Context, args runQueryArgs, rv *query
 			return refuse("%s", unknownKeptText(name))
 		}
 		if e.Secret {
-			return refuse("temporary variable %q is secret; secrets bind into api_request only, never into SQL", name)
+			return refuse("temporary variable %q is secret; secrets bind into exec only, never into SQL", name)
 		}
 		if _, derr := adapters.DecodeParam(name, e.Value); derr != nil {
 			return refuse("%s", derr.Error())

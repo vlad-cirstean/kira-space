@@ -18,7 +18,7 @@ const secretJSON = `{"apiVersion":"v1","kind":"Secret","metadata":{"name":"db","
 // TestExecKube covers kubectl reached through exec after the cluster module: contexts, per-context rules,
 // Secret redaction, api-resources and the op row of a run.
 func TestExecKube(t *testing.T) {
-	k := newKubeFixture(t, flowharness.WithoutKubeExposure())
+	k := newExecFixture(t)
 	k.app.Scenario(fakeagent.Scenario{Kubectl: []fakeagent.KubectlRule{
 		{Match: "config get-contexts", Stdout: "kind-dev\nprod-eu\n"},
 		{Match: "api-resources", Stdout: "NAME SHORTNAMES APIVERSION NAMESPACED KIND\npods po v1 true Pod\n"},

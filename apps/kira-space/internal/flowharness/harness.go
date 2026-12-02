@@ -46,7 +46,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/github"
 	githostproviders "github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/providers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/kubernetes"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/lannet"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
@@ -97,8 +96,6 @@ type options struct {
 	windowFocus     bool
 	dockerHubAPI    string
 	dockerExtra     []docker.Option
-	kubeExtra       []kubernetes.Option
-	noKubeGate      bool
 	dbMcpLimits     []dbmcp.Limit
 	heldCaps        *[2]int
 	approvalTimeout time.Duration
@@ -202,14 +199,6 @@ func WithDockerOptions(opts ...docker.Option) Opt {
 	return func(o *options) { o.dockerExtra = append(o.dockerExtra, opts...) }
 }
 
-// WithKubernetesOptions appends options to the Kubernetes service (list limits, environment).
-func WithKubernetesOptions(opts ...kubernetes.Option) Opt {
-	return func(o *options) { o.kubeExtra = append(o.kubeExtra, opts...) }
-}
-
-// WithoutKubeExposure lets exec's kubectl reach any context without the Kubernetes module's per-cluster exposure.
-func WithoutKubeExposure() Opt { return func(o *options) { o.noKubeGate = true } }
-
 // WithDbMcpLimits adds limits to the DB MCP server's run_query, for tests that need a limit no real
 // engine trips deterministically.
 func WithDbMcpLimits(ls ...dbmcp.Limit) Opt {
@@ -223,12 +212,6 @@ func WithApprovalHeldCaps(perResult, total int) Opt {
 
 // WithApprovalTimeout replaces how long a DB MCP approval waits for an answer.
 func WithApprovalTimeout(d time.Duration) Opt { return func(o *options) { o.approvalTimeout = d } }
-
-// kubeEnv hands the Kubernetes service the test process environment instead of probing the user's
-// login shell.
-func kubeEnv() kubernetes.Env {
-	return kubernetes.Env{Path: os.Getenv("PATH"), Kubeconfig: os.Getenv("KUBECONFIG")}
-}
 
 // execEnv hands exec the test process environment instead of probing the user's login shell.
 func execEnv() execcmd.Env {
@@ -502,10 +485,9 @@ func (a *App) build() {
 		UpdateChecker: a.opts.updateChecker, Cipher: cipher, DbMcpPort: dbMcpPort,
 		Authorizer:   localauth.New(time.Now, a.OSAuth.evaluate, a.OSAuth.isAvailable),
 		McpInstaller: a.McpInstaller, WindowFocus: focus, DockerHubAPI: a.opts.dockerHubAPI, DockerExtra: a.opts.dockerExtra,
-		KubernetesExtra: append([]kubernetes.Option{kubernetes.WithEnv(kubeEnv)}, a.opts.kubeExtra...),
-		ExecEnv:         execEnv, NoKubeGate: a.opts.noKubeGate,
-		Providers:       registry,
-		GitHosts:        githostproviders.New(ghOptions, append([]githost.Provider{azure.New(az)}, a.opts.gitHosts...)...), TrackerGrace: a.opts.trackerGrace, SessionRestoreWindow: a.opts.restoreWindow, RebaseTimeout: a.opts.rebaseTimeout, TaskRequestWait: a.opts.taskWait, CallWait: a.opts.callWait, SmartTimeout: a.opts.smartTimeout, Sandbox: a.opts.sandbox, ScheduleTimeout: a.opts.scheduleTimeout, Clock: a.opts.clock, MobilePoll: a.opts.mobilePoll, MobileNow: a.opts.mobileNow, ChangeRequestSync: a.opts.crSync, TrackedUpdates: *a.opts.updates,
+		ExecEnv:   execEnv,
+		Providers: registry,
+		GitHosts:  githostproviders.New(ghOptions, append([]githost.Provider{azure.New(az)}, a.opts.gitHosts...)...), TrackerGrace: a.opts.trackerGrace, SessionRestoreWindow: a.opts.restoreWindow, RebaseTimeout: a.opts.rebaseTimeout, TaskRequestWait: a.opts.taskWait, CallWait: a.opts.callWait, SmartTimeout: a.opts.smartTimeout, Sandbox: a.opts.sandbox, ScheduleTimeout: a.opts.scheduleTimeout, Clock: a.opts.clock, MobilePoll: a.opts.mobilePoll, MobileNow: a.opts.mobileNow, ChangeRequestSync: a.opts.crSync, TrackedUpdates: *a.opts.updates,
 		Repos: r, DB: db, Emitter: a.Events, Browser: a.Browser, FileOpener: a.FileOpener, TaskRevealer: a.FileOpener, Editor: a.Editor, ImageClipboard: a.ImageClipboard, Dialogs: a.Dialogs,
 		Locator: gitclient.NewHostLocator(), KeepAwakeDriver: a.KeepAwake, FileHandlers: a.opts.fileHandlers,
 		MobileAssets: fstest.MapFS{"index.html": {Data: []byte("<!doctype html><title>phone</title>")}},

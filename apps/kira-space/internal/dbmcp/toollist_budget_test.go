@@ -10,7 +10,6 @@ import (
 )
 
 type (
-	budgetKube    struct{ KubeReader }
 	budgetOps     struct{ OpsControl }
 	budgetScripts struct{ ScriptControl }
 	budgetAPI     struct{ APIRequester }
@@ -50,9 +49,9 @@ func listTools(t *testing.T, s *Server) (*mcp.ClientSession, *mcp.ListToolsResul
 // TestToolListWithinBudget guards the full tool set (every feature on) against growth.
 func TestToolListWithinBudget(t *testing.T) {
 	s := &Server{cfg: Config{
-		Kube: budgetKube{}, Ops: budgetOps{}, Scripts: budgetScripts{}, API: budgetAPI{}, Kept: budgetKept{}, JS: budgetJS{}, ScriptOps: budgetOp{},
-		APISettings: func() APISettings { return APISettings{Enabled: true, Scripts: true} },
-		Exec:        &ExecConfig{Enabled: func() bool { return true }},
+		Ops: budgetOps{}, Scripts: budgetScripts{}, API: budgetAPI{}, Kept: budgetKept{}, JS: budgetJS{}, ScriptOps: budgetOp{},
+		ScriptsOn: func() bool { return true },
+		Exec:      &ExecConfig{Enabled: func() bool { return true }},
 	}}
 	cs, list := listTools(t, s)
 	est := func(n int) int { return int(math.Ceil(float64(n) / 3)) }

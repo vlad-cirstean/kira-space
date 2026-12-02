@@ -190,38 +190,3 @@ func (f *fixture) runRefused(t *testing.T, sess *mcp.ClientSession, args map[str
 	return ""
 }
 
-// TestE2EScriptVarsKube: a kube prepare script saves a value; it reaches the store once the read has run.
-func TestE2EScriptVarsKube(t *testing.T) {
-	k := newKubeFixture(t)
-	k.setMcp(t, "kind-dev", on("prompt"))
-
-	pending := k.callAsync("kube.logs", k.logsScript(map[string]any{"prepare": `plain.pod2 = "web-2"; return {name: "web-1", tail: 2};`}))
-	req := k.pending(t)
-	var card struct {
-		Script struct {
-			Prepare *struct {
-				Writes []struct {
-					Name   string
-					Secret bool
-				}
-			}
-		}
-	}
-	if err := json.Unmarshal(req.Item.Payload, &card); err != nil {
-		t.Fatal(err)
-	}
-	if w := card.Script.Prepare.Writes; len(w) != 1 || w[0].Name != "pod2" || w[0].Secret {
-		t.Fatalf("prepare writes = %+v, want pod2 as a plain value", w)
-	}
-	if _, ok := k.keptValue(t, "pod2"); ok {
-		t.Fatal("pod2 saved before the read ran")
-	}
-	k.answerItems(t, true, req.Item.ID)
-	out := <-pending
-	if out.err != nil || out.res.IsError {
-		t.Fatalf("logs = %q (%v)", text(out.res), out.err)
-	}
-	if e, ok := k.keptValue(t, "pod2"); !ok || string(e.Value) != `"web-2"` || e.Source.MCP != "kube" {
-		t.Fatalf("pod2 = %+v ok=%v, want a plain kube-sourced value after the read", e.Meta, ok)
-	}
-}

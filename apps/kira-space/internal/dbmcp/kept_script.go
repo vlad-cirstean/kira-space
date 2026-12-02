@@ -25,7 +25,7 @@ const maxKeptScriptNames = 16
 // the whole message.
 const kindVars jsengine.Kind = "vars"
 
-// keptRun is the plain and secret globals of one script run (api_request, run_query, kube reads). Names are
+// keptRun is the plain and secret globals of one script run (exec, run_query). Names are
 // read from the source at plan time (the card lists them); writes are staged and reach the store only after
 // the response is final.
 type keptRun struct {
@@ -124,16 +124,16 @@ func (k *keptRun) refuseSecretReads(tool string) string {
 				return fmt.Sprintf("%q is secret; a script cannot delete a temporary secret. Remove the delete.", st.Name)
 			case st.Kind == keptvars.KindPlain && e.Secret && st.Op == keptvars.OpWrite:
 				return clashText(st.Name, true)
-			case st.Kind == keptvars.KindPlain && e.Secret && tool == "api_request":
+			case st.Kind == keptvars.KindPlain && e.Secret && tool == "exec":
 				return fmt.Sprintf("%q is secret; scripts cannot read secrets. Write {{secret.%s}} in the request.", st.Name, st.Name)
 			case st.Kind == keptvars.KindPlain && e.Secret:
-				return fmt.Sprintf("%q is secret; secrets are used only in api_request, as {{secret.%s}}.", st.Name, st.Name)
+				return fmt.Sprintf("%q is secret; secrets are used only in exec, as {{secret.%s}}.", st.Name, st.Name)
 			case st.Kind == keptvars.KindSecret && !e.Secret:
 				return clashText(st.Name, false)
-			case st.Kind == keptvars.KindSecret && st.Op == keptvars.OpRead && tool == "api_request":
+			case st.Kind == keptvars.KindSecret && st.Op == keptvars.OpRead && tool == "exec":
 				return fmt.Sprintf("%q is secret; scripts cannot read secrets. Write {{secret.%s}} in the request.", st.Name, st.Name)
 			case st.Kind == keptvars.KindSecret && st.Op == keptvars.OpRead:
-				return fmt.Sprintf("%q is secret; secrets are used only in api_request, as {{secret.%s}}.", st.Name, st.Name)
+				return fmt.Sprintf("%q is secret; secrets are used only in exec, as {{secret.%s}}.", st.Name, st.Name)
 			}
 		}
 	}

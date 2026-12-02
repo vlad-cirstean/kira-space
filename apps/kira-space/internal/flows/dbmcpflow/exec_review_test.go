@@ -267,7 +267,7 @@ func testxWaitResponse(t *testing.T, f *fixture) {
 
 // TestExecReviewKube: a kubectl result is held, withheld, or refused when its context is denied meanwhile.
 func TestExecReviewKube(t *testing.T) {
-	k := newKubeFixture(t)
+	k := newExecFixture(t)
 	k.app.Scenario(fakeagentScenario())
 	k.setMcp(t, "kind-dev", on("allow"))
 	k.setExecTool(t, true)

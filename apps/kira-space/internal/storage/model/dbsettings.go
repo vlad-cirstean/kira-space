@@ -24,11 +24,7 @@ type DbMcpSettings struct {
 	PreviewResponses bool `json:"previewResponses"`
 	// FocusOnApproval brings the window forward when a query or result waits for approval.
 	FocusOnApproval bool `json:"focusOnApproval"`
-	// APIRequests lists the API request tools to agents.
-	APIRequests bool `json:"apiRequests"`
-	// APIApproval is "always" (each request waits for the user) or "never".
-	APIApproval string `json:"apiApproval"`
-	// ExecRules gate every exec CLI (curl, kubectl) and api_request by tool, verb, target and effect:
+	// ExecRules gate every exec CLI (curl, kubectl, ...) by tool, verb, target and effect:
 	// deny refuses, allow runs without a card, ask always raises one.
 	ExecRules []execrules.Rule `json:"execRules"`
 	// ExecDefaults is the action per tool and effect when no rule matches; a missing tool uses its built-in.
@@ -36,17 +32,12 @@ type DbMcpSettings struct {
 	// ExecReview holds a tool's result for the user's review per effect; a missing tool sends.
 	ExecReview map[string]execcmd.ReviewClasses `json:"execReview"`
 	// ExecRulesInvalid is read-only: the stored rules or defaults failed to decode or compile, so both read
-	// empty and every exec and api_request decision refuses until a valid Set replaces them.
+	// empty and every exec decision refuses until a valid Set replaces them.
 	ExecRulesInvalid bool `json:"execRulesInvalid"`
 	// KeptRetentionMinutes is how long a kept variable lives, 5 to 240. It applies to values kept later.
 	KeptRetentionMinutes int `json:"keptRetentionMinutes"`
-	// APIScripts lets agents attach JavaScript to api_request (prepare the request, transform the result).
-	APIScripts bool `json:"apiScripts"`
-	// APIReviewResponses holds api_request responses for the user's review; an environment can override it.
-	APIReviewResponses bool `json:"apiReviewResponses"`
-	// KubeReviewResponses holds kube_read list, describe and logs results for the user's
-	// review; a cluster can override it.
-	KubeReviewResponses bool `json:"kubeReviewResponses"`
+	// Scripts lets agents attach a JavaScript result transform to run_query.
+	Scripts bool `json:"scripts"`
 	// ExecTool lists the exec tool to agents; off by default.
 	ExecTool bool `json:"execTool"`
 	// ExecUnknown is what exec does with a command outside the exec list (curl, kubectl): ask raises the card,
@@ -96,16 +87,12 @@ type DbMcpPatch struct {
 	ServerEnabled    *bool                             `json:"serverEnabled,omitempty"`
 	PreviewResponses *bool                             `json:"previewResponses,omitempty"`
 	FocusOnApproval  *bool                             `json:"focusOnApproval,omitempty"`
-	APIRequests      *bool                             `json:"apiRequests,omitempty"`
-	APIApproval      *string                           `json:"apiApproval,omitempty"`
 	ExecRules        *[]execrules.Rule                 `json:"execRules,omitempty"`
 	ExecDefaults     *map[string]execcmd.Levels        `json:"execDefaults,omitempty"`
 	ExecReview       *map[string]execcmd.ReviewClasses `json:"execReview,omitempty"`
 	// KeptRetentionMinutes is range checked, 5 to 240.
 	KeptRetentionMinutes *int  `json:"keptRetentionMinutes,omitempty"`
-	APIScripts           *bool `json:"apiScripts,omitempty"`
-	APIReviewResponses   *bool `json:"apiReviewResponses,omitempty"`
-	KubeReviewResponses  *bool `json:"kubeReviewResponses,omitempty"`
+	Scripts           *bool `json:"scripts,omitempty"`
 	ExecTool             *bool `json:"execTool,omitempty"`
 	// ExecUnknown is ask or deny.
 	ExecUnknown *string `json:"execUnknown,omitempty"`
@@ -115,11 +102,6 @@ type DbMcpPatch struct {
 // member (internal/httpclient/options.go's own comment states why).
 func ValidHTTPVersion(v string) bool {
 	return v == "1.1" || v == "2"
-}
-
-// ValidAPIApproval mirrors settings.ts's apiApproval enum.
-func ValidAPIApproval(v string) bool {
-	return v == "always" || v == "never"
 }
 
 // ValidPageSize mirrors settings.ts's pageSizeSchema (shared with tabs.ts's per-kind page sizes).
@@ -180,9 +162,6 @@ func validateApiSection(a *ApiPatch) error {
 }
 
 func validateDbMcpSection(d *DbMcpPatch) error {
-	if d != nil && d.APIApproval != nil && !ValidAPIApproval(*d.APIApproval) {
-		return fmt.Errorf("model: dbMcp.apiApproval: invalid value %q", *d.APIApproval)
-	}
 	if d != nil && d.ExecUnknown != nil && !execrules.ValidUnknown(*d.ExecUnknown) {
 		return fmt.Errorf("model: dbMcp.execUnknown: invalid value %q", *d.ExecUnknown)
 	}

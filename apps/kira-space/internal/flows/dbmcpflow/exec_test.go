@@ -31,7 +31,7 @@ func execCall(command, effect string, outside bool) map[string]any {
 	return a
 }
 
-func (k *kubeFixture) kubectlArgs(t *testing.T, n int) string {
+func (k *execFixture) kubectlArgs(t *testing.T, n int) string {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join(k.app.FakeDir, "kubectl-"+string(rune('0'+n))+".args"))
 	if err != nil {
@@ -45,7 +45,7 @@ func execAllow() kubernetes.McpSettings {
 }
 
 func TestExecTool(t *testing.T) {
-	k := newKubeFixture(t)
+	k := newExecFixture(t)
 	k.app.Scenario(fakeagent.Scenario{Kubectl: []fakeagent.KubectlRule{
 		{Match: "version --client", Stdout: "Client Version: v1.31.0\nKustomize Version: v5.4.2\n"},
 		{Match: "-o json", Stdout: `{"items":[{"metadata":{"name":"web-1"}},{"metadata":{"name":"web-2"}}]}`},
@@ -625,10 +625,10 @@ func TestExecTool(t *testing.T) {
 	}
 }
 
-func (k *kubeFixture) contractExec(t *testing.T, key string, got any, extra ...flowharness.ContractOption) {
+func (k *execFixture) contractExec(t *testing.T, key string, got any, extra ...flowharness.ContractOption) {
 	t.Helper()
 	opts := append([]flowharness.ContractOption{
-		flowharness.Replace(k.fake.URL, "<kube>"), flowharness.Replace(k.cfg, "<kubeconfig>"),
+		flowharness.Replace(k.cfg, "<kubeconfig>"),
 		flowharness.Mask("id", "clusterId", "requestId", "connectionId", "expiresAtMs", "createdAt", "expiresAt", "startedAt", "durationMs"),
 	}, extra...)
 	k.app.Contract(t, execScenario, key, got, opts...)

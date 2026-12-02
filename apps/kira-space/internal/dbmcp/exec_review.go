@@ -45,19 +45,6 @@ func (s *Server) execReviewSetting(tool string, e execcmd.Effect, env agentapi.E
 	return s.cfg.Exec.Review()[tool].For(e)
 }
 
-// curlReviewSetting is the environment's review value for a class as the list tool shows it: the API
-// settings while api_request is listed, dbMcp.execReview otherwise.
-func (s *Server) curlReviewSetting(env agentapi.EnvInfo, read bool) bool {
-	if s.apiEnabled() {
-		return s.apiReviewSetting(env, read)
-	}
-	e := execcmd.Write
-	if read {
-		e = execcmd.Read
-	}
-	return s.execReviewSetting("curl", e, env)
-}
-
 // execReviewFor is the one place that decides whether an output is held; the setting wins over the
 // approver's tick for the reason.
 func (s *Server) execReviewFor(tool string, e execcmd.Effect, env agentapi.EnvInfo, requested bool) (on bool, reason string) {
@@ -86,10 +73,16 @@ func execHeldCall(res execcmd.Result, e execcmd.Effect) heldCall {
 
 // curlHeldCall words a held curl response.
 func curlHeldCall(p agentapi.Planned, e execcmd.Effect) heldCall {
-	c := apiHeldCall(p)
-	c.narrow = "Ask for less: narrow the request, add --max-filesize, or reduce the response with select."
-	c.read = e == execcmd.Read
-	return c
+	req := p.Method + " " + p.Host
+	return heldCall{
+		noun:     "response",
+		withheld: "to " + req, abandoned: "to " + req,
+		ran: fmt.Sprintf("the %s request was sent", req), bigRan: fmt.Sprintf("the %s request was sent", req),
+		deniedRan: "the request was sent", abandonedRan: "the request was sent",
+		none: "no response", redo: "resend", waiting: "requests",
+		narrow: "Ask for less: narrow the request, add --max-filesize, or reduce the response with select.", stays: "effects",
+		read: e == execcmd.Read,
+	}
 }
 
 // execDelivery is a finished result on its way to the agent.

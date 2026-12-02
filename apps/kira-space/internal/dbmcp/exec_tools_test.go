@@ -4,7 +4,7 @@ import "testing"
 
 func TestExecToolHiddenWhileOff(t *testing.T) {
 	has := func(on bool) bool {
-		s := &Server{cfg: Config{Kube: budgetKube{}, Exec: &ExecConfig{Enabled: func() bool { return on }}}}
+		s := &Server{cfg: Config{Exec: &ExecConfig{Enabled: func() bool { return on }}}}
 		_, list := listTools(t, s)
 		for _, tool := range list.Tools {
 			if tool.Name == "exec" {

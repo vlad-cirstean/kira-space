@@ -86,11 +86,6 @@ func (e *keptGoneError) queryText() string {
 	return fmt.Sprintf("temporary variable %q %s while waiting for approval; nothing ran. Produce it again, then repeat the query.", e.name, e.why())
 }
 
-// kubeText is the wording for a kube read, where nothing was read.
-func (e *keptGoneError) kubeText() string {
-	return fmt.Sprintf("temporary variable %q %s while waiting for approval; nothing was read. Produce it again, then repeat the read.", e.name, e.why())
-}
-
 // watchKept cancels the returned context when a kept variable of the plan leaves the store, so a card never
 // offers Send for a value that is gone. stop must be called when the wait ends.
 func (s *Server) watchKept(ctx context.Context, uses []agentapi.KeptUse) (context.Context, func()) {

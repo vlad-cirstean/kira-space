@@ -108,10 +108,7 @@ func execResponseParts(r ApprovalRequest) (approvals.Target, approvals.Operation
 		Requested: held.Requested, Reason: meta.Reason, ExitCode: meta.ExitCode,
 	}
 	if e.API != nil {
-		resp := apiResponsePayloadOf(ApprovalRequest{
-			API: e.API, Response: held,
-			APIReview: &apiReviewMeta{Status: meta.Status, StatusText: meta.StatusText, Read: e.Plan.Effect == execcmd.Read, Reason: meta.Reason},
-		})
+		resp := apiResponsePayloadOf(e.API, held, meta.Status, meta.StatusText, e.Plan.Effect == execcmd.Read, meta.Reason)
 		resp.Class = string(e.Plan.Effect)
 		p.Response = &resp
 	} else if res.Curl == nil {

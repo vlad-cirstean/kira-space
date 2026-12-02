@@ -147,28 +147,7 @@ func TestDbMcpConfirmHeldResultClean(t *testing.T) {
 	}
 }
 
-func TestDbMcpConfirmKubeScriptAPI(t *testing.T) {
-	t.Run("kube", func(t *testing.T) {
-		k := newKubeFixture(t)
-		k.setMcp(t, "kind-dev", on("allow"))
-		args := k.listPods("default", map[string]any{"confirm": confirmNote})
-		pending := k.callAsync("kube.list", args)
-		req := k.pending(t)
-		if req.Item.Kind != approvals.KindKubeRead || req.Item.Reason != "confirm" || req.Item.AgentNote != confirmNote {
-			t.Fatalf("item = %+v, want a kube.read confirm item", req.Item)
-		}
-		if k.podRequests() != 0 {
-			t.Fatal("the list ran before approval")
-		}
-		k.answerItems(t, true, req.Item.ID)
-		if out := <-pending; out.err != nil || out.res.IsError {
-			t.Fatalf("approved list = %+v %v", out.res, out.err)
-		}
-		if k.podRequests() == 0 {
-			t.Fatal("the approved list never reached the cluster")
-		}
-	})
-
+func TestDbMcpConfirmScriptAPI(t *testing.T) {
 	t.Run("script", func(t *testing.T) {
 		f := newFixture(t)
 		sess := f.session(t)
