@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 var reCredName = regexp.MustCompile(`(?i)TOKEN|SECRET|PASSWORD|KEY|AUTH|CRED`)
@@ -174,4 +175,15 @@ func TestNeedGroupsAllowed(t *testing.T) {
 			}
 		}
 	}
+}
+
+// grammarBudget caps the generated grammar the agent loads with the exec tool, in runes. Raise it only with
+// a reason in the commit message.
+const grammarBudget = 5550
+
+func TestGrammarBudget(t *testing.T) {
+	if n := utf8.RuneCountInString(Grammar()); n > grammarBudget {
+		t.Fatalf("grammar is %d runes, over the %d budget", n, grammarBudget)
+	}
+	t.Logf("grammar: %d runes", utf8.RuneCountInString(Grammar()))
 }
