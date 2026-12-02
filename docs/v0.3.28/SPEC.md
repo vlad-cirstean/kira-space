@@ -3,7 +3,7 @@
 Chapter v0.3.28, branch `chapter/v0.3.28`, tag `v0.3.28`. First phase `P769` (highest phase: `P768`,
 in `docs/history/07-v0.3.15.md`, chapter v0.3.27).
 
-Code review: round 1 done after P777 (fixed; it covered only the middle of the chapter). Owner decision 2026-12-02: no more review before the end. After the last implementation phase (P795 Part 4, added after P798 landed and run last): one non-UI full run, then show the owner the exec tool screenshots (P795, P798) and wait for approval before starting any review. Then 2 new review rounds, each over the entire chapter: the full diff since base `4a9850e9f` (`origin/main`, v0.3.27; 322 commits), earlier rounds' fixes included, then close (P799).
+Code review: round 1 done after P777 (fixed; it covered only the middle of the chapter). Owner decision 2026-12-02: no more review before the end. After the last implementation phase (P795 Part 4, added after P798 landed and run last): one non-UI full run, then the owner saw the exec tool screenshots (P795, P798) and approved. Then 2 new review rounds, each over the entire chapter: the full diff since base `4a9850e9f` (`origin/main`, v0.3.27; 322 commits), earlier rounds' fixes included (round 1: 8 findings, round 2: 9 findings, all fixed), then close (P799).
 
 Batch (owner request): up to 3 phases run as concurrent streams, see `plans/batch.md`. Batch A: P770,
 P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow as streams free up.
@@ -43,7 +43,7 @@ P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow a
 | P796 | Inline blame in review diffs and the ADE Files window: the cursor-line git blame (today only in the repo file view) also shows on the modified side of the diff views (`RepoDiffView`, `RepoMultiDiffView`) and in the ADE task Files window; revision-pinned file tabs blame at their revision; `LocalFileView` stays without blame (files in an imported repo already open as repo-file tabs) (owner request 2026-12-02) | Done |
 | P797 | Replace the hand-rolled JSON/XML beautifier (`studio/beautify.ts`, 495 lines, about 20 importers) with a library: the plan measured `js-beautify` and declined it for JSON (corrupts U+2028 in strings, inline arrays, no compact, no validation) and XML; JSON moves to `jsonc-parser` (MIT), the XML scanner stays unless the owner picks `xml-formatter`; big integers and number literals stay byte-identical; JSON detection for the cell editor keeps a strict validator (owner request 2026-12-02, from the feature removal audit, item "Hand-rolled JSON/XML beautifier") | Done |
 | P798 | Exec tool text round 3: sharpen the exec tool description, argument texts, grammar block and error and refusal messages so an agent picks the strict subset first, writes valid commands on the first try, declares effect and intent correctly and recovers from a refusal in one step; measured against the P792 baseline with the existing real `claude` exec tests (`bun run test:claude*`), budget tests stay green (owner request 2026-12-02) | Done |
-| P799 | Chapter close | Not started |
+| P799 | Chapter close | Done |
 
 ## P769
 
@@ -514,6 +514,14 @@ Sizes before and after (runes): description 172 to 141, command 320 to 307, inte
 Kept: C1 to C6, C8, C10; escapable refusals now give cause, the refused verb's form (`Refusal.Form`) and next step; unknown binary lists the supported ones; effect mismatch names the fix; pipe refusal names `select`; kubectl `config takes no --context`; stale `kubectl or curl` review text and `shows the user each flag` removed. Bench-driven fixes: `outsideSubset` leads with its test (S4 regressed 2 of 3 with dedupe only, 6 of 6 after), `command` points at `select` (S12 regressed, 7 of 12 after). Not landed: C7 and C9 (not observed at baseline), C11 beyond the S4 reword.
 
 Deviations: kubectl `guessVerb` so a flag-scan failure still quotes the verb form; dead-end `ask the user to stop it` cut from the time-cap text; `dbmcp_test.go` retry fix (a keep-secret refusal at baseline); `gitexec_test.go` logs refusals for the bench count; ARCHITECTURE bullet; the pipe refusal pointer to `select` also shows in git-only sessions where `select` is not offered. `tests/screenshots/studio/execReview.shot.ts` keeps hand-written stale strings (frontend, out of scope). `StudioMcp` `exec_curl` flake (`{{env.base_url}}` guess) is pre-existing, 2 of 24 old text and 3 of 24 new.
+
+## P799
+
+Chapter close by hand, no plan file.
+
+### Result
+
+Sanity run before the close (round 2 fixes landed after the last full run): `GOFLAGS=-timeout=30m go test ./internal/flows/...` all packages ok on the first run, so the earlier bare FAIL did not recur; `bun run lint:go` 0 issues, `bun run typecheck`, `bun run lint`, `bun run lint:dead` green. No fixes needed. Code review: round 1 8 findings, round 2 9 findings, all fixed in-chapter. Block appended to `docs/history/07-v0.3.15.md` or its successor, `docs/v0.3.28/` removed.
 
 ## Full run
 
