@@ -4,7 +4,7 @@ go 1.27.3
 
 require (
 	github.com/AfterShip/clickhouse-sql-parser v0.5.7
-	github.com/adhocore/gronx v1.20.5
+	github.com/adhocore/gronx v1.20.14
 	github.com/aws/aws-sdk-go-v2 v1.49.0
 	github.com/aws/aws-sdk-go-v2/config v1.33.25
 	github.com/aws/aws-sdk-go-v2/credentials v1.21.7
