@@ -26,6 +26,8 @@
         "raw": "",
         "repo": "api",
         "request": null,
+        "reviewOffered": false,
+        "reviewResult": false,
         "server": "<work>/api",
         "stages": [
           [
