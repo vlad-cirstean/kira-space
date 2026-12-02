@@ -879,7 +879,7 @@ var DbmcpToolExec = define(Entry{
 }, NoVars{})
 
 var (
-	_ = arg(DbmcpToolExec.id, "command", studioApp, NextCall, `One command in the grammar below: each flag its own word (-n NS or --namespace=NS, never -lA or -n3), values with spaces quoted. No pipes, &&, variables or substitution; > FILE or >> FILE writes stdout to a file. Every path must be in the worktree. Time caps: {{.Caps}}. {{.Grammar}}`, ExecVars{Grammar: "tool [-x]", Caps: "tool 10m"})
+	_ = arg(DbmcpToolExec.id, "command", studioApp, NextCall, `One command in the grammar below: each flag its own word (-n NS or --namespace=NS, never -lA or -n3), values with spaces quoted. No pipes (filter output with select), &&, variables or substitution; > FILE or >> FILE writes stdout to a file. Every path must be in the worktree. Time caps: {{.Caps}}. {{.Grammar}}`, ExecVars{Grammar: "tool [-x]", Caps: "tool 10m"})
 	_ = arg(DbmcpToolExec.id, "intent", studioApp, NextCall, `One sentence for the user: why.`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "effect", studioApp, NextCall, `Your verb's grammar group; > or >> makes it write. Lower is refused.`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "environmentId", studioApp, NextCall, `curl only. Id from the list tool.`, NoVars{})
@@ -888,5 +888,5 @@ var (
 	_ = arg(DbmcpToolExec.id, "inputs", studioApp, NextCall, `curl only. Names of values only the user has (token, password, code), at most 4. The user types them in the approval; write each as {{secret.name}}. Never ask for them in chat.`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "confirm", studioApp, NextCall, `Ask the user to approve anyway; say why.`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "review", studioApp, NextCall, `true: the user sees the output first. Not for git or outsideSubset.`, NoVars{})
-	_ = arg(DbmcpToolExec.id, "outsideSubset", studioApp, NextCall, `Last resort, only when no form of the grammar can do the job: the user sees the raw command with no breakdown and must always approve it. Say in intent why the grammar falls short.`, NoVars{})
+	_ = arg(DbmcpToolExec.id, "outsideSubset", studioApp, NextCall, `Only when no grammar form can do the job (verb or flag missing). The user sees the raw command, no breakdown, and always approves. Say in intent why the grammar falls short.`, NoVars{})
 )
