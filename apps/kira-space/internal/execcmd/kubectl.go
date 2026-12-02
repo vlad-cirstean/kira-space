@@ -402,15 +402,36 @@ func WithJSONOutput(argv []string) ([]string, bool) {
 	if len(argv) < 2 || argv[0] != "kubectl" || argv[1] != "get" {
 		return argv, false
 	}
-	for _, a := range argv {
+	if f, ok := kubectlOutput(argv); !ok || f != "" {
+		return argv, false
+	}
+	return withOutputJSON(argv), true
+}
+
+// kubectlOutput is the -o format the renderer's own flag parser reads from argv, so clustered and attached
+// forms (-Aoyaml, -Ao yaml, --output=yaml) count. ok is false when the argv does not parse.
+func kubectlOutput(argv []string) (format string, ok bool) {
+	args, _ := splitRemote(argv[1:])
+	p, err := kubectlRenderer.parseFlags(args)
+	if err != nil {
+		return "", false
+	}
+	format, _ = p.Get("output")
+	return format, true
+}
+
+// withOutputJSON adds a final --output=json (last value wins in kubectl), placed before any `--`.
+func withOutputJSON(argv []string) []string {
+	at := len(argv)
+	for i, a := range argv {
 		if a == "--" {
+			at = i
 			break
 		}
-		if a == "--output" || strings.HasPrefix(a, "--output=") || strings.HasPrefix(a, "-o") {
-			return argv, false
-		}
 	}
-	return append(append([]string(nil), argv...), "-o", "json"), true
+	out := append([]string(nil), argv[:at]...)
+	out = append(out, "--output=json")
+	return append(out, argv[at:]...)
 }
 
 // secretKinds reports whether a get/describe kind argument names Secrets: secret, secrets, secret/NAME,
@@ -426,38 +447,17 @@ func secretKinds(arg string) bool {
 	return false
 }
 
-// SecretOutput rewrites a kubectl get of Secrets so values can be redacted: -o yaml becomes -o json,
-// and force (a select or keep filter reads the output) adds -o json when no format is given. The bool
-// says the output is JSON that RedactSecrets must clean; false leaves a table, which holds no values.
+// SecretOutput rewrites a kubectl get of Secrets so values can be redacted: a final --output=json overrides
+// -o yaml in any spelling, and force (a select or keep filter reads the output) adds it when no format is
+// given. The bool says the output is JSON that RedactSecrets must clean; false leaves a table, which holds
+// no values. An argv the parser rejects fails closed as JSON.
 func SecretOutput(argv []string, force bool) ([]string, bool) {
-	out := append([]string(nil), argv...)
-	for i, a := range out {
-		if a == "--" {
-			break
-		}
-		switch {
-		case (a == "-o" || a == "--output") && i+1 < len(out):
-			switch out[i+1] {
-			case "yaml":
-				out[i+1] = "json"
-				return out, true
-			case "json":
-				return out, true
-			}
-			return out, false
-		case strings.HasPrefix(a, "--output=") || (strings.HasPrefix(a, "-o") && len(a) > 2):
-			switch strings.TrimPrefix(strings.TrimPrefix(strings.TrimPrefix(a, "--output="), "-o"), "=") {
-			case "yaml":
-				out[i] = "--output=json"
-				return out, true
-			case "json":
-				return out, true
-			}
-			return out, false
-		}
+	f, ok := kubectlOutput(argv)
+	switch {
+	case !ok || f == "yaml" || (f == "" && force):
+		return withOutputJSON(argv), true
+	case f == "json":
+		return append([]string(nil), argv...), true
 	}
-	if force {
-		return append(out, "-o", "json"), true
-	}
-	return out, false
+	return append([]string(nil), argv...), false
 }

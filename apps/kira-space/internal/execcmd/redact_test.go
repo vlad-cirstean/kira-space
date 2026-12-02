@@ -52,10 +52,12 @@ func TestSecretOutput(t *testing.T) {
 		json  bool
 	}{
 		{"kubectl get secret db --context c", false, "kubectl get secret db --context c", false},
-		{"kubectl get secret db --context c", true, "kubectl get secret db --context c -o json", true},
-		{"kubectl get secret db --context c -o yaml", false, "kubectl get secret db --context c -o json", true},
-		{"kubectl get secret db --context c --output=yaml", false, "kubectl get secret db --context c --output=json", true},
-		{"kubectl get secret db --context c -oyaml", false, "kubectl get secret db --context c --output=json", true},
+		{"kubectl get secret db --context c", true, "kubectl get secret db --context c --output=json", true},
+		{"kubectl get secret db --context c -o yaml", false, "kubectl get secret db --context c -o yaml --output=json", true},
+		{"kubectl get secret db --context c --output=yaml", false, "kubectl get secret db --context c --output=yaml --output=json", true},
+		{"kubectl get secret db --context c -oyaml", false, "kubectl get secret db --context c -oyaml --output=json", true},
+		{"kubectl get secrets --context c -Aoyaml", false, "kubectl get secrets --context c -Aoyaml --output=json", true},
+		{"kubectl get secrets --context c -Ao yaml", false, "kubectl get secrets --context c -Ao yaml --output=json", true},
 		{"kubectl get secret db --context c -o json", false, "kubectl get secret db --context c -o json", true},
 		{"kubectl get secret --context c -o name", true, "kubectl get secret --context c -o name", false},
 	}

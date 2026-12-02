@@ -98,6 +98,24 @@ func TestExecKube(t *testing.T) {
 		if res := callTool(t, sess, "exec", execCall("kubectl get secret db -n default --context kind-dev -o jsonpath={.data.pw}", "read", false)); !res.IsError {
 			t.Fatalf("jsonpath over a secret ran: %q", text(res))
 		}
+		for _, form := range []string{"-Aoyaml", "-Ao yaml", "--output=yaml"} {
+			res := callTool(t, sess, "exec", execCall("kubectl get secret db --context kind-dev "+form, "read", false))
+			if res.IsError {
+				t.Fatalf("%s = %q", form, text(res))
+			}
+			got := decodeResult[struct {
+				Stdout string `json:"stdout"`
+			}](t, res).Stdout
+			if strings.Contains(got, "c3VwZXI=") || !strings.Contains(got, execcmd.Redacted) {
+				t.Fatalf("%s leaked or lacks the marker: %q", form, got)
+			}
+		}
+		inTask, release := k.studioSession(t, "exec-kube-redirect")
+		defer release()
+		redir := execCall(cmd+" > s.json", "write", false)
+		if res := callTool(t, inTask, "exec", redir); !res.IsError || !strings.Contains(text(res), "redirect cannot take Secret output") {
+			t.Fatalf("redirect of a secret ran: error %v %q", res.IsError, text(res))
+		}
 		k.app.Contract(t, "dbmcp-exec-kube", "secretRedacted", map[string]string{"result": out})
 	})
 

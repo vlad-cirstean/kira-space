@@ -206,6 +206,15 @@ func execClassify(a execArgs, script execcmd.Script, declared execcmd.Effect, cw
 	return plan, nil
 }
 
+func writesFile(rs []execcmd.Redirect) bool {
+	for _, r := range rs {
+		if r.Op == ">" || r.Op == ">>" {
+			return true
+		}
+	}
+	return false
+}
+
 // execArgFit refuses arguments the planned command does not take.
 func execArgFit(a execArgs, plan execcmd.Plan, filtered, isGit bool) *mcp.CallToolResult {
 	notCurl := plan.Outside || plan.Stages[0][0].Curl == nil
@@ -218,6 +227,9 @@ func execArgFit(a execArgs, plan execcmd.Plan, filtered, isGit bool) *mcp.CallTo
 		return refusal("select, keep and environmentId do not apply to git. " + execNothingRan)
 	case len(a.Inputs) > 0 && notCurl:
 		return refusal("inputs apply to curl only. " + execNothingRan)
+	case !plan.Outside && plan.Stages[0][0].Secrets && writesFile(plan.Stages[0][0].Redirs):
+		// Redaction runs after the process writes its redirect target, so a file would hold the raw values.
+		return refusal("a redirect cannot take Secret output: it would hold unredacted values. Drop the > and read the redacted result. " + execNothingRan)
 	}
 	return nil
 }
