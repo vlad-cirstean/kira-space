@@ -409,6 +409,8 @@ Owner feedback 2026-12-02 on P778 cards: highlighting is a big improvement, but 
 
 Exec accepts a strict registry subset: one flag per word (no clusters), repeated flags refused unless table-marked, required flags as `Verb.Need`, no `Hide`, git flag tables as data, pipes/`&&`/stdin refused at parse. Card is one typed view (target, effect badge with facts, one agent reason, command view with raw disclosure); `Summary`/`Details` rows deleted from the wire (payload `stage` + `facts`). Tool text tells the agent to prefer the grammar and use raw (`outsideSubset` + `intent`) only when necessary. `TestGrammarBudget` caps the grammar (5550 runes); tool-list token budget 4151 to 5075. Golangci-lint, lint, typecheck, execcmd/dbmcp/llmprompts tests, dbmcpflow/adeflow, 65 UI specs, 19 execReview screenshots and the real `claude` TestExec run pass. `TestSelectRestrictions/memory` flaky, handled in the full run. Visual baselines re-recorded by PR CI.
 
+Review round 1 fixes: kubectl Secret output is redacted on every exit code (stdout withheld when it does not parse); raw `outsideSubset` commands of a registered binary obey deny rules and the docker context check (verb and target read lexically, an unreadable target counts as every target); git and curl honor `> FILE` through `execcmd.ApplyRedirect` (the one redirect writer; a failed write, a cut or a binary body is an error); the parser refuses more than one redirect; git honors `confirm`; `push --delete` of a reserved branch is refused; git reads skip the reconcile pass; the git gate test asserts Kira's own refusal text.
+
 ## P793
 
 Plan: `plans/P793.md` (Opus).
