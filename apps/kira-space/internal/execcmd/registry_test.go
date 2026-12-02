@@ -119,3 +119,43 @@ func rendererBinary(lit *ast.CompositeLit) string {
 	}
 	return ""
 }
+
+// verbKeys lists the verb keys ("run", "pr merge") of a renderer.
+func verbKeys(r Renderer) map[string]bool {
+	keys := map[string]bool{}
+	for _, v := range r.Verbs {
+		for _, n := range v.Names {
+			if len(v.Subs) == 0 {
+				keys[n] = true
+			}
+			for _, s := range v.Subs {
+				keys[n+" "+s] = true
+			}
+		}
+	}
+	return keys
+}
+
+func TestNotesNameFlags(t *testing.T) {
+	for _, e := range Entries() {
+		r := e.Renderer
+		keys := verbKeys(r)
+		for _, n := range r.Notes {
+			if _, ok := r.flag(n.Long); !ok && r.Binary != "git" {
+				t.Errorf("%s note names unknown flag %q", r.Binary, n.Long)
+			}
+			for _, v := range n.Verbs {
+				if !keys[v] {
+					t.Errorf("%s note on %q names unknown verb %q", r.Binary, n.Long, v)
+				}
+			}
+		}
+		for _, n := range r.OutsideNotes {
+			for _, v := range n.Verbs {
+				if !keys[v] {
+					t.Errorf("%s outside note on %q names unknown verb %q", r.Binary, n.Long, v)
+				}
+			}
+		}
+	}
+}

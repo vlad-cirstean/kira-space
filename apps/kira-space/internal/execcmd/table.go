@@ -96,6 +96,27 @@ type RenderCtx struct {
 	Worktree string
 }
 
+// Role groups a flag on the approval card: what it points at, how it behaves, how it shapes output.
+// The zero value reads as behaviour.
+type Role string
+
+const (
+	RoleTarget    Role = "target"
+	RoleBehaviour Role = "behaviour"
+	RoleOutput    Role = "output"
+)
+
+// Shape says how the card splits a flag's value into tokens; the zero value is one plain value.
+type Shape string
+
+const (
+	ShapePath   Shape = "path"   // a file path
+	ShapeKV     Shape = "kv"     // KEY=VALUE
+	ShapeMount  Shape = "mount"  // SRC:DST[:mode]
+	ShapeHeader Shape = "header" // Name: value
+	ShapeBody   Shape = "body"   // a request body
+)
+
 // Flag defines one flag of a renderer. Meta empty means boolean.
 type Flag struct {
 	Long, Short string
@@ -104,6 +125,18 @@ type Flag struct {
 	Pattern     *regexp.Regexp
 	Repeat      bool
 	Hide        bool // accepted, left out of the grammar text
+	Role        Role
+	Shape       Shape
+}
+
+// FlagNote is one consequence note on a flag. Long names the flag (the renderer's, or for an outside-only
+// note any spelling a lexical match finds, with Short as its short letter). Value, when set, must match
+// the flag's value. Verbs limits it to verb keys ("run", "pr merge"). Text is one short sentence.
+type FlagNote struct {
+	Long, Short string
+	Value       *regexp.Regexp
+	Verbs       []string
+	Text        string
 }
 
 func (f Flag) isBool() bool { return f.Meta == "" }
@@ -131,6 +164,8 @@ type Verb struct {
 	Flags  []string // Long names allowed beyond the renderer's Global
 	Min    int      // positionals after the verb words
 	Max    int      // -1 unlimited
+	// PathArgs: the positionals are paths (the card marks them so).
+	PathArgs bool
 	// Inner: flags stop after the first positional; the rest is a command that runs inside (docker run, exec).
 	Inner bool
 }
@@ -142,6 +177,10 @@ type Renderer struct {
 	Flags  []Flag
 	Verbs  []Verb
 	Note   string // grammar text the tables cannot express
+	// Notes explain consequential flags on the card; OutsideNotes only apply to a command no table covers.
+	Notes, OutsideNotes []FlagNote
+	// Split: global flags, then the verb words, then the verb's own flags (docker, gh), as split parses.
+	Split  bool
 	Render func(argv []string, rc RenderCtx) (Result, error)
 }
 
