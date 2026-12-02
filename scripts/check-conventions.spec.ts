@@ -3,6 +3,7 @@ import {
   buttonVariantHits,
   codeParityHits,
   componentsTsHit,
+  cssFileHits,
   cssSelectionHits,
   engineThemeHits,
   eventHits,
@@ -20,6 +21,7 @@ import {
   shortcutDisplayHits,
   specHelperHits,
   stateAndMenuNameHits,
+  styleBlockHits,
   testSuffixHit,
 } from './check-conventions';
 
@@ -483,5 +485,33 @@ describe('N19 every shortcut shows', () => {
       'p/a/B.vue',
     ]);
     expect(shortcutDisplayHits(scopes, sources, noControl, { 'p/a/B.vue': null })).toEqual([]);
+  });
+});
+
+describe('N20 unexplained CSS', () => {
+  const sfc = (style: string, template = '<div class="a" />') =>
+    `<script setup lang="ts">\n// <style>\n</script>\n<template>${template}</template>\n${style}`;
+  test('a style block needs a Kept CSS reason, after an optional @reference', () => {
+    const bare = sfc('<style scoped>\n.a { color: red; }\n</style>');
+    expect(styleBlockHits('p/A.vue', bare).map((h) => h.rule)).toEqual(['N20']);
+    const kept = sfc(
+      '<style scoped>\n@reference "@theme/base.css";\n/* Kept CSS: Monaco DOM */\n.a {}\n</style>',
+    );
+    expect(styleBlockHits('p/A.vue', kept)).toEqual([]);
+  });
+  test('a `// <style>` comment in a script is not a block', () => {
+    expect(styleBlockHits('p/A.vue', sfc(''))).toEqual([]);
+  });
+  test('a static style attribute fails, a bound :style passes', () => {
+    expect(styleBlockHits('p/A.vue', sfc('', '<div style="a:b" />'))[0]?.message).toContain(
+      'static style',
+    );
+    expect(styleBlockHits('p/A.vue', sfc('', '<div :style="{ a: b }" />'))).toEqual([]);
+    const astro = '---\nconst s = \'style="x"\';\n---\n<p style="--d:1ms" />';
+    expect(styleBlockHits('p/A.astro', astro)).toHaveLength(1);
+  });
+  test('a tracked css outside docs must be listed', () => {
+    expect(cssFileHits(['docs/x/a.css', 'packages/theme/src/base.css'])).toEqual([]);
+    expect(cssFileHits(['packages/theme/src/new.css'])[0]?.rule).toBe('N20');
   });
 });

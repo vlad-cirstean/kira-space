@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Code convention guard N1-N7 and N8-N19.
+ * Code convention guard N1-N7 and N8-N20.
  *
  * N1 file names (.ts camelCase, .vue PascalCase), N2 no `.test.ts`, N3 no util/utils/helpers
  * folder, N4 Pinia id = export name without `use`/`create` and `Store`, N5 event names
@@ -38,9 +38,14 @@
  * `registerCommand`) displays it in its directory or is mapped in `SHORTCUT_SHOWN_ELSEWHERE`.
  * Heuristic: it cannot prove the shown control runs the same handler; the UI spec does.
  *
+ * N20 no unexplained hand-written CSS (P801): a `<style>` block in a `.vue`/`.astro` file starts with
+ * a `Kept CSS: <reason>` comment, a template carries no static `style` attribute (a bound `:style` is
+ * fine), and a tracked `.css` outside `docs/` is listed in `CSS_FILES_OK` with its reason.
+ *
  * No pending list: every hit fails. N6 also fails on any retired-code registry (`Legacy` in Go,
  * `LEGACY_ERROR_CODES` in TS).
  */
+
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -63,7 +68,8 @@ export type Rule =
   | 'N16'
   | 'N17'
   | 'N18'
-  | 'N19';
+  | 'N19'
+  | 'N20';
 export interface Hit {
   rule: Rule;
   path: string;
@@ -105,6 +111,29 @@ const SPEC_ROOTS = [
   'apps/kira-space/tests/mobile',
 ];
 const SUPPORT_ROOTS = ['apps/kira-space/tests/ui/support', 'packages/workbench/src/testing/ui'];
+const STYLE_ROOTS = [...SOURCE_ROOTS, 'site/src'];
+// Every hand-written CSS file kept after the P801 sweep. A new one needs a reason here.
+const CSS_FILES_OK: Readonly<Record<string, string>> = {
+  'apps/kira-space/frontend/src/styles.css': 'Tailwind root: imports and @source',
+  'apps/kira-space/frontend/mobile/styles.css': 'Tailwind root of the phone app',
+  'apps/kira-space/frontend/src/ade/v2/tones.css': 'Tailwind tone utilities and tokens',
+  'apps/kira-space/frontend/src/studio/views/shared/slick/slickTheme.css':
+    'SlickGrid builds its own DOM; no template exists',
+  'apps/kira-space/tests/visual/support/pin-fonts.css': 'Playwright stylePath input; test infra',
+  'packages/git-ui/src/theme/git.css': 'graph tokens and SlickGrid commit grid DOM',
+  'packages/theme/src/base.css': 'Tailwind root and document-wide baselines',
+  'packages/theme/src/blame-annotation.css': 'Monaco decoration class names',
+  'packages/theme/src/primitives.css': 'input auto-grow sizing; must stay unlayered',
+  'packages/theme/src/review-decorations.css': 'Monaco decoration class names',
+  'packages/theme/src/shadcn-bridge.css': 'Tailwind config: shadcn token bridge',
+  'packages/theme/src/tailwind-core.css': 'Tailwind config: @theme, @utility',
+  'packages/theme/src/tokens.css': 'design tokens',
+  'packages/workbench/src/editor/edDecorations.css': 'Monaco tokenizer and v-html overlay markup',
+  'packages/workbench/src/workbench.css': 'Tailwind root of the workbench package',
+  'site/src/styles/docs.css': 'Starlight overrides',
+  'site/src/styles/global.css': 'Tailwind config: @theme, @utility, @keyframes',
+  'site/src/styles/theme.css': 'site tokens',
+};
 const MAX_VUE_LINES = 600;
 // Engine hosts and shells: one file owns a whole third-party engine or app frame.
 const OVERSIZE_VUE_OK = new Set([
@@ -1153,6 +1182,54 @@ function selectionHits(): Hit[] {
   return hits;
 }
 
+/** N20: a `<style>` block needs a `Kept CSS:` reason; a template takes no static `style="..."`. */
+export function styleBlockHits(path: string, source: string): Hit[] {
+  if (!/\.(?:vue|astro)$/.test(path)) return [];
+  const hits: Hit[] = [];
+  const blocks = /^<style\b[^>]*>([\s\S]*?)^<\/style>/gm;
+  for (const m of source.matchAll(blocks)) {
+    const body = (m[1] ?? '').replace(/^\s*@reference\s+[^\n]*\n/, '');
+    if (!/^\s*\/\*\s*Kept CSS:/.test(body)) {
+      hits.push({
+        rule: 'N20',
+        path,
+        message: 'style block without a Kept CSS reason; use Tailwind utilities',
+      });
+    }
+  }
+  const template = source
+    .replace(/^---[\s\S]*?^---/m, '')
+    .replace(blocks, '')
+    .replace(/<script\b[\s\S]*?<\/script>/g, '');
+  if (/(?<![:\w-])style="/.test(template)) {
+    hits.push({ rule: 'N20', path, message: 'static style attribute; use Tailwind classes' });
+  }
+  return hits;
+}
+
+export function cssFileHits(tracked: readonly string[]): Hit[] {
+  return tracked
+    .filter((p) => p.endsWith('.css') && !p.startsWith('docs/') && !(p in CSS_FILES_OK))
+    .map((path) => ({
+      rule: 'N20' as const,
+      path,
+      message: 'new CSS file; use Tailwind utilities or add it to CSS_FILES_OK with a reason',
+    }));
+}
+
+function styleHits(): Hit[] {
+  const hits: Hit[] = [];
+  for (const root of STYLE_ROOTS) {
+    for (const path of walk(root)) {
+      if (!/\.(?:vue|astro)$/.test(path)) continue;
+      hits.push(...styleBlockHits(path, readFileSync(join(REPO_ROOT, path), 'utf8')));
+    }
+  }
+  const listed = Bun.spawnSync(['git', 'ls-files', '-z', '--', '*.css'], { cwd: REPO_ROOT });
+  hits.push(...cssFileHits(new TextDecoder().decode(listed.stdout).split('\0').filter(Boolean)));
+  return hits;
+}
+
 function collectHits(): Hit[] {
   const hits: Hit[] = [];
   const dirs = new Set<string>();
@@ -1171,6 +1248,7 @@ function collectHits(): Hit[] {
   hits.push(...specHits());
   hits.push(...rawSqlFileHits());
   hits.push(...selectionHits());
+  hits.push(...styleHits());
   hits.push(...menuHits(allPaths));
   hits.push(...shortcutHits(allPaths));
   for (const { path, literal } of EVENT_FILES) {
@@ -1211,7 +1289,7 @@ function main(): number {
     );
     return 1;
   }
-  console.log('check-conventions: every convention holds (N1-N19).');
+  console.log('check-conventions: every convention holds (N1-N20).');
   return 0;
 }
 
