@@ -655,7 +655,7 @@ interface TaskProofStep {
   ordinal: number;
   id: string;
   description: string;
-  view: 'table' | 'document' | 'keyvalue' | 'chart' | 'diagram' | 'image';
+  view: 'table' | 'document' | 'keyvalue' | 'markdown' | 'image';
   source: string;
 }
 /** A proof of a task: the folder `proofs/<slug>/` and its cache. `sessionId` is the Kira session that wrote it. */

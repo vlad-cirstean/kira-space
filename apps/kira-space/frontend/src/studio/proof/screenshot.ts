@@ -1,5 +1,4 @@
 import { domToCanvas } from 'modern-screenshot';
-import { TOOLTIP_CLASS } from './chartOption';
 
 /** Every real CSS property, none of the custom ones. The page defines thousands of `--kira-*` and
  *  `--tw-*` properties that every element inherits; copying them into each clone made a capture
@@ -40,11 +39,7 @@ export function captureElement(el: HTMLElement): Promise<HTMLCanvasElement> {
     includeStyleProperties: paintedProperties(),
     features: { restoreScrollPosition: true },
     // data-shot-skip: controls that act on the window, not on the proof.
-    filter: (node) =>
-      !(
-        node instanceof Element &&
-        (node.classList.contains(TOOLTIP_CLASS) || node.hasAttribute('data-shot-skip'))
-      ),
+    filter: (node) => !(node instanceof Element && node.hasAttribute('data-shot-skip')),
   });
 }
 

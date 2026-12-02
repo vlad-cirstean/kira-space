@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import type { EditorLanguageId } from '@shared/domain/editor';
 import {
-  type ProofChartPayload,
-  type ProofDiagramPayload,
   type ProofImagePayload,
+  type ProofMarkdownPayload,
   type ProofStepDetail,
-  proofChartPayloadSchema,
-  proofDiagramPayloadSchema,
   proofImagePayloadSchema,
+  proofMarkdownPayloadSchema,
 } from '@shared/domain/proof';
 import DetailHeader from '@theme/components/DetailHeader.vue';
 import EmptyState from '@theme/components/EmptyState.vue';
@@ -20,9 +18,8 @@ import MonacoHost from '../editor/MonacoHost.vue';
 import { useCellSelectionStore } from '../state/cellSelection';
 import ConsoleResultGrid from '../views/console/ConsoleResultGrid.vue';
 import CellEditorDock from '../views/shared/celleditor/CellEditorDock.vue';
-import ProofChart from './ProofChart.vue';
-import ProofDiagram from './ProofDiagram.vue';
 import ProofImage from './ProofImage.vue';
+import ProofMarkdown from './ProofMarkdown.vue';
 import { buildProofPage, mountProofPage, proofPageKey, releaseProofPage } from './pages';
 import { useProofStep } from './queries';
 import { useProofWindowStore } from './state';
@@ -30,7 +27,7 @@ import { useStepViewState } from './useStepViewState';
 import { proofViewIcon } from './viewIcon';
 
 // One step: its description, the query that produced it (read-only), and the result in the same
-// grid the query console uses, or a chart.
+// grid the query console uses, or markdown.
 const props = defineProps<{ sessionId: string; rev: number; ordinal: number }>();
 
 const store = useProofWindowStore();
@@ -68,25 +65,15 @@ watch(hasCell, (open) => {
 
 const pageError = shallowRef<string | null>(null);
 const pageMounted = ref(false);
-const chartPayload = shallowRef<ProofChartPayload | null>(null);
-const diagramPayload = shallowRef<ProofDiagramPayload | null>(null);
+const markdownPayload = shallowRef<ProofMarkdownPayload | null>(null);
 const imagePayload = shallowRef<ProofImagePayload | null>(null);
 watch(
   () => step.data.value,
   (data) => {
-    if (
-      !data ||
-      pageMounted.value ||
-      chartPayload.value ||
-      diagramPayload.value ||
-      imagePayload.value
-    )
-      return;
+    if (!data || pageMounted.value || markdownPayload.value || imagePayload.value) return;
     try {
-      if (data.view === 'chart') {
-        chartPayload.value = proofChartPayloadSchema.parse(data.data);
-      } else if (data.view === 'diagram') {
-        diagramPayload.value = proofDiagramPayloadSchema.parse(data.data);
+      if (data.view === 'markdown') {
+        markdownPayload.value = proofMarkdownPayloadSchema.parse(data.data);
       } else if (data.view === 'image') {
         imagePayload.value = proofImagePayloadSchema.parse(data.data);
       } else {
@@ -188,17 +175,9 @@ onBeforeUnmount(() => {
               @update:view-state="view.setResult"
               @ready="resultReady = true"
             />
-            <ProofChart
-              v-else-if="chartPayload && view.seed.value"
-              :payload="chartPayload"
-              :description="data.description"
-              :seed="view.seed.value.chart"
-              @update:chart="view.setChart"
-              @ready="resultReady = true"
-            />
-            <ProofDiagram
-              v-else-if="diagramPayload && view.seed.value"
-              :payload="diagramPayload"
+            <ProofMarkdown
+              v-else-if="markdownPayload && view.seed.value"
+              :payload="markdownPayload"
               :description="data.description"
               :seed="{
                 top: view.seed.value.resultScrollTop,
@@ -214,7 +193,12 @@ onBeforeUnmount(() => {
               @ready="resultReady = true"
             />
           </div>
-          <CellEditorDock v-if="!imagePayload" :tab-id="key" readonly @ready="dockReady = true" />
+          <CellEditorDock
+            v-if="!imagePayload && !markdownPayload"
+            :tab-id="key"
+            readonly
+            @ready="dockReady = true"
+          />
         </template>
       </template>
     </QueryState>

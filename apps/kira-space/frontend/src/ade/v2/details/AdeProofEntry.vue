@@ -25,10 +25,10 @@ import { useDeleteProof } from '../queries';
 import { useAdeDetailsListStore } from '../state/adeDetailsList';
 import type { TaskProof } from '../wire';
 import AdeOriginSession from './AdeOriginSession.vue';
-import AdeProofDiagramStep from './AdeProofDiagramStep.vue';
+import AdeProofMarkdownStep from './AdeProofMarkdownStep.vue';
 
 // One proof of the task chain (a folder `proofs/<slug>/`): header and summary always show; the steps
-// show once expanded, diagram steps drawn inline, the rest open the proof window.
+// show once expanded, markdown steps drawn inline, the rest open the proof window.
 const props = defineProps<{ proof: TaskProof; taskId: string; readonly?: boolean }>();
 const emit = defineEmits<{ openSession: [sessionId: string] }>();
 const open = useMutation({
@@ -107,8 +107,8 @@ async function askDelete(): Promise<void> {
       <CollapsibleContent>
         <ol class="m-0 flex list-none flex-col gap-1 p-0" :aria-label="t('studio.proof.tabs.aria')">
           <li v-for="s in proof.steps" :key="s.id" :data-view="s.view" data-testid="ade-proof-step">
-            <AdeProofDiagramStep
-              v-if="s.view === 'diagram'"
+            <AdeProofMarkdownStep
+              v-if="s.view === 'markdown'"
               :proof-id="proof.proofId"
               :rev="proof.rev"
               :ordinal="s.ordinal"

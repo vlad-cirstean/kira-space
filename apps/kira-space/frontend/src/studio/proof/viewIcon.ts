@@ -4,8 +4,7 @@ const ICONS: Record<ProofView, string> = {
   table: 'table',
   document: 'json',
   keyvalue: 'symbol-key',
-  chart: 'graph',
-  diagram: 'type-hierarchy-sub',
+  markdown: 'markdown',
   image: 'file-media',
 };
 

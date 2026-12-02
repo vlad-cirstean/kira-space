@@ -15306,11 +15306,6 @@
           "aria": "Revision to show"
         }
       },
-      "chart": {
-        "region": {
-          "aria": "Chart: {description}"
-        }
-      },
       "compare": {
         "added": {
           "emptyHint": "This step is new in the edit."
@@ -15361,6 +15356,14 @@
         },
         "region": {
           "aria": "Image: {description}"
+        }
+      },
+      "markdown": {
+        "invalid": {
+          "title": "The markdown couldn’t be shown"
+        },
+        "region": {
+          "aria": "Markdown: {description}"
         }
       },
       "pending": {

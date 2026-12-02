@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { proofDiagramPayloadSchema } from '@shared/domain/proof';
+import { proofMarkdownPayloadSchema } from '@shared/domain/proof';
 import { FieldDescription } from '@theme/components/ui/field';
 import { t } from '@theme/i18n';
 import { errorText } from '@workbench/bridge/codedError';
 import { computed } from 'vue';
-import ProofDiagram from '../../../studio/proof/ProofDiagram.vue';
+import ProofMarkdown from '../../../studio/proof/ProofMarkdown.vue';
 import { useProofStep } from '../../../studio/proof/queries';
 
-// One diagram step drawn inline. `diagramRender.ts` lazy-imports mermaid, so it stays out of the main chunk.
+// One markdown step drawn inline at full height. `diagramRender.ts` lazy-imports mermaid, so it stays out of the main chunk.
 const props = defineProps<{ proofId: string; rev: number; ordinal: number; description: string }>();
 const step = useProofStep(
   () => props.proofId,
@@ -16,14 +16,14 @@ const step = useProofStep(
 );
 const parsed = computed(() => {
   if (!step.data.value) return null;
-  const r = proofDiagramPayloadSchema.safeParse(step.data.value.data);
+  const r = proofMarkdownPayloadSchema.safeParse(step.data.value.data);
   return r.success ? r.data : null;
 });
 </script>
 
 <template>
-  <div class="rounded-kira-sm border" :data-ordinal="ordinal" data-testid="ade-proof-diagram">
-    <ProofDiagram
+  <div class="rounded-kira-sm border" :data-ordinal="ordinal" data-testid="ade-proof-markdown">
+    <ProofMarkdown
       v-if="parsed"
       :payload="parsed"
       :description="description"
@@ -34,7 +34,7 @@ const parsed = computed(() => {
       {{ errorText(step.error.value) }}
     </FieldDescription>
     <FieldDescription v-else-if="step.data.value" class="p-2">
-      {{ t('studio.proof.diagram.invalid.title') }}
+      {{ t('studio.proof.markdown.invalid.title') }}
     </FieldDescription>
   </div>
 </template>

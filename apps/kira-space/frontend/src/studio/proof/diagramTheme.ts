@@ -1,19 +1,11 @@
 import { useMutationObserver } from '@vueuse/core';
 import { ref } from 'vue';
 
-export interface ChartTheme {
+export interface DiagramTheme {
   text: string;
   mutedText: string;
-  axisLine: string;
-  splitLine: string;
-  bar: string;
-  barHover: string;
-  tooltipBackground: string;
-  tooltipBorder: string;
-  tooltipText: string;
-  brush: string;
-  brushEdge: string;
-  selected: string;
+  border: string;
+  surface: string;
   fontFamily: string;
   series: string[];
 }
@@ -23,21 +15,13 @@ function token(name: string): string {
   return value || 'gray';
 }
 
-/** Chart colours from the app's CSS tokens, read now; recompute after a theme change. */
-function chartTheme(): ChartTheme {
+/** Diagram colours from the app's CSS tokens, read now; recompute after a theme change. */
+function diagramTheme(): DiagramTheme {
   return {
     text: token('--kira-fg'),
     mutedText: token('--kira-fg-muted'),
-    axisLine: token('--kira-border'),
-    splitLine: token('--kira-border'),
-    bar: token('--kira-accent'),
-    barHover: token('--kira-info'),
-    tooltipBackground: token('--kira-bg-elevated'),
-    tooltipBorder: token('--kira-border'),
-    tooltipText: token('--kira-fg'),
-    brush: token('--kira-select'),
-    brushEdge: token('--kira-select-edge'),
-    selected: token('--kira-fg'),
+    border: token('--kira-border'),
+    surface: token('--kira-bg-elevated'),
     fontFamily: getComputedStyle(document.body).fontFamily,
     series: [
       token('--kira-cat-blue'),
@@ -57,12 +41,12 @@ function chartTheme(): ChartTheme {
 }
 
 /** Reactive theme: refreshes when `<html>` changes its class or style (a theme switch). */
-export function useChartTheme() {
-  const theme = ref<ChartTheme>(chartTheme());
+export function useDiagramTheme() {
+  const theme = ref<DiagramTheme>(diagramTheme());
   useMutationObserver(
     document.documentElement,
     () => {
-      theme.value = chartTheme();
+      theme.value = diagramTheme();
     },
     { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] },
   );
