@@ -3083,11 +3083,7 @@ Memory module removed in P690 (v0.3.19); full source, eval corpus and site pages
 - On recreate, anonymous volumes are detached, not deleted, and no image is pulled. Swarm and Kubernetes containers are read-only.
 - mapErr maps engine conflict to E_CONFLICT and permission denied to E_INVALID.
 - The container Edit view uses two shadcn Tabs (In place, Recreate) with a neutral dirty dot and no per-field mode badge; an In place field whose mode resolves to recreate shows a plain hint.
-- The registry link is lazy: DockerService.ImageRegistry resolves one image's page on demand, so the image list makes no Hub call. registryLink picks the repo digest naming the first tag's repository.
-- With a containerd image store, locally built images also get a digest, so an implied Docker Hub name is Unconfirmed (button shown, no Hub call). Clicking calls ConfirmImageRegistry, which asks hub.docker.com, opens the page on 200 and shows "No registry page found" on 404 or error.
-- Opening a detail view sends no local image name out; a named registry host links without a check.
-- Flow tests set WithHubAPI to a fake.
-- The registry button opens through LinkService.OpenExternal (Studio binds it again, 30 services); docker-ui takes openExternal in its context options.
+- docker-ui takes `openExternal` in its context options for exec terminal links (Studio binds `LinkService.OpenExternal`).
 - Container size lives in the Stats tab, which also opens for stopped containers.
 - Restore after engine restart (P334): the tracker is a backend loop owned by Manager (restore*.go), independent of windows. Ticks 15 s while the engine answers, 30 s while it does not. Remote endpoints (tcp, ssh) tick only while a window watches.
 - Boot identity: Info.ID keys the snapshot. The default bridge network ID marks the boot: new on every daemon start, kept under live-restore (measured on dockerd 29.9.2).
@@ -3736,7 +3732,7 @@ permission except clipboard reads, set `JavaScriptCanOpenWindowsAutomatically` f
 `packages/git-ui` moved there in full, and `apps/kira-space/frontend` no longer depends on it at
 all. As of P120, `LinkService`/`link.go` was Kira Space's own; Kira Studio's copy had no live
 caller and was removed. P260 rebinds a Studio `LinkService` (`apps/kira-space/internal/bridge/link.go`)
-for the Docker registry button, called from `apps/kira-space/frontend/src/studio/docker/context.ts`. The
+for Docker exec terminal links, called from `apps/kira-space/frontend/src/studio/docker/context.ts`. The
 `linkOpenExternal` wrapper lives in the shared `packages/workbench/src/bridge/createCoreControl.ts`;
 the git UI is its only caller (`repo/git/hostHandlers.ts:433`), binding Space's `bridge/link.go`.
 

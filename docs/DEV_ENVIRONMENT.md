@@ -100,7 +100,7 @@ hands it off to the user's own machine/VM. Never ask the user to run a command i
   the test fixtures use plain Hub names. Run `bun run test:images` once per session: it pulls every
   pinned image from the mirror in parallel (60s cold, 7.5 GB) and re-tags it to the plain name. The list
   comes from `testsupport.Images()`. `alpine:3.20` and `bash:5.2` keep only their `mirror.gcr.io/library/`
-  name: a second plain tag on the same image fails `dockerflow` `TestImageRegistryURL`.
+  name: the flow harness runs them by that name.
   Rule: a Docker Hub *official* image (no namespace — `mariadb`, `mysql`, `postgres`, `redis`,
   `mongo`) lives under `library/` on the real registry, so the mirror path needs that prefix. An
   already-namespaced image (`clickhouse/clickhouse-server`, `confluentinc/cp-kafka`,
