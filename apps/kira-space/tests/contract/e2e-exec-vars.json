@@ -1,0 +1,164 @@
+{
+  "ApprovalsService.List#curl": [
+    {
+      "agentNote": "flow test",
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "exec.run:<id:1>",
+      "kind": "exec.run",
+      "operation": {
+        "class": "read",
+        "tone": "neutral"
+      },
+      "origin": {
+        "client": "Claude Code 2.1.318",
+        "cwd": "<masked>",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "context": "",
+        "declared": "read",
+        "effect": "read",
+        "outside": false,
+        "raw": "",
+        "repo": "",
+        "request": {
+          "auth": null,
+          "body": null,
+          "credentials": [],
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "followRedirects": false,
+          "headers": [
+            {
+              "masked": false,
+              "name": "X-Sig",
+              "value": "{{secret.sig}}"
+            }
+          ],
+          "host": "127.0.0.1",
+          "inputs": [],
+          "kept": [
+            {
+              "bytes": 4,
+              "createdAt": "<masked>",
+              "expiresAt": "<masked>",
+              "id": "kv_region",
+              "items": 0,
+              "name": "region",
+              "preview": "\"eu\"",
+              "previewTruncated": false,
+              "secret": false,
+              "sites": [
+                {
+                  "field": "url",
+                  "from": 30,
+                  "index": 0,
+                  "part": "",
+                  "to": 46
+                },
+                {
+                  "field": "query",
+                  "from": 0,
+                  "index": 0,
+                  "part": "value",
+                  "to": 16
+                }
+              ],
+              "source": {
+                "client": "claude-code",
+                "kind": "script",
+                "mcp": "api",
+                "request": "GET {{base_url}}/users",
+                "tool": "api_request"
+              },
+              "type": "string"
+            },
+            {
+              "bytes": 12,
+              "createdAt": "<masked>",
+              "expiresAt": "<masked>",
+              "id": "kv_sig",
+              "items": 0,
+              "name": "sig",
+              "preview": "",
+              "previewTruncated": false,
+              "secret": true,
+              "sites": [
+                {
+                  "field": "header",
+                  "from": 0,
+                  "index": 0,
+                  "part": "value",
+                  "to": 14
+                }
+              ],
+              "source": {
+                "client": "claude-code",
+                "kind": "script",
+                "mcp": "api",
+                "request": "GET {{base_url}}/users",
+                "tool": "api_request"
+              },
+              "type": "string"
+            }
+          ],
+          "method": "GET",
+          "query": [
+            {
+              "name": "r",
+              "value": "{{plain.region}}"
+            }
+          ],
+          "reviewOffered": false,
+          "reviewResult": false,
+          "script": null,
+          "timeoutSeconds": 30,
+          "url": "http://127.0.0.1:<port>/echo?r={{plain.region}}",
+          "variables": []
+        },
+        "reviewOffered": true,
+        "reviewResult": false,
+        "server": "",
+        "stages": [
+          [
+            {
+              "argv": null,
+              "binary": "curl",
+              "details": [
+                {
+                  "label": "Method",
+                  "value": "GET"
+                },
+                {
+                  "label": "Host",
+                  "value": "127.0.0.1:<port>"
+                },
+                {
+                  "label": "Headers",
+                  "value": "X-Sig"
+                }
+              ],
+              "effect": "read",
+              "summary": "GET 127.0.0.1:<port>"
+            }
+          ]
+        ],
+        "summary": "GET 127.0.0.1:<port>"
+      },
+      "reason": "permission",
+      "target": {
+        "color": "green",
+        "kind": "http",
+        "location": "Dev",
+        "name": "127.0.0.1",
+        "readOnly": false
+      }
+    }
+  ]
+}

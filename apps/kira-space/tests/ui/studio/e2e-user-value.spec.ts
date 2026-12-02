@@ -90,8 +90,8 @@ test('contract: a held value shows as supplied by you and Send needs no typing',
   relaunch,
 }) => {
   const base = item('stored');
-  const payload = structuredClone(base.payload) as { kept: Record<string, unknown>[] };
-  payload.kept = payload.kept.map((k) => ({
+  const payload = structuredClone(base.payload) as { request: { kept: Record<string, unknown>[] } };
+  payload.request.kept = payload.request.kept.map((k) => ({
     ...k,
     createdAt: new Date(Date.now() - 5 * 60_000).toISOString(),
     expiresAt: new Date(Date.now() + 50 * 60_000).toISOString(),
