@@ -382,12 +382,6 @@ export const IPC = {
   adeTaskFileReveal: 'kira:adetask:fileReveal',
   adeTaskFileOpenInEditor: 'kira:adetask:fileOpenInEditor',
   adeTaskFilesLaunchers: 'kira:adetask:filesLaunchers',
-  // P620: resource leases; the snapshot is the panel's read, the Changed push is payload-free.
-  leasesSnapshot: 'kira:ade:leases:snapshot',
-  leasesSaveQueues: 'kira:ade:leases:saveQueues',
-  leasesRequestRelease: 'kira:ade:leases:requestRelease',
-  leasesForceRelease: 'kira:ade:leases:forceRelease',
-  adeLeasesChanged: 'kira:ade:leases',
   // Databases module (formerly Kira Studio's own table). The studio* keys are the Studio twins of
   // Space keys of the same name.
   appInfo: 'kira:app:info',

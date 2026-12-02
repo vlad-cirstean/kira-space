@@ -31,7 +31,6 @@ import { useTaskUpdates } from '../updates/useTaskUpdates';
 import AdeAttention from './AdeAttention.vue';
 import AdeBranchRow from './AdeBranchRow.vue';
 import AdeEstimateChip from './AdeEstimateChip.vue';
-import AdeLeaseChip from './AdeLeaseChip.vue';
 import AdeOpStatus from './AdeOpStatus.vue';
 import AdeStepMenu from './AdeStepMenu.vue';
 import AdeTagIcon from './AdeTagIcon.vue';
@@ -274,7 +273,6 @@ const boxClass = computed(() => {
                 :item="card.attentionItem"
               />
               <AdeAutomationChip :task-id="card.task.id" />
-              <AdeLeaseChip :task-id="card.task.id" />
               <AdeUpdatesPopover v-if="taskUpdates.length" :task-id="card.task.id" />
               <span v-if="card.parent" class="inline-flex min-w-0 max-w-24">
                 <AdeParentChip

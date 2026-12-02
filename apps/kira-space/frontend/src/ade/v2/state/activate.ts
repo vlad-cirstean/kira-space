@@ -3,7 +3,6 @@ import { useRepoLinksStore } from '../../../repo/state/repoLinks';
 import { useAdeBoardUiStore } from './adeBoardUi';
 import { useAdeDetailsListStore } from './adeDetailsList';
 import { useAdeDialogsStore } from './adeDialogs';
-import { useAdeLeasesStore } from './adeLeases';
 import { useAdeOpsStore } from './adeOps';
 import { useAdeRepoGateStore } from './adeRepoGate';
 import { useAdeStageDialogStore } from './adeStageDialog';
@@ -26,7 +25,6 @@ export function activateAdeStores(app: App): void {
     useAdeOpsStore();
     useAdeDialogsStore();
     useAdeStageDialogStore();
-    useAdeLeasesStore();
     useAdeTakeOverStore();
     useAdeRepoGateStore();
     useAdeTerminalsStore();
