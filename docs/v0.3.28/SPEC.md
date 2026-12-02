@@ -24,7 +24,7 @@ P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow a
 | P780 | Drop faker outside the API module: remove faker (fake-data generation: the library/dependency and every feature built on it) from the Studio module and every other place it is used, except the API module (HTTP request client), where it stays for now; the plan inventories every use (frontend and Go, settings, i18n, docs, tests), removes dependencies that become unused, keeps API-module behaviour intact (with its tests), and drops stored data/settings for removed features only where a migration is needed (minor-bump rule: no legacy code) | Done |
 | P781 | Remove the HTTP request timing timeline: `httpclient/timeline.go`, `TimelinePane.vue` and their tests; keep total duration (audit A13) | Done |
 | P782 | Cookie jar: swap the forked `httpclient/cookiejar` for stdlib `net/http/cookiejar`, drop `Entries`/`Delete` and the cookie inspector pane; keep clear-jar and the disable-cookie-jar setting (audit A9, simplify) | Not started |
-| P783 | EXPLAIN plans: drop the TypeScript plan parsers (`planParsers/*`, `plan.ts`, `planIssues.ts`, composer in `explain.ts`) and render plans from Go `queryplan` through one bridge call; move fixtures to `queryplan/testdata/` (audit A11, merge into Go) | Not started |
+| P783 | EXPLAIN plans: drop the TypeScript plan parsers (`planParsers/*`, `plan.ts`, `planIssues.ts`, composer in `explain.ts`) and render plans from Go `queryplan` through one bridge call; move fixtures to `queryplan/testdata/` (audit A11, merge into Go) | Done |
 | P784 | Remove `scripts/docshistory`, the legacy history renderer, with its docs references and tests (audit D6); chapter close stays hand-written | Done |
 | P785 | Remove mutation testing tooling and its docs, scripts, config and CI wiring (audit D17) | Done |
 | P786 | CLI discovery: merge the three near-duplicate probe stacks (`gitclient/discovery.go`, `githost/github/discovery.go`, `githost/azure/discovery.go`, plus similar runners) into one generic CLI-probe helper, keeping per-CLI behaviour (Xcode shim gate for git, per-org auth for az) (audit C10, simplify) | Done |
@@ -305,6 +305,8 @@ Plan: `plans/P783.md` (Opus).
 Owner mark 2026-12-02 in the feature removal audit. EXPLAIN plans: drop the TypeScript plan parsers (`planParsers/*`, `plan.ts`, `planIssues.ts`, composer in `explain.ts`) and render plans from Go `queryplan` through one bridge call; move fixtures to `queryplan/testdata/` (audit A11, merge into Go).
 
 ### Result
+
+Go `queryplan` is the one EXPLAIN normalizer. `ConsoleService.Explain` (`bridge/console.go`) serves plans to the console; TS parsers, `plan.ts`, `planModel.ts`, `planIssues.ts`, `loader.ts` and 23 catalog keys deleted. Fixtures moved to `queryplan/testdata` (28 pairs, 8 generated from the TS parser first; no parity gap). New flow test `console_explain_test.go` + contract `studio-console-explain.json`; UI specs replay it. Typecheck, lint, knip, 1107 unit tests, targeted flow and 65 UI specs pass.
 
 ## P784
 
