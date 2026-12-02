@@ -11,7 +11,7 @@ sidebar:
   order: 3
 ---
 
-Kira Space is one native macOS app. A mode switcher moves between its modules: Agents, Automations, Studio, Api, Docker, Kubernetes and Git.
+Kira Space is one native macOS app. A mode switcher moves between its modules: Agents, Automations, Studio, Api, Docker and Git.
 
 ## Local data
 
@@ -27,7 +27,7 @@ Kira starts the `claude` or `opencode` command that you installed and signed in 
 
 Kira offers MCP servers to agents:
 
-- `kira-studio` and `kira-studio-session` give a client your databases, API environments, Kubernetes clusters and scripts, under rules you set.
+- `kira-studio` and `kira-studio-session` give a client your databases, scripts and commands such as curl and kubectl, under rules you set.
 - `kira-space` gives a task agent its task, branches and proof.
 
 See [MCP and agents](../../space/mcp/).

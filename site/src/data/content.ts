@@ -41,7 +41,7 @@ export const ENGINES = [
   'S3',
 ] as const;
 
-export const ALSO = ['HTTP', 'gRPC', 'Docker', 'Kubernetes', 'Claude Code', 'OpenCode'] as const;
+export const ALSO = ['HTTP', 'gRPC', 'Docker', 'Claude Code', 'OpenCode'] as const;
 
 export const HERO = {
   eyebrow: 'Kira Space',

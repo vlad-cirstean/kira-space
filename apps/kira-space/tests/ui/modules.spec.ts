@@ -21,7 +21,7 @@ test('the title bar lists Agents, Runs, the Studio modules, then Git last', asyn
   const modes = await page
     .locator('[data-testid="mode-tab"]')
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-mode')));
-  expect(modes).toEqual(['ade', 'automations', 'studio', 'api', 'docker', 'kubernetes', 'git']);
+  expect(modes).toEqual(['ade', 'automations', 'studio', 'api', 'docker', 'git']);
   await expect(modeTab(page, 'git')).toHaveClass(/is-active/);
   const tabs = page.locator('[data-testid="mode-tab"]');
   const names = ['Agents', 'Runs'];

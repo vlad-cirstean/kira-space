@@ -36,7 +36,9 @@ test('approvals dialog and toast', async ({ relaunch }) => {
 test('curl approval with a needed and a stored value row', async ({ relaunch }) => {
   const [stored] = contract<ApprovalItem[]>('e2e-user-value', 'ApprovalsService.List#stored');
   const base = withTimes(stored as ApprovalItem);
-  const payload = structuredClone(base.payload) as { request: { inputs: Record<string, unknown>[] } };
+  const payload = structuredClone(base.payload) as {
+    request: { inputs: Record<string, unknown>[] };
+  };
   payload.request.inputs = [
     {
       name: 'otp',

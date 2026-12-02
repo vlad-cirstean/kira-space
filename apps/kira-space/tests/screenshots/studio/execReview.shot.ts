@@ -10,9 +10,9 @@ import { contract } from '../../ui/support/contract';
 import { IPC } from '../../ui/support/ipcChannels';
 import { STORY, STORY_LAUNCH, storyBoard, storyDbAudit } from '../support/buildStory';
 import { expandApprovalsDialog } from '../support/shoot';
-import { API_ENV, API_HOST, storyApiRequest, storyKubeRead } from '../support/storyApi';
+import { API_ENV, API_HOST } from '../support/storyApi';
 
-// P769: review crops of the exec tool next to kube_read and api_request, for the owner: approval cards for the
+// P769: review crops of the exec tool: approval cards for the
 // read and write cases, refusal audit entries for the refused ones. Not a site shot: output is
 // /screenshots/crop/exec-review-<kind>-<case>-<tool>.webp. Run by `bun run screenshots -- execReview`.
 
@@ -129,28 +129,6 @@ function curlItem(id: string, method: 'GET' | 'POST'): ApprovalItem {
   );
 }
 
-function apiWrite(): ApprovalItem {
-  const base = storyApiRequest();
-  return {
-    ...base,
-    id: 'api.request:story-post',
-    operation: { class: 'write', tone: 'caution' },
-    payload: {
-      ...(base.payload as Rec),
-      method: 'POST',
-      url: `${ORIGIN}/v1/exports`,
-      body: {
-        contentType: 'application/json',
-        form: null,
-        text: '{"month":"2026-09"}',
-        truncated: false,
-      },
-      kept: [],
-      script: null,
-    },
-  } as ApprovalItem;
-}
-
 const kubectlRead = (): ApprovalItem =>
   kubectlItem('story-read', 'read', {
     binary: 'kubectl',
@@ -182,8 +160,6 @@ const kubectlWrite = (): ApprovalItem =>
     ],
   });
 
-const kubeRead = (): ApprovalItem => storyKubeRead();
-
 // P774: docker and gh cards from the flow contract, with the story origin.
 const cliCard = (base: ApprovalItem, id: string): ApprovalItem =>
   liveItem({ ...base, id: `exec.run:${id}`, origin } as ApprovalItem, 1800, CAPTURE_NOW);
@@ -207,16 +183,13 @@ const curlKeep = (): ApprovalItem => {
 
 const CARDS: { id: string; item: () => ApprovalItem; contains: string }[] = [
   { id: 'exec-review-kubectl-read-exec', item: kubectlRead, contains: 'List pods' },
-  { id: 'exec-review-kubectl-read-kube_read', item: kubeRead, contains: STAGING },
   { id: 'exec-review-kubectl-write-exec', item: kubectlWrite, contains: 'Scale deployment' },
   { id: 'exec-review-curl-read-exec', item: () => curlItem('story-get', 'GET'), contains: 'GET' },
-  { id: 'exec-review-curl-read-api_request', item: () => storyApiRequest(), contains: 'GET' },
   {
     id: 'exec-review-curl-write-exec',
     item: () => curlItem('story-post', 'POST'),
     contains: 'POST',
   },
-  { id: 'exec-review-curl-write-api_request', item: apiWrite, contains: 'POST' },
   { id: 'exec-review-select', item: curlSelect, contains: 'Return' },
   { id: 'exec-review-keep', item: curlKeep, contains: 'Keeps' },
   { id: 'exec-review-docker-run', item: dockerRun, contains: 'Run alpine' },
@@ -250,28 +223,12 @@ interface Refusal {
 
 const REFUSALS: Refusal[] = [
   {
-    id: 'exec-review-kubectl-write-kube_read',
-    tool: 'kube_read',
-    connectionName: STAGING,
-    statement: 'op: scale',
-    error:
-      'validating "arguments": validating root: validating /properties/op: enum: scale does not equal any of: [discover list describe logs]',
-  },
-  {
     id: 'exec-review-kubectl-refused-exec',
     tool: 'exec',
     connectionName: STAGING,
     statement: 'kubectl port-forward pod/web-1 8080:80 --context acme-staging',
     error:
       'exec refused: subcommand "port-forward pod/web-1" is not supported. Supported: kubectl --context CTX [-n NS] read: get|describe KIND [NAME...] [-l SEL] [-o wide|yaml|json|name] [-A]; logs POD [-c NAME] [--tail N]; top pod|node [NAME] [-l SEL] [-A]; rollout status|history KIND/NAME. write: apply -f FILE|-k DIR; scale KIND/NAME --replicas N; rollout restart|undo|pause|resume KIND/NAME; exec POD -- CMD... [-c NAME]. destructive: delete KIND NAME...|-f FILE. Files in the worktree. exec has no -i/-t and always asks. Pass outsideSubset:true to ask the owner for this exact command.',
-  },
-  {
-    id: 'exec-review-kubectl-refused-kube_read',
-    tool: 'kube_read',
-    connectionName: STAGING,
-    statement: 'op: port-forward',
-    error:
-      'validating "arguments": validating root: validating /properties/op: enum: port-forward does not equal any of: [discover list describe logs]',
   },
   {
     id: 'exec-review-curl-refused-exec',
@@ -294,14 +251,6 @@ const REFUSALS: Refusal[] = [
     connectionName: STAGING,
     statement: 'kubectl delete pod orders-api-7d9f8c6b5-x2x4k -n orders --context acme-staging',
     error: `kubectl delete on context ${STAGING} (destructive) is denied by the exec rule "deny kubectl delete on ${STAGING}". Nothing ran.`,
-  },
-  {
-    id: 'exec-review-curl-refused-api_request',
-    tool: 'api_request',
-    connectionName: API_HOST,
-    statement: `GET https://billing.acme.example/v1/invoices`,
-    error:
-      "https://billing.acme.example/v1/invoices is not allowed by the API access rules in Kira Space's Studio MCP settings: no rule matches it, and requests no rule matches are denied. Ask the user to add an allow rule",
   },
 ];
 
@@ -376,7 +325,6 @@ for (const [id, file, key] of [
       ...CAPTURE_LAUNCH,
       control: [
         { channel: IPC.settingsGetAll, response: { ...defaultSettings, dbMcp } },
-        { channel: IPC.kubernetesClusters, response: { clusters: [] } },
         { channel: IPC.connectionsList, response: [] },
         { channel: IPC.apiConfigAgentAccess, response: [] },
         { channel: IPC.dbMcpExecTools, response: contract<unknown>(file, key) },

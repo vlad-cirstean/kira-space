@@ -53,7 +53,7 @@ export default defineConfig({
         { label: 'Start', items: [{ autogenerate: { directory: 'docs/start' } }] },
         { label: 'Git and agents', items: [{ autogenerate: { directory: 'docs/space' } }] },
         {
-          label: 'Databases, APIs, Docker and Kubernetes',
+          label: 'Databases, APIs and Docker',
           items: [{ autogenerate: { directory: 'docs/studio' } }],
         },
         { label: 'Runs', items: [{ autogenerate: { directory: 'docs/shared' } }] },

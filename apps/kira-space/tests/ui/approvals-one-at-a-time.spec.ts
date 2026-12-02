@@ -1,7 +1,7 @@
 import { CHANNEL } from '@shared/protocol/events';
 import { answeredOk, pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, studioTest as test } from './fixtures';
-import { execRequestItem, dbQueryItem } from './support/approvalItems';
+import { dbQueryItem, execRequestItem } from './support/approvalItems';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';

@@ -30,7 +30,6 @@ import {
 } from './studio/support/copyScenarios';
 import { typeInto } from './studio/support/editor';
 import { cellText, gridCell, gutterCell, headerCell } from './studio/support/grid';
-import { openKind, openKubernetes, setupKubernetes } from './studio/support/kubernetesFixture';
 import {
   DB_PATH as MONGO_DB_PATH,
   mongoConnectionSummary,
@@ -365,9 +364,8 @@ studioTest.describe('databases module', () => {
       'Api',
       'Studio MCP',
       'Studio MCP connections',
-      'Studio MCP clusters',
       'Studio MCP scripts',
-      'Studio MCP API',
+      'Studio MCP exec',
       'Studio MCP variables',
       'Advanced',
     ]) {
@@ -716,71 +714,5 @@ studioTest.describe('databases module', () => {
       .click({ button: 'right' });
     await expect(loc(page, 'context-menu')).toBeVisible();
     await expectCatalogText(loc(page, 'context-menu'), { allow: fixtureNames });
-  });
-
-  // Cluster, kind and pod names, versions and table cells are data, not chrome.
-  const KUBE_DATA = [
-    /kind-dev|bad-token|plugin-ctx|down|dev-user|web-\d|db-\d|db-creds|default|kube-system|apps|ReplicaSet|kubelet|v1\.\d+/,
-    /^(Deployment|Pod|Service|Secret|Event|Namespace|Node|Widget|v1|apps\/v1|example\.com\/v1|Ready|Status|Restarts|Age|Name|Namespace|Running|Opaque|True|False|Normal|PodScheduled|Scheduled|Started|Pulled|app|web)$/,
-    /^\s*[\d/.,]+\s*(m|s|h|d)?\s*$/,
-    /container started|image pulled|assigned to node|\bUTC\b|\d{4}-\d{2}-\d{2}|apiVersion|metadata|creationTimestamp|uid/,
-  ];
-
-  studioTest('Kubernetes panel, list, describe and logs use catalog text', async ({ relaunch }) => {
-    const { page } = await setupKubernetes(relaunch);
-    await setPseudoLocale(page);
-    await openKubernetes(page);
-    await expectCatalogText(loc(page, 'kubernetes-panel'), { allow: KUBE_DATA });
-
-    await openKind(page, 'kind-dev', 'v1/pods');
-    const view = loc(page, 'kubernetes-view');
-    await expect(loc(page, 'kube-row').first()).toBeVisible();
-    await expectCatalogText(view, { allow: KUBE_DATA });
-
-    await loc(page, 'kube-row').first().click();
-    await expect(loc(page, 'kube-describe-section-events')).toBeVisible();
-    const panel = page.locator('[data-testid="kube-detail"][data-active="true"]');
-    await expectCatalogText(panel, { allow: KUBE_DATA });
-    await expectCatalogText(loc(page, 'kube-tabs'), { allow: KUBE_DATA });
-
-    await loc(page, 'kube-kind-more').click();
-    await expect(loc(page, 'kube-kind-more-content')).toBeVisible();
-    await expectCatalogText(loc(page, 'kube-kind-more-content'), { allow: KUBE_DATA });
-    await page.keyboard.press('Escape');
-
-    await panel.locator('[data-testid="kube-detail-tab-logs"]').click();
-    await expect(loc(page, 'kube-logs')).toBeVisible();
-    await expectCatalogText(loc(page, 'kube-logs'), {
-      allow: [...KUBE_DATA, /^app$|^init$|^sidecar$/],
-    });
-
-    await page.locator('[data-testid="kube-cluster-row"][data-context="bad-token"]').click();
-    await expect(loc(page, 'kube-unavailable')).toBeVisible();
-    await expectCatalogText(loc(page, 'kube-unavailable'), { allow: KUBE_DATA });
-  });
-
-  studioTest('Kubernetes MCP dialog and approval use catalog text', async ({ relaunch }) => {
-    const { page } = await setupKubernetes(relaunch);
-    await setPseudoLocale(page);
-    await openKubernetes(page);
-    await page
-      .locator('[data-testid="kube-cluster-row"][data-context="kind-dev"]')
-      .click({ button: 'right' });
-    await page.locator('[data-testid="menu-item-kube-cluster-mcp"]').click();
-    await expect(loc(page, 'kube-mcp-dialog')).toBeVisible();
-    await loc(page, 'kube-mcp-enabled').click();
-    await expect(loc(page, 'kube-mcp-approval')).toBeVisible();
-    await expectCatalogText(loc(page, 'kube-mcp-dialog'), { allow: KUBE_DATA });
-  });
-
-  studioTest('Kubernetes MCP approval dialog', async ({ relaunch }) => {
-    const [item] = contract<ApprovalItem[]>('dbmcp-kube', 'ApprovalsService.List');
-    if (!item) throw new Error('contract has no item');
-    const { window: page } = await relaunch({ control: [] });
-    await setPseudoLocale(page);
-    await pushApprovals(page, [liveItem(item)]);
-    const dialog = loc(page, 'approvals-dialog');
-    await expect(dialog).toBeVisible();
-    await expectCatalogText(dialog, { allow: [...ALLOW, ...KUBE_DATA, /<kube>|kubectl/] });
   });
 });

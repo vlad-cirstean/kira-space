@@ -7,7 +7,6 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { expectOn } from '../support/toggleGroup';
 import { execBase, openExecPane, settingsWith } from './support/execPane';
-import { openSettings } from './support/settings';
 
 // Contract dbmcp-exec. Backend half: dbmcpflow TestExecTool. An exec call that needs the owner parks as an
 // exec.run item: kubectl with its rendered facts, curl with the masked request, an unsupported command as raw text.
@@ -421,15 +420,4 @@ test('contract: the unknown-command control sends execUnknown deny', async ({ re
     .poll(() => control.log().find((e) => e.channel === IPC.settingsSet)?.args)
     .toEqual(deny);
   await expectOn(page.locator(t('settings-db-mcp-exec-unknown-deny')));
-});
-
-test('the API pane links to the exec pane for its rules', async ({ relaunch }) => {
-  const list = contract<Tools>('dbmcp-exec', 'cliList');
-  const { window: page } = await relaunch({
-    control: [settingsWith({ apiRequests: true }), { channel: IPC.dbMcpExecTools, response: list }],
-  });
-  await openSettings(page);
-  await page.click('[data-testid="settings-section-Studio MCP API"]');
-  await page.click(t('settings-db-mcp-api-rules-link'));
-  await expect(page.locator(t('settings-exec-tool-curl'))).toBeVisible();
 });

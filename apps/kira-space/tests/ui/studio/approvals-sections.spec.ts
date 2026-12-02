@@ -154,7 +154,9 @@ test('curl card with no kept or values has the stage and request boxes only', as
   relaunch,
 }) => {
   const it = liveItem(userValue('needed'));
-  const payload = structuredClone(it.payload) as { request: { kept: unknown[]; inputs: unknown[] } };
+  const payload = structuredClone(it.payload) as {
+    request: { kept: unknown[]; inputs: unknown[] };
+  };
   payload.request.kept = [];
   payload.request.inputs = [];
   const plain = liveItem({ ...it, payload });
@@ -213,9 +215,9 @@ test('exec review: result box first, request box last', async ({ relaunch }) => 
   const c = card(page, it);
   await expect(c.locator(t('exec-review-box-request'))).toBeVisible();
   expect(await boxIds(c)).toEqual(['exec-review-box-result', 'exec-review-box-request']);
-  await expect(c.locator(`${t('exec-review-box-result')} [data-slot="secondary-tabs"]`)).toHaveCount(
-    0,
-  );
+  await expect(
+    c.locator(`${t('exec-review-box-result')} [data-slot="secondary-tabs"]`),
+  ).toHaveCount(0);
 });
 
 test('script runs and proof reviews keep the single approval-body box', async ({ relaunch }) => {

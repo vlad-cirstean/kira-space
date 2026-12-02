@@ -12,13 +12,6 @@ import type { ControlSnapshot } from '../support/types';
 import { modeTab } from './support/apiMode';
 import { cancelConfirm } from './support/dialogs';
 import {
-  activePanel,
-  openKind,
-  openKubernetes,
-  setupKubernetes,
-  tabChip,
-} from './support/kubernetesFixture';
-import {
   dataTab,
   holdOutside,
   httpTab,
@@ -324,23 +317,3 @@ test('two live Runs terminals move together; a refused move releases both', asyn
 });
 
 // Kubernetes -------------------------------------------------------------------------------
-
-test('the Kubernetes strip selects resource tabs and closes them, with no move items', async ({
-  relaunch,
-}) => {
-  const { page } = await setupKubernetes(relaunch);
-  await openKubernetes(page);
-  await openKind(page, 'kind-dev', 'v1/pods');
-  for (const name of ['web-1', 'web-2']) {
-    await page.locator(`[data-testid="kube-row"][data-name="${name}"]`).click();
-    await page.locator(`[data-testid="kube-row"][data-name="${name}"]`).dblclick();
-    await expect(activePanel(page).locator('[data-testid="kube-detail-title"]')).toHaveText(name);
-  }
-  await toggleSelect(page, tabChip(page, 'web-1'));
-  await expect(page.locator('[data-testid="tab"][data-selected="true"]')).toHaveCount(2);
-  await tabChip(page, 'web-1').click({ button: 'right' });
-  await expect(page.locator('[data-testid="menu-item-close-selected"]')).toHaveText(/Close 2 tabs/);
-  await expect(page.locator('[data-testid^="menu-item-move-selected"]')).toHaveCount(0);
-  await page.locator('[data-testid="menu-item-close-selected"]').click();
-  await expect(page.locator('[data-testid="tab"]')).toHaveCount(0);
-});

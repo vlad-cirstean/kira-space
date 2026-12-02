@@ -6,7 +6,7 @@ sources:
   - docs/PACKAGING.md
   - internal/secrets/keyring_darwin.go
   - apps/kira-space/internal/dbmcp/server.go
-  - apps/kira-space/internal/kubernetes
+  - apps/kira-space/internal/execrules
 sidebar:
   order: 5
 ---
@@ -23,9 +23,9 @@ Kira Space keeps its data in `~/.kira-space` on your machine. Agents run your ow
 
 The Studio MCP server is off by default. It listens on loopback only and has its own bearer token. Each connection sets its access per mode. A write or an expensive query waits for your approval. Column masking and a table allow list limit what a client sees. See [Studio MCP server](../../studio/database-mcp/).
 
-## Kubernetes
+## Agent commands
 
-The Kubernetes module sends only GET requests. See [Kubernetes](../../studio/kubernetes/).
+An agent runs `curl`, `kubectl`, `docker`, `gh` or `git` only through the exec tool. Your rules decide whether each command runs, asks or is denied. Kira never reads a CLI's credentials. See [Agent commands](../../studio/exec/).
 
 ## Updates
 

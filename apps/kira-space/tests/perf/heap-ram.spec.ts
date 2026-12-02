@@ -17,12 +17,6 @@ import { grpcTab } from '../ui/studio/support/apiMode';
 import { connectPostgres, ITEMS_CONTROL, ITEMS_PORT } from '../ui/studio/support/copyScenarios';
 import { container, openDocker, setupDocker } from '../ui/studio/support/dockerFixture';
 import {
-  loc,
-  openKind,
-  openKubernetes,
-  setupKubernetes,
-} from '../ui/studio/support/kubernetesFixture';
-import {
   DB_PATH as MONGO_DB,
   mongoConnectionSummary,
   WIDGETS_PATH,
@@ -119,7 +113,6 @@ test('ram: idle and modes', async ({ relaunch }, info) => {
       { name: 'mode:studio', run: () => modeTab(page, 'studio').click() },
       ...hop('api', 'studio'),
       ...hop('docker', 'studio'),
-      ...hop('kubernetes', 'studio', true),
     ],
   });
 });
@@ -798,49 +791,6 @@ studioTest.describe('Studio worlds', () => {
             await page.locator('[data-testid="docker-tab-logs"]').click();
             await expect.poll(() => docker.calls('LogsOpen').length).toBeGreaterThan(0);
             streamId = lastStreamId(docker.calls('LogsOpen'));
-          },
-        },
-        logsTo('logs1k', 1000, 0),
-        logsTo('logs10k', 10_000, 1000),
-        logsTo('logs50k', 50_000, 10_000),
-        {
-          name: 'left',
-          run: async () => {
-            await modeTab(page, 'studio').click();
-            await page.waitForTimeout(1000);
-          },
-          snapshot: true,
-        },
-      ],
-    });
-  });
-
-  studioTest('ram: kubernetes', async ({ relaunch }, info) => {
-    studioTest.skip(!worldEnabled('kubernetes'));
-    const { page, kube } = await setupKubernetes(relaunch);
-    await pinClock(page);
-    let streamId = '';
-    const logsTo = (name: string, to: number, from: number): MemStep => ({
-      name,
-      run: () =>
-        feedLines(page, 'kira:kubernetes:logs', streamId, from, to, (i) => ({ text: logText(i) })),
-      snapshot: name === 'logs50k',
-    });
-    await runMemSteps({
-      app: APP,
-      world: 'kubernetes',
-      page,
-      info,
-      steps: [
-        { name: 'panel', run: () => openKubernetes(page), snapshot: true },
-        {
-          name: 'logs0',
-          run: async () => {
-            await openKind(page, 'kind-dev', 'v1/pods');
-            await page.locator('[data-testid="kube-row"][data-name="web-1"]').click();
-            await loc(page, 'kube-detail-tab-logs').click();
-            await expect.poll(() => kube.calls('LogsOpen').length).toBeGreaterThan(0);
-            streamId = lastStreamId(kube.calls('LogsOpen'));
           },
         },
         logsTo('logs1k', 1000, 0),

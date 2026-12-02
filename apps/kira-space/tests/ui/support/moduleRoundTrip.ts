@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
-export type ModuleMode = 'ade' | 'automations' | 'git' | 'studio' | 'api' | 'docker' | 'kubernetes';
+export type ModuleMode = 'ade' | 'automations' | 'git' | 'studio' | 'api' | 'docker';
 
 // One testid per module that is on screen only once the module's panel (or, for Agents, its full
 // view) has mounted.
@@ -12,7 +12,6 @@ const READY: Record<ModuleMode, string> = {
   studio: 'toggle-search',
   api: 'toggle-search',
   docker: 'docker-panel',
-  kubernetes: 'kubernetes-panel',
 };
 
 export async function switchModule(page: Page, mode: ModuleMode): Promise<void> {

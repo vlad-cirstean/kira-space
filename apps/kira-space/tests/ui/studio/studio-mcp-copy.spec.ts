@@ -9,10 +9,10 @@ import { openSettings } from './support/settings';
 
 // Text in dialogs is selectable: an approval target, a host tag and the MCP command.
 
-const dbMcp = { ...defaultSettings.dbMcp, serverEnabled: true, apiRequests: true };
+const dbMcp = { ...defaultSettings.dbMcp, serverEnabled: true };
 
-test('the target of an api.request approval can be selected', async ({ relaunch }) => {
-  const it = contract<ApprovalItem[]>('approvals-api', 'ApprovalsService.List')[0];
+test('the target of an exec approval can be selected', async ({ relaunch }) => {
+  const it = contract<ApprovalItem>('dbmcp-exec-curl', 'item#json');
   if (!it) throw new Error('contract has no item');
   const { window: page } = await relaunch({});
   await pushApprovals(page, [liveItem(it)]);

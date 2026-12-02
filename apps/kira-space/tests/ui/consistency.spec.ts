@@ -4,13 +4,6 @@ import { installDockerMocks } from '../../../../packages/docker-ui/src/testing/u
 import { expect, studioTest, test } from './fixtures';
 import { modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { PG_CONN } from './studio/support/copyScenarios';
-import {
-  kubeError,
-  loc,
-  openKind,
-  openKubernetes,
-  setupKubernetes,
-} from './studio/support/kubernetesFixture';
 import { openSettings } from './studio/support/settings';
 import { connectionRow } from './studio/support/tree';
 import {
@@ -504,25 +497,4 @@ studioTest.describe('databases module', () => {
     await emitWailsEvent(page, IPC.openSettings, null);
     await expect(page.locator('[data-testid="settings-dialog"]')).toBeVisible();
   });
-
-  studioTest(
-    'Kubernetes: a list failure offers Retry; an empty kubeconfig is an EmptyState without a button',
-    async ({ relaunch }) => {
-      const failing = await setupKubernetes(relaunch, {
-        List: () => kubeError('E_INTERNAL', 'boom'),
-      });
-      await openKubernetes(failing.page);
-      await openKind(failing.page, 'kind-dev', 'v1/pods');
-      await expect(loc(failing.page, 'query-error')).toBeVisible();
-      await expect(loc(failing.page, 'query-retry')).toBeVisible();
-
-      const empty = await setupKubernetes(relaunch, {
-        Clusters: () => ({ config: { state: 'ok', paths: [], message: '' }, clusters: [] }),
-      });
-      await openKubernetes(empty.page);
-      const none = loc(empty.page, 'kube-clusters-empty');
-      await expect(none).toBeVisible();
-      await expect(none.locator('button')).toHaveCount(0);
-    },
-  );
 });

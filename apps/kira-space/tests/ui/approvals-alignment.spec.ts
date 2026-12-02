@@ -530,16 +530,10 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
       const tabs = it.locator('[data-slot="secondary-tabs"]');
       const framed = await box(it.locator('[data-approval-box]:has([data-slot="secondary-tabs"])'));
       near(await right(tabs), framed.x + framed.width - 13, 'tabs right vs box inner right');
-      const first = it
-        .locator(
-          '.view-line, [data-testid="db-mcp-preview-column"]',
-        )
-        .first();
+      const first = it.locator('.view-line, [data-testid="db-mcp-preview-column"]').first();
       near(await midY(tabs), await midY(first), 'tabs centre vs first line');
       const content = it
-        .locator(
-          '[data-testid="db-mcp-approval-statement"], [data-testid="db-mcp-preview-table"]',
-        )
+        .locator('[data-testid="db-mcp-approval-statement"], [data-testid="db-mcp-preview-table"]')
         .first();
       expect(await left(tabs)).toBeGreaterThanOrEqual((await right(content)) - TOL);
     }

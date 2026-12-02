@@ -12,7 +12,6 @@ import {
   PG_PORT,
 } from './studio/support/copyScenarios';
 import { gutterCell } from './studio/support/grid';
-import { loc, openKubernetes, setupKubernetes } from './studio/support/kubernetesFixture';
 import { COMPOSITE_PK_PATH } from './studio/support/postgresFixture';
 import { readOnlySqsSnapshots, SQS_QUEUE_PATH } from './studio/support/sqsFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './studio/support/tree';
@@ -320,20 +319,4 @@ studioTest.describe('databases module', () => {
     );
     await expect(page.locator('[data-slot="dialog-title"]').first()).toHaveText('Command palette');
   });
-
-  studioTest(
-    'Kubernetes unavailable states say what failed and offer Retry',
-    async ({ relaunch }) => {
-      const { page } = await setupKubernetes(relaunch);
-      await openKubernetes(page);
-      await page.locator('[data-testid="kube-cluster-row"][data-context="bad-token"]').click();
-      const view = loc(page, 'kube-unavailable');
-      await expect(view).toContainText('Sign-in rejected');
-      await expect(view).toContainText('The cluster refused the credentials');
-      await expect(loc(page, 'kube-retry')).toHaveText('Retry');
-
-      await page.locator('[data-testid="kube-cluster-row"][data-context="plugin-ctx"]').click();
-      await expect(view).toContainText('Credential plugin failed');
-    },
-  );
 });

@@ -1,20 +1,19 @@
 import { expect, studioTest as test } from '../fixtures';
 import { openSettings } from './support/settings';
 
-// UI-only split of the Studio MCP settings, so no backend half: the nav lists one parent and five
+// UI-only split of the Studio MCP settings, so no backend half: the nav lists one parent and four
 // indented children, and each section shows only its own block.
-const CHILDREN = ['connections', 'clusters', 'scripts', 'API', 'variables'] as const;
+const CHILDREN = ['connections', 'scripts', 'exec', 'variables'] as const;
 
 const blocks: Record<string, string> = {
   'Studio MCP': 'settings-db-mcp-enabled',
   'Studio MCP connections': 'db-mcp-connections-empty',
-  'Studio MCP clusters': 'db-mcp-kube-empty',
   'Studio MCP scripts': 'db-mcp-scripts-empty',
-  'Studio MCP API': 'settings-db-mcp-api',
+  'Studio MCP exec': 'settings-db-mcp-exec-unknown-field',
   'Studio MCP variables': 'settings-kept-retention',
 };
 
-test('Studio MCP settings: nav shows the parent and five children, each section its own block', async ({
+test('Studio MCP settings: nav shows the parent and four children, each section its own block', async ({
   relaunch,
 }) => {
   const { window: page } = await relaunch();
@@ -25,9 +24,8 @@ test('Studio MCP settings: nav shows the parent and five children, each section 
   await expect(nav(['Database', 'MCP'].join(' '))).toHaveCount(0);
   for (const [child, label] of [
     ['connections', 'Connections'],
-    ['clusters', 'Kubernetes'],
     ['scripts', 'Scripts'],
-    ['API', 'API tools'],
+    ['exec', 'Exec'],
     ['variables', 'Temporary variables'],
   ] as const) {
     await expect(nav(`Studio MCP ${child}`)).toHaveText(label);

@@ -1,6 +1,6 @@
 import { pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, studioTest as test } from './fixtures';
-import { execRequestItem, dbQueryItem } from './support/approvalItems';
+import { dbQueryItem, execRequestItem } from './support/approvalItems';
 import { armFirstFrame, firstFrame, framesLate } from './support/firstFrame';
 
 // The approvals dialog opens with the whole statement and body in its first frame: no empty editor
