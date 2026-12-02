@@ -13007,14 +13007,14 @@
           "destructive": {
             "label": "Destructive"
           },
-          "flagOn": {
-            "status": "On"
-          },
           "keep": {
             "label": "Keeps"
           },
           "notes": {
             "label": "Flag notes"
+          },
+          "options": {
+            "label": "Options"
           },
           "outside": {
             "hint": "Not a command Kira can read. The agent asked you to approve this exact command text.",

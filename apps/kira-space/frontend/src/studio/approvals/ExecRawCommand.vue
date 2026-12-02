@@ -3,14 +3,20 @@ import type { ExecView } from '@shared/domain/dbmcp';
 import SectionHeading from '@theme/components/SectionHeading.vue';
 import { Collapsible, CollapsibleContent } from '@theme/components/ui/collapsible';
 import { t } from '@theme/i18n';
-import { ref } from 'vue';
-import { tokenClass } from './execTokens';
+import CopyIconButton from '@workbench/components/CopyIconButton.vue';
+import { computed, ref } from 'vue';
+import ExecTokenText from './ExecTokenText.vue';
+import { rawLines } from './execTokens';
 
-// The exact one-line command, collapsed: the fields above it are complete, so the raw text is for checking it
-// against a terminal. Every token paints with the theme syntax colours.
-withDefaults(defineProps<{ view: ExecView; prefix?: string }>(), { prefix: 'exec-approval' });
+// The exact command, collapsed: the fields above it are complete, so the raw text is for checking it against a
+// terminal. It reads like a shell script: the backend marks where a line starts (one flag per line), each line
+// but the last ends in a backslash, and the copy button copies the one-line command as shown.
+const props = withDefaults(defineProps<{ view: ExecView; prefix?: string }>(), {
+  prefix: 'exec-approval',
+});
 
 const open = ref(false);
+const lines = computed(() => rawLines(props.view.tokens));
 </script>
 
 <template>
@@ -24,11 +30,27 @@ const open = ref(false);
       @toggle="open = !open"
     />
     <CollapsibleContent>
-      <div class="break-all font-data text-kira-md leading-normal" :data-testid="`${prefix}-raw`">
-        <template v-for="(tk, i) in view.tokens" :key="i"
-          ><template v-if="i > 0 && !tk.join">{{ ' ' }}</template
-          ><span :class="tokenClass(tk)" :data-token="tk.kind">{{ tk.text }}</span></template
+      <div class="flex items-start gap-2">
+        <div
+          class="min-w-0 flex-1 font-data text-kira-md leading-normal"
+          :data-testid="`${prefix}-raw`"
         >
+          <div
+            v-for="(line, i) in lines"
+            :key="i"
+            class="whitespace-pre-wrap break-all -indent-4"
+            :class="i === 0 ? 'pl-4' : 'pl-8'"
+            :data-testid="`${prefix}-raw-line`"
+          >
+            <ExecTokenText :tokens="line" />
+            <span v-if="i < lines.length - 1" class="text-syntax-meta">{{ ' \\' }}</span>
+          </div>
+        </div>
+        <CopyIconButton
+          :text="view.raw"
+          :label="t('common.copyCommand.label')"
+          :data-testid="`${prefix}-raw-copy`"
+        />
       </div>
     </CollapsibleContent>
   </Collapsible>

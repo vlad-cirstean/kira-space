@@ -18,3 +18,14 @@ const TOKEN_CLASS: Record<Exclude<ExecToken['kind'], 'body'>, string> = {
 /** Theme class of one token. */
 export const tokenClass = (tk: ExecToken): string =>
   tk.kind === 'body' ? 'whitespace-pre-wrap text-syntax-string' : TOKEN_CLASS[tk.kind];
+
+/** The raw view's lines: a new line starts at each token the backend marked `wrap`. */
+export function rawLines(tokens: readonly ExecToken[]): ExecToken[][] {
+  const lines: ExecToken[][] = [];
+  for (const tk of tokens) {
+    const last = lines[lines.length - 1];
+    if (tk.wrap || last === undefined) lines.push([tk]);
+    else last.push(tk);
+  }
+  return lines;
+}

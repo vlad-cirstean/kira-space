@@ -56,7 +56,11 @@ const views = [
             :kept="payload.response.request.kept"
           />
           <template v-else-if="payload.view">
-            <ExecFields :fields="payload.view.fields" prefix="exec-review" />
+            <ExecFields
+              :fields="payload.view.fields"
+              prefix="exec-review"
+              :effect="payload.effect"
+            />
             <ExecRawCommand :view="payload.view" prefix="exec-review" />
           </template>
         </template>

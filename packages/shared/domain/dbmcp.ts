@@ -304,8 +304,8 @@ export const apiRequestPayloadSchema = /*#__PURE__*/ z.object({
 });
 export type ApiRequestPayload = z.infer<typeof apiRequestPayloadSchema>;
 
-// One display token of the raw one-line command, or of a field value (execcmd.Token). `join` glues a token to the
-// previous one; `number` appears in fields only.
+// One display token of the raw command, or of a field value (execcmd.Token). `join` glues a token to the previous
+// one; `wrap` starts a new line of the raw view before it; `number` appears in fields only.
 const execTokenSchema = /*#__PURE__*/ z.object({
   text: z.string(),
   kind: z.enum([
@@ -323,19 +323,26 @@ const execTokenSchema = /*#__PURE__*/ z.object({
     'number',
   ]),
   join: z.boolean().default(false),
+  wrap: z.boolean().default(false),
 });
 export type ExecToken = z.infer<typeof execTokenSchema>;
-// One labelled fact of a command in card order (execcmd.Field). A value without parts is a boolean that is on;
-// its note explains a consequence of that value.
+// How serious a note's consequence is (execcmd.Tone); omitted on the wire for neutral.
+const execToneSchema = /*#__PURE__*/ z.enum(['ok', 'warn', 'error', 'neutral']).default('neutral');
+// One value of a field: its tokens (none for a boolean that is on), a note on its consequence and the note's tone.
+const execFieldValueSchema = /*#__PURE__*/ z.object({
+  parts: z.array(execTokenSchema).default([]),
+  note: z.string().default(''),
+  tone: execToneSchema,
+});
+export type ExecFieldValue = z.infer<typeof execFieldValueSchema>;
+// One labelled fact of a command in card order (execcmd.Field). `group` is its layout role, `shape` the structure
+// of its values ('' plain; path, kv, mount, header, body, port, kind).
 const execFieldSchema = /*#__PURE__*/ z.object({
   field: z.string(),
   label: z.string(),
-  values: z.array(
-    z.object({
-      parts: z.array(execTokenSchema).default([]),
-      note: z.string().default(''),
-    }),
-  ),
+  group: z.enum(['action', 'subject', 'target', 'behaviour', 'output', 'tail', 'redirect']),
+  shape: z.string().default(''),
+  values: z.array(execFieldValueSchema),
 });
 export type ExecField = z.infer<typeof execFieldSchema>;
 // The command as the card shows it (execcmd.View): typed fields, and the raw one-line command as tokens.
@@ -355,9 +362,13 @@ export const execPayloadSchema = /*#__PURE__*/ z.object({
   outside: z.boolean(),
   raw: z.string(),
   // Consequence notes found on an outside command, by flag.
-  notes: z.array(z.object({ flag: z.string(), text: z.string() })).default([]),
+  notes: z
+    .array(z.object({ flag: z.string(), text: z.string(), tone: execToneSchema }))
+    .default([]),
   // Consequences derived from the command's inputs, such as the kinds an apply creates.
-  facts: z.array(z.object({ flag: z.string(), text: z.string() })).default([]),
+  facts: z
+    .array(z.object({ flag: z.string(), text: z.string(), tone: execToneSchema }))
+    .default([]),
   server: z.string(),
   stage: z
     .object({

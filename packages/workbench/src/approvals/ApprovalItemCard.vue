@@ -12,7 +12,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/tooltip';
 import { formatElapsed } from '@theme/format';
 import { t } from '@theme/i18n';
-import { TONE_TEXT } from '@theme/lib/statusTone';
+import { TONE_GLYPH, TONE_TEXT } from '@theme/lib/statusTone';
 import ColourChip from '@workbench/components/ColourChip.vue';
 import { useApprovalsStore } from '@workbench/state/approvals';
 import { computed, onErrorCaptured, ref, watch } from 'vue';
@@ -37,7 +37,6 @@ const remaining = useCountdown(() => props.item.expiresAt || null);
 const error = computed(() => store.errors[props.item.id]);
 
 const FALLBACK_TONE = { neutral: 'neutral', caution: 'warn', danger: 'error' } as const;
-const RISK_GLYPH = { warn: 'warning', neutral: 'info', error: 'error' } as const;
 
 const fallbackOperation = props.item.operation.class;
 const operation = computed(() =>
@@ -277,7 +276,7 @@ const detailsOpen = ref(false);
               :data-testid="risk.testid"
               v-bind="risk.attrs"
             >
-              <CodiconIcon :name="RISK_GLYPH[risk.tone]" :size="13" />
+              <CodiconIcon :name="TONE_GLYPH[risk.tone]" :size="13" />
               {{ risk.text }}
             </span>
           </TooltipTrigger>

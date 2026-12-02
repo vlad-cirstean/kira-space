@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { execPayloadSchema } from '@shared/domain/dbmcp';
+import CodiconIcon from '@theme/CodiconIcon.vue';
 import { t } from '@theme/i18n';
+import { TONE_GLYPH, TONE_TEXT } from '@theme/lib/statusTone';
 import ApprovalBox from '@workbench/approvals/ApprovalBox.vue';
 import ApprovalCode from '@workbench/approvals/ApprovalCode.vue';
 import ApprovalDetailItem from '@workbench/approvals/ApprovalDetailItem.vue';
@@ -46,17 +48,38 @@ const pairName = (field: 'header' | 'query' | 'form', index: number): string => 
           <p
             v-for="n in payload.notes"
             :key="n.flag"
-            class="grid grid-cols-[minmax(0,max-content)_1fr] gap-x-3 text-kira-sm"
+            class="grid grid-cols-[auto_minmax(0,max-content)_1fr] items-start gap-x-2 text-kira-sm"
+            :data-tone="n.tone"
           >
+            <CodiconIcon
+              :name="TONE_GLYPH[n.tone]"
+              :size="12"
+              class="mt-0.5"
+              :class="n.tone === 'ok' ? 'text-ok' : TONE_TEXT[n.tone]"
+            />
             <span class="font-data text-syntax-property">{{ n.flag }}</span>
-            <span class="text-muted-foreground">{{ n.text }}</span>
+            <span
+              :class="
+                n.tone === 'warn' || n.tone === 'error'
+                  ? TONE_TEXT[n.tone]
+                  : 'text-muted-foreground'
+              "
+              >{{
+                n.text
+              }}</span
+            >
           </p>
         </ApprovalDetailItem>
       </ApprovalDetails>
     </ApprovalBox>
     <template v-else>
       <ApprovalBox v-if="stage && !isCurl" testid="exec-approval-box-command">
-        <ExecFields v-if="stage.view" :fields="stage.view.fields" prefix="exec-approval" />
+        <ExecFields
+          v-if="stage.view"
+          :fields="stage.view.fields"
+          prefix="exec-approval"
+          :effect="payload.effect"
+        />
         <ApprovalCode v-else data-testid="exec-approval-raw">{{ stage.raw }}</ApprovalCode>
         <ExecRawCommand v-if="stage.view" :view="stage.view" />
       </ApprovalBox>
@@ -76,6 +99,7 @@ const pairName = (field: 'header' | 'query' | 'form', index: number): string => 
           v-if="stage?.view?.fields.length"
           :fields="stage.view.fields"
           prefix="exec-approval"
+          :effect="payload.effect"
         />
         <ExecRawCommand v-if="stage?.view" :view="stage.view" />
       </ApprovalBox>
