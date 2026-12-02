@@ -18,7 +18,7 @@
 import { type DecorationRef, UNRESOLVED_ROW } from '@kira/git-core';
 import { GEOMETRY } from './geometry.ts';
 import type { EdgeSegment } from './layoutStore.ts';
-import { laneClass, type NodeKind } from './palette.ts';
+import { laneClass, laneStrokeClass, type NodeKind } from './palette.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -171,9 +171,8 @@ export interface NodeShapePlan {
   readonly r: number;
   readonly color: number;
   /** A filled dot (ordinary/merge's inner dot) vs. an unfilled ring (merge's outer ring, the
-   *  whole of a stash's shape) — the DOM layer sets `fill: none` on an unfilled shape via inline
-   *  style, never via a CSS class, because the lane class itself sets `fill` (to draw the ordinary
-   *  dot at all) and only an inline style reliably wins that cascade. */
+   *  whole of a stash's shape) — the DOM layer gives an unfilled shape the stroke-only lane class
+   *  plus `fill-none`, since `laneClass` also sets `fill`. */
   readonly filled: boolean;
   readonly dashed: boolean;
   /** The HEAD ring — an unfilled ring in `--kira-info` ("you are here"; P710: focus is
@@ -278,13 +277,10 @@ export function planNode(slice: RowSlice, nodeCenterY: number): readonly NodeSha
 
 function buildPathElement(plan: EdgePathPlan): SVGPathElement {
   const path = document.createElementNS(SVG_NS, 'path');
-  path.setAttribute('class', laneClass(plan.color));
+  // `fill-none`: an unfilled path would auto-close into a shape.
+  path.setAttribute('class', `${laneStrokeClass(plan.color)} fill-none`);
   path.setAttribute('d', plan.d);
   path.setAttribute('stroke-width', String(GEOMETRY.strokeWidth));
-  // the lane class sets `fill` too (so a node's dot can use the same class) — any stylesheet rule
-  // beats a presentation attribute, so only an inline style reliably makes this a line, not a
-  // filled shape auto-closed at its own start/end point.
-  path.style.fill = 'none';
   return path;
 }
 
@@ -305,17 +301,16 @@ function buildNodeElement(plan: NodeShapePlan): SVGCircleElement {
   // it in `--kira-info` ("you are here"), so it
   // never takes `laneClass`, which is about this row's own lane colour.
   if (plan.isHeadRing) {
-    circle.setAttribute('class', 'stroke-info');
+    circle.setAttribute('class', 'stroke-info fill-none');
     circle.setAttribute('stroke-width', String(GEOMETRY.headRingStrokeWidth));
-    circle.style.fill = 'none';
     return circle;
   }
 
-  circle.setAttribute('class', laneClass(plan.color));
-  if (!plan.filled) {
-    circle.setAttribute('stroke-width', String(GEOMETRY.strokeWidth));
-    circle.style.fill = 'none';
-  }
+  circle.setAttribute(
+    'class',
+    plan.filled ? laneClass(plan.color) : `${laneStrokeClass(plan.color)} fill-none`,
+  );
+  if (!plan.filled) circle.setAttribute('stroke-width', String(GEOMETRY.strokeWidth));
   if (plan.dashed) {
     circle.setAttribute('stroke-dasharray', `${GEOMETRY.strokeWidth} ${GEOMETRY.strokeWidth}`);
   }

@@ -17,9 +17,29 @@ const LANE_CLASS = [
   'stroke-graph-lane-7 fill-graph-lane-7',
 ] as const;
 
+// Stroke-only twin of LANE_CLASS: lines and hollow rings, where `fill-none` must win the cascade.
+const LANE_STROKE_CLASS = [
+  'stroke-graph-lane-0',
+  'stroke-graph-lane-1',
+  'stroke-graph-lane-2',
+  'stroke-graph-lane-3',
+  'stroke-graph-lane-4',
+  'stroke-graph-lane-5',
+  'stroke-graph-lane-6',
+  'stroke-graph-lane-7',
+] as const;
+
 /** Wraps modulo the palette size: a colour index past the palette reuses an earlier lane. */
 export function laneClass(colorIndex: number, paletteSize: number = DEFAULT_PALETTE_SIZE): string {
   return LANE_CLASS[colorIndex % paletteSize] ?? '';
+}
+
+/** Same wrap as `laneClass`, stroke colour only. */
+export function laneStrokeClass(
+  colorIndex: number,
+  paletteSize: number = DEFAULT_PALETTE_SIZE,
+): string {
+  return LANE_STROKE_CLASS[colorIndex % paletteSize] ?? '';
 }
 
 /** The four shapes `rowSvg.ts` draws: ordinary, merge (more than

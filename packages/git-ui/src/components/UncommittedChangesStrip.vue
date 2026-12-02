@@ -36,7 +36,7 @@ import { rowVariants } from '@theme/lib/rowVariants';
 import { cn } from '@theme/lib/utils';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { GEOMETRY } from '../graph/geometry.ts';
-import { laneClass } from '../graph/palette.ts';
+import { laneStrokeClass } from '../graph/palette.ts';
 import { isHeadDecoration, laneX } from '../graph/rowSvg.ts';
 import type { GraphViewState } from '../state/graphView.ts';
 import type { OpsState } from '../state/ops.ts';
@@ -114,7 +114,7 @@ const headColor = computed<number | undefined>(() => {
 
 const nodeCx = computed(() => (headLane.value !== undefined ? laneX(headLane.value) : undefined));
 const laneClassName = computed(() =>
-  headColor.value !== undefined ? laneClass(headColor.value) : undefined,
+  headColor.value !== undefined ? laneStrokeClass(headColor.value) : undefined,
 );
 const dashArray = `${GEOMETRY.strokeWidth} ${GEOMETRY.strokeWidth}`;
 
@@ -160,10 +160,9 @@ const tooltipText = computed(() => {
           :cx="nodeCx"
           cy="50%"
           :r="GEOMETRY.nodeRadius"
-          :class="laneClassName"
+          :class="cn(laneClassName, 'fill-none')"
           :stroke-width="GEOMETRY.strokeWidth"
           :stroke-dasharray="dashArray"
-          style="fill: none"
         />
       </svg>
     </div>
