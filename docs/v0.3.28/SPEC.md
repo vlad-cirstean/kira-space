@@ -3,7 +3,7 @@
 Chapter v0.3.28, branch `chapter/v0.3.28`, tag `v0.3.28`. First phase `P769` (highest phase: `P768`,
 in `docs/history/07-v0.3.15.md`, chapter v0.3.27).
 
-Code review at chapter end: 2 rounds.
+Code review at chapter end: 2 rounds. Owner asked on 2026-12-02 to finish the 2 review rounds after P777, then do P778, then close (P779).
 
 Batch (owner request): up to 3 phases run as concurrent streams, see `plans/batch.md`. Batch A: P770,
 P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow as streams free up.
@@ -19,7 +19,8 @@ P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow a
 | P775 | Git through `exec` with audit, reconcile external branch changes, remove the ADE branch tool | Done |
 | P776 | `exec` commands in the ops panel with a working Stop | Done |
 | P777 | Remove the lease tool and its queues | Done |
-| P778 | Chapter close | Not started |
+| P778 | Exec approval card readability: docker, kubectl and gh cards as plain and structured as the curl card (one sentence of what happens, effect, target, labelled facts, destructive flag consequences) via renderer summary/details and card components; raw bash command collapsed by default behind a disclosure on all exec cards when the structured view is complete (`outsideSubset` raw cards stay expanded); owner screenshots before and after | Not started |
+| P779 | Chapter close | Not started |
 
 ## P769
 
@@ -212,3 +213,19 @@ Plan: `plans/P777.md` (Opus).
 
 - Removed `lease.acquire`/`lease.release`, Leases tab and chip, delivery plumbing. About 5k lines plus 18.9k golden.
 - Migration 0118 drops `ade_lease_queues`; the 0116 to 0118 gap is closed by 0117.
+
+## P778
+
+Owner request: docker, kubectl and gh approval cards show command parts but the reader must interpret
+them. Make them as plain-language and structured as the curl card: one sentence of what will happen,
+effect, target (context/namespace/repo/host), the parts that matter as labelled facts, consequences
+of destructive flags spelled out. Improve the per-binary renderers' summary/details and the card
+components.
+
+On the curl card, collapse the actual bash command (Arguments/raw command) by default behind a
+disclosure. Same for all exec cards: raw command collapsed by default when the structured view is
+complete. `outsideSubset` raw cards stay expanded, since the raw text is the only information.
+
+Show owner screenshots before and after.
+
+### Result
