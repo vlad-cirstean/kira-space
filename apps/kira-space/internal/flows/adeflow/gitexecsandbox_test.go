@@ -91,6 +91,8 @@ func TestGitExecPushScope(t *testing.T) {
 		{"push origin main", "push needs a branch on this task"},
 		{"push origin feat/other", "push needs a branch on this task"},
 		{"push origin feat/mine:main", "belongs to the repo"},
+		{"push origin feat/mine:refs/heads/main", "belongs to the repo"},
+		{"push origin heads/main", "push needs a branch on this task"},
 	} {
 		for _, dir := range []string{f.repo.Dir, path} {
 			out, bad := f.git(t, "git -C "+dir+" "+c.cmd)

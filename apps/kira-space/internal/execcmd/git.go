@@ -1070,6 +1070,15 @@ func gitPull(g *GitCmd, rest []string) error {
 	return nil
 }
 
+// branchShort drops one refs/heads/ or heads/ qualifier: git reads `refs/heads/main` and `heads/main` as the
+// branch main, so a reserved-branch check must see the short name. The command still runs as written.
+func branchShort(name string) string {
+	if n, ok := strings.CutPrefix(name, "refs/heads/"); ok {
+		return n
+	}
+	return strings.TrimPrefix(name, "heads/")
+}
+
 func gitPush(g *GitCmd, rest []string) error {
 	a, err := gitVerbFlags["push"].parse(g, "push", rest)
 	if err != nil {
@@ -1090,11 +1099,12 @@ func gitPush(g *GitCmd, rest []string) error {
 		if strings.Contains(ref, ":") {
 			return gitRefuse("git push --delete takes a bare branch name")
 		}
-		g.Branch = ref
+		g.Branch = branchShort(ref)
 		g.set(GitPushDelete, Destructive)
 		return nil
 	}
 	src, dst, _ := strings.Cut(ref, ":")
+	src, dst = branchShort(src), branchShort(dst)
 	g.Branch = src
 	g.From = cmpStr(dst, src)
 	g.set(GitPush, Destructive)
