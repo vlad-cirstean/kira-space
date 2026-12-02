@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -23,8 +22,6 @@ import (
 )
 
 const dbServer = "kira-studio"
-
-var storedName = regexp.MustCompile(`\b(?:plain|secret)\.([A-Za-z]\w*)\s*=[^=]`)
 
 // enableDbMcp creates an MCP-exposed SQLite connection, turns the DB MCP server on and returns
 // the connection name plus the URL and headersHelper path the app would register with Claude Code.
@@ -347,9 +344,10 @@ func TestDbMcpSessionStep(t *testing.T) {
 	}
 }
 
-// TestDbMcpKeptChainThroughClaude (P686, P716): Claude Code accepts the generated run_query schema with
-// `script` (nullable object) and `params`. The prompt names the task only: the model learns kept variables
-// from the tool descriptions alone, keeps the ids in a script and binds them by name in a second call. The
+// TestDbMcpKeptChainThroughClaude (P686, P716, P804): Claude Code accepts the generated run_query schema with
+// `select`, `keep` (nullable object of jq filters) and `params`. The prompt names the task only: the model
+// learns kept variables from the tool descriptions alone, keeps the ids with a keep filter and binds them by
+// name in a second call. The
 // flow tests cover every rule; this checks the real client and model.
 func TestDbMcpKeptChainThroughClaude(t *testing.T) {
 	app := newRealApp(t)
@@ -383,42 +381,40 @@ func TestDbMcpKeptChainThroughClaude(t *testing.T) {
 		"--allowedTools", "ToolSearch,mcp__"+dbServer+"__list,"+tool,
 		"--output-format", "stream-json", "--verbose")
 	msgs := parseStream(out)
-	var scripted, bound bool
+	var kept, bound bool
 	var keptName string
 	for _, u := range toolUses(msgs, tool) {
 		var in struct {
-			Script *string  `json:"script"`
-			Params []string `json:"params"`
+			Keep   map[string]string `json:"keep"`
+			Params []string          `json:"params"`
 		}
 		if err := json.Unmarshal(u.Input, &in); err != nil {
 			t.Fatalf("run_query input %s: %v", u.Input, err)
 		}
 		text, isErr, ok := toolResult(msgs, u.ID)
 		switch {
-		case in.Script != nil && storedName.MatchString(*in.Script):
-			name := storedName.FindStringSubmatch(*in.Script)[1]
-			if strings.Contains(text, "[1,2]") {
-				t.Fatalf("scripted run_query result = %q, want no ids", text)
+		case len(in.Keep) == 1:
+			var name string
+			for n := range in.Keep {
+				name = n
 			}
-			// A script the model got wrong (error, nothing set) is its own retry, not a product fault.
+			if strings.Contains(text, "[1,2]") {
+				t.Fatalf("keep run_query result = %q, want no ids", text)
+			}
+			// A filter the model got wrong (error, nothing set) is its own retry, not a product fault.
 			if !ok || isErr || !strings.Contains(text, `"tempSet":[{"name":"`+name+`"`) {
 				continue
 			}
-			keptName, scripted = name, true
+			keptName, kept = name, true
 		case keptName != "" && len(in.Params) == 1 && in.Params[0] == keptName:
-			// A script the model declared secret cannot bind into SQL: its own retry, like a script error.
-			if ok && isErr && strings.Contains(text, "is secret") {
-				keptName, scripted = "", false
-				continue
-			}
 			if !ok || isErr || !strings.Contains(text, "one") || !strings.Contains(text, "two") {
 				t.Fatalf("params run_query result = %q (ok=%v, error=%v), want both bodies", text, ok, isErr)
 			}
 			bound = true
 		}
 	}
-	if !scripted || !bound {
-		t.Fatalf("scripted call = %v, params call = %v, want both:\n%s", scripted, bound, tail(out, 2500))
+	if !kept || !bound {
+		t.Fatalf("keep call = %v, params call = %v, want both:\n%s", kept, bound, tail(out, 2500))
 	}
 }
 
