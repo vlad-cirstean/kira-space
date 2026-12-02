@@ -22,7 +22,12 @@ const execTool = "mcp__" + dbServer + "__exec"
 // MCP config the agent connects with.
 func execApp(t *testing.T, sc fakeagent.Scenario, rules []execrules.Rule, review map[string]execcmd.ReviewClasses) (*realApp, string) {
 	t.Helper()
-	app := newRealApp(t)
+	return execAppOn(t, newRealApp(t), sc, rules, review)
+}
+
+// execAppOn is execApp on an app the caller booted, for harness options such as the fake docker.
+func execAppOn(t *testing.T, app *realApp, sc fakeagent.Scenario, rules []execrules.Rule, review map[string]execcmd.ReviewClasses) (*realApp, string) {
+	t.Helper()
 	app.Scenario(sc)
 	on := true
 	patch := &model.DbMcpPatch{ExecTool: &on, ExecRules: &rules}
