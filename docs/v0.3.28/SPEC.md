@@ -3,7 +3,7 @@
 Chapter v0.3.28, branch `chapter/v0.3.28`, tag `v0.3.28`. First phase `P769` (highest phase: `P768`,
 in `docs/history/07-v0.3.15.md`, chapter v0.3.27).
 
-Code review: round 1 done after P777 (fixed). Owner decision 2026-12-02: no more review before the end. After P795: one non-UI full run, then 2 new review rounds (each over the full diff since base `4a9850e9f`, fixes of earlier rounds included), then close (P798).
+Code review: round 1 done after P777 (fixed). Owner decision 2026-12-02: no more review before the end. After P795: one non-UI full run, then 2 new review rounds (each over the full diff since base `4a9850e9f`, fixes of earlier rounds included), then close (P799).
 
 Batch (owner request): up to 3 phases run as concurrent streams, see `plans/batch.md`. Batch A: P770,
 P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow as streams free up.
@@ -39,7 +39,8 @@ P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow a
 | P795 | Exec card graphics: the typed field list becomes more visual: icons per field and action (resource kind, namespace, image, ports, mounts, env, repo, PR, method, URL), chips and arrows where a value has parts (host to container ports and mounts, key and value env), effect and danger shown by icon and colour, and the Raw command disclosure shows the command formatted (one flag per line, indented) and highlighted, not one wrapped line (owner feedback 2026-12-02 on P793 cards: still a lot of text, hard to follow, wants graphics and icons) | Not started |
 | P796 | Inline blame in review and local file views: the cursor-line git blame (today only in the repo file view) also shows in the review diff views (`RepoDiffView`, `RepoMultiDiffView`, modified side) and in the local file view where the file is tracked by a repo (owner request 2026-12-02) | Not started |
 | P797 | Replace the hand-rolled JSON/XML beautifier (`studio/beautify.ts`, 495 lines, about 20 importers) with `js-beautify` (already a dependency): beautify and compact keep the feature, the hand-rolled scanner and tokenizer go; big integers and number literals stay byte-identical; JSON detection for the cell editor keeps a strict validator (owner request 2026-12-02, from the feature removal audit) | Not started |
-| P798 | Chapter close | Not started |
+| P798 | Cross-cutting: remove changelog-style comment bloat in code (comments that narrate phase history, fixes or what was moved: `P115 H9:`, `P75 §2.3:`, `Real-interaction fix:`, `moved to ... re-exported so`, `no longer`, `was`, review-round and chapter references); keep only comments that say a non-obvious why, constraint or workaround; no code or functionality change (owner request 2026-12-02, from the feature removal audit) | Not started |
+| P799 | Chapter close | Not started |
 
 ## P769
 
@@ -444,5 +445,13 @@ Owner request 2026-12-02: inline blame is only in `RepoFileView`; add it where t
 Plan: `plans/P797.md` (Opus).
 
 Owner request 2026-12-02: do the audit item "Hand-rolled JSON/XML beautifier". Audit notes: `scanJson` doubles as the is-JSON detector for `celleditor/detect.ts` and must stay strict; `js-beautify` 2.0.3 is token-based, so number literals pass verbatim, and `html_beautify` covers XML. Plan must verify byte-identical output on the existing cases (big integers, empty containers, nesting depth, comments, CDATA, error positions in the beautify i18n errors) before deleting the hand-rolled code, and decide what happens to error messages and `beautify-depth.spec.ts` (keep tests that guard real behaviour). Decline `js-beautify` only against a named requirement it cannot meet.
+
+### Result
+
+## P798
+
+Plan: `plans/P798.md` (Opus).
+
+Owner request 2026-12-02. Comment-only change: strip comments that are changelog, phase or review history and restate what code shows; rewrite one that hides a real constraint into a short why; delete the rest. Plan defines the detection patterns (phase ids `P\d+`, `§`, `H\d`, `round`, `chapter`, `moved`, `no longer`, `used to`, `previously`, `Real-interaction`, `re-exported`), counts per area, how to prove no functionality changed (stripped-comment AST or compiled output equality for Go and TS where feasible, full lint, typecheck and build, zero non-comment hunks in `git diff`), split into streams by directory with a file-ownership table (Go internal, frontend, packages, tests, scripts), and a guard (lint rule or script check) only if cheap and not noisy. Doc-comment text consumed by tooling (Go doc comments feeding `go doc`, i18n, prompts and anything embedded or read at runtime) is out of scope.
 
 ### Result
