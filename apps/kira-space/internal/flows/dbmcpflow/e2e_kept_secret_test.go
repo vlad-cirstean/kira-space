@@ -1,9 +1,7 @@
 package dbmcpflow
 
 import (
-	"encoding/hex"
 	"encoding/json"
-	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -20,15 +18,9 @@ import (
 // secret behind the local-auth gate, and a follow-up request reads both while the agent never sees the token.
 
 const (
-	secretKey    = "e2e-kept-secret"
-	sessionToken = "tok-e2e-session-7Q2xK"
-	loginJSON    = `{"token":"` + sessionToken + `","account":"acct_42","orders":[11,12]}`
-	loginKeep    = `secret.session_token = response.json.token; plain.account_id = response.json.account; return {account: response.json.account, orders: response.json.orders.length};`
+	secretKey = "e2e-kept-secret"
+	loginKeep = `secret.session_token = response.json.token; plain.account_id = response.json.account; return {account: response.json.account, orders: response.json.orders.length};`
 )
-
-func loginURL(base string) string {
-	return base + "/raw?ct=" + url.QueryEscape("application/json") + "&hex=" + hex.EncodeToString([]byte(loginJSON))
-}
 
 type secretCard struct {
 	Script struct {
