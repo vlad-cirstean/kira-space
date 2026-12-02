@@ -143,6 +143,10 @@ const ghMerge = (): ApprovalItem => cliCard(execGh(), 'story-gh');
 // P795: a destructive docker rm -f, to show the error pills and hints.
 const dockerRm = (): ApprovalItem => cliCard(execDockerRm(), 'story-docker-rm');
 
+// P795 Part 3: an outside docker rm with a short flag, whose note sits on the -f line.
+const outsideShort = (): ApprovalItem =>
+  cliCard(contract<ApprovalItem>('dbmcp-exec-cli', 'outsideShortFlag'), 'story-outside-short');
+
 // P795 Part 2: a kubectl get with flags in reverse of the card order, and a gh api with a field and paginate.
 const kubectlGet = (): ApprovalItem => kubectlItem('story-get-order', 'cardOrderKubectlGet');
 const ghApi = (): ApprovalItem =>
@@ -163,7 +167,13 @@ const curlKeep = (): ApprovalItem => {
   return { ...base, payload: { ...(base.payload as Rec), keeps: ['login'] } } as ApprovalItem;
 };
 
-const CARDS: { id: string; item: () => ApprovalItem; contains: string; raw?: boolean }[] = [
+const CARDS: {
+  id: string;
+  item: () => ApprovalItem;
+  contains: string;
+  raw?: boolean;
+  width?: number;
+}[] = [
   { id: 'exec-review-kubectl-read-exec', item: kubectlRead, contains: 'Namespace' },
   { id: 'exec-review-kubectl-write-exec', item: kubectlWrite, contains: 'Replicas' },
   { id: 'exec-review-curl-read-exec', item: () => curlItem('story-get', 'GET'), contains: 'GET' },
@@ -186,6 +196,9 @@ const CARDS: { id: string; item: () => ApprovalItem; contains: string; raw?: boo
     item: kubectlOutsideNotes,
     contains: 'Unclassified',
   },
+  // P795 Part 3: reading flow: a short-flag outside note, and a narrow card where notes become popovers.
+  { id: 'exec-review-outside-short-flag', item: outsideShort, contains: 'docker' },
+  { id: 'exec-review-docker-run-narrow', item: dockerRun, contains: 'Mounts', width: 560 },
   // P778: the raw command opened, for every card that folds it away.
   { id: 'exec-review-kubectl-write-raw', item: kubectlWrite, contains: 'Replicas', raw: true },
   { id: 'exec-review-docker-run-raw', item: dockerRun, contains: 'Mounts', raw: true },
@@ -202,7 +215,12 @@ const CARDS: { id: string; item: () => ApprovalItem; contains: string; raw?: boo
 for (const card of CARDS) {
   test(`exec review card: ${card.id}`, async ({ relaunch, consoleErrors }) => {
     const item = card.item();
-    const { window: win } = await relaunch({ ...TALL, control: storyBoard(seedApprovals([item])) });
+    const viewport = { ...TALL.viewport, width: card.width ?? TALL.viewport.width };
+    const { window: win } = await relaunch({
+      ...TALL,
+      viewport,
+      control: storyBoard(seedApprovals([item])),
+    });
     const el = win.locator(`[data-testid="approval-item-${item.id}"]`);
     await expect(el).toContainText(card.contains, { timeout: 20_000 });
     await win.clock.setFixedTime(CAPTURE_NOW + 1000);
@@ -232,7 +250,7 @@ const REFUSALS: Refusal[] = [
     connectionName: STAGING,
     statement: 'kubectl port-forward pod/web-1 8080:80 --context acme-staging',
     error:
-      'exec refused: subcommand "port-forward pod/web-1" is not supported. Supported: kubectl --context CTX [-n NS] read: get|describe KIND [NAME...] [-l SEL] [-o wide|yaml|json|name] [-A]; logs POD [-c NAME] [--tail N]; top pod|node [NAME] [-l SEL] [-A]; rollout status|history KIND/NAME. write: apply -f FILE|-k DIR; scale KIND/NAME --replicas N; rollout restart|undo|pause|resume KIND/NAME; exec POD -- CMD... [-c NAME]. destructive: delete KIND NAME...|-f FILE. Files in the worktree. exec has no -i/-t and always asks. Pass outsideSubset:true to ask the owner for this exact command.',
+      'exec refused: subcommand "port-forward pod/web-1" is not supported. Form: kubectl verbs: get, describe, logs, api-resources, config get-contexts|current-context, top, rollout status|history|restart|pause|resume|undo, apply, scale, delete, exec. Next: rewrite it in the grammar; set outsideSubset only if no form can do the job.',
   },
   {
     id: 'exec-review-curl-refused-exec',
@@ -240,7 +258,7 @@ const REFUSALS: Refusal[] = [
     connectionName: API_HOST,
     statement: `curl -o out.json --url ${ORIGIN}/v1/exports`,
     error:
-      "exec refused: unknown flag -o. Supported: curl [-X GET|HEAD|POST|PUT|PATCH|DELETE] [-H 'Name: value'] [--json JSON] [-d JSON] URL http(s), body JSON, secrets as {{secret.NAME}}. Pass outsideSubset:true to ask the owner for this exact command.",
+      "exec refused: unknown flag -o. Form: curl [-X GET|HEAD|OPTIONS|POST|PUT|PATCH|DELETE] [-H 'Name: value']... [--json JSON] [-d JSON] [-L] [--max-time SECONDS] [--max-filesize BYTES] [--data-urlencode name=value]... [-F name=value]... URL http(s), body JSON unless a non-JSON Content-Type header is given, or form fields. Body and form flags need -X. Redirects are not followed without -L. Next: rewrite it in the grammar; set outsideSubset only if no form can do the job.",
   },
   {
     id: 'exec-review-curl-rule-refused',
