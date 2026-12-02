@@ -420,7 +420,7 @@ func kubectlOutput(argv []string) (format string, ok bool) {
 	return format, true
 }
 
-// withOutputJSON adds a final --output=json (last value wins in kubectl), placed before any `--`.
+// withOutputJSON adds a final -o json (last value wins in kubectl), placed before any `--`.
 func withOutputJSON(argv []string) []string {
 	at := len(argv)
 	for i, a := range argv {
@@ -430,7 +430,7 @@ func withOutputJSON(argv []string) []string {
 		}
 	}
 	out := append([]string(nil), argv[:at]...)
-	out = append(out, "--output=json")
+	out = append(out, "-o", "json")
 	return append(out, argv[at:]...)
 }
 
@@ -447,7 +447,7 @@ func secretKinds(arg string) bool {
 	return false
 }
 
-// SecretOutput rewrites a kubectl get of Secrets so values can be redacted: a final --output=json overrides
+// SecretOutput rewrites a kubectl get of Secrets so values can be redacted: a final -o json overrides
 // -o yaml in any spelling, and force (a select or keep filter reads the output) adds it when no format is
 // given. The bool says the output is JSON that RedactSecrets must clean; false leaves a table, which holds
 // no values. An argv the parser rejects fails closed as JSON.

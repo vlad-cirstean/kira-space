@@ -58,9 +58,9 @@
             "source": {
               "client": "claude-code",
               "kind": "script",
-              "mcp": "api",
+              "mcp": "exec",
               "request": "GET {{base_url}}/users",
-              "tool": "api_request"
+              "tool": "exec"
             },
             "type": "string"
           }
@@ -227,9 +227,9 @@
             "source": {
               "client": "claude-code",
               "kind": "script",
-              "mcp": "api",
+              "mcp": "exec",
               "request": "GET {{base_url}}/users",
-              "tool": "api_request"
+              "tool": "exec"
             },
             "type": "string"
           }
