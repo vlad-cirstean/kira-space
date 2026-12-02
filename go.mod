@@ -37,7 +37,7 @@ require (
 	github.com/keybase/go-keychain v0.0.1
 	github.com/matoous/go-nanoid/v2 v2.1.0
 	github.com/moby/moby/api v1.57.0
-	github.com/moby/moby/client v0.6.2
+	github.com/moby/moby/client v0.6.3
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	github.com/pingcap/tidb/pkg/parser v0.0.0-20261202144550-6cc48a0c6397
 	github.com/redis/go-redis/v9 v9.24.1
