@@ -8,11 +8,12 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/cliprobe"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// alwaysGitLocator is a gitclient.Locator fake that always reports the real "git" on PATH as
+// alwaysGitLocator is a cliprobe.Locator fake that always reports the real "git" on PATH as
 // found — handleSearchRun (like handleGraphLoadMore/handleGraphStream) resolves its own gitPath
 // through Discovery.Status independently of conn.Open's own raw-gitPath bypass (smokeConn's
 // own doc comment), so a search.run end-to-end test needs a Discovery that succeeds,
@@ -29,7 +30,7 @@ func searchSmokeConn(t *testing.T, dir string) (Handlers, string) {
 	t.Helper()
 	return smokeConn(t, gitsession.ConnID("search-rpc-test-conn"), dir, smokeConnOpts{
 		discovery: func(runner gitclient.Runner) *gitclient.Discovery {
-			return gitclient.NewDiscovery(alwaysGitLocator{}, runner, gitclient.NewRealClock())
+			return gitclient.NewDiscovery(alwaysGitLocator{}, runner, cliprobe.NewRealClock())
 		},
 	})
 }

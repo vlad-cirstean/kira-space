@@ -2,16 +2,14 @@ package gitclient
 
 import (
 	"context"
-	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strconv"
 	"strings"
-	"sync"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/cliprobe"
 	"github.com/kirathecat/kira-studio/internal/toolexec"
 )
 
@@ -40,16 +38,6 @@ type GitStatus struct {
 	Reason    string   `json:"reason,omitempty"`
 }
 
-// Locator resolves a candidate git binary path via one platform's own probe order, without
-// running or validating it — Discovery.Status (below) is what runs --version and enforces
-// RequiredVersion. Kept separate from Discovery so the per-platform strategy is a small,
-// independently fakeable seam (darwinLocator's own test never has to run a real --version).
-type Locator interface {
-	// Locate returns the first usable candidate, and the full list of paths considered (in probe
-	// order) either way — notFound's own Probed field is exactly this list on a miss.
-	Locate(configuredPath string) (path string, probed []string, found bool)
-}
-
 // clToolsShim is the Xcode Command Line Tools' own git shim — the one path D3's own trap is
 // about. It is filepath.Clean'd on both sides of every comparison below so a caller-supplied
 // git.path of "/usr/bin/git/" or similar still matches.
@@ -70,7 +58,7 @@ type darwinLocator struct {
 
 // NewDarwinLocator returns the real macOS Locator: exec.LookPath, os.Stat, and a real
 // `xcode-select -p` probe for the Command Line Tools gate.
-func NewDarwinLocator() Locator {
+func NewDarwinLocator() cliprobe.Locator {
 	return &darwinLocator{lookPath: exec.LookPath, stat: os.Stat, cltsInstalled: commandLineToolsInstalled}
 }
 
@@ -92,18 +80,20 @@ func (l *darwinLocator) Locate(configuredPath string) (string, []string, bool) {
 		}
 	}
 
-	if resolved, err := l.lookPath("git"); err == nil && filepath.Clean(resolved) != clToolsShim {
-		probed = append(probed, resolved)
-		return resolved, probed, true
-	}
-	probed = append(probed, "git (on PATH)")
-
-	for _, dir := range []string{"/opt/homebrew/bin", "/usr/local/bin"} {
-		candidate := filepath.Join(dir, "git")
-		probed = append(probed, candidate)
-		if toolexec.IsExecutable(l.stat, candidate) {
-			return candidate, probed, true
+	// A PATH hit on the CL Tools shim counts as a miss: the gated step below decides on it.
+	lookPath := func(name string) (string, error) {
+		resolved, err := l.lookPath(name)
+		if err == nil && filepath.Clean(resolved) == clToolsShim {
+			return "", exec.ErrNotFound
 		}
+		return resolved, err
+	}
+	path, more, found := cliprobe.PathLocator{
+		Name: "git", Candidates: cliprobe.HomebrewPaths("git"), LookPath: lookPath, Stat: l.stat,
+	}.Locate("")
+	probed = append(probed, more...)
+	if found {
+		return path, probed, true
 	}
 
 	if l.cltsInstalled() {
@@ -129,81 +119,21 @@ func (u unsupportedLocator) Locate(string) (string, []string, bool) {
 
 // NewPlatformLocator selects D3's named per-platform strategy on runtime.GOOS — only darwin is
 // implemented (docs/HISTORY.md (v1.3), "macOS only").
-func NewPlatformLocator() Locator {
+func NewPlatformLocator() cliprobe.Locator {
 	if runtime.GOOS == "darwin" {
 		return NewDarwinLocator()
 	}
 	return unsupportedLocator{platform: runtime.GOOS}
 }
 
-// pathLocator is NewHostLocator's non-macOS probe: the configured path, then PATH.
-type pathLocator struct{}
-
-func (pathLocator) Locate(configuredPath string) (string, []string, bool) {
-	var probed []string
-	if configuredPath != "" {
-		probed = append(probed, configuredPath)
-		if toolexec.IsExecutable(os.Stat, configuredPath) {
-			return configuredPath, probed, true
-		}
-	}
-	if resolved, err := exec.LookPath("git"); err == nil {
-		return resolved, append(probed, resolved), true
-	}
-	return "", append(probed, "git (on PATH)"), false
-}
-
 // NewHostLocator is the locator for builds that run real git off macOS, the -tags server sandbox
 // build and the flow-test harness: the macOS probe order on darwin, the configured path then PATH
 // elsewhere. Never used by a shipped build.
-func NewHostLocator() Locator {
+func NewHostLocator() cliprobe.Locator {
 	if runtime.GOOS == "darwin" {
 		return NewDarwinLocator()
 	}
-	return pathLocator{}
-}
-
-// parseGitVersion extracts the dotted version token from `git --version`'s stdout — "git version
-// 2.42.0" or "git version 2.42.0 (Apple Git-135)" on macOS. strings.Fields is the whole parser
-// (§0.2: anything more than this is P2's porcelain-parsing territory, not P1's).
-func parseGitVersion(output string) (string, bool) {
-	fields := strings.Fields(output)
-	if len(fields) < 3 || fields[0] != "git" || fields[1] != "version" {
-		return "", false
-	}
-	return fields[2], true
-}
-
-// versionTriple parses the leading digits of up to the first three dot-separated segments,
-// tolerating a trailing non-numeric suffix a real build sometimes carries (e.g. "2.38.0.windows.1"
-// truncates cleanly at the third segment; "2.38.0-rc1"'s third segment reads its leading "0").
-func versionTriple(v string) [3]int {
-	var out [3]int
-	segments := strings.SplitN(v, ".", 4)
-	for i := 0; i < 3 && i < len(segments); i++ {
-		digits := segments[i]
-		for j, r := range digits {
-			if r < '0' || r > '9' {
-				digits = digits[:j]
-				break
-			}
-		}
-		if n, err := strconv.Atoi(digits); err == nil {
-			out[i] = n
-		}
-	}
-	return out
-}
-
-// versionLess reports whether a < b as dotted-numeric versions.
-func versionLess(a, b string) bool {
-	ta, tb := versionTriple(a), versionTriple(b)
-	for i := 0; i < 3; i++ {
-		if ta[i] != tb[i] {
-			return ta[i] < tb[i]
-		}
-	}
-	return false
+	return cliprobe.NewPathLocator("git")
 }
 
 // discoveryTTL bounds how long a resolved GitStatus is trusted before Status re-probes — long
@@ -213,60 +143,27 @@ func versionLess(a, b string) bool {
 const discoveryTTL = 30 * time.Second
 
 // Discovery is D3 end to end: Locate a candidate, run --version on it, and classify the result
-// into GitStatus — cached per configuredPath for discoveryTTL via Clock (D2), so a fake clock can
+// into GitStatus — cached per configuredPath for discoveryTTL via the Clock, so a fake clock can
 // prove both "cached within the window" and "re-probed after it" without a real sleep.
 type Discovery struct {
-	locator Locator
+	locator cliprobe.Locator
 	runner  Runner
-	clock   Clock
-
-	mu               sync.Mutex
-	cachedAt         time.Time
-	cachedConfigured string
-	cachedHasValue   bool
-	cached           GitStatus
+	cache   *cliprobe.Cache[GitStatus]
 }
 
 // NewDiscovery constructs a Discovery over the given Locator/Runner/Clock — all three D2 seams,
 // so a test can fake any combination independently.
-func NewDiscovery(locator Locator, runner Runner, clock Clock) *Discovery {
-	return &Discovery{locator: locator, runner: runner, clock: clock}
+func NewDiscovery(locator cliprobe.Locator, runner Runner, clock cliprobe.Clock) *Discovery {
+	return &Discovery{
+		locator: locator, runner: runner,
+		cache: cliprobe.NewCache(clock, func(GitStatus) time.Duration { return discoveryTTL }),
+	}
 }
 
 // Status resolves and classifies git for configuredPath (the git.path setting's current value,
 // "" meaning "use discovery" — OQ-2), reusing a cached result within discoveryTTL.
 func (d *Discovery) Status(ctx context.Context, configuredPath string) GitStatus {
-	d.mu.Lock()
-	if d.cachedHasValue && d.cachedConfigured == configuredPath &&
-		d.clock.Now().Sub(d.cachedAt) < discoveryTTL {
-		cached := d.cached
-		d.mu.Unlock()
-		return cached
-	}
-	d.mu.Unlock()
-
-	status := d.probe(ctx, configuredPath)
-
-	// A disconnect reliably cancels an in-flight repo.open's ctx, where it
-	// used to usually race and lose, which made this bug deterministic rather than latent. A
-	// caller-cancelled ctx kills the --version probe mid-flight, and probe() used to have no way
-	// to tell that apart from "git itself is unusable" — so it got cached process-wide for
-	// discoveryTTL, poisoning every OTHER connection's app.init/repo.open for up to 30s over an
-	// event that says nothing about git at all. Skip the cache write when the CALLER's own ctx
-	// (not probeCtx's own 5s sub-timeout, which is a real "git took too long" signal worth
-	// caching) was cancelled out from under this probe — the next caller, with its own fresh ctx,
-	// deserves a real probe, not this one's leftovers.
-	if errors.Is(ctx.Err(), context.Canceled) {
-		return status
-	}
-
-	d.mu.Lock()
-	d.cached = status
-	d.cachedAt = d.clock.Now()
-	d.cachedConfigured = configuredPath
-	d.cachedHasValue = true
-	d.mu.Unlock()
-	return status
+	return d.cache.Get(ctx, configuredPath, func(ctx context.Context) GitStatus { return d.probe(ctx, configuredPath) })
 }
 
 // versionProbeTimeout bounds the --version probe: the caller's own ctx has no
@@ -281,33 +178,28 @@ func (d *Discovery) probe(ctx context.Context, configuredPath string) GitStatus 
 		return GitStatus{Kind: "notFound", Probed: probed}
 	}
 
-	probeCtx, cancel := context.WithTimeout(ctx, versionProbeTimeout)
-	defer cancel()
-	res, err := Run(probeCtx, d.runner, path, Spec{Args: []string{"--version"}, ReadOnly: true})
-	if errors.Is(probeCtx.Err(), context.DeadlineExceeded) {
-		return GitStatus{Kind: "unusable", Path: path, Reason: "git --version did not respond within 5s"}
-	}
-	// The caller's own ctx (not probeCtx's 5s sub-timeout above) was cancelled mid-probe — the
-	// killed process's exit code/error below says nothing about whether git itself works, so
-	// don't report it as though it did (Status's own caller-cancelled check is what keeps this
-	// out of the 30s cache; this just keeps the immediate Reason honest for anyone who logs it).
-	if errors.Is(ctx.Err(), context.Canceled) {
-		return GitStatus{Kind: "unusable", Path: path, Reason: "the request was cancelled"}
-	}
-	if err != nil {
+	res, fault, err := cliprobe.Step(ctx, versionProbeTimeout, func(ctx context.Context) (cliprobe.Output, error) {
+		res, err := Run(ctx, d.runner, path, Spec{Args: []string{"--version"}, ReadOnly: true})
+		return cliprobe.Output{Stdout: res.Stdout, Stderr: res.Stderr, ExitCode: res.ExitCode}, err
+	})
+	switch fault {
+	case cliprobe.FaultTimeout:
+		return GitStatus{Kind: "unusable", Path: path, Reason: cliprobe.TimeoutReason("git --version", versionProbeTimeout)}
+	case cliprobe.FaultCancelled:
+		return GitStatus{Kind: "unusable", Path: path, Reason: cliprobe.ReasonCancelled}
+	case cliprobe.FaultStart:
 		return GitStatus{Kind: "unusable", Path: path, Reason: err.Error()}
-	}
-	if res.ExitCode != 0 {
+	case cliprobe.FaultExit:
 		return GitStatus{Kind: "unusable", Path: path, Reason: strings.TrimSpace(string(res.Stderr))}
 	}
-	version, ok := parseGitVersion(string(res.Stdout))
+	version, ok := cliprobe.ParseVersionLine(string(res.Stdout), "git")
 	if !ok {
 		return GitStatus{
 			Kind: "unusable", Path: path,
 			Reason: "could not parse `git --version` output: " + strings.TrimSpace(string(res.Stdout)),
 		}
 	}
-	if versionLess(version, RequiredVersion) {
+	if cliprobe.VersionLess(version, RequiredVersion) {
 		return GitStatus{
 			Kind: "tooOld", Path: path, Detected: version, Required: RequiredVersion,
 			SettingID: GitPathSettingID,

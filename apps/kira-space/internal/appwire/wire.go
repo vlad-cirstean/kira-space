@@ -18,6 +18,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/buildinfo"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/cliprobe"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/configsync"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitaskpass"
@@ -322,10 +323,10 @@ func newOpLog(repositories *repos.Repos) *oplog.Log {
 }
 
 // wireGit builds the git runner, discovery (over locator), session registry and router.
-func wireGit(repositories *repos.Repos, locator gitclient.Locator, hosts *githost.Registry, crSync gitsession.CRSyncConfig, repoFiles *repocfg.Store) gitWired {
+func wireGit(repositories *repos.Repos, locator cliprobe.Locator, hosts *githost.Registry, crSync gitsession.CRSyncConfig, repoFiles *repocfg.Store) gitWired {
 	opLog := newOpLog(repositories)
 	gitRunner := oplog.NewRecordingRunner(gitclient.NewExecRunner(), opLog)
-	gitDiscovery := gitclient.NewDiscovery(locator, gitRunner, gitclient.NewRealClock())
+	gitDiscovery := gitclient.NewDiscovery(locator, gitRunner, cliprobe.NewRealClock())
 	gitRegistry := gitsession.NewRegistry(gitRunner)
 	if hosts != nil {
 		gitRegistry.Hosts = githost.Selector{Registry: hosts}
