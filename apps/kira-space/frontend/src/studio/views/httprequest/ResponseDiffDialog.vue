@@ -353,7 +353,7 @@ onUnmounted(() => {
               }}</InlineState>
               <div
                 ref="mergeHostRef"
-                class="diff-merge-host flex-1 min-h-0 overflow-auto"
+                class="flex-1 min-h-0 overflow-auto [&_.monaco-diff-editor]:h-full"
                 data-testid="http-diff-merge"
               ></div>
             </template>
@@ -363,13 +363,3 @@ onUnmounted(() => {
     </DialogContent>
   </Dialog>
 </template>
-
-<style scoped>
-@reference "@theme/base.css";
-/* P110 I2-17: header status colors moved to headerStatusClass (CHANGE_TONE) on the status span.
-   `.diff-merge-host` stays a bare marker to anchor this :deep() rule -- can't be expressed as a
-   template utility since it targets a child Monaco renders into the ref'd div. */
-.diff-merge-host :deep(.monaco-diff-editor) {
-  @apply h-full;
-}
-</style>
