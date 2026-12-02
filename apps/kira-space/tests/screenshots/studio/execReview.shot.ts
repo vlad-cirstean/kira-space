@@ -30,46 +30,55 @@ const origin = {
   task: STORY.taskTitle,
 };
 
-const exec = () => contract<ApprovalItem>('dbmcp-exec', 'destructive');
 const execDocker = () => contract<ApprovalItem>('dbmcp-exec-cli', 'dockerRunMount');
 const execGh = () => contract<ApprovalItem>('dbmcp-exec-cli', 'ghMerge');
 const execCurl = () => contract<ApprovalItem>('dbmcp-exec', 'curlWrite');
 
-interface Stage {
-  binary: string;
-  summary: string;
-  details: { label: string; value: string }[];
-  argv: string[] | null;
-}
-
-function kubectlItem(id: string, effect: 'read' | 'write', stage: Stage): ApprovalItem {
-  const base = exec();
+// A kubectl card from the flow contract, its context and server rewritten for the story.
+function kubectlItem(id: string, scenario: string): ApprovalItem {
+  const text = JSON.stringify(contract<ApprovalItem>('dbmcp-exec', scenario)).replaceAll(
+    'kind-dev',
+    STAGING,
+  );
+  const base = JSON.parse(text) as ApprovalItem;
+  const target = { ...base.target, location: SERVER } as ApprovalItem['target'];
   return liveItem(
     {
       ...base,
       id: `exec.run:${id}`,
       origin,
-      target: { color: '', kind: 'kubernetes', location: SERVER, name: STAGING, readOnly: false },
-      operation: { class: effect, tone: effect === 'read' ? 'neutral' : 'caution' },
-      payload: {
-        ...(base.payload as Rec),
-        effect,
-        declared: effect,
-        summary: stage.summary,
-        context: STAGING,
-        server: SERVER,
-        stages: [[{ ...stage, binary: 'kubectl', effect }]],
-      },
+      target,
+      payload: { ...(base.payload as Rec), server: SERVER },
     } as ApprovalItem,
     1800,
     CAPTURE_NOW,
   );
 }
 
+// The curl stage's view from the contract, with the story method, URL and body swapped in.
+function curlStage(method: 'GET' | 'POST') {
+  const stage = (execCurl().payload as { stages: { view: { tokens: Rec[] } }[][] }).stages[0][0];
+  const url = method === 'GET' ? `${ORIGIN}/v1/exports/exp-2026-09` : `${ORIGIN}/v1/exports`;
+  const tokens = stage.view.tokens
+    .filter((tk) => method === 'POST' || tk.group !== 4)
+    .map((tk) => {
+      if (tk.group === 1 && tk.kind === 'value') return { ...tk, text: method };
+      if (tk.group === 2 && tk.kind === 'value') return { ...tk, text: url };
+      if (tk.kind === 'body') return { ...tk, text: `'{"month":"2026-09"}'` };
+      return tk;
+    });
+  const raw = tokens.reduce(
+    (acc, tk, i) => `${acc}${i > 0 && !tk.join ? ' ' : ''}${tk.text as string}`,
+    '',
+  );
+  return { raw, view: { raw, tokens } };
+}
+
 function curlItem(id: string, method: 'GET' | 'POST'): ApprovalItem {
   const base = execCurl();
   const req = (base.payload as Rec).request as Rec;
   const effect = method === 'GET' ? 'read' : 'write';
+  const { raw: curlRaw, view: curlView } = curlStage(method);
   const url = method === 'GET' ? `${ORIGIN}/v1/exports/exp-2026-09` : `${ORIGIN}/v1/exports`;
   const body =
     method === 'GET'
@@ -104,7 +113,8 @@ function curlItem(id: string, method: 'GET' | 'POST'): ApprovalItem {
               binary: 'curl',
               effect,
               summary: `${method} ${API_HOST}`,
-              argv: null,
+              raw: curlRaw,
+              view: curlView,
               details: [
                 { label: 'Method', value: method },
                 { label: 'Host', value: API_HOST },
@@ -129,36 +139,16 @@ function curlItem(id: string, method: 'GET' | 'POST'): ApprovalItem {
   );
 }
 
-const kubectlRead = (): ApprovalItem =>
-  kubectlItem('story-read', 'read', {
-    binary: 'kubectl',
-    summary: 'List pods in orders',
-    details: [
-      { label: 'Context', value: STAGING },
-      { label: 'Namespace', value: 'orders' },
-    ],
-    argv: ['kubectl', 'get', 'pods', '-n', 'orders', '--context', STAGING],
-  });
-const kubectlWrite = (): ApprovalItem =>
-  kubectlItem('story-write', 'write', {
-    binary: 'kubectl',
-    summary: 'Scale deployment orders-api to 3 replicas',
-    details: [
-      { label: 'Context', value: STAGING },
-      { label: 'Namespace', value: 'orders' },
-    ],
-    argv: [
-      'kubectl',
-      'scale',
-      'deployment/orders-api',
-      '--replicas',
-      '3',
-      '-n',
-      'orders',
-      '--context',
-      STAGING,
-    ],
-  });
+const kubectlRead = (): ApprovalItem => kubectlItem('story-read', 'readCard');
+const kubectlWrite = (): ApprovalItem => kubectlItem('story-write', 'scale');
+// P778: an unsupported kubectl command with notes on its risky flags.
+const kubectlOutsideNotes = (): ApprovalItem => kubectlItem('story-outside', 'outsideNotes');
+// P778: a git worktree remove, from the ADE flow contract.
+const gitRemove = (): ApprovalItem =>
+  cliCard(
+    contract<ApprovalItem>('ade-git-exec', 'ApprovalsService.List#worktreeRemove'),
+    'story-git',
+  );
 
 // P774: docker and gh cards from the flow contract, with the story origin.
 const cliCard = (base: ApprovalItem, id: string): ApprovalItem =>
@@ -181,8 +171,8 @@ const curlKeep = (): ApprovalItem => {
   return { ...base, payload: { ...(base.payload as Rec), keeps: ['login'] } } as ApprovalItem;
 };
 
-const CARDS: { id: string; item: () => ApprovalItem; contains: string }[] = [
-  { id: 'exec-review-kubectl-read-exec', item: kubectlRead, contains: 'List pods' },
+const CARDS: { id: string; item: () => ApprovalItem; contains: string; raw?: boolean }[] = [
+  { id: 'exec-review-kubectl-read-exec', item: kubectlRead, contains: 'Get pods' },
   { id: 'exec-review-kubectl-write-exec', item: kubectlWrite, contains: 'Scale deployment' },
   { id: 'exec-review-curl-read-exec', item: () => curlItem('story-get', 'GET'), contains: 'GET' },
   {
@@ -194,6 +184,23 @@ const CARDS: { id: string; item: () => ApprovalItem; contains: string }[] = [
   { id: 'exec-review-keep', item: curlKeep, contains: 'Keeps' },
   { id: 'exec-review-docker-run', item: dockerRun, contains: 'Run alpine' },
   { id: 'exec-review-gh-merge', item: ghMerge, contains: 'Merge pull request' },
+  { id: 'exec-review-git-remove', item: gitRemove, contains: 'Remove worktree' },
+  {
+    id: 'exec-review-kubectl-outside-notes',
+    item: kubectlOutsideNotes,
+    contains: 'Unclassified',
+  },
+  // P778: the raw command opened, for every card that folds it away.
+  { id: 'exec-review-kubectl-write-raw', item: kubectlWrite, contains: 'Scale', raw: true },
+  { id: 'exec-review-docker-run-raw', item: dockerRun, contains: 'Run alpine', raw: true },
+  { id: 'exec-review-gh-merge-raw', item: ghMerge, contains: 'Merge pull request', raw: true },
+  { id: 'exec-review-git-remove-raw', item: gitRemove, contains: 'Remove worktree', raw: true },
+  {
+    id: 'exec-review-curl-write-raw',
+    item: () => curlItem('story-post', 'POST'),
+    contains: 'POST',
+    raw: true,
+  },
 ];
 
 for (const card of CARDS) {
@@ -204,6 +211,7 @@ for (const card of CARDS) {
     await expect(el).toContainText(card.contains);
     await win.clock.setFixedTime(CAPTURE_NOW + 1000);
     await expandApprovalsDialog(win);
+    if (card.raw) await win.locator(t('exec-approval-raw-toggle')).click();
     await captureCrop(win, {
       id: card.id,
       kind: 'floating',
