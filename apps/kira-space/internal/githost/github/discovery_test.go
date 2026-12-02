@@ -119,7 +119,7 @@ func TestDiscovery_ProbeOrder_VersionBeforeAuth(t *testing.T) {
 // versionProbeTimeout/authProbeTimeout) while the --version probe is in flight must not poison the
 // 30s cache with a "not found" verdict for every OTHER caller's Status(host). Without the fix,
 // fakeRunner's blockOnCtx path returning ctx.Err()
-// (context.Canceled) landed in the generic `err != nil` branch, got cached under notOKTTL, and the
+// (context.Canceled) landed in the generic `err != nil` branch, got cached under the not-ok TTL, and the
 // fresh, uncancelled caller below would be served that poisoned entry instead of triggering its
 // own probe.
 func TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable(t *testing.T) {

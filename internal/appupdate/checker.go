@@ -46,7 +46,7 @@ const (
 	requestTimeout = 10 * time.Second // githost/github's own apiTimeout, same reasoning
 )
 
-// okInterval/failureInterval mirror githost/github/discovery.go's own okTTL/notOKTTL split: a good
+// okInterval/failureInterval mirror apps/kira-space/internal/cliprobe/cache.go's OKTTL/NotOKTTL split: a good
 // answer is worth holding for a long time, a failure is worth retrying sooner.
 const (
 	okInterval      = 6 * time.Hour
