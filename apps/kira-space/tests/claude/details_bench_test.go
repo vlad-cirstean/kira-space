@@ -712,6 +712,12 @@ func storedProof(f *adeFixture, taskID string, board *benchBoardR, want string) 
 			}
 			_ = json.Unmarshal(st.Data, &dg)
 			ss.Text = dg.Source
+		case "markdown":
+			var md struct {
+				Text string `json:"text"`
+			}
+			_ = json.Unmarshal(st.Data, &md)
+			ss.Text = md.Text
 		default:
 			ss.Text = string(st.Data)
 		}
@@ -741,12 +747,14 @@ func seedProofR(t *testing.T, dir string, rows int) {
 	}
 	writeFile(t, filepath.Join(dir, "totals.json"), string(totals))
 	var flow strings.Builder
+	flow.WriteString("      ```mermaid\n")
 	for _, l := range strings.Split(strings.TrimSpace(string(mustRead(t, filepath.Join(src, "flow.mmd")))), "\n") {
 		flow.WriteString("      " + l + "\n")
 	}
+	flow.WriteString("      ```\n")
 	writeFile(t, filepath.Join(dir, "proof.md"), "---\nname: Orders match ledger\nsummary: All "+strconv.Itoa(n)+" orders of the day match their ledger lines on id and total.\nsteps:\n"+
 		"  - id: totals\n    description: Orders and ledger agree on all "+strconv.Itoa(n)+" rows\n    view: table\n    data: totals.json\n"+
-		"  - id: flow\n    description: The matching path the reconcile command follows\n    view: diagram\n    inline: |\n"+flow.String()+
+		"  - id: flow\n    description: The matching path the reconcile command follows\n    view: markdown\n    inline: |\n"+flow.String()+
 		"  - id: why\n    description: Why the match holds and what a late edit does\n    view: document\n    data: explain.json\n---\n")
 }
 

@@ -68,6 +68,9 @@ func checkJPEG(raw []byte) error {
 	return nil
 }
 
+// isFlowView is the flow step's view: diagram in arm T's frozen schema, markdown in arm R.
+func isFlowView(v string) bool { return v == "diagram" || v == "markdown" }
+
 var proofViews = []string{"table", "document", "keyvalue", "chart", "diagram", "image"}
 
 // ---- arm T: kira-studio proof_save stub with today's schema ----
@@ -299,6 +302,8 @@ type spikeBranchInfo struct {
 	Branch   string             `json:"branch"`
 	Worktree string             `json:"worktree"`
 	Setup    agentmcp.SetupInfo `json:"setup"`
+	// Next is required by the frozen baseline's task_info schema.
+	Next string `json:"next"`
 }
 
 func (s *spikeSpace) info(wait time.Duration) spikeBranchInfo {
