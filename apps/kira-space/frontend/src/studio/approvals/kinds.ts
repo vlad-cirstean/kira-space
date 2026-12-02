@@ -396,12 +396,19 @@ function execVerdict(item: ApprovalItem): ApprovalVerdict {
   };
 }
 
-// The docker endpoint or gh host, the request host for curl. The target name in the header already says
-// the context or repository.
+// The CLI chip (the body names no binary), then the docker endpoint or gh host; the request host for curl. The
+// target name in the header already says the context or repository.
 function execWhere(item: ApprovalItem): ApprovalWherePart[] {
   const p = execPayloadSchema.parse(item.payload);
   if (p.request) return [{ text: p.request.host, label: 'host', data: true }];
-  return p.server ? [{ text: p.server, label: 'server', data: true }] : [];
+  return execTool(p.stage?.binary, p.server);
+}
+
+function execTool(binary: string | undefined, server: string): ApprovalWherePart[] {
+  const out: ApprovalWherePart[] = [];
+  if (binary) out.push({ text: binary, label: 'tool', data: true });
+  if (server) out.push({ text: server, label: 'server', data: true });
+  return out;
 }
 
 // P520: Studio's approval kinds (internal/approvals Kind* constants). Each maps a subject to its
@@ -490,7 +497,7 @@ export function studioApprovalKinds(): ApprovalKinds {
       where: (item) => {
         const p = execResponsePayloadSchema.parse(item.payload);
         if (p.response) return [{ text: p.response.host, label: 'host', data: true }];
-        return p.server ? [{ text: p.server, label: 'server', data: true }] : [];
+        return execTool(p.tool, p.server);
       },
       targetData: true,
       labels: () => ({

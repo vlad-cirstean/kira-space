@@ -8,15 +8,15 @@ import ApprovalDetailItem from '@workbench/approvals/ApprovalDetailItem.vue';
 import ApprovalDetails from '@workbench/approvals/ApprovalDetails.vue';
 import { computed } from 'vue';
 import ApiRequestView from './ApiRequestView.vue';
-import ExecCommandView from './ExecCommandView.vue';
+import ExecFields from './ExecFields.vue';
 import ExecRawCommand from './ExecRawCommand.vue';
 import KeptVariablesPanel from './KeptVariablesPanel.vue';
 import UserInputsPanel from './UserInputsPanel.vue';
 
 // What the agent would run: the command text when it is outside the supported subset (with the notes a
-// lexical match finds), otherwise the one formatted command (flags with their notes, redirect line) with its
-// raw line collapsed beneath and, for curl, the masked request with the raw line beneath. A command whose
-// view could not be built shows its raw line open.
+// lexical match finds), otherwise the command as typed fields (a note under the value it explains) with its
+// raw line collapsed beneath and, for curl, the masked request, the fields it adds and the raw line beneath.
+// A command whose view could not be built shows its raw line open.
 const props = defineProps<{ item: ApprovalItem }>();
 
 const payload = computed(() => execPayloadSchema.parse(props.item.payload));
@@ -56,12 +56,7 @@ const pairName = (field: 'header' | 'query' | 'form', index: number): string => 
     </ApprovalBox>
     <template v-else>
       <ApprovalBox v-if="stage && !isCurl" testid="exec-approval-box-command">
-        <ExecCommandView
-          v-if="stage.view"
-          :view="stage.view"
-          layout="lines"
-          testid="exec-approval-command"
-        />
+        <ExecFields v-if="stage.view" :fields="stage.view.fields" prefix="exec-approval" />
         <ApprovalCode v-else data-testid="exec-approval-raw">{{ stage.raw }}</ApprovalCode>
         <ExecRawCommand v-if="stage.view" :view="stage.view" />
       </ApprovalBox>
@@ -76,6 +71,11 @@ const pairName = (field: 'header' | 'query' | 'form', index: number): string => 
           :body="payload.request.body"
           :variables="payload.request.variables"
           :kept="payload.request.kept"
+        />
+        <ExecFields
+          v-if="stage?.view?.fields.length"
+          :fields="stage.view.fields"
+          prefix="exec-approval"
         />
         <ExecRawCommand v-if="stage?.view" :view="stage.view" />
       </ApprovalBox>

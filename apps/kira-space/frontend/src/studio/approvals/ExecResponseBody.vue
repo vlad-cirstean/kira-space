@@ -9,14 +9,15 @@ import QueryState from '@workbench/components/QueryState.vue';
 import { computed } from 'vue';
 import { indentJson } from '../beautify';
 import ApiRequestView from './ApiRequestView.vue';
-import ExecCommandView from './ExecCommandView.vue';
+import ExecFields from './ExecFields.vue';
+import ExecRawCommand from './ExecRawCommand.vue';
 import FlushEditor from './FlushEditor.vue';
 import { usePendingResponse } from './pendingResponse';
 import ResultReview from './ResultReview.vue';
 import StagedKeepList from './StagedKeepList.vue';
 
 // The held exec output: exactly what the agent gets on Send. curl shows its request as the card did,
-// kubectl its command. Every byte shown comes from the pending-response query, never from the payload.
+// the other binaries their command as fields. Every byte shown comes from the pending-response query, never from the payload.
 const props = defineProps<{ item: ApprovalItem }>();
 
 const payload = computed(() => execResponsePayloadSchema.parse(props.item.payload));
@@ -54,12 +55,10 @@ const views = [
             :variables="payload.response.request.variables"
             :kept="payload.response.request.kept"
           />
-          <ExecCommandView
-            v-else-if="payload.view"
-            :view="payload.view"
-            layout="lines"
-            testid="exec-review-command"
-          />
+          <template v-else-if="payload.view">
+            <ExecFields :fields="payload.view.fields" prefix="exec-review" />
+            <ExecRawCommand :view="payload.view" prefix="exec-review" />
+          </template>
         </template>
         <template #view-result>
           <FieldError v-if="failed" class="whitespace-pre-wrap" data-testid="exec-review-result">{{

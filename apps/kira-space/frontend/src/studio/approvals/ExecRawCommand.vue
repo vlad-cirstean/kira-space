@@ -4,11 +4,11 @@ import SectionHeading from '@theme/components/SectionHeading.vue';
 import { Collapsible, CollapsibleContent } from '@theme/components/ui/collapsible';
 import { t } from '@theme/i18n';
 import { ref } from 'vue';
-import ExecCommandView from './ExecCommandView.vue';
+import { tokenClass } from './execTokens';
 
-// The exact one-line command, collapsed: the formatted view above it is complete, so the raw text is for
-// checking it against a terminal.
-defineProps<{ view: ExecView }>();
+// The exact one-line command, collapsed: the fields above it are complete, so the raw text is for checking it
+// against a terminal. Every token paints with the theme syntax colours.
+withDefaults(defineProps<{ view: ExecView; prefix?: string }>(), { prefix: 'exec-approval' });
 
 const open = ref(false);
 </script>
@@ -20,11 +20,16 @@ const open = ref(false);
       collapsible
       :expanded="open"
       :label="t('studio.dbMcp.approval.exec.raw.label')"
-      data-testid="exec-approval-raw-toggle"
+      :data-testid="`${prefix}-raw-toggle`"
       @toggle="open = !open"
     />
     <CollapsibleContent>
-      <ExecCommandView :view="view" layout="inline" testid="exec-approval-raw" />
+      <div class="break-all font-data text-kira-md leading-normal" :data-testid="`${prefix}-raw`">
+        <template v-for="(tk, i) in view.tokens" :key="i"
+          ><template v-if="i > 0 && !tk.join">{{ ' ' }}</template
+          ><span :class="tokenClass(tk)" :data-token="tk.kind">{{ tk.text }}</span></template
+        >
+      </div>
     </CollapsibleContent>
   </Collapsible>
 </template>

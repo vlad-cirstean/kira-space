@@ -13001,23 +13001,20 @@
           }
         },
         "exec": {
-          "behaviourFlags": {
-            "label": "Behaviour flags"
-          },
           "declared": {
             "status": "Agent declared {effect}"
           },
           "destructive": {
             "label": "Destructive"
           },
+          "flagOn": {
+            "status": "On"
+          },
           "keep": {
             "label": "Keeps"
           },
           "notes": {
             "label": "Flag notes"
-          },
-          "outputFlags": {
-            "label": "Output flags"
           },
           "outside": {
             "hint": "Not a command Kira can read. The agent asked you to approve this exact command text.",
@@ -13031,9 +13028,6 @@
           },
           "select": {
             "label": "Return"
-          },
-          "targetFlags": {
-            "label": "Target flags"
           }
         },
         "exemption": {

@@ -304,8 +304,8 @@ export const apiRequestPayloadSchema = /*#__PURE__*/ z.object({
 });
 export type ApiRequestPayload = z.infer<typeof apiRequestPayloadSchema>;
 
-// The command a stage runs as display tokens in argv order (execcmd.View). A flag token and its value tokens
-// share `group`; `part` places a token on the head line, a flag line, the tail line or a redirect (`out`) line.
+// One display token of the raw one-line command, or of a field value (execcmd.Token). `join` glues a token to the
+// previous one; `number` appears in fields only.
 const execTokenSchema = /*#__PURE__*/ z.object({
   text: z.string(),
   kind: z.enum([
@@ -320,16 +320,27 @@ const execTokenSchema = /*#__PURE__*/ z.object({
     'sep',
     'cmd',
     'body',
+    'number',
   ]),
-  part: z.enum(['head', 'flag', 'tail', 'out']),
-  group: z.number().default(0),
-  role: z.enum(['target', 'behaviour', 'output']).optional(),
-  flag: z.string().optional(),
-  note: z.string().optional(),
   join: z.boolean().default(false),
 });
 export type ExecToken = z.infer<typeof execTokenSchema>;
+// One labelled fact of a command in card order (execcmd.Field). A value without parts is a boolean that is on;
+// its note explains a consequence of that value.
+const execFieldSchema = /*#__PURE__*/ z.object({
+  id: z.string(),
+  label: z.string(),
+  values: z.array(
+    z.object({
+      parts: z.array(execTokenSchema).default([]),
+      note: z.string().default(''),
+    }),
+  ),
+});
+export type ExecField = z.infer<typeof execFieldSchema>;
+// The command as the card shows it (execcmd.View): typed fields, and the raw one-line command as tokens.
 export const execViewSchema = /*#__PURE__*/ z.object({
+  fields: z.array(execFieldSchema).default([]),
   tokens: z.array(execTokenSchema),
   raw: z.string(),
 });
