@@ -306,10 +306,10 @@ type Wired struct {
 	// DbMcpSessions mints the per-session Kira Studio server grants; flows use it to open a Studio session.
 	DbMcpSessions *dbmcp.SessionPool
 	// Kept is the in-memory kept variable store; KeptVars is its Settings view's service.
-	Kept       *keptvars.Store
-	KeptVars   *bridge.KeptVarsService
-	Docker     *bridge.DockerService
-	Proof      *bridge.ProofService
+	Kept     *keptvars.Store
+	KeptVars *bridge.KeptVarsService
+	Docker   *bridge.DockerService
+	Proof    *bridge.ProofService
 	// ProofStore is the validation-proof store behind Proof and the DB MCP proof tools.
 	ProofStore *proof.Service
 	// OnWindowClosing are the Studio window-close hooks the shell runs.

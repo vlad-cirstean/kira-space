@@ -165,7 +165,7 @@ func TestPhoneApprovals(t *testing.T) {
 		Origin: approvals.Origin{Cwd: app.Work}, Payload: json.RawMessage(`{"statement":"select 1"}`)})
 	app.W.Approvals.Put(approvals.Item{ID: execID, Kind: approvals.KindExecRun, CreatedAt: putAt,
 		Origin: approvals.Origin{Cwd: app.Work}, Target: approvals.Target{Name: "git push", Location: app.Work},
-		Operation: approvals.Operation{Class: "request", Tone: "neutral"}, Reason: "request", Payload: json.RawMessage(`{"cwd":"`+app.Work+`"}`)})
+		Operation: approvals.Operation{Class: "request", Tone: "neutral"}, Reason: "request", Payload: json.RawMessage(`{"cwd":"` + app.Work + `"}`)})
 	defer app.W.Approvals.Remove(dbID)
 	defer app.W.Approvals.Remove(execID)
 

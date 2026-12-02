@@ -254,17 +254,6 @@ type responseItem struct {
 	Reason      string
 }
 
-func (f *fixture) responseItem(t *testing.T, it approvals.Item) responseItem {
-	t.Helper()
-	if it.Kind != approvals.KindAPIResponse {
-		t.Fatalf("item kind = %s, want api.response", it.Kind)
-	}
-	var p responseItem
-	if err := json.Unmarshal(it.Payload, &p); err != nil {
-		t.Fatal(err)
-	}
-	return p
-}
 
 func (f *fixture) keptValue(t *testing.T, name string) (keptvars.Entry, bool) {
 	t.Helper()

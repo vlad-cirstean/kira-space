@@ -92,7 +92,7 @@ type DbMcpPatch struct {
 	ExecReview       *map[string]execcmd.ReviewClasses `json:"execReview,omitempty"`
 	// KeptRetentionMinutes is range checked, 5 to 240.
 	KeptRetentionMinutes *int  `json:"keptRetentionMinutes,omitempty"`
-	Scripts           *bool `json:"scripts,omitempty"`
+	Scripts              *bool `json:"scripts,omitempty"`
 	ExecTool             *bool `json:"execTool,omitempty"`
 	// ExecUnknown is ask or deny.
 	ExecUnknown *string `json:"execUnknown,omitempty"`

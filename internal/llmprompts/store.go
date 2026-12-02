@@ -168,9 +168,35 @@ func (s *Store) refresh() {
 			s.doc = document{Version: fileVersion, Overrides: map[ID]*record{}}
 			s.corrupt = err.Error()
 			slog.Warn("llmprompts: overrides unreadable, using defaults", "scope", "llmprompts", "err", err)
+		} else {
+			s.pruneUnknown()
 		}
 	}
 	s.rebuild()
+}
+
+// pruneUnknown drops overrides of ids no entry has any more (a removed tool), so sync never meets
+// them. The file is rewritten once; a failed write keeps the pruned doc in memory. s.mu is held.
+func (s *Store) pruneUnknown() {
+	var gone []string
+	next := make(map[ID]*record, len(s.doc.Overrides))
+	for id, r := range s.doc.Overrides {
+		if byID[id] == nil {
+			gone = append(gone, string(id))
+			continue
+		}
+		next[id] = r
+	}
+	if len(gone) == 0 {
+		return
+	}
+	slices.Sort(gone)
+	slog.Info("llmprompts: dropping overrides of removed prompts", "scope", "llmprompts", "ids", gone)
+	doc := document{Version: fileVersion, Revision: s.doc.Revision + 1, Overrides: next}
+	if err := s.write(doc); err != nil {
+		slog.Warn("llmprompts: rewrite overrides", "scope", "llmprompts", "err", err)
+		s.doc = doc
+	}
 }
 
 func (s *Store) read() error {

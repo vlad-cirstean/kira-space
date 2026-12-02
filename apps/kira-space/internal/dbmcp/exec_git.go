@@ -140,4 +140,3 @@ func (r execRun) git() (*mcp.CallToolResult, any, error) {
 	text, cut := capUTF8(out.Stdout, execOutputMax)
 	return jsonResult(execOutput{ExitCode: out.ExitCode, Stdout: text, Stderr: out.Stderr, Truncated: cut, Kira: out.Notes})
 }
-

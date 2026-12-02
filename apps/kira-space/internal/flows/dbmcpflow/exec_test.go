@@ -39,7 +39,6 @@ func (k *execFixture) kubectlArgs(t *testing.T, n int) string {
 	return string(b)
 }
 
-
 func TestExecTool(t *testing.T) {
 	k := newExecFixture(t)
 	k.app.Scenario(fakeagent.Scenario{Kubectl: []fakeagent.KubectlRule{

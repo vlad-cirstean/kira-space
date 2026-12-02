@@ -763,7 +763,7 @@ var DbmcpInstructions = define(Entry{
 	TitleKey:   "llmPrompts.entry.dbmcpInstructions.title",
 	PurposeKey: "llmPrompts.entry.dbmcpInstructions.description",
 	UsedByKey:  "llmPrompts.entry.dbmcpInstructions.usedBy.body",
-	Default:    "Kira Studio. Start with `list`. A call may wait up to 10 minutes for approval. The user may hold a result for review; a withheld result is an error that says what already ran: never repeat that call. Temporary variables carry values between calls without passing through you: a later call uses {{plain.name}} or {{secret.name}} in `api_request`, or `params` in `run_query`.",
+	Default:    "Kira Studio. Start with `list`. A call may wait up to 10 minutes for approval. The user may hold a result for review; a withheld result is an error that says what already ran: never repeat that call. Temporary variables carry values between calls without passing through you: a later call uses {{plain.name}} or {{secret.name}} in `exec`, or `params` in `run_query`.",
 }, NoVars{})
 
 // DbmcpInstructionsScripts follows the instructions while agent scripts are on.
@@ -778,7 +778,7 @@ var DbmcpInstructionsScripts = define(Entry{
 // DbmcpToolList describes the list tool.
 var DbmcpToolList = define(Entry{
 	ID: "dbmcp.tool.list", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "list",
-	Default: "Lists what the user exposed and what each allows: connections (databases), clusters (Kubernetes), environments (HTTP variables), scripts, temp variables.",
+	Default: "Lists what the user exposed and what each allows: connections (databases), environments (HTTP variables), scripts, temp variables.",
 }, NoVars{})
 
 var _ = arg(DbmcpToolList.id, "what", studioApp, NextCall, `Sections to return. Omit for all.`, NoVars{})
@@ -870,38 +870,6 @@ var (
 	_ = arg(DbmcpToolRunScript.id, "confirm", studioApp, NextCall, `Ask the user to approve anyway; say why.`, NoVars{})
 )
 
-// DbmcpToolAPIRequest describes the api_request tool.
-var DbmcpToolAPIRequest = define(Entry{
-	ID: "dbmcp.tool.api_request", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "api_request",
-	Default: "Send one HTTP request. Use {{name}} (environment), {{plain.name}} or {{secret.name}} (temp) in url, headers, query, form or body; unquoted in a JSON body. A secret goes only to its allowed hosts.",
-}, NoVars{})
-
-var (
-	_ = arg(DbmcpToolAPIRequest.id, "environmentId", studioApp, NextCall, `From list. Omit for none.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "method", studioApp, NextCall, `HTTP method.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "url", studioApp, NextCall, `Full http or https URL.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "headers", studioApp, NextCall, `Request headers.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "headers.name", studioApp, NextCall, `Header name.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "headers.value", studioApp, NextCall, `Header value.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "query", studioApp, NextCall, `Percent-encoded for you.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "query.name", studioApp, NextCall, `Query name.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "query.value", studioApp, NextCall, `Query value.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "body", studioApp, NextCall, `Up to 1 MiB. Exclusive with form.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "contentType", studioApp, NextCall, `Content-Type of body.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "form", studioApp, NextCall, `Sent urlencoded. Exclusive with body.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "form.name", studioApp, NextCall, `Field name.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "form.value", studioApp, NextCall, `Field value.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "timeoutSeconds", studioApp, NextCall, `1-{{.Max}}, default {{.Default}}.`, LimitVars{Default: 30, Max: 300})
-	_ = arg(DbmcpToolAPIRequest.id, "maxResponseBytes", studioApp, NextCall, `Up to {{.Max}}, default {{.Default}}.`, LimitVars{Default: 65536, Max: 524288})
-	_ = arg(DbmcpToolAPIRequest.id, "followRedirects", studioApp, NextCall, `Default true.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "confirm", studioApp, NextCall, `Ask the user to approve anyway; say why.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "inputs", studioApp, NextCall, `Names of values only the user has (token, password, code), at most 4. The user types them in the approval; write each as {{secret.name}}. Never ask for them in chat.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "script", studioApp, NextCall, `Optional. At least one of prepare or transform.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "script.prepare", studioApp, NextCall, `Runs before approval. Globals request (your fields, references unresolved) and input. Returns fields that replace yours; a value it sets is what {{plain.name}} or {{secret.name}} here sends.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "script.input", studioApp, NextCall, `Any JSON for prepare.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "script.transform", studioApp, NextCall, `Runs on the response. Globals response {status, headers [{name, value}], contentType, body (masked text), json, truncated, finalUrl} and request. You get output (its return value). Integers above 2^53 are BigInt; kira.parseJSON keeps exact numbers.`, NoVars{})
-)
-
 // DbmcpToolExec describes the exec tool; its command argument carries the generated grammar.
 var DbmcpToolExec = define(Entry{
 	ID: "dbmcp.tool.exec", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "exec",
@@ -919,28 +887,4 @@ var (
 	_ = arg(DbmcpToolExec.id, "confirm", studioApp, NextCall, `Ask the user to approve anyway; say why.`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "review", studioApp, NextCall, `true: the user reviews the output before you get it. kubectl or curl.`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "outsideSubset", studioApp, NextCall, `A command the grammar lacks. Always asks the user and shows it raw.`, NoVars{})
-)
-
-// DbmcpToolKubeRead describes the kube_read tool.
-var DbmcpToolKubeRead = define(Entry{
-	ID: "dbmcp.tool.kube_read", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "kube_read",
-	Default: "Read one Kubernetes cluster. op discover: namespaces and kind keys. list: one kind's objects as kubectl get columns. describe: one object with conditions, events and manifest; secret values become byte counts. logs: last lines of a pod container.",
-}, NoVars{})
-
-var (
-	_ = arg(DbmcpToolKubeRead.id, "clusterId", studioApp, NextCall, `From list.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "op", studioApp, NextCall, `What to read.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "kind", studioApp, NextCall, `Kind key from discover, such as v1/pods.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "namespace", studioApp, NextCall, `Omit for all namespaces or a cluster-scoped kind.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "name", studioApp, NextCall, `Object name; the pod for logs.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "labelSelector", studioApp, NextCall, `list: such as app=web,tier!=db.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "maxRows", studioApp, NextCall, `list: 1-{{.Max}}, default {{.Default}}.`, LimitVars{Default: 200, Max: 2000})
-	_ = arg(DbmcpToolKubeRead.id, "container", studioApp, NextCall, `logs: omit when the pod has one.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "previous", studioApp, NextCall, `logs: the previous instance.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "timestamps", studioApp, NextCall, `logs: prefix timestamps.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "tail", studioApp, NextCall, `logs: 1-{{.Max}}, default {{.Default}}.`, LimitVars{Default: 200, Max: 5000})
-	_ = arg(DbmcpToolKubeRead.id, "confirm", studioApp, NextCall, `Ask the user to approve anyway; say why.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "script", studioApp, NextCall, `At least one of prepare or transform.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "script.prepare", studioApp, NextCall, `Runs before approval on global request (your args); returns args that replace yours, never clusterId or op. Reads plain.name, not secret.name.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "script.transform", studioApp, NextCall, `Globals request and result (op's reply; list: {columns, rows [{name, namespace, cells}], rowCount}). You get output (its return value) and input {rowCount, truncated}.`, NoVars{})
 )
