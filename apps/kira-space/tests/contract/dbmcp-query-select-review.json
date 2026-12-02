@@ -18,15 +18,19 @@
       },
       "payload": {
         "alreadyRan": false,
-        "bytes": 45,
+        "bytes": 129,
         "connectionId": "<id:2>",
+        "filtered": true,
         "host": "",
         "isError": false,
+        "keeps": [
+          "ids"
+        ],
         "mode": "read",
         "path": "/data/mcp.db",
         "rawBytes": 145,
         "requested": false,
-        "scripted": true,
+        "select": "{count: .rowCount}",
         "statement": "select id, body from notes order by id"
       },
       "reason": "preview",
@@ -44,7 +48,6 @@
     "keep": [
       {
         "bytes": 5,
-        "deleted": false,
         "items": 2,
         "name": "ids",
         "preview": "[1,2]",
@@ -55,11 +58,7 @@
     ],
     "raw": "{\"kind\":\"tabular\",\"columns\":[{\"name\":\"id\",\"dataType\":\"INTEGER\"},{\"name\":\"body\",\"dataType\":\"TEXT\"}],\"rows\":[[\"1\",\"one\"],[\"2\",\"two\"]],\"rowCount\":2}",
     "requestId": "<id:1>",
-    "script": {
-      "hash": "5b7f397fae724547e07edab95d5b6be2ab2f76c633788a6e55ca21da4ceabdf5",
-      "source": "plain.ids = result.rows.map(r => Number(r[0])); return {count: result.rows.length};"
-    },
-    "text": "{\"output\":{\"count\":2},\"input\":{\"rowCount\":2}}"
+    "text": "{\"select\":{\"mode\":\"json\",\"inputBytes\":145,\"truncated\":false},\"output\":{\"count\":2},\"note\":\"filter ran on json, 1 KB\",\"rowCount\":2}"
   },
   "args:ApprovalsService.Answer": {
     "approve": true,
@@ -68,5 +67,5 @@
     ],
     "options": null
   },
-  "result": "{\"output\":{\"count\":2},\"input\":{\"rowCount\":2},\"tempSet\":[{\"name\":\"ids\",\"type\":\"array\",\"items\":2,\"secret\":false,\"expiresInSeconds\":3600}]}"
+  "result": "{\"select\":{\"mode\":\"json\",\"inputBytes\":145,\"truncated\":false},\"output\":{\"count\":2},\"note\":\"filter ran on json, 1 KB\",\"rowCount\":2,\"tempSet\":[{\"name\":\"ids\",\"type\":\"array\",\"items\":2,\"secret\":false,\"expiresInSeconds\":3600}]}"
 }

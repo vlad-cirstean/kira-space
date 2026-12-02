@@ -98,7 +98,7 @@ func procPss(pid int) (pss, anon float64) {
 }
 
 // classify names one descendant: shell (login shell a terminal runs), claude-fake (the re-executed
-// test binary standing in for claude), git (cat-file split out), js-worker, other.
+// test binary standing in for claude), git (cat-file split out), other.
 func classify(pid, self int, selfExe string) string {
 	if pid == self {
 		return "app"
@@ -109,8 +109,6 @@ func classify(pid, self int, selfExe string) string {
 	cmd := strings.ReplaceAll(string(cmdRaw), "\x00", " ")
 	exe, _ := os.Readlink("/proc/" + strconv.Itoa(pid) + "/exe")
 	switch {
-	case strings.Contains(cmd, "js-worker"):
-		return "js-worker"
 	case name == "git" && strings.Contains(cmd, "cat-file"):
 		return "git-cat-file"
 	case name == "git":

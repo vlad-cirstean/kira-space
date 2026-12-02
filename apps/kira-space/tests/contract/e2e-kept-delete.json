@@ -1,0 +1,181 @@
+{
+  "ApprovalsService.List#review": [
+    {
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "db.response:<id:1>",
+      "kind": "db.response",
+      "operation": {
+        "class": "read",
+        "tone": "neutral"
+      },
+      "origin": {
+        "client": "Claude Code 2.1.318",
+        "cwd": "<masked>",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "alreadyRan": false,
+        "bytes": 119,
+        "connectionId": "<id:2>",
+        "filtered": true,
+        "host": "",
+        "isError": false,
+        "keeps": [
+          "account_id",
+          "token"
+        ],
+        "mode": "read",
+        "path": "/data/mcp.db",
+        "rawBytes": 145,
+        "requested": false,
+        "select": "1",
+        "statement": "select id, body from notes order by id"
+      },
+      "reason": "preview",
+      "target": {
+        "color": "teal",
+        "kind": "sqlite",
+        "location": "/data/mcp.db",
+        "name": "notes db",
+        "readOnly": false
+      }
+    }
+  ],
+  "ApprovalsService.List#waiting": [
+    {
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "db.query:<id:1>",
+      "kind": "db.query",
+      "operation": {
+        "class": "write",
+        "tone": "caution"
+      },
+      "origin": {
+        "client": "Claude Code 2.1.318",
+        "cwd": "<masked>",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "connectionId": "<id:2>",
+        "detected": "write",
+        "enforcement": "",
+        "host": "",
+        "kept": [
+          {
+            "bytes": 5,
+            "createdAt": "<masked>",
+            "expiresAt": "<masked>",
+            "id": "kv_ids",
+            "items": 2,
+            "name": "ids",
+            "preview": "[1,2]",
+            "previewTruncated": false,
+            "secret": false,
+            "sites": [
+              {
+                "field": "statement",
+                "from": 51,
+                "index": 0,
+                "part": "",
+                "to": 52
+              },
+              {
+                "field": "param",
+                "from": 0,
+                "index": 0,
+                "part": "",
+                "to": 0
+              }
+            ],
+            "source": {
+              "client": "claude-code",
+              "kind": "script",
+              "mcp": "exec",
+              "request": "GET {{base_url}}/users",
+              "tool": "exec"
+            },
+            "type": "array"
+          }
+        ],
+        "mode": "write",
+        "params": [
+          "ids"
+        ],
+        "path": "/data/mcp.db",
+        "placeholders": [
+          "? 1"
+        ],
+        "plan": null,
+        "reviewOffered": true,
+        "reviewResult": false,
+        "statement": "insert into notes (body) select 'x' from json_each(?)"
+      },
+      "reason": "permission",
+      "target": {
+        "color": "teal",
+        "kind": "sqlite",
+        "location": "/data/mcp.db",
+        "name": "notes db",
+        "readOnly": false
+      }
+    }
+  ],
+  "DbMcpService.PendingResponse#both": {
+    "isError": false,
+    "keep": [
+      {
+        "bytes": 6,
+        "items": 0,
+        "name": "account_id",
+        "preview": "\"acct\"",
+        "previewTruncated": false,
+        "secret": false,
+        "type": "string"
+      },
+      {
+        "bytes": 5,
+        "items": 0,
+        "name": "token",
+        "preview": "\"tok\"",
+        "previewTruncated": false,
+        "secret": false,
+        "type": "string"
+      }
+    ],
+    "raw": "{\"kind\":\"tabular\",\"columns\":[{\"name\":\"id\",\"dataType\":\"INTEGER\"},{\"name\":\"body\",\"dataType\":\"TEXT\"}],\"rows\":[[\"1\",\"one\"],[\"2\",\"two\"]],\"rowCount\":2}",
+    "requestId": "<id:1>",
+    "text": "{\"select\":{\"mode\":\"json\",\"inputBytes\":145,\"truncated\":false},\"output\":1,\"note\":\"filter ran on json, 1 KB\",\"rowCount\":2}"
+  },
+  "DbMcpService.PendingResponse#dropped": {
+    "isError": false,
+    "keep": [
+      {
+        "bytes": 5,
+        "items": 0,
+        "name": "token",
+        "preview": "\"tok\"",
+        "previewTruncated": false,
+        "secret": false,
+        "type": "string"
+      }
+    ],
+    "raw": "{\"kind\":\"tabular\",\"columns\":[{\"name\":\"id\",\"dataType\":\"INTEGER\"},{\"name\":\"body\",\"dataType\":\"TEXT\"}],\"rows\":[[\"1\",\"one\"],[\"2\",\"two\"]],\"rowCount\":2}",
+    "requestId": "<id:1>",
+    "text": "{\"select\":{\"mode\":\"json\",\"inputBytes\":145,\"truncated\":false},\"output\":1,\"note\":\"filter ran on json, 1 KB\",\"rowCount\":2}"
+  },
+  "args:KeptVarsService.Clear#row": {
+    "ids": [
+      "kv_ids"
+    ]
+  },
+  "args:KeptVarsService.DropStaged#review": {
+    "name": "account_id",
+    "requestId": "<request>"
+  }
+}

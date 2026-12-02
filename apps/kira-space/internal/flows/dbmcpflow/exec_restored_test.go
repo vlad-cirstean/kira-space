@@ -19,31 +19,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
-
-// opRow waits for the finished op row of kind whose command is command.
-func (f *fixture) scriptOpRow(t *testing.T, kind, command string) oplog.Record {
-	t.Helper()
-	var row oplog.Record
-	testx.WaitUntil(t, 10*time.Second, func() bool {
-		recent, err := f.app.W.Ops.Recent(bridge.OpsRecentArgs{Limit: 100})
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, r := range recent {
-			if r.Kind == kind && r.Status != "running" && r.Command != nil && *r.Command == command {
-				row = r
-				return true
-			}
-		}
-		return false
-	})
-	return row
-}
 
 func (f *fixture) writeDev(t *testing.T, hosts string, autoReads bool) {
 	t.Helper()
@@ -231,7 +210,6 @@ type responseItem struct {
 	Status      int
 	StatusText  string
 	IsError     bool
-	Scripted    bool
 	Bytes       int
 	RawBytes    int
 	Class       string

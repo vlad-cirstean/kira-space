@@ -20,9 +20,12 @@ import (
 
 const (
 	denyTimeoutKey = "e2e-deny-timeout"
-	e12Stage       = `plain.w = [1,2]; return 1;`
+	e12Select      = "1"
 	e12Exempt      = "select body from notes where id in (select value from json_each(?)) /* big */"
 )
+
+// e12Keep is the keep the db calls carry: a refused call stores nothing.
+var e12Keep = map[string]string{"w": "[1,2]"}
 
 // e12Kind is one card kind: start raises it and returns the waiting call with the card on the queue.
 type e12Kind struct {
@@ -32,8 +35,6 @@ type e12Kind struct {
 	deny, expire string
 	// sent is how many requests reach the server even though the user refuses (a held API response).
 	sent int
-	// scripts is how many script rows the call leaves: a held result ran its script before the review.
-	scripts int
 }
 
 func TestE2EDenyTimeout(t *testing.T) {
@@ -66,15 +67,15 @@ func TestE2EDenyTimeout(t *testing.T) {
 				return ch
 			}},
 		{key: "db-query", name: approvals.KindDbQuery, deny: "denied by the user", expire: "got no answer within",
-			start: raise("run_query", f.queryScriptArgs("insert into notes (body) select 'x' from json_each(?)", "write", e12Stage, "ids"))},
-		{key: "db-response", name: approvals.KindDbResponse, scripts: 1, deny: "the user withheld the result", expire: "got no review within",
-			start: raise("run_query", f.queryScriptArgs(scriptStmt, "read", e12Stage))},
+			start: raise("run_query", f.querySelectArgs("insert into notes (body) select 'x' from json_each(?)", "write", e12Select, e12Keep, "ids"))},
+		{key: "db-response", name: approvals.KindDbResponse, deny: "the user withheld the result", expire: "got no review within",
+			start: raise("run_query", f.querySelectArgs(selectStmt, "read", e12Select, e12Keep))},
 		{key: "db-exemption", name: approvals.KindDbExemption, deny: "the user kept limit expensive_query", expire: "got no answer within",
 			start: func(t *testing.T) chan callOutcome {
 				t.Helper()
-				first := f.queryScriptArgs(e12Exempt, "read", e12Stage, "ids")
+				first := f.querySelectArgs(e12Exempt, "read", e12Select, e12Keep, "ids")
 				id := exemptionID(t, callTool(t, sess, "run_query", first))
-				again := f.queryScriptArgs(e12Exempt, "read", e12Stage, "ids")
+				again := f.querySelectArgs(e12Exempt, "read", e12Select, e12Keep, "ids")
 				again["exemption"] = map[string]any{"id": id, "reason": "needs the full run"}
 				ch := callToolAsync(sess, "run_query", again)
 				f.items(t, 1)
@@ -102,7 +103,7 @@ func TestE2EDenyTimeout(t *testing.T) {
 
 	for _, k := range kinds {
 		t.Run(k.key+" is denied", func(t *testing.T) {
-			sent, notes, rows := len(srv.Requests()), f.notesBodies(t), f.scriptRows(t)
+			sent, notes := len(srv.Requests()), f.notesBodies(t)
 			ch := k.start(t)
 			item := f.items(t, 1)[0]
 			if item.Kind != k.name {
@@ -118,29 +119,11 @@ func TestE2EDenyTimeout(t *testing.T) {
 			f.app.Contract(t, denyTimeoutKey, "args:ApprovalsService.Answer#deny-"+k.key, approvals.AnswerArgs{IDs: []string{item.ID}, Approve: false})
 			f.answerItems(t, false, item.ID)
 			outcome(t, k, wait(t, ch), k.deny, sent, notes)
-			if got := f.scriptRows(t); got != rows+k.scripts {
-				t.Fatalf("%s: %d script rows, want %d", k.key, got-rows, k.scripts)
-			}
 		})
 		t.Run(k.key+" times out", func(t *testing.T) {
-			sent, notes, rows := len(srv.Requests()), f.notesBodies(t), f.scriptRows(t)
+			sent, notes := len(srv.Requests()), f.notesBodies(t)
 			ch := k.start(t)
 			outcome(t, k, wait(t, ch), k.expire, sent, notes)
-			if got := f.scriptRows(t); got != rows+k.scripts {
-				t.Fatalf("%s: %d script rows, want %d", k.key, got-rows, k.scripts)
-			}
 		})
 	}
-}
-
-// scriptRows counts the finished script op rows of both stages.
-func (f *fixture) scriptRows(t *testing.T) int {
-	t.Helper()
-	n := 0
-	for _, r := range f.opsRecent(t) {
-		if r.Kind == "jsPrepare" || r.Kind == "jsTransform" {
-			n++
-		}
-	}
-	return n
 }

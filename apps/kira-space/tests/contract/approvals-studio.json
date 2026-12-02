@@ -26,7 +26,6 @@
         "plan": null,
         "reviewOffered": true,
         "reviewResult": false,
-        "script": null,
         "statement": "insert into notes (body) values ('a')"
       },
       "reason": "permission",
@@ -64,7 +63,6 @@
         "plan": null,
         "reviewOffered": true,
         "reviewResult": false,
-        "script": null,
         "statement": "insert into notes (body) values ('b')"
       },
       "reason": "permission",
@@ -102,7 +100,6 @@
         "plan": null,
         "reviewOffered": true,
         "reviewResult": false,
-        "script": null,
         "statement": "insert into notes (body) values ('c')"
       },
       "reason": "permission",

@@ -78,7 +78,6 @@
             ],
             "variables": []
           },
-          "scripted": false,
           "status": 200,
           "statusText": "OK",
           "url": "http://127.0.0.1:<port>/forms"
@@ -103,7 +102,6 @@
     "keep": [],
     "raw": "",
     "requestId": "<id:1>",
-    "script": null,
     "text": "{\"select\":{\"mode\":\"json\",\"inputBytes\":165,\"truncated\":false},\"output\":{\"b64\":\"{{secret.apikey}}\",\"b64url\":\"{{secret.apikey}}\",\"json\":\"{{secret.apikey}}\",\"path\":\"{{secret.apikey}}\",\"query\":\"{{secret.apikey}}\",\"raw\":\"{{secret.apikey}}\"},\"note\":\"filter ran on json, 1 KB\",\"status\":200,\"inputs\":[{\"name\":\"apikey\",\"status\":\"supplied\",\"expiresInSeconds\":3600}]}"
   },
   "result#forms": "{\"select\":{\"mode\":\"json\",\"inputBytes\":165,\"truncated\":false},\"output\":{\"b64\":\"{{secret.apikey}}\",\"b64url\":\"{{secret.apikey}}\",\"json\":\"{{secret.apikey}}\",\"path\":\"{{secret.apikey}}\",\"query\":\"{{secret.apikey}}\",\"raw\":\"{{secret.apikey}}\"},\"note\":\"filter ran on json, 1 KB\",\"status\":200,\"inputs\":[{\"name\":\"apikey\",\"status\":\"supplied\",\"expiresInSeconds\":3600}]}",

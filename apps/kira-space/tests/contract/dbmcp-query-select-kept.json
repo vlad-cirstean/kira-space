@@ -21,6 +21,9 @@
         "detected": "read",
         "enforcement": "session",
         "host": "",
+        "keeps": [
+          "n"
+        ],
         "kept": [
           {
             "bytes": 5,
@@ -34,11 +37,18 @@
             "secret": false,
             "sites": [
               {
-                "field": "script",
-                "from": 37,
+                "field": "statement",
+                "from": 64,
                 "index": 0,
-                "part": "transform",
-                "to": 46
+                "part": "",
+                "to": 65
+              },
+              {
+                "field": "param",
+                "from": 0,
+                "index": 0,
+                "part": "",
+                "to": 0
               }
             ],
             "source": {
@@ -52,30 +62,18 @@
           }
         ],
         "mode": "read",
+        "params": [
+          "ids"
+        ],
         "path": "/data/mcp.db",
+        "placeholders": [
+          "? 1"
+        ],
         "plan": null,
         "reviewOffered": true,
         "reviewResult": false,
-        "script": {
-          "hash": "a7970e402b0a34ecddfb19729fd8c2c52c7f7303bde4d6d54ecc4714c7a7b186",
-          "mayKeep": [
-            {
-              "name": "n",
-              "secret": false,
-              "sites": [
-                {
-                  "field": "script",
-                  "from": 0,
-                  "index": 0,
-                  "part": "transform",
-                  "to": 7
-                }
-              ]
-            }
-          ],
-          "source": "plain.n = result.rows.length; return plain.ids.length;"
-        },
-        "statement": "select id, body from notes order by id"
+        "select": ".rowCount",
+        "statement": "select body from notes where id in (select value from json_each(?)) order by id"
       },
       "reason": "permission",
       "target": {

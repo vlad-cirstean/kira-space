@@ -10,33 +10,33 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend half of tests/ui/studio/e2e-held-writes-db.spec.ts (contract e2e-held-writes-db): values a result
-// script stages with plain write reach the store only when the user sends the held result. Every other exit
+// Backend half of tests/ui/studio/e2e-held-writes-db.spec.ts (contract e2e-held-writes-db): values keep
+// stages on run_query reach the store only when the user sends the held result. Every other exit
 // drops them.
 
 const (
 	heldKey     = "e2e-held-writes-db"
-	dbStageW    = `plain.w = [1,2]; return 1;`
 	waitingText = "got no review within"
 )
+
+// dbKeepW is the keep every held call carries.
+var dbKeepW = map[string]string{"w": "[1,2]"}
 
 func TestE2EHeldWritesDB(t *testing.T) {
 	f := newFixture(t, flowharness.WithApprovalTimeout(2*time.Second))
 	sess := f.session(t)
 	f.mcpSet(t, map[string]string{"review.read": "review"})
-	opts := scriptChainOpts(f)
+	opts := selectChainOpts(f)
 
-	hold := func(t *testing.T, script string) (pendingReq, chan callOutcome) {
+	hold := func(t *testing.T) (pendingReq, chan callOutcome) {
 		t.Helper()
-		pending := callToolAsync(sess, "run_query", f.queryScriptArgs(scriptStmt, "read", script))
+		pending := callToolAsync(sess, "run_query", f.querySelectArgs(selectStmt, "read", "1", dbKeepW))
 		req := f.pending(t)
 		if req.Stage != "response" {
 			t.Fatalf("pending = %+v, want a held result", req)
@@ -56,7 +56,7 @@ func TestE2EHeldWritesDB(t *testing.T) {
 	}
 
 	t.Run("send", func(t *testing.T) {
-		req, pending := hold(t, dbStageW)
+		req, pending := hold(t)
 		held := f.pendingResponse(t, req.RequestID)
 		if len(held.Keep) != 1 || held.Keep[0].Name != "w" || held.Keep[0].Preview != "[1,2]" {
 			t.Fatalf("keep = %+v, want w with its preview", held.Keep)
@@ -72,7 +72,7 @@ func TestE2EHeldWritesDB(t *testing.T) {
 		}
 		e, ok := f.keptValue(t, "w")
 		if !ok || string(e.Value) != "[1,2]" || e.Source.MCP != "db" || e.Source.Kind != keptvars.SourceScript {
-			t.Fatalf("stored = %+v ok=%v, want w from the db script", e, ok)
+			t.Fatalf("stored = %+v ok=%v, want w from the db keep", e, ok)
 		}
 		list, err := f.app.W.KeptVars.List()
 		if err != nil {
@@ -84,7 +84,7 @@ func TestE2EHeldWritesDB(t *testing.T) {
 	})
 
 	t.Run("withhold", func(t *testing.T) {
-		req, pending := hold(t, dbStageW)
+		req, pending := hold(t)
 		f.app.Contract(t, heldKey, "args:ApprovalsService.Answer#withhold", approvals.AnswerArgs{IDs: []string{req.Item.ID}, Approve: false})
 		f.answer(t, false, req.RequestID)
 		res := wait(t, pending)
@@ -95,7 +95,7 @@ func TestE2EHeldWritesDB(t *testing.T) {
 	})
 
 	t.Run("review timeout", func(t *testing.T) {
-		_, pending := hold(t, dbStageW)
+		_, pending := hold(t)
 		res := wait(t, pending)
 		if !res.IsError || !strings.Contains(text(res), waitingText) || !strings.Contains(text(res), "withheld") || strings.Contains(text(res), "one") {
 			t.Fatalf("unreviewed = %q, want a timed-out withhold with no data", text(res))
@@ -104,28 +104,10 @@ func TestE2EHeldWritesDB(t *testing.T) {
 		testx.WaitUntil(t, 10*time.Second, func() bool { return f.queueLen(t) == 0 })
 	})
 
-	t.Run("scripts turned off during review", func(t *testing.T) {
-		req, pending := hold(t, dbStageW)
-		off := false
-		if _, err := f.app.W.Settings.Set(settingsPatchScripts(&off)); err != nil {
-			t.Fatal(err)
-		}
-		f.answer(t, true, req.RequestID)
-		res := wait(t, pending)
-		if !res.IsError || !strings.Contains(text(res), "scripts were turned off while its result was in review, so it was withheld.") {
-			t.Fatalf("after scripts off = %q, want the withheld text", text(res))
-		}
-		noW(t)
-		on := true
-		if _, err := f.app.W.Settings.Set(settingsPatchScripts(&on)); err != nil {
-			t.Fatal(err)
-		}
-	})
-
 	t.Run("client closes the session during review", func(t *testing.T) {
 		abandon, cancel := context.WithCancel(ctx)
 		go func() {
-			_, _ = sess.CallTool(abandon, &mcp.CallToolParams{Name: "run_query", Arguments: f.queryScriptArgs(scriptStmt, "read", dbStageW)})
+			_, _ = sess.CallTool(abandon, &mcp.CallToolParams{Name: "run_query", Arguments: f.querySelectArgs(selectStmt, "read", "1", dbKeepW)})
 		}()
 		req := f.pending(t)
 		if req.Stage != "response" {
@@ -136,11 +118,11 @@ func TestE2EHeldWritesDB(t *testing.T) {
 		noW(t)
 	})
 
-	t.Run("transform fails after plain write", func(t *testing.T) {
+	t.Run("select fails after keep", func(t *testing.T) {
 		f.mcpSet(t, map[string]string{"review.read": "send"})
-		res := callTool(t, sess, "run_query", f.queryScriptArgs(scriptStmt, "read", `plain.w = [1,2]; throw new Error("boom")`))
+		res := callTool(t, sess, "run_query", f.querySelectArgs(selectStmt, "read", `error("boom")`, dbKeepW))
 		if !res.IsError || !strings.Contains(text(res), "boom") {
-			t.Fatalf("failing script = %q, want its failure", text(res))
+			t.Fatalf("failing select = %q, want its failure", text(res))
 		}
 		noW(t)
 		f.mcpSet(t, map[string]string{"review.read": "review"})
@@ -155,7 +137,7 @@ func TestE2EHeldWritesDB(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		res := callTool(t, sess, "run_query", f.queryScriptArgs(scriptStmt, "read", `secret.w = "other"; return 1;`))
+		res := callTool(t, sess, "run_query", f.querySelectArgs(selectStmt, "read", "1", map[string]string{"w": `"other"`}))
 		if res.IsError || !strings.Contains(text(res), `"tempNotSet":[{"name":"w","error":"`+keptvars.ErrNameTaken.Error()+`"}]`) || strings.Contains(text(res), `"tempSet":[`) {
 			t.Fatalf("result = %q, want the output and tempNotSet naming the user entry", text(res))
 		}
@@ -170,7 +152,7 @@ func TestE2EHeldWritesDB(t *testing.T) {
 		for i := range keptvars.MaxScopeEntries {
 			f.keep(t, externalScope, fmt.Sprintf("n%d", i), "1")
 		}
-		res := callTool(t, sess, "run_query", f.queryScriptArgs(scriptStmt, "read", dbStageW))
+		res := callTool(t, sess, "run_query", f.querySelectArgs(selectStmt, "read", "1", dbKeepW))
 		capMsg, _ := json.Marshal(keptvars.ErrScopeFull.Error())
 		if res.IsError || !strings.Contains(text(res), `"tempNotSet":[{"name":"w","error":`+string(capMsg)+`}]`) {
 			t.Fatalf("result = %q, want tempNotSet naming the scope cap", text(res))
@@ -183,10 +165,10 @@ func TestE2EHeldWritesDB(t *testing.T) {
 		reset(t)
 	})
 
-	t.Run("a value over 1 MiB", func(t *testing.T) {
-		res := callTool(t, sess, "run_query", f.queryScriptArgs(scriptStmt, "read", `plain.w = "x".repeat(2 << 20); return 1;`))
-		if !res.IsError {
-			t.Fatalf("result = %q, want the script to fail", text(res))
+	t.Run("a value over 64 KiB", func(t *testing.T) {
+		res := callTool(t, sess, "run_query", f.querySelectArgs(selectStmt, "read", "1", map[string]string{"w": "[range(100000)]"}))
+		if res.IsError || !strings.Contains(text(res), `"tempNotSet":[{"name":"w","error":"select output over 64 KiB`) {
+			t.Fatalf("result = %q, want tempNotSet naming the output cap", text(res))
 		}
 		noW(t)
 		f.app.Contract(t, heldKey, "result#tooLarge", text(res))
@@ -195,8 +177,4 @@ func TestE2EHeldWritesDB(t *testing.T) {
 	if n := f.queueLen(t); n != 0 {
 		t.Fatalf("queue %d, want none", n)
 	}
-}
-
-func settingsPatchScripts(on *bool) bridge.SettingsSetArgs {
-	return bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{Scripts: on}}}
 }

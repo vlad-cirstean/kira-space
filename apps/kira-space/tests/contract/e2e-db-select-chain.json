@@ -78,11 +78,7 @@
         "reason": "needs the full run",
         "reviewOffered": true,
         "reviewResult": false,
-        "script": {
-          "hash": "1e8027cb8275f2a006a2fe7068e583f4746aef40e31bb3d58df804a0260347ec",
-          "mayKeep": [],
-          "source": "return result.rows.map(r => r[0]);"
-        },
+        "select": "[.rows[][0]]",
         "statement": "select body from notes where id in (select value from json_each(?)) /* big */"
       },
       "reason": "exemption",
@@ -114,15 +110,19 @@
       },
       "payload": {
         "alreadyRan": false,
-        "bytes": 45,
+        "bytes": 129,
         "connectionId": "<id:2>",
+        "filtered": true,
         "host": "",
         "isError": false,
+        "keeps": [
+          "ids"
+        ],
         "mode": "read",
         "path": "/data/mcp.db",
         "rawBytes": 145,
         "requested": false,
-        "scripted": true,
+        "select": "{count: .rowCount}",
         "statement": "select id, body from notes order by id"
       },
       "reason": "preview",
@@ -162,11 +162,7 @@
         "plan": null,
         "reviewOffered": true,
         "reviewResult": false,
-        "script": {
-          "hash": "486d9affb60dbb0063b03d8e23a6ccf6364ce203dc3a9f56f20e750eb41ecade",
-          "mayKeep": [],
-          "source": "return 1"
-        },
+        "select": ".rowCount",
         "statement": "insert into notes (body) values ('three')"
       },
       "reason": "permission",
@@ -184,18 +180,13 @@
     "keep": [],
     "raw": "{\"kind\":\"tabular\",\"columns\":[{\"name\":\"id\",\"dataType\":\"INTEGER\"},{\"name\":\"body\",\"dataType\":\"TEXT\"}],\"rows\":[[\"1\",\"[redacted]\"],[\"2\",\"[redacted]\"]],\"rowCount\":2}",
     "requestId": "<id:1>",
-    "script": {
-      "hash": "65bd5f67141e68de41cfe8b1136922eee293153b4cc4110a507a55033a2a4a4c",
-      "source": "return result.rows;"
-    },
-    "text": "{\"output\":[[\"1\",\"[redacted]\"],[\"2\",\"[redacted]\"]],\"input\":{\"rowCount\":2}}"
+    "text": "{\"select\":{\"mode\":\"json\",\"inputBytes\":159,\"truncated\":false},\"output\":[[\"1\",\"[redacted]\"],[\"2\",\"[redacted]\"]],\"note\":\"filter ran on json, 1 KB\",\"rowCount\":2}"
   },
   "DbMcpService.PendingResponse#review": {
     "isError": false,
     "keep": [
       {
         "bytes": 5,
-        "deleted": false,
         "items": 2,
         "name": "ids",
         "preview": "[1,2]",
@@ -206,11 +197,7 @@
     ],
     "raw": "{\"kind\":\"tabular\",\"columns\":[{\"name\":\"id\",\"dataType\":\"INTEGER\"},{\"name\":\"body\",\"dataType\":\"TEXT\"}],\"rows\":[[\"1\",\"one\"],[\"2\",\"two\"]],\"rowCount\":2}",
     "requestId": "<id:1>",
-    "script": {
-      "hash": "5b7f397fae724547e07edab95d5b6be2ab2f76c633788a6e55ca21da4ceabdf5",
-      "source": "plain.ids = result.rows.map(r => Number(r[0])); return {count: result.rows.length};"
-    },
-    "text": "{\"output\":{\"count\":2},\"input\":{\"rowCount\":2}}"
+    "text": "{\"select\":{\"mode\":\"json\",\"inputBytes\":145,\"truncated\":false},\"output\":{\"count\":2},\"note\":\"filter ran on json, 1 KB\",\"rowCount\":2}"
   },
   "args:ApprovalsService.Answer#deny": {
     "approve": false,

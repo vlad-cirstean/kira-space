@@ -20,7 +20,6 @@ require (
 	github.com/dlclark/regexp2/v2 v2.14.0
 	github.com/docker/cli v29.10.1+incompatible
 	github.com/docker/go-connections v0.8.2
-	github.com/dop251/goja v0.0.0-20261127213540-516d13cfa287
 	github.com/elazarl/goproxy v1.9.5
 	github.com/fsnotify/fsevents v0.2.0
 	github.com/fsnotify/fsnotify v1.10.1
@@ -111,7 +110,6 @@ require (
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-ole/go-ole v1.3.0 // indirect
-	github.com/go-sourcemap/sourcemap v2.1.4+incompatible // indirect
 	github.com/godbus/dbus/v5 v5.2.4 // indirect
 	github.com/google/pprof v0.0.0-20261118010117-084b33a85f63 // indirect
 	github.com/huandu/go-clone v1.7.5 // indirect

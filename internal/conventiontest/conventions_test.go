@@ -55,7 +55,6 @@ var fileCallFiles = map[string]string{
 	"internal/sqlitex/sqlitex.go":                     "creates the database file and its dir for the SQLite driver",
 	"apps/kira-space/internal/gitclient/runner.go":    "temp files and dirs for git's own argv",
 	"apps/kira-space/internal/editorlaunch/locate.go": "probes the user's installed editors",
-	"apps/kira-space/internal/jsengine/engine.go":     "reads the script files the engine runs",
 	"apps/kira-space/internal/lannet/lannet_linux.go": "reads kernel /proc and /sys files",
 	"internal/docker/endpoint.go":                     "reads docker context metadata",
 	"internal/loginshell/shell.go":                    "probes the user's shells",

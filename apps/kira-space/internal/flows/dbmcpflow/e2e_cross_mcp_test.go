@@ -13,12 +13,12 @@ import (
 
 // Backend half of tests/ui/studio/e2e-cross-mcp.spec.ts (contract e2e-cross-mcp): a value kept by one MCP is
 // read by the other (SQL rows into an exec curl body; an exec keep is secret, so it never reaches SQL params) with its source named on the card;
-// a secret or typed value never crosses into SQL.
+// a secret or typed value never crosses into SQL, and a SQL keep never replaces one.
 
 const (
 	crossKey   = "e2e-cross-mcp"
 	crossWrite = "update notes set body = 'hit' where id in (select value from json_each(?))"
-	crossKeep  = `plain.bodies = result.rows.map(r => r[1]); return result.rows.length;`
+	crossKeep  = `[.rows[][1]]`
 )
 
 func TestE2ECrossMcp(t *testing.T) {
@@ -45,7 +45,7 @@ func TestE2ECrossMcp(t *testing.T) {
 	}
 
 	t.Run("SQL to exec: kept rows fill a request body", func(t *testing.T) {
-		keep := callTool(t, sess, "run_query", f.queryScriptArgs(scriptStmt, "read", crossKeep))
+		keep := callTool(t, sess, "run_query", f.querySelectArgs(selectStmt, "read", "", map[string]string{"bodies": crossKeep}))
 		if keep.IsError || !strings.Contains(text(keep), `"tempSet":[{"name":"bodies"`) {
 			t.Fatalf("keep = %q", text(keep))
 		}
@@ -92,15 +92,11 @@ func TestE2ECrossMcp(t *testing.T) {
 		}
 		before := f.notesBodies(t)
 		params := callTool(t, sess, "run_query", f.paramsArgs(crossWrite, "write", "tainted"))
-		script := callTool(t, sess, "run_query", f.queryScriptArgs(scriptStmt, "read", `return plain.tainted;`))
 		if !params.IsError || !strings.Contains(text(params), `temporary variable "tainted" is secret`) {
 			t.Fatalf("params = %q, want the secret refusal", text(params))
 		}
-		if !script.IsError || !strings.Contains(text(script), `"tainted" is secret;`) {
-			t.Fatalf("script = %q, want the secret-or-typed refusal", text(script))
-		}
 		nothingRan(t, before)
-		agent = append(agent, text(params), text(script))
+		agent = append(agent, text(params))
 		f.noLeak(t, "a@x.test", agent...)
 	})
 
@@ -114,18 +110,14 @@ func TestE2ECrossMcp(t *testing.T) {
 		}
 		before := f.notesBodies(t)
 		params := callTool(t, sess, "run_query", f.paramsArgs("select ? as x", "read", "apikey"))
-		script := callTool(t, sess, "run_query", f.queryScriptArgs(scriptStmt, "read", `return plain.apikey;`))
 		if !params.IsError || !strings.Contains(text(params), `temporary variable "apikey" is secret`) {
 			t.Fatalf("params = %q, want the secret refusal", text(params))
 		}
-		if !script.IsError || !strings.Contains(text(script), `"apikey" is secret;`) {
-			t.Fatalf("script = %q, want the typed-value refusal", text(script))
-		}
 		nothingRan(t, before)
-		agent = append(agent, text(params), text(script))
+		agent = append(agent, text(params))
 		f.noLeak(t, e2eTyped, agent...)
 
-		keep := callTool(t, sess, "run_query", f.queryScriptArgs(scriptStmt, "read", `secret.apikey = "other-value"; return 1;`))
+		keep := callTool(t, sess, "run_query", f.querySelectArgs(selectStmt, "read", "", map[string]string{"apikey": `"other-value"`}))
 		if keep.IsError || !strings.Contains(text(keep), `"tempNotSet":[{"name":"apikey","error":"`+keptvars.ErrNameTaken.Error()+`"}]`) {
 			t.Fatalf("keep = %q, want tempNotSet naming the user entry", text(keep))
 		}

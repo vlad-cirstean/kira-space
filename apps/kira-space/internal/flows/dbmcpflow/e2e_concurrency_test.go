@@ -1,10 +1,8 @@
 package dbmcpflow
 
 import (
-	"fmt"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -17,8 +15,8 @@ import (
 
 // Backend half of tests/ui/studio/e2e-concurrency.spec.ts (contract e2e-concurrency): cards raised by three
 // clients queue in the order they arrive and each answer reaches only its own caller. The UI half shows the
-// same five cards one at a time and sends the same Deny all. The pressure steps (script slots, a commit race,
-// a mixed Answer) have no UI surface and are backend only. Run with -race.
+// same five cards one at a time and sends the same Deny all. The pressure steps (a commit race, a mixed
+// Answer) have no UI surface and are backend only. Run with -race.
 
 const (
 	concurrencyKey = "e2e-concurrency"
@@ -35,21 +33,21 @@ type e13Rig struct {
 }
 
 // raiseFive starts one call of each kind and waits until all five cards are queued, oldest first: an exec card
-// that reads a kept list (A), a write that binds it (B), a held scripted result (A), an exec card that asks for a
-// typed value (S) and a scripted read on a prompting connection (S).
+// that reads a kept list (A), a write that binds it (B), a held filtered result (A), an exec card that asks for a
+// typed value (S) and a filtered read on a prompting connection (S).
 func (r e13Rig) raiseFive(t *testing.T) ([]chan callOutcome, []approvals.Item) {
 	t.Helper()
 	f := r.f
 	f.app.W.Kept.ClearAll()
 	f.keep(t, externalScope, "ids", "[1,2]")
 	input := execInputGet(r.envID, "{{base_url}}/echo?m=m4&k={{secret.apikey}}")
-	prompted := withMode(r.promptConn, scriptStmt, "read")
-	prompted["script"] = `return "m5";`
+	prompted := withMode(r.promptConn, selectStmt, "read")
+	prompted["select"] = `"m5"`
 	calls := []chan callOutcome{callToolAsync(r.a, "exec", execJSONPost(r.envID, r.echo, `{"m": "m1", "ids": {{plain.ids}}}`))}
 	f.items(t, 1)
 	calls = append(calls, callToolAsync(r.b, "run_query", f.paramsArgs(e13Insert, "write", "ids")))
 	f.items(t, 2)
-	calls = append(calls, callToolAsync(r.a, "run_query", f.queryScriptArgs(scriptStmt, "read", `return "m3";`)))
+	calls = append(calls, callToolAsync(r.a, "run_query", f.querySelectArgs(selectStmt, "read", `"m3"`, nil)))
 	f.items(t, 3)
 	calls = append(calls, callToolAsync(r.s, "exec", input))
 	f.items(t, 4)
@@ -157,9 +155,9 @@ func TestE2EConcurrency(t *testing.T) {
 		f.app.W.Kept.ClearAll()
 		f.keep(t, externalScope, "ids", "[9]")
 		notes := f.notesBodies(t)
-		first := callToolAsync(r.a, "run_query", f.queryScriptArgs("select id, body from notes order by id", "read", `plain.ids = [1]; return 1;`))
+		first := callToolAsync(r.a, "run_query", f.querySelectArgs("select id, body from notes order by id", "read", "1", map[string]string{"ids": "[1]"}))
 		f.items(t, 1)
-		second := callToolAsync(r.a, "run_query", f.queryScriptArgs("select id, body from notes order by id desc", "read", `plain.ids = [2]; return 2;`))
+		second := callToolAsync(r.a, "run_query", f.querySelectArgs("select id, body from notes order by id desc", "read", "2", map[string]string{"ids": "[2]"}))
 		f.items(t, 2)
 		pinned := callToolAsync(r.b, "run_query", f.paramsArgs(e13Insert, "write", "ids"))
 		items := f.items(t, 3)
@@ -184,49 +182,10 @@ func TestE2EConcurrency(t *testing.T) {
 		}
 	})
 
-	t.Run("script slots under pressure: eight finish, two time out, the next call runs", func(t *testing.T) {
-		f.mcpSet(t, map[string]string{"review.read": "send"})
-		clients := []*mcp.ClientSession{r.a, r.b, r.s}
-		calls := make([]chan callOutcome, 10)
-		var start sync.WaitGroup
-		start.Add(1)
-		for i := range calls {
-			script := fmt.Sprintf(`return "r%d";`, i)
-			if i%5 == 4 {
-				script = `while (true) {}`
-			}
-			ch := make(chan callOutcome, 1)
-			calls[i] = ch
-			go func(c *mcp.ClientSession) {
-				start.Wait()
-				ch <- <-callToolAsync(c, "run_query", f.queryScriptArgs(scriptStmt, "read", script))
-			}(clients[i%len(clients)])
-		}
-		start.Done()
-		var done, timedOut int
-		for i, ch := range calls {
-			res := wait(t, ch)
-			switch {
-			case i%5 == 4 && res.IsError && strings.Contains(text(res), "timeout"):
-				timedOut++
-			case i%5 != 4 && !res.IsError && strings.Contains(text(res), fmt.Sprintf(`"output":"r%d"`, i)):
-				done++
-			default:
-				t.Errorf("call %d = %q (error %v)", i, text(res), res.IsError)
-			}
-		}
-		if done != 8 || timedOut != 2 {
-			t.Fatalf("%d finished and %d timed out, want 8 and 2", done, timedOut)
-		}
-		if res := callTool(t, r.a, "run_query", f.queryScriptArgs(scriptStmt, "read", `return "after";`)); res.IsError || !strings.Contains(text(res), `"output":"after"`) {
-			t.Fatalf("next call = %q, want a free slot", text(res))
-		}
-	})
-
 	t.Run("an answer for everything approves what can be and leaves the card that needs a value", func(t *testing.T) {
 		f.app.W.Kept.ClearAll()
 		f.keep(t, externalScope, "ids", "[1,2]")
-		exempt := f.queryScriptArgs(e12Exempt, "read", `return result.rows.length;`, "ids")
+		exempt := f.querySelectArgs(e12Exempt, "read", ".rowCount", nil, "ids")
 		id := exemptionID(t, callTool(t, r.a, "run_query", exempt))
 		exempt["exemption"] = map[string]any{"id": id, "reason": "needs the full run"}
 		input := execInputGet(envID, "{{base_url}}/echo?m=m9&k={{secret.apikey}}")
@@ -256,6 +215,17 @@ func TestE2EConcurrency(t *testing.T) {
 		if out := wait(t, calls[1]); out.IsError {
 			t.Fatalf("write = %q", text(out))
 		}
+		// The read connection reviews results: the exempted run is held next to the input card.
+		var heldID string
+		for _, it := range f.items(t, 2) {
+			if it.Kind == approvals.KindDbResponse {
+				heldID = it.ID
+			}
+		}
+		if heldID == "" {
+			t.Fatal("no held result for the exempted run")
+		}
+		f.answerItems(t, true, heldID)
 		want(t, calls[2], `"output":2`)
 		if left := f.items(t, 1); left[0].ID != items[3].ID {
 			t.Fatalf("left = %s, want the input card", left[0].ID)

@@ -92,9 +92,9 @@ func TestE2EReviewRequestDB(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
 	f.mcpSet(t, map[string]string{"read": "prompt", "write": "prompt", "ddl": "deny", "review.read": "review"})
-	opts := scriptChainOpts(f, flowharness.Mask("rawBytes", "bytes"))
+	opts := selectChainOpts(f, flowharness.Mask("rawBytes", "bytes"))
 
-	pending := callToolAsync(sess, "run_query", f.queryScriptArgs(scriptStmt, "read", keepIDsScript))
+	pending := callToolAsync(sess, "run_query", f.querySelectArgs(selectStmt, "read", "", keepIDs))
 	card := f.pending(t)
 	if card.Stage != "query" {
 		t.Fatalf("pending = %+v, want the query card first", card)

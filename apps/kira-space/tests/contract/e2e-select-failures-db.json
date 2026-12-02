@@ -1,0 +1,62 @@
+{
+  "ApprovalsService.List#failed": [
+    {
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "db.response:<id:1>",
+      "kind": "db.response",
+      "operation": {
+        "class": "read",
+        "tone": "neutral"
+      },
+      "origin": {
+        "client": "Claude Code 2.1.318",
+        "cwd": "<masked>",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "alreadyRan": false,
+        "bytes": 75,
+        "connectionId": "<id:2>",
+        "filtered": true,
+        "host": "",
+        "isError": true,
+        "mode": "read",
+        "path": "/data/mcp.db",
+        "rawBytes": 159,
+        "requested": false,
+        "select": "error(\"boom held\")",
+        "statement": "select id, body from notes order by id"
+      },
+      "reason": "preview",
+      "target": {
+        "color": "teal",
+        "kind": "sqlite",
+        "location": "/data/mcp.db",
+        "name": "notes db",
+        "readOnly": false
+      }
+    }
+  ],
+  "DbMcpService.PendingResponse#failed": {
+    "isError": true,
+    "keep": [],
+    "raw": "{\"kind\":\"tabular\",\"columns\":[{\"name\":\"id\",\"dataType\":\"INTEGER\"},{\"name\":\"body\",\"dataType\":\"TEXT\"}],\"rows\":[[\"1\",\"one\"],[\"2\",\"two\"],[\"3\",\"added\"]],\"rowCount\":3}",
+    "requestId": "<id:1>",
+    "text": "select failed: error: boom held. The query ran; its result is not returned."
+  },
+  "args:ApprovalsService.Answer#failed": {
+    "approve": true,
+    "ids": [
+      "db.response:<id:1>"
+    ],
+    "options": null
+  },
+  "failureText:ddlError": "select failed: error: boom ddl. The query ran; its result is not returned. Its changes stay. Do not rerun it.",
+  "failureText:readError": "select failed: error: boom. The query ran; its result is not returned.",
+  "failureText:readOutput": "select failed: select output over 64 KiB; narrow the filter. The query ran; its result is not returned.",
+  "failureText:readTimeout": "select failed: select ran over 2s. The query ran; its result is not returned.",
+  "failureText:writeError": "select failed: error: boom. The query ran; its result is not returned. Its changes stay. Do not rerun it."
+}

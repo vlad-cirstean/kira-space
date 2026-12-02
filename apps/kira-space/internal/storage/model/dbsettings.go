@@ -36,8 +36,6 @@ type DbMcpSettings struct {
 	ExecRulesInvalid bool `json:"execRulesInvalid"`
 	// KeptRetentionMinutes is how long a kept variable lives, 5 to 240. It applies to values kept later.
 	KeptRetentionMinutes int `json:"keptRetentionMinutes"`
-	// Scripts lets agents attach a JavaScript result transform to run_query.
-	Scripts bool `json:"scripts"`
 	// ExecTool lists the exec tool to agents; off by default.
 	ExecTool bool `json:"execTool"`
 	// ExecUnknown is what exec does with a command outside the exec list (curl, kubectl): ask raises the card,
@@ -92,7 +90,6 @@ type DbMcpPatch struct {
 	ExecReview       *map[string]execcmd.ReviewClasses `json:"execReview,omitempty"`
 	// KeptRetentionMinutes is range checked, 5 to 240.
 	KeptRetentionMinutes *int  `json:"keptRetentionMinutes,omitempty"`
-	Scripts              *bool `json:"scripts,omitempty"`
 	ExecTool             *bool `json:"execTool,omitempty"`
 	// ExecUnknown is ask or deny.
 	ExecUnknown *string `json:"execUnknown,omitempty"`

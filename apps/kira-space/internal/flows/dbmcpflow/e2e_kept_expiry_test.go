@@ -143,7 +143,7 @@ func TestE2EKeptExpiry(t *testing.T) {
 
 	t.Run("a clear mid-chain refuses the next call and ends a waiting write", func(t *testing.T) {
 		before := f.notesBodies(t)
-		keep := callTool(t, sess, "run_query", f.queryScriptArgs(scriptStmt, "read", keepIDsScript))
+		keep := callTool(t, sess, "run_query", f.querySelectArgs(selectStmt, "read", "", keepIDs))
 		if keep.IsError || !strings.Contains(text(keep), `"tempSet":[{"name":"ids"`) {
 			t.Fatalf("keep = %q, want ids kept", text(keep))
 		}
@@ -153,7 +153,7 @@ func TestE2EKeptExpiry(t *testing.T) {
 			t.Fatalf("read after clear = %q, want not found", text(res))
 		}
 
-		callTool(t, sess, "run_query", f.queryScriptArgs(scriptStmt, "read", keepIDsScript))
+		callTool(t, sess, "run_query", f.querySelectArgs(selectStmt, "read", "", keepIDs))
 		pending := callToolAsync(sess, "run_query", f.paramsArgs(e6WriteSQL, "write", "ids"))
 		f.items(t, 1)
 		f.e6Clear(t, f.keptID(t, externalScope, "ids"))
@@ -177,7 +177,7 @@ func TestE2EKeptExpiry(t *testing.T) {
 		f.items(t, 1)
 		write := callToolAsync(sess, "run_query", f.paramsArgs(e6WriteSQL, "write", "ids"))
 		f.items(t, 2)
-		script := callToolAsync(sess, "run_query", f.queryScriptArgs(scriptStmt, "read", `return plain.ids.length;`))
+		read := callToolAsync(sess, "run_query", f.paramsArgs(e6IDsStmt, "read", "ids"))
 		items := f.items(t, 3)
 		ro := append(slices.Clip(opts), flowharness.Replace(f.keptID(t, externalScope, "ids"), "kv_ids"))
 		f.app.Contract(t, expiryKey, "ApprovalsService.List#three", items, ro...)
@@ -191,7 +191,7 @@ func TestE2EKeptExpiry(t *testing.T) {
 		}
 		e6WantGone(t, text(wait(t, api)), "ids", "was cleared by the user", "nothing was sent.")
 		e6WantGone(t, text(wait(t, write)), "ids", "was cleared by the user", "nothing ran.")
-		e6WantGone(t, text(wait(t, script)), "ids", "was cleared by the user", "nothing ran.")
+		e6WantGone(t, text(wait(t, read)), "ids", "was cleared by the user", "nothing ran.")
 		idle(t)
 		if got := len(srv.Requests()); got != sent {
 			t.Fatalf("server saw %d requests, want %d", got, sent)
@@ -210,7 +210,7 @@ func TestE2EKeptExpiry(t *testing.T) {
 	t.Run("a clear while a review waits leaves the review", func(t *testing.T) {
 		f.mcpSet(t, map[string]string{"review.read": "review"})
 		f.keep(t, externalScope, "ids", "[1,2]")
-		pending := callToolAsync(sess, "run_query", f.queryScriptArgs(scriptStmt, "read", `return plain.ids;`))
+		pending := callToolAsync(sess, "run_query", f.querySelectArgs("select id from notes where id in (select value from json_each(?)) order by id", "read", "[.rows[][0] | tonumber]", nil, "ids"))
 		req := f.pending(t)
 		if req.Stage != "response" {
 			t.Fatalf("pending = %+v, want a held result", req)
@@ -222,7 +222,7 @@ func TestE2EKeptExpiry(t *testing.T) {
 		f.answer(t, true, req.RequestID)
 		res := wait(t, pending)
 		if res.IsError || !strings.Contains(text(res), `"output":[1,2]`) {
-			t.Fatalf("sent = %q, want the output the script computed before the clear", text(res))
+			t.Fatalf("sent = %q, want the output computed before the clear", text(res))
 		}
 		f.mcpSet(t, map[string]string{"review.read": "send"})
 	})
@@ -230,7 +230,7 @@ func TestE2EKeptExpiry(t *testing.T) {
 	t.Run("retention applies to later values only", func(t *testing.T) {
 		old := f.keep(t, externalScope, "older", "1")
 		f.setDbMcp(t, expiryKey, "retention", &model.DbMcpPatch{KeptRetentionMinutes: ptr(5)})
-		res := callTool(t, sess, "run_query", f.queryScriptArgs(scriptStmt, "read", `plain.fresh = 1; return 1;`))
+		res := callTool(t, sess, "run_query", f.querySelectArgs(selectStmt, "read", "1", map[string]string{"fresh": "1"}))
 		if res.IsError {
 			t.Fatalf("keep = %q", text(res))
 		}

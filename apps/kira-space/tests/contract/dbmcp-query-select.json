@@ -26,11 +26,7 @@
         "plan": null,
         "reviewOffered": true,
         "reviewResult": false,
-        "script": {
-          "hash": "66d747ed90dc56afcaea79859cb66f2aa069112ee419e270db178de189bf6bca",
-          "mayKeep": [],
-          "source": "return result.rows.map(r => r[1]);"
-        },
+        "select": "[.rows[][1]]",
         "statement": "select id, body from notes order by id"
       },
       "reason": "permission",

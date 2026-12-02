@@ -66,7 +66,6 @@ func (r *SettingsRepo) GetAll() (model.Settings, error) {
 	appsettings.Leaf(stored, "dbMcp.serverEnabled", &result.DbMcp.ServerEnabled)
 	appsettings.Leaf(stored, "dbMcp.previewResponses", &result.DbMcp.PreviewResponses)
 	appsettings.Leaf(stored, "dbMcp.focusOnApproval", &result.DbMcp.FocusOnApproval)
-	appsettings.Leaf(stored, "dbMcp.scripts", &result.DbMcp.Scripts)
 	appsettings.Leaf(stored, "dbMcp.execTool", &result.DbMcp.ExecTool)
 	appsettings.LeafValid(stored, "dbMcp.keptRetentionMinutes", &result.DbMcp.KeptRetentionMinutes, model.ValidKeptRetentionMinutes)
 	readExecRules(stored, &result.DbMcp)
@@ -346,9 +345,6 @@ func upsertDbMcpSection(tx *sql.Tx, dm *model.DbMcpPatch) error {
 		return err
 	}
 	if err := appsettings.UpsertOptional(tx, "dbMcp.focusOnApproval", dm.FocusOnApproval); err != nil {
-		return err
-	}
-	if err := appsettings.UpsertOptional(tx, "dbMcp.scripts", dm.Scripts); err != nil {
 		return err
 	}
 	if err := appsettings.UpsertOptional(tx, "dbMcp.execTool", dm.ExecTool); err != nil {

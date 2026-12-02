@@ -46,7 +46,6 @@
       "reason": "the report needs the whole table",
       "reviewOffered": true,
       "reviewResult": false,
-      "script": null,
       "statement": "select * from app.big"
     },
     "reason": "exemption",

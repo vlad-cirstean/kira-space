@@ -234,7 +234,6 @@
         "plan": null,
         "reviewOffered": true,
         "reviewResult": false,
-        "script": null,
         "statement": "insert into notes (body) select 'm2' from json_each(?)"
       },
       "reason": "permission",
@@ -264,15 +263,16 @@
       },
       "payload": {
         "alreadyRan": false,
-        "bytes": 38,
+        "bytes": 122,
         "connectionId": "<id:4>",
+        "filtered": true,
         "host": "",
         "isError": false,
         "mode": "read",
         "path": "/data/mcp.db",
         "rawBytes": 167,
         "requested": false,
-        "scripted": true,
+        "select": "\"m3\"",
         "statement": "select id, body from notes order by id"
       },
       "reason": "preview",
@@ -479,11 +479,7 @@
         "plan": null,
         "reviewOffered": true,
         "reviewResult": false,
-        "script": {
-          "hash": "d3794d7a5bdd4666329275622bb5a4f2391f778c9508a9865356aaa0102417a3",
-          "mayKeep": [],
-          "source": "return \"m5\";"
-        },
+        "select": "\"m5\"",
         "statement": "select id, body from notes order by id"
       },
       "reason": "permission",
@@ -731,7 +727,6 @@
         "plan": null,
         "reviewOffered": true,
         "reviewResult": false,
-        "script": null,
         "statement": "insert into notes (body) select 'm2' from json_each(?)"
       },
       "reason": "permission",
@@ -761,15 +756,16 @@
       },
       "payload": {
         "alreadyRan": false,
-        "bytes": 38,
+        "bytes": 122,
         "connectionId": "<id:4>",
+        "filtered": true,
         "host": "",
         "isError": false,
         "mode": "read",
         "path": "/data/mcp.db",
         "rawBytes": 145,
         "requested": false,
-        "scripted": true,
+        "select": "\"m3\"",
         "statement": "select id, body from notes order by id"
       },
       "reason": "preview",
@@ -976,11 +972,7 @@
         "plan": null,
         "reviewOffered": true,
         "reviewResult": false,
-        "script": {
-          "hash": "d3794d7a5bdd4666329275622bb5a4f2391f778c9508a9865356aaa0102417a3",
-          "mayKeep": [],
-          "source": "return \"m5\";"
-        },
+        "select": "\"m5\"",
         "statement": "select id, body from notes order by id"
       },
       "reason": "permission",
@@ -998,22 +990,14 @@
     "keep": [],
     "raw": "{\"kind\":\"tabular\",\"columns\":[{\"name\":\"id\",\"dataType\":\"INTEGER\"},{\"name\":\"body\",\"dataType\":\"TEXT\"}],\"rows\":[[\"1\",\"one\"],[\"2\",\"two\"],[\"3\",\"m2\"],[\"4\",\"m2\"]],\"rowCount\":4}",
     "requestId": "<id:5>",
-    "script": {
-      "hash": "e89a7e5d737b52bcacfca97c4e59c1c7cf7da6b4a1c2313c2fe0144e12b2776f",
-      "source": "return \"m3\";"
-    },
-    "text": "{\"output\":\"m3\",\"input\":{\"rowCount\":4}}"
+    "text": "{\"select\":{\"mode\":\"json\",\"inputBytes\":167,\"truncated\":false},\"output\":\"m3\",\"note\":\"filter ran on json, 1 KB\",\"rowCount\":4}"
   },
   "DbMcpService.PendingResponse#five": {
     "isError": false,
     "keep": [],
     "raw": "{\"kind\":\"tabular\",\"columns\":[{\"name\":\"id\",\"dataType\":\"INTEGER\"},{\"name\":\"body\",\"dataType\":\"TEXT\"}],\"rows\":[[\"1\",\"one\"],[\"2\",\"two\"]],\"rowCount\":2}",
     "requestId": "<id:5>",
-    "script": {
-      "hash": "e89a7e5d737b52bcacfca97c4e59c1c7cf7da6b4a1c2313c2fe0144e12b2776f",
-      "source": "return \"m3\";"
-    },
-    "text": "{\"output\":\"m3\",\"input\":{\"rowCount\":2}}"
+    "text": "{\"select\":{\"mode\":\"json\",\"inputBytes\":145,\"truncated\":false},\"output\":\"m3\",\"note\":\"filter ran on json, 1 KB\",\"rowCount\":2}"
   },
   "args:ApprovalsService.Answer#all": {
     "approve": false,

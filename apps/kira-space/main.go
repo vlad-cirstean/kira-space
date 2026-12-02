@@ -68,7 +68,7 @@ func proofBounds(from application.Window, primary *application.Screen) *shell.Wi
 	return b
 }
 
-// Startup order: the argv shims (askpass, js-worker) -> config.EnsureLayout ->
+// Startup order: the argv shims (askpass) -> config.EnsureLayout ->
 // logging.Init/Sweep -> instance lock -> storage.Open -> configsync.Recover -> appwire.Build (every
 // service) -> application.New (bound services, git and engine streams) -> the menu -> the startup
 // window list, opened -> app.Run().
