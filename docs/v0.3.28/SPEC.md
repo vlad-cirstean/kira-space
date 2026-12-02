@@ -23,13 +23,13 @@ P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow a
 | P779 | Runs module: plus opens a terminal directly | Done |
 | P780 | Drop faker outside the API module: remove faker (fake-data generation: the library/dependency and every feature built on it) from the Studio module and every other place it is used, except the API module (HTTP request client), where it stays for now; the plan inventories every use (frontend and Go, settings, i18n, docs, tests), removes dependencies that become unused, keeps API-module behaviour intact (with its tests), and drops stored data/settings for removed features only where a migration is needed (minor-bump rule: no legacy code) | Done |
 | P781 | Remove the HTTP request timing timeline: `httpclient/timeline.go`, `TimelinePane.vue` and their tests; keep total duration (audit A13) | Done |
-| P782 | Cookie jar: swap the forked `httpclient/cookiejar` for stdlib `net/http/cookiejar`, drop `Entries`/`Delete` and the cookie inspector pane; keep clear-jar and the disable-cookie-jar setting (audit A9, simplify) | Not started |
+| P782 | Cookie jar: swap the forked `httpclient/cookiejar` for stdlib `net/http/cookiejar`, drop `Entries`/`Delete` and the cookie inspector pane; keep clear-jar and the disable-cookie-jar setting (audit A9, simplify) | Done |
 | P783 | EXPLAIN plans: drop the TypeScript plan parsers (`planParsers/*`, `plan.ts`, `planIssues.ts`, composer in `explain.ts`) and render plans from Go `queryplan` through one bridge call; move fixtures to `queryplan/testdata/` (audit A11, merge into Go) | Done |
 | P784 | Remove `scripts/docshistory`, the legacy history renderer, with its docs references and tests (audit D6); chapter close stays hand-written | Done |
 | P785 | Remove mutation testing tooling and its docs, scripts, config and CI wiring (audit D17) | Done |
 | P786 | CLI discovery: merge the three near-duplicate probe stacks (`gitclient/discovery.go`, `githost/github/discovery.go`, `githost/azure/discovery.go`, plus similar runners) into one generic CLI-probe helper, keeping per-CLI behaviour (Xcode shim gate for git, per-org auth for az) (audit C10, simplify) | Done |
 | P787 | ADE archived tasks: drop the bespoke `AdeArchivedPanel` and render archived tasks in the regular panel in readonly mode; shrink the backend archived read (PR snapshot, stored comment listing) accordingly (audit F13, simplify) | Done |
-| P788 | Commit search: one engine instead of JS plus Go RE2 dialect translation; drop `gitsearch` dialect/literal translation, the differential runner and their tests; the plan names the engine and checks its license (audit G11, simplify) | Not started |
+| P788 | Commit search: one engine instead of JS plus Go RE2 dialect translation; drop `gitsearch` dialect/literal translation, the differential runner and their tests; the plan names the engine and checks its license (audit G11, simplify) | Done |
 | P789 | Remove the dotenv bulk variables editor: `packages/api-core` `dotenv.ts`, `BulkVariablesEditor`, Go `VariablesRepo.ApplyBulk`, partial `variablesForm.ts` and tests (audit G13) | Not started |
 | P790 | Remove the Docker image registry link: Go `imageregistry.go`, `registry.go`, UI lines and tests (audit G15) | Not started |
 | P791 | Two-app seam leftovers in `packages/workbench` and `packages/shared`: collapse factory indirection kept for a second app (optional context fields, `createCoreControl`, `createTerminalsStore`, `createCustomScriptsStore`); keep `createTabsStore` (two instances). The plan measures first and names every collapse (audit G18, simplify) | Not started |
@@ -298,6 +298,8 @@ Owner mark 2026-12-02 in the feature removal audit. Cookie jar: swap the forked 
 
 ### Result
 
+Forked `httpclient/cookiejar` and the Cookies inspector panes deleted; stdlib `net/http/cookiejar` with `publicsuffix.List`. `hops.go` is redirects only (no httptrace, no mutex); `Response.SentCookies/ReceivedCookies`, bridge `Cookies`/`DeleteCookie` and cookie masking removed. Clear cookie jar button (TanStack `useMutation`, confirm dialog) in request Settings. Migration `0120` moves saved tabs off Cookies panes. Race, bridge, storage, httpflow and coverage tests, golangci-lint, lint, typecheck, 2068 unit tests, 89 UI specs pass. `http-request-view-at-rest` baseline re-recorded by PR CI.
+
 ## P783
 
 Plan: `plans/P783.md` (Opus).
@@ -355,6 +357,8 @@ Plan: `plans/P788.md` (Opus).
 Owner mark 2026-12-02 in the feature removal audit. Commit search: one engine instead of JS plus Go RE2 dialect translation; drop `gitsearch` dialect/literal translation, the differential runner and their tests; the plan names the engine and checks its license (audit G11, simplify).
 
 ### Result
+
+Commit search runs one dialect: Go scan matches through `regexp2/v2` ECMAScript mode; dialect translator, differential runner, conformance spec/fixture and `search.run` `unsupportedPattern` result deleted (client maps `invalidPattern`). Per-record deadline via `setTimeout` before spawn; matcher error ends scan `Complete=false`. New `TestCompile_ECMAScriptDialect`, flow `regex dialect` subtest, UI lookaround spec. go test -race (219), golangci-lint, lint, knip, 783 package tests, search UI specs pass.
 
 ## P789
 
