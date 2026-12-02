@@ -88,8 +88,7 @@ var benchArmSetups = map[string]func(*testing.T, benchBaseline) func(*testing.T,
 const benchDraftPath = "handovers/draft-implement.md"
 
 // benchSpaceR backs arm R's server: step.finish reads the stage's draft in the task folder as
-// the board does (the ade package is not importable from this module); branch.request answers once the
-// branch's setup is done, as the board does after the user approves.
+// the board does (the ade package is not importable from this module).
 type benchSpaceR struct {
 	*spikeSpace
 	draft string
@@ -106,25 +105,6 @@ func (s *benchSpaceR) SubmitForFinish(_ context.Context, _ agentmcp.SpaceCall, _
 		return agentmcp.SubmitFinish{Refuse: "write " + benchDraftPath + ", then call state step.finish"}, nil
 	}
 	return agentmcp.SubmitFinish{Summary: body}, nil
-}
-
-func (s *benchSpaceR) RequestBranches(ctx context.Context, _ agentmcp.SpaceCall, specs []agentmcp.BranchSpec) (agentmcp.RequestBranchesResult, error) {
-	if d := time.Until(s.br.ReadyAt); d > 0 {
-		select {
-		case <-time.After(d):
-		case <-ctx.Done():
-			return agentmcp.RequestBranchesResult{}, ctx.Err()
-		}
-	}
-	var out agentmcp.RequestBranchesResult
-	for _, sp := range specs {
-		out.Branches = append(out.Branches, agentmcp.RequestedBranch{
-			BranchInfo: agentmcp.BranchInfo{Repo: sp.Repo, Branch: sp.Branch, Worktree: s.br.Worktree, Setup: agentmcp.SetupInfo{State: "done", Note: "setup done"},
-				Next: "Ready. Work in " + s.br.Worktree + "."},
-			Outcome: agentmcp.BranchExisting,
-		})
-	}
-	return out, nil
 }
 
 func (s *benchSpaceR) SpawnTask(ctx context.Context, c agentmcp.SpaceCall, a agentmcp.CreateTaskArgs) (agentmcp.CreateTaskResult, error) {
@@ -222,14 +202,16 @@ func benchSetupT(_ *testing.T, base benchBaseline) func(*testing.T, *spikeRun, s
 				if (a.Repo == "") != (a.Branch == "") {
 					return errResult("repo and branch go together; give both or neither."), nil
 				}
-				var br *agentmcp.BranchInfo
+				var br *spikeBranchInfo
 				if a.Repo != "" {
 					st, _ := r.space.BranchStatus(ctx, "", a.Repo, a.Branch, time.Duration(a.WaitSeconds)*time.Second)
 					br = &st
 				}
 				info, _ := r.space.TaskInfo(ctx, "", a.IncludeRegistered)
-				info.Branch = br
-				return textResult(info)
+				return textResult(struct {
+					agentmcp.TaskInfo
+					Branch *spikeBranchInfo `json:"branch,omitempty"`
+				}{info, br})
 			},
 			"finish_step": func(_ context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 				var a struct {
@@ -833,11 +815,6 @@ func TestDetailsBenchArmRServes(t *testing.T) {
 			t.Fatalf("%s: draft-less ok finish = %s, finishes %v, want a refusal naming %s", flow, out, r.finishes, benchDraftPath)
 		}
 		switch flow {
-		case "F5":
-			out := call("state", map[string]any{"action": "branch.request", "args": map[string]any{"repo": "app", "branch": "feature/x", "existing": true}})
-			if !strings.Contains(out, r.wt) || time.Now().Before(r.ready) {
-				t.Fatalf("branch.request = %s, want the worktree after setup ends", out)
-			}
 		case "F6":
 			call("create_task", map[string]any{"title": "x", "workflow": "default", "brief": "b", "repos": []map[string]any{{"repo": "app"}}})
 			if len(r.space.spawned) != 1 {
