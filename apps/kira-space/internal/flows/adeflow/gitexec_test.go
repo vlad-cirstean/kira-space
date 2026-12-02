@@ -37,14 +37,20 @@ func newGitFixture(t *testing.T) *gitFixture {
 	api := importRepo(t, app, repo.Dir)
 	saveWorkflow(t, app, "flow", flowYAML("flow", onceStepYML))
 	task := createTask(t, app, "Fix login", "flow", api.ID)
-	entry, release, err := app.W.DbMcpSessions.Grant(dbmcp.SessionIdentity{SessionID: "git-session", TaskID: task.ID, Cwd: repo.Dir, Scope: dbmcp.ScopeGit})
+	return &gitFixture{app: app, repo: repo, api: api.ID, task: task, sess: grantGit(t, app, "git-session", task.ID, repo.Dir)}
+}
+
+// grantGit opens a git-scope session client for the task, as a session without db_mcp gets.
+func grantGit(t *testing.T, app *flowharness.App, id, taskID, cwd string) *mcp.ClientSession {
+	t.Helper()
+	entry, release, err := app.W.DbMcpSessions.Grant(dbmcp.SessionIdentity{SessionID: id, TaskID: taskID, Cwd: cwd, Scope: dbmcp.ScopeGit})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(release)
 	sess := sessionClient(t, sessionEntry{URL: entry.URL, Headers: entry.Headers})
 	t.Cleanup(func() { _ = sess.Close() })
-	return &gitFixture{app: app, repo: repo, api: api.ID, task: task, sess: sess}
+	return sess
 }
 
 // git runs one command through exec and returns the result text and whether it was refused or failed.
@@ -97,7 +103,12 @@ func (f *gitFixture) ask(t *testing.T, command, key string, approve bool) (strin
 
 func (f *gitFixture) newWorktree(t *testing.T) string {
 	t.Helper()
-	return filepath.Join(ade.WorktreesBase(f.app.Home), "api", ids.New(ids.Worktree))
+	return f.wtOf("api")
+}
+
+// wtOf is a fresh worktree folder for the repo, as state.yaml offers it.
+func (f *gitFixture) wtOf(repo string) string {
+	return filepath.Join(ade.WorktreesBase(f.app.Home), repo, ids.New(ids.Worktree))
 }
 
 func (f *gitFixture) row(t *testing.T) adewire.Branch {
