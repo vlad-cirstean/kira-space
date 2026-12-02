@@ -189,7 +189,7 @@ Plan: `plans/P775.md` (Opus).
 
 ### Result
 
-- `git` in `exec`, always on for task sessions. History-rewriting verbs refused.
+- `git` in `exec`, always on for task sessions. `merge`, `cherry-pick` and `revert` allowed (owner decision: all common actions); history-rewriting verbs refused.
 - Reconcile step picks up external branch changes. ADE branch tools removed (about 7.1k lines). Adopt dropped.
 
 ## P776
