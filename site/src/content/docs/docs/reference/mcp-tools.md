@@ -33,14 +33,12 @@ Server name `kira-space`. A run or session on a task has `state`. A rebase run h
 
 Files in the task folder need no tool: Kira watches the folder and applies saves, such as the handover draft, notes, links and proofs. An edit of another agent's note, link or proof waits for the user's approval. See [Proof](../../space/proof/).
 
-- `state`: ask Kira for something, or finish the step. Arguments: `action` and `args`. Every reply lists items, each with a status. Statuses: `done`, `pending` (awaiting the user), `waiting` (Kira is working), `denied`, `failed` and `invalid` (the call is wrong; the item shows a fixed example). Read `state.yaml` in the task folder for what Kira knows: repositories, setup, leases, operations, runs and late answers.
+- `state`: ask Kira for something, or finish the step. Arguments: `action` and `args`. Every reply lists items, each with a status. Statuses: `done`, `pending` (awaiting the user), `waiting` (Kira is working), `denied`, `failed` and `invalid` (the call is wrong; the item shows a fixed example). Read `state.yaml` in the task folder for what Kira knows: repositories, setup, operations, runs and late answers.
 
 Actions of `state`:
 
 - `repo.declare`: add registered repositories to the task. Args: `repos`.
 - `worktree.remove`: remove the worktree of one of the task's own branches, with no prompt. The git branch stays; add it again with `git worktree add` through `exec`. Refused when the branch is not the task's own, has no worktree or is your working folder. Also refused when it is busy, open, blocked (locked, open elsewhere, main checkout) or has uncommitted changes. There is no discard argument. Args: `repo`, `branch`.
-- `lease.acquire`: take a named lease on a shared resource the user set up, such as a port, the full test suite, push or merge. The answer is `done` (held) or `waiting` with your position; calling again keeps your place. A lease ends with the session, or after 10 minutes of silence. Args: `queue`.
-- `lease.release`: give a lease back, or leave its line. Without `queue` it leaves every queue. Args: `queue`.
 - `operation.cancel`: stop one running git operation of the task, such as a slow fetch or push. Args: `opId` from `state.yaml`.
 - `remote.fetch`: fetch one remote, in the app. Sandboxed runs only. Args: `remote` (default `origin`).
 - `branch.push`: push the task branch to the same-named remote branch, in the app. Sandboxed write runs only. Never a protected branch. Args: `force`.
