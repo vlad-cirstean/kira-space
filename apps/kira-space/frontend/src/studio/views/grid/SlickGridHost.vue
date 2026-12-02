@@ -1063,6 +1063,7 @@ function placeNavButtonsForRenderedCells(): void {
     );
     const icon = document.createElement('span');
     icon.setAttribute('aria-hidden', 'true');
+    // codicon.css is unlayered `.codicon { font }`; a font-size utility would lose to it.
     icon.style.fontSize = '13px';
     icon.className = `codicon codicon-${isFk ? 'arrow-right' : 'references'}`;
     btn.appendChild(icon);

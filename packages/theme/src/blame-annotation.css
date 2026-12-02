@@ -1,3 +1,4 @@
+/* Kept CSS: class name goes through Monaco's decoration API; its runtime CSS is unlayered. */
 /* P62 §4.4 — the repo file viewer's git-blame annotation, injected text at the end of the
    cursor's line (blameAnnotation.ts). A separate file rather than folding into
    review-decorations.css: blame is not review, the same discipline that file's own precedent

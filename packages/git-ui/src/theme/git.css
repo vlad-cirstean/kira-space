@@ -27,6 +27,7 @@
   --color-graph-lane-7: var(--kira-lane-7);
 }
 
+/* Kept CSS: SlickGrid generates this DOM; @apply stays for token reuse. */
 /* SlickGrid builds these nodes and rewrites their inline styles; no template carries utilities.
    The Studio grid views import `slick.grid.css` into the same bundle; it is unlayered, so these rules
    stay unlayered too (a layer would lose its dotted cell borders). Its dynamic CSS writes only

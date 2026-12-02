@@ -9,6 +9,7 @@ const props = defineProps<{
   size: CodiconSize;
 }>();
 
+// codicon.css is unlayered `.codicon { font }`; a font-size utility would lose to it.
 const style = computed(() => ({ fontSize: `${props.size}px` }));
 </script>
 

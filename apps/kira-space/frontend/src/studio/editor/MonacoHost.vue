@@ -840,6 +840,8 @@ watch(
 
 <style scoped>
 @reference "@theme/base.css";
+/* Kept CSS: Monaco builds this DOM at runtime and injects unlayered styles; :global rules reach
+   widgets Monaco reparents to document.body. */
 
 /* `.monaco-host` stays a bare marker: a real test dependency (tests/ui/support/editorText.ts and
    every UI spec use it to find "the Monaco host") and the anchor every :deep()/:global() rule below
