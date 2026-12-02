@@ -21,8 +21,13 @@ func TestSelectRestrictions(t *testing.T) {
 		{"halt_error", "halt_error", "", "halt"},
 		{"import", `import "a" as a; .`, "cannot load", ""},
 		{"include", `include "a"; .`, "cannot load", ""},
-		{"timeout", "[range(1e9)]", "", "ran over"},
+		{"timeout", "last(range(1e9))", "", "ran over"},
 		{"output cap", `[range(100000)] | .[] | tostring`, "", "narrow the filter"},
+		{"big repeat", `["x" * 2000000000, "x" * 2000000000]`, "number literal", ""},
+		{"repeat by value", `"x" * (2000000000 | tonumber)`, "number literal", ""},
+		{"repeat update", `. as $s | "x" |= . * 2000000000`, "number literal", ""},
+		{"small repeat", `"ab" * 3 | length | . - 6 | {}`, "", ""},
+		{"memory", "[range(1e9)]", "", "too much memory"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

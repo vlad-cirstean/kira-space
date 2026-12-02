@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
+	"runtime/metrics"
+	"strconv"
 	"strings"
 	"time"
 
@@ -17,6 +20,11 @@ const (
 	// SelectOutputMax bounds the JSON a filter returns.
 	SelectOutputMax = 64 << 10
 	selectTimeout   = 2 * time.Second
+	// selectHeapMax is how far the process heap may grow while a filter runs.
+	selectHeapMax = 256 << 20
+	// selectMulMax is the largest literal factor `*` accepts: gojq builds a repeated string in one step,
+	// so a large factor allocates gigabytes before the timeout or any output check can run.
+	selectMulMax = 16
 )
 
 // CompileSelect parses and compiles a jq expression with no options: no environment loader, no module
@@ -32,6 +40,9 @@ func CompileSelect(expr string) (*gojq.Code, error) {
 	if err != nil {
 		return nil, fmt.Errorf("select is not valid jq: %w", err)
 	}
+	if err := checkMul(reflect.ValueOf(q)); err != nil {
+		return nil, err
+	}
 	code, err := gojq.Compile(q)
 	if err != nil {
 		return nil, fmt.Errorf("select is not valid jq: %w", err)
@@ -39,13 +50,110 @@ func CompileSelect(expr string) (*gojq.Code, error) {
 	return code, nil
 }
 
+// checkMul refuses `*` and `*=` unless one operand is a small number literal. The sole other use is object
+// merge, rare in a filter over command output.
+func checkMul(v reflect.Value) error {
+	switch v.Kind() {
+	case reflect.Pointer, reflect.Interface:
+		if v.IsNil() {
+			return nil
+		}
+		if q, ok := v.Interface().(*gojq.Query); ok && (q.Op == gojq.OpMul || q.Op == gojq.OpUpdateMul) {
+			if !smallFactor(q.Left) && !smallFactor(q.Right) {
+				return fmt.Errorf("select uses * on values: one side must be a number literal up to %d (a repeated string can fill memory)", selectMulMax)
+			}
+		}
+		return checkMul(v.Elem())
+	case reflect.Struct:
+		for i := range v.NumField() {
+			if err := checkMul(v.Field(i)); err != nil {
+				return err
+			}
+		}
+	case reflect.Slice:
+		for i := range v.Len() {
+			if err := checkMul(v.Index(i)); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func smallFactor(q *gojq.Query) bool {
+	if q == nil || q.Term == nil || q.Term.Type != gojq.TermTypeNumber || len(q.Term.SuffixList) > 0 {
+		return false
+	}
+	n, err := strconv.ParseFloat(q.Term.Number, 64)
+	return err == nil && n <= selectMulMax
+}
+
+var errSelectHeap = errors.New("select used too much memory")
+
+// watchHeap cancels a run whose allocations grow the heap past selectHeapMax. A single huge allocation is
+// already refused at compile time; this catches loops that build one gradually.
+func watchHeap(ctx context.Context, cancel context.CancelCauseFunc) {
+	sample := []metrics.Sample{{Name: "/memory/classes/heap/objects:bytes"}}
+	read := func() uint64 {
+		metrics.Read(sample)
+		if sample[0].Value.Kind() != metrics.KindUint64 {
+			return 0
+		}
+		return sample[0].Value.Uint64()
+	}
+	base := read()
+	t := time.NewTicker(10 * time.Millisecond)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			if h := read(); h > base && h-base > selectHeapMax {
+				cancel(errSelectHeap)
+				return
+			}
+		}
+	}
+}
+
+// spend subtracts a lower bound of v's JSON size from left and reports whether budget remains, so an
+// oversized value is refused before json.Marshal copies it.
+func spend(v any, left *int) bool {
+	switch x := v.(type) {
+	case string:
+		*left -= len(x) + 2
+	case map[string]any:
+		for k, e := range x {
+			*left -= len(k) + 4
+			if *left < 0 || !spend(e, left) {
+				return false
+			}
+		}
+	case []any:
+		for _, e := range x {
+			*left--
+			if *left < 0 || !spend(e, left) {
+				return false
+			}
+		}
+	default:
+		*left--
+	}
+	return *left >= 0
+}
+
 // RunValues runs code on input under a 2 s timeout and returns every output. Output over SelectOutputMax JSON
 // bytes is an error.
 func RunValues(ctx context.Context, code *gojq.Code, input any) ([]any, error) {
-	ctx, cancel := context.WithTimeout(ctx, selectTimeout)
-	defer cancel()
+	ctx, cancelT := context.WithTimeout(ctx, selectTimeout)
+	defer cancelT()
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	go watchHeap(ctx, cancel)
 	var outs []any
-	size := 0
+	size, left := 0, SelectOutputMax
+	over := fmt.Errorf("select output over %d KiB; narrow the filter", SelectOutputMax>>10)
 	iter := code.RunWithContext(ctx, input)
 	for {
 		v, ok := iter.Next()
@@ -57,17 +165,22 @@ func RunValues(ctx context.Context, code *gojq.Code, input any) ([]any, error) {
 			switch {
 			case errors.As(err, &halt):
 				return nil, errors.New("select ran halt, which is not allowed")
+			case errors.Is(context.Cause(ctx), errSelectHeap):
+				return nil, errSelectHeap
 			case errors.Is(err, context.DeadlineExceeded):
 				return nil, fmt.Errorf("select ran over %s", selectTimeout)
 			}
 			return nil, err
+		}
+		if !spend(v, &left) {
+			return nil, over
 		}
 		b, err := json.Marshal(v)
 		if err != nil {
 			return nil, fmt.Errorf("select output is not JSON: %w", err)
 		}
 		if size += len(b); size > SelectOutputMax {
-			return nil, fmt.Errorf("select output over %d KiB; narrow the filter", SelectOutputMax>>10)
+			return nil, over
 		}
 		outs = append(outs, v)
 	}
