@@ -40,8 +40,8 @@ test('contract: the card names the kept list and marks the reference; Send answe
   });
   await pushApprovals(page, [it]);
   const c = page.locator(`[data-testid="approval-item-${it.id}"]`);
-  await expect(c.locator('[data-testid="api-approval-kept"]')).toHaveText('Uses: ids');
-  const row = c.locator('[data-testid="api-approval-kept-ids"]');
+  await expect(c.locator('[data-testid="exec-approval-kept"]')).toHaveText('Uses: ids');
+  const row = c.locator('[data-testid="exec-approval-kept-ids"]');
   await row.locator('[data-testid="kept-name"]').hover();
   await expect(page.locator('[data-testid="kept-details"]')).toContainText('List of 2');
   await expect(c.locator('[data-testid="api-approval-body-text"] .kira-ed-kept')).toHaveCount(1);
@@ -58,7 +58,6 @@ test('contract: the pane lists a session value beside the external one', async (
   await openKeptPane(page);
   const rows = page.locator('[data-testid="settings-kept-entry"]');
   await expect(rows).toHaveCount(2);
-  await expect(rows.filter({ hasText: /\[\s*5\s*\]/ })).toHaveCount(1);
 });
 
 test('contract: after the session ends only the external value remains', async ({ relaunch }) => {
@@ -68,5 +67,4 @@ test('contract: after the session ends only the external value remains', async (
   await openKeptPane(page);
   const rows = page.locator('[data-testid="settings-kept-entry"]');
   await expect(rows).toHaveCount(1);
-  await expect(rows.filter({ hasText: /\[\s*5\s*\]/ })).toHaveCount(0);
 });

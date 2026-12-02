@@ -88,9 +88,9 @@ test('contract: the follow-up card shows the secret as dots beside the plain pre
   const { window: page } = await relaunch({});
   await pushApprovals(page, [it]);
   const c = page.locator(`[data-testid="approval-item-${it.id}"]`);
-  await expect(c.locator('[data-testid="api-approval-kept"]')).toContainText('session_token');
-  const secret = c.locator('[data-testid="api-approval-kept-session_token"]');
-  const plain = c.locator('[data-testid="api-approval-kept-account_id"]');
+  await expect(c.locator('[data-testid="exec-approval-kept"]')).toContainText('session_token');
+  const secret = c.locator('[data-testid="exec-approval-kept-session_token"]');
+  const plain = c.locator('[data-testid="exec-approval-kept-account_id"]');
   await expect(secret.locator('[data-testid="kept-kind-secret"]')).toBeVisible();
   await expect(secret.locator('[data-testid="kept-value-secret"]')).toBeVisible();
   await expect(plain.locator('[data-testid="kept-kind-plain"]')).toBeVisible();

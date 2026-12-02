@@ -29,7 +29,7 @@ test('contract: the curl card shows the kept pod as a secret without its value',
   const { window: page } = await relaunch({});
   await pushApprovals(page, [it]);
   const c = page.locator(`[data-testid="approval-item-${it.id}"]`);
-  const row = c.locator('[data-testid="api-approval-kept-pod"]');
+  const row = c.locator('[data-testid="exec-approval-kept-pod"]');
   await expect(row.locator('[data-testid="kept-kind-secret"]')).toBeVisible();
   await expect(row.locator('[data-testid="kept-value-secret"]')).toBeVisible();
   await expect(page.locator('body')).not.toContainText('web-1');

@@ -34,9 +34,9 @@ test('contract: the card lists the variable with its source and expiry', async (
   const { window: page } = await relaunch({});
   await pushApprovals(page, [it]);
   const c = card(page, it);
-  await expect(c.locator('[data-testid="api-approval-kept"]')).toHaveText('Uses: ids');
-  await expect(c.locator('[data-testid="api-approval-kept-expiring"]')).toHaveCount(0);
-  const row = c.locator('[data-testid="api-approval-kept-ids"]');
+  await expect(c.locator('[data-testid="exec-approval-kept"]')).toHaveText('Uses: ids');
+  await expect(c.locator('[data-testid="exec-approval-kept-expiring"]')).toHaveCount(0);
+  const row = c.locator('[data-testid="exec-approval-kept-ids"]');
   await expect(row).toContainText('ids');
   await expect(row.locator('[data-testid="kept-expiry"]')).toContainText(/47m( \d+s)? left/);
   await row.locator('[data-testid="kept-name"]').hover();
@@ -57,7 +57,7 @@ test('contract: a variable that expires before the card does is flagged', async 
   const it = withTimes(base(), 60);
   const { window: page } = await relaunch({});
   await pushApprovals(page, [it]);
-  await expect(card(page, it).locator('[data-testid="api-approval-kept-expiring"]')).toHaveText(
+  await expect(card(page, it).locator('[data-testid="exec-approval-kept-expiring"]')).toHaveText(
     'Expires before you answer',
   );
 });
@@ -66,7 +66,7 @@ test('contract: Manage temporary variables opens the settings view', async ({ re
   const it = withTimes(base(), 2880);
   const { window: page } = await relaunch({});
   await pushApprovals(page, [it]);
-  await card(page, it).locator('[data-testid="api-approval-kept-manage"]').click();
+  await card(page, it).locator('[data-testid="exec-approval-kept-manage"]').click();
   await expect(page.locator('[data-testid="settings-dialog"]')).toBeVisible();
   await expect(page.locator('[data-testid="settings-kept-retention"]')).toBeVisible();
 });

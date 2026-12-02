@@ -460,11 +460,23 @@ function apiResponseRisks(item: ApprovalItem): ApprovalRisk[] {
   return out;
 }
 
+// The kept variables a curl request reads; a pending one (a value still to type) has no stored row.
+const execKept = (p: ReturnType<typeof execPayloadSchema.parse>): KeptUse[] =>
+  (p.request?.kept ?? []).filter((u) => !u.pending);
+
+function execRisks(item: ApprovalItem): ApprovalRisk[] {
+  return keptRisks(
+    execKept(execPayloadSchema.parse(item.payload)),
+    item.expiresAt,
+    'exec-approval',
+  );
+}
+
 // Read is green, write amber, destructive red (the delete hue); a command outside the supported subset
 // is amber whatever it declared, since Kira cannot classify it.
 function execVerdict(item: ApprovalItem): ApprovalVerdict {
   const p = execPayloadSchema.parse(item.payload);
-  const facts: Fact[] = [];
+  const facts: Fact[] = keptFacts(execKept(p), null, 'exec-approval');
   if (p.outside) {
     facts.push({
       text: t('studio.dbMcp.approval.exec.outside.label'),
@@ -666,7 +678,9 @@ export function studioApprovalKinds(): ApprovalKinds {
     'exec.run': {
       content: markRaw(ExecBody),
       sections: true,
+      monaco: true,
       verdict: execVerdict,
+      risks: execRisks,
       operation: () => t('common.field.command.label'),
       where: execWhere,
       targetData: true,

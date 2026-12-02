@@ -1,132 +1,4 @@
 {
-  "ApprovalsService.List#api": [
-    {
-      "createdAt": 0,
-      "expiresAt": 0,
-      "id": "api.response:<id:3>",
-      "kind": "api.response",
-      "operation": {
-        "class": "request",
-        "tone": "caution"
-      },
-      "origin": {
-        "client": "Claude Code 2.1.318",
-        "cwd": "<masked>",
-        "source": "",
-        "step": "",
-        "task": ""
-      },
-      "payload": {
-        "bytes": 0,
-        "class": "write",
-        "environment": {
-          "color": "green",
-          "id": "<id:2>",
-          "name": "Dev"
-        },
-        "host": "127.0.0.1",
-        "isError": false,
-        "masked": [],
-        "method": "POST",
-        "rawBytes": 0,
-        "reason": "setting",
-        "request": {
-          "body": null,
-          "headers": [
-            {
-              "masked": false,
-              "name": "X-Trace",
-              "value": "t-1"
-            }
-          ],
-          "variables": []
-        },
-        "scripted": true,
-        "status": 200,
-        "statusText": "OK",
-        "url": "http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b22746f6b656e223a22746f6b2d6532652d73657373696f6e2d375132784b222c226163636f756e74223a22616363745f3432222c226f7264657273223a5b31312c31325d7d"
-      },
-      "reason": "preview",
-      "target": {
-        "color": "green",
-        "kind": "http",
-        "location": "Dev",
-        "name": "127.0.0.1",
-        "readOnly": false
-      }
-    }
-  ],
-  "ApprovalsService.List#api-card": [
-    {
-      "createdAt": 0,
-      "expiresAt": 0,
-      "id": "api.request:<id:1>",
-      "kind": "api.request",
-      "operation": {
-        "class": "request",
-        "tone": "caution"
-      },
-      "origin": {
-        "client": "Claude Code 2.1.318",
-        "cwd": "<masked>",
-        "source": "",
-        "step": "",
-        "task": ""
-      },
-      "payload": {
-        "auth": null,
-        "body": null,
-        "credentials": [],
-        "environment": {
-          "color": "green",
-          "id": "<id:2>",
-          "name": "Dev"
-        },
-        "followRedirects": true,
-        "headers": [
-          {
-            "masked": false,
-            "name": "X-Trace",
-            "value": "t-1"
-          }
-        ],
-        "host": "127.0.0.1",
-        "inputs": [],
-        "method": "POST",
-        "query": [
-          {
-            "name": "ct",
-            "value": "application/json"
-          },
-          {
-            "name": "hex",
-            "value": "7b22746f6b656e223a22746f6b2d6532652d73657373696f6e2d375132784b222c226163636f756e74223a22616363745f3432222c226f7264657273223a5b31312c31325d7d"
-          }
-        ],
-        "reviewOffered": true,
-        "reviewResult": true,
-        "script": {
-          "prepare": null,
-          "transform": {
-            "hash": "58913e2544abe7bb79057130dc62c25071caf08d2cb45d88abde3f81d95986b6",
-            "mayKeep": [],
-            "source": "return {account: response.json.account};"
-          }
-        },
-        "timeoutSeconds": 30,
-        "url": "http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b22746f6b656e223a22746f6b2d6532652d73657373696f6e2d375132784b222c226163636f756e74223a22616363745f3432222c226f7264657273223a5b31312c31325d7d",
-        "variables": []
-      },
-      "reason": "permission",
-      "target": {
-        "color": "green",
-        "kind": "http",
-        "location": "Dev",
-        "name": "127.0.0.1",
-        "readOnly": false
-      }
-    }
-  ],
   "ApprovalsService.List#db": [
     {
       "createdAt": 0,
@@ -225,12 +97,227 @@
       }
     }
   ],
-  "ApprovalsService.List#kube": [
+  "ApprovalsService.List#exec": [
+    {
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "exec.response:<id:3>",
+      "kind": "exec.response",
+      "operation": {
+        "class": "write",
+        "tone": "caution"
+      },
+      "origin": {
+        "client": "Claude Code 2.1.318",
+        "cwd": "<masked>",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "bytes": 0,
+        "command": [],
+        "context": "",
+        "effect": "write",
+        "exitCode": null,
+        "isError": false,
+        "reason": "setting",
+        "requested": false,
+        "response": {
+          "bytes": 0,
+          "class": "write",
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "host": "127.0.0.1",
+          "isError": false,
+          "masked": [
+            "token"
+          ],
+          "method": "POST",
+          "rawBytes": 0,
+          "reason": "setting",
+          "request": {
+            "body": {
+              "contentType": "application/json",
+              "form": null,
+              "text": "{\"a\":1}",
+              "truncated": false
+            },
+            "headers": [
+              {
+                "masked": false,
+                "name": "X-Trace",
+                "value": "t-1"
+              },
+              {
+                "masked": true,
+                "name": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "variables": [
+              {
+                "name": "token",
+                "secret": true,
+                "value": "••••"
+              }
+            ]
+          },
+          "scripted": false,
+          "status": 200,
+          "statusText": "OK",
+          "url": "http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b22746f6b656e223a22746f6b2d6532652d73657373696f6e2d375132784b222c226163636f756e74223a22616363745f3432222c226f7264657273223a5b31312c31325d7d"
+        },
+        "server": "",
+        "summary": "POST 127.0.0.1:<port>",
+        "tool": "curl"
+      },
+      "reason": "preview",
+      "target": {
+        "color": "green",
+        "kind": "http",
+        "location": "Dev",
+        "name": "127.0.0.1",
+        "readOnly": false
+      }
+    }
+  ],
+  "ApprovalsService.List#exec-card": [
+    {
+      "agentNote": "flow test",
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "exec.run:<id:1>",
+      "kind": "exec.run",
+      "operation": {
+        "class": "write",
+        "tone": "caution"
+      },
+      "origin": {
+        "client": "Claude Code 2.1.318",
+        "cwd": "<masked>",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "context": "",
+        "declared": "write",
+        "effect": "write",
+        "outside": false,
+        "raw": "",
+        "repo": "",
+        "request": {
+          "auth": {
+            "display": "Bearer {{token}}",
+            "scheme": "Bearer"
+          },
+          "body": {
+            "contentType": "application/json",
+            "form": null,
+            "text": "{\"a\":1}",
+            "truncated": false
+          },
+          "credentials": [
+            {
+              "hosts": [
+                "127.0.0.1"
+              ],
+              "name": "token"
+            }
+          ],
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "followRedirects": false,
+          "headers": [
+            {
+              "masked": false,
+              "name": "X-Trace",
+              "value": "t-1"
+            },
+            {
+              "masked": true,
+              "name": "Authorization",
+              "value": "Bearer {{token}}"
+            }
+          ],
+          "host": "127.0.0.1",
+          "inputs": [],
+          "method": "POST",
+          "query": [
+            {
+              "name": "ct",
+              "value": "application/json"
+            },
+            {
+              "name": "hex",
+              "value": "7b22746f6b656e223a22746f6b2d6532652d73657373696f6e2d375132784b222c226163636f756e74223a22616363745f3432222c226f7264657273223a5b31312c31325d7d"
+            }
+          ],
+          "reviewOffered": false,
+          "reviewResult": false,
+          "script": null,
+          "timeoutSeconds": 30,
+          "url": "http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b22746f6b656e223a22746f6b2d6532652d73657373696f6e2d375132784b222c226163636f756e74223a22616363745f3432222c226f7264657273223a5b31312c31325d7d",
+          "variables": [
+            {
+              "name": "token",
+              "secret": true,
+              "value": "••••"
+            }
+          ]
+        },
+        "reviewOffered": true,
+        "reviewResult": true,
+        "server": "",
+        "stages": [
+          [
+            {
+              "argv": null,
+              "binary": "curl",
+              "details": [
+                {
+                  "label": "Method",
+                  "value": "POST"
+                },
+                {
+                  "label": "Host",
+                  "value": "127.0.0.1:<port>"
+                },
+                {
+                  "label": "Headers",
+                  "value": "X-Trace, Authorization"
+                }
+              ],
+              "effect": "write",
+              "summary": "POST 127.0.0.1:<port>"
+            }
+          ]
+        ],
+        "summary": "POST 127.0.0.1:<port>"
+      },
+      "reason": "permission",
+      "target": {
+        "color": "green",
+        "kind": "http",
+        "location": "Dev",
+        "name": "127.0.0.1",
+        "readOnly": false
+      }
+    }
+  ],
+  "ApprovalsService.List#kubectl": [
     {
       "createdAt": 0,
       "expiresAt": 0,
       "id": "<masked>",
-      "kind": "kube.response",
+      "kind": "exec.response",
       "operation": {
         "class": "read",
         "tone": "neutral"
@@ -244,49 +331,43 @@
       },
       "payload": {
         "bytes": 0,
-        "changed": [
-          "labelSelector",
-          "maxRows"
+        "command": [
+          "kubectl",
+          "get",
+          "pods",
+          "-n",
+          "default",
+          "--context",
+          "kind-dev"
         ],
         "context": "kind-dev",
-        "isError": true,
-        "namespace": "default",
-        "operation": "list",
-        "rawBytes": 0,
-        "request": {
-          "container": "",
-          "kind": "v1/pods",
-          "labelSelector": "app=web",
-          "maxRows": 5,
-          "name": "",
-          "namespace": "default",
-          "pod": "",
-          "previous": false,
-          "tail": 0,
-          "timestamps": false
-        },
+        "effect": "read",
+        "exitCode": 0,
+        "isError": false,
+        "reason": "setting",
         "requested": false,
-        "scripted": true,
-        "server": "<kube>",
-        "statement": "kubectl get pods -n default -l app=web --context kind-dev",
-        "tool": "kube_read"
+        "response": null,
+        "server": "",
+        "summary": "Get pods in default",
+        "tool": "kubectl"
       },
       "reason": "preview",
       "target": {
         "color": "",
         "kind": "kubernetes",
-        "location": "<kube> · default",
+        "location": "",
         "name": "kind-dev",
         "readOnly": false
       }
     }
   ],
-  "ApprovalsService.List#kube-card": [
+  "ApprovalsService.List#kubectl-card": [
     {
+      "agentNote": "flow test",
       "createdAt": 0,
       "expiresAt": 0,
       "id": "<masked>",
-      "kind": "kube.read",
+      "kind": "exec.run",
       "operation": {
         "class": "read",
         "tone": "neutral"
@@ -299,70 +380,56 @@
         "task": ""
       },
       "payload": {
-        "changed": [
-          "labelSelector",
-          "maxRows"
-        ],
         "context": "kind-dev",
-        "namespace": "default",
-        "operation": "list",
-        "request": {
-          "container": "",
-          "kind": "v1/pods",
-          "labelSelector": "app=web",
-          "maxRows": 5,
-          "name": "",
-          "namespace": "default",
-          "pod": "",
-          "previous": false,
-          "tail": 0,
-          "timestamps": false
-        },
+        "declared": "read",
+        "effect": "read",
+        "outside": false,
+        "raw": "",
+        "repo": "",
+        "request": null,
         "reviewOffered": true,
-        "reviewResult": false,
-        "script": {
-          "prepare": {
-            "changed": [
-              "labelSelector",
-              "maxRows"
-            ],
-            "hash": "<masked>",
-            "input": "",
-            "inputTruncated": false,
-            "source": "return {labelSelector: \"app=web\", maxRows: 5};",
-            "writes": []
-          },
-          "transform": {
-            "hash": "<masked>",
-            "mayKeep": [],
-            "source": "return {first: result.items[0].metadata.name};"
-          }
-        },
+        "reviewResult": true,
         "server": "<kube>",
-        "statement": "kubectl get pods -n default -l app=web --context kind-dev",
-        "tool": "kube_read"
+        "stages": [
+          [
+            {
+              "argv": [
+                "kubectl",
+                "get",
+                "pods",
+                "-n",
+                "default",
+                "--context",
+                "kind-dev"
+              ],
+              "binary": "kubectl",
+              "details": [
+                {
+                  "label": "Context",
+                  "value": "kind-dev"
+                },
+                {
+                  "label": "Namespace",
+                  "value": "default"
+                }
+              ],
+              "effect": "read",
+              "summary": "Get pods in default"
+            }
+          ]
+        ],
+        "summary": "Get pods in default"
       },
       "reason": "permission",
       "target": {
         "color": "",
         "kind": "kubernetes",
-        "location": "<kube> · default",
+        "location": "<kube>",
         "name": "kind-dev",
         "readOnly": false
       }
     }
   ],
-  "DbMcpService.PendingResponse#api": {
-    "isError": false,
-    "keep": [],
-    "raw": "{\"status\":200,\"statusText\":\"OK\",\"headers\":[{\"name\":\"Content-Length\",\"value\":\"70\"},{\"name\":\"Content-Type\",\"value\":\"application/json\"},{\"name\":\"Date\",\"value\":\"<date>\"}],\"contentType\":\"application/json\",\"body\":\"{\\\"token\\\":\\\"tok-e2e-session-7Q2xK\\\",\\\"account\\\":\\\"acct_42\\\",\\\"orders\\\":[11,12]}\",\"bodyBytes\":70,\"truncated\":false,\"elapsedMs\":0,\"finalUrl\":\"http://127.0.0.1:<port>/raw?ct=application%2Fjson\\u0026hex=7b22746f6b656e223a22746f6b2d6532652d73657373696f6e2d375132784b222c226163636f756e74223a22616363745f3432222c226f7264657273223a5b31312c31325d7d\",\"redirects\":[]}",
-    "requestId": "<id:3>",
-    "script": {
-      "hash": "58913e2544abe7bb79057130dc62c25071caf08d2cb45d88abde3f81d95986b6",
-      "source": "return {account: response.json.account};"
-    },
-    "text": "{\"output\":{\"account\":\"acct_42\"}}"
-  },
   "DbMcpService.PendingResponse#db": {
     "isError": false,
     "keep": [
@@ -385,15 +452,20 @@
     },
     "text": "{\"output\":{\"count\":2},\"input\":{\"rowCount\":2}}"
   },
-  "DbMcpService.PendingResponse#kube": {
-    "isError": true,
+  "DbMcpService.PendingResponse#exec": {
+    "isError": false,
     "keep": [],
-    "raw": "{\"columns\":[\"Name\",\"Ready\",\"Status\",\"Restarts\",\"Age\"],\"rowCount\":2,\"rows\":[{\"name\":\"web-1\",\"namespace\":\"default\",\"cells\":[\"web-1\",\"1/1\",\"Running\",\"0\",\"5m\"]},{\"name\":\"web-2\",\"namespace\":\"default\",\"cells\":[\"web-2\",\"1/1\",\"Running\",\"0\",\"5m\"]}]}",
+    "raw": "",
+    "requestId": "<id:3>",
+    "script": null,
+    "text": "{\"status\":200,\"statusText\":\"OK\",\"headers\":[{\"name\":\"Content-Length\",\"value\":\"70\"},{\"name\":\"Content-Type\",\"value\":\"application/json\"},{\"name\":\"Date\",\"value\":\"<date>\"}],\"contentType\":\"application/json\",\"body\":\"{\\\"token\\\":\\\"tok-e2e-session-7Q2xK\\\",\\\"account\\\":\\\"acct_42\\\",\\\"orders\\\":[11,12]}\",\"bodyBytes\":70,\"truncated\":false,\"elapsedMs\":0,\"finalUrl\":\"http://127.0.0.1:<port>/raw?ct=application%2Fjson\\u0026hex=7b22746f6b656e223a22746f6b2d6532652d73657373696f6e2d375132784b222c226163636f756e74223a22616363745f3432222c226f7264657273223a5b31312c31325d7d\",\"redirects\":[]}"
+  },
+  "DbMcpService.PendingResponse#kubectl": {
+    "isError": false,
+    "keep": [],
+    "raw": "",
     "requestId": "<masked>",
-    "script": {
-      "hash": "<masked>",
-      "source": "return {first: result.items[0].metadata.name};"
-    },
-    "text": "script failed: script runtime error at line 1, column 28: TypeError: Cannot read property '0' of undefined. The read ran; its result is not returned."
+    "script": null,
+    "text": "{\"exitCode\":0,\"stdout\":\"NAME READY\\nweb-1 1/1\\n\"}"
   }
 }

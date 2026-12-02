@@ -8,6 +8,7 @@ import ApprovalDetailItem from '@workbench/approvals/ApprovalDetailItem.vue';
 import ApprovalDetails from '@workbench/approvals/ApprovalDetails.vue';
 import { computed } from 'vue';
 import ApiRequestView from './ApiRequestView.vue';
+import KeptVariablesPanel from './KeptVariablesPanel.vue';
 import UserInputsPanel from './UserInputsPanel.vue';
 
 // What the agent would run: the command text when it is outside the supported subset, otherwise the
@@ -16,6 +17,13 @@ const props = defineProps<{ item: ApprovalItem }>();
 
 const payload = computed(() => execPayloadSchema.parse(props.item.payload));
 const stages = computed(() => payload.value.stages.flat());
+const keptRows = computed(() => (payload.value.request?.kept ?? []).filter((u) => !u.pending));
+const pairName = (field: 'header' | 'query' | 'form', index: number): string => {
+  const r = payload.value.request;
+  if (field === 'header') return r?.headers[index]?.name ?? '';
+  if (field === 'query') return r?.query[index]?.name ?? '';
+  return r?.body?.form?.[index]?.name ?? '';
+};
 const quote = (a: string): string => (/^[\w@%+=:,./-]+$/.test(a) ? a : JSON.stringify(a));
 </script>
 
@@ -50,6 +58,9 @@ const quote = (a: string): string => (/^[\w@%+=:,./-]+$/.test(a) ? a : JSON.stri
             <ApprovalCode>{{ stage.argv.map(quote).join(' ') }}</ApprovalCode>
           </ApprovalDetailItem>
         </ApprovalDetails>
+      </ApprovalBox>
+      <ApprovalBox v-if="keptRows.length" testid="exec-approval-box-kept">
+        <KeptVariablesPanel :uses="keptRows" :pair-name="pairName" testid-prefix="exec-approval" />
       </ApprovalBox>
       <ApprovalBox v-if="payload.request" testid="exec-approval-box-request">
         <ApiRequestView

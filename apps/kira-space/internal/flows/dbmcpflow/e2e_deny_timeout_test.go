@@ -8,6 +8,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -37,16 +38,14 @@ type e12Kind struct {
 
 func TestE2EDenyTimeout(t *testing.T) {
 	f := newFixture(t, flowharness.WithApprovalTimeout(2*time.Second), flowharness.WithDbMcpLimits(fakeRowsLimit{}, fakeTimeLimit{}))
-	srv, sess, envID := f.apiSetup(t, "127.0.0.1", false)
-	opts := f.e2eOpts(srv.URL)
-	f.setReviewApp(t, true)
+	srv, sess, envID := f.execSetup(t, "127.0.0.1", false)
+	opts := append(f.e2eOpts(srv.URL), urlMasks(srv.URL)...)
+	f.setExecReview(t, "curl", execcmd.ReviewClasses{Read: true, Write: true, Destructive: true})
 	f.mcpSet(t, map[string]string{"review.read": "review"})
 	f.keep(t, externalScope, "ids", "[1,2]")
 
-	req := apiArgs(envID, "POST", "{{base_url}}/echo", "X-Api-Key", "{{secret.apikey}}")
-	req["body"], req["contentType"] = `{"ids": {{plain.ids}}}`, "application/json"
-	req["inputs"] = []string{"apikey"}
-	scripted := scriptArgs(envID, "GET", usersURL(srv.URL), map[string]any{"transform": e12Stage})
+	req := execKeyArgs(envID, "{{base_url}}/echo")
+	held := execCurlArgs(envID, curlCmd("GET", execUsersURL(srv.URL)))
 	raise := func(name string, args map[string]any) func(*testing.T) chan callOutcome {
 		return func(t *testing.T) chan callOutcome {
 			t.Helper()
@@ -56,12 +55,12 @@ func TestE2EDenyTimeout(t *testing.T) {
 		}
 	}
 	kinds := []e12Kind{
-		{key: "api-request", name: approvals.KindAPIRequest, start: raise("api_request", req),
+		{key: "exec-run", name: approvals.KindExecRun, start: raise("exec", req),
 			deny: "denied by the user", expire: "got no answer within"},
-		{key: "api-response", name: approvals.KindAPIResponse, sent: 1, scripts: 1, deny: "the user withheld the response", expire: "got no review within",
+		{key: "exec-response", name: approvals.KindExecResponse, sent: 1, deny: "withheld the response", expire: "got no review within",
 			start: func(t *testing.T) chan callOutcome {
 				t.Helper()
-				ch := callToolAsync(sess, "api_request", scripted)
+				ch := callToolAsync(sess, "exec", held)
 				f.answerItems(t, true, f.pending(t).Item.ID)
 				testx.WaitUntil(t, 10*time.Second, func() bool { return f.stageNow(t) == "response" })
 				return ch
@@ -111,7 +110,7 @@ func TestE2EDenyTimeout(t *testing.T) {
 			}
 			ro := append(slices.Clip(opts), flowharness.Replace(f.keptID(t, externalScope, "ids"), "kv_ids"))
 			f.app.Contract(t, denyTimeoutKey, "ApprovalsService.List#"+k.key, []approvals.Item{item}, ro...)
-			if item.Kind == approvals.KindAPIResponse || item.Kind == approvals.KindDbResponse {
+			if item.Kind == approvals.KindExecResponse || item.Kind == approvals.KindDbResponse {
 				held := f.pendingResponse(t, strings.TrimPrefix(item.ID, item.Kind+":"))
 				held.Text, held.Raw = stable(held.Text), stable(held.Raw)
 				f.app.Contract(t, denyTimeoutKey, "DbMcpService.PendingResponse#"+k.key, held, ro...)
