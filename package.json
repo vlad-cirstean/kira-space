@@ -86,7 +86,7 @@
   "devDependencies": {
     "@babel/parser": "8.0.10",
     "@biomejs/biome": "2.6.4",
-    "@intlify/message-compiler": "11.4.17",
+    "@intlify/message-compiler": "11.4.25",
     "@playwright/test": "1.64.1",
     "@testcontainers/kafka": "12.2.1",
     "@testcontainers/mariadb": "12.2.1",
