@@ -128,95 +128,65 @@
           "binary": "curl",
           "raw": "curl -X GET 'http://127.0.0.1:<port>/echo?r={{plain.region}}' -H 'X-Sig: {{secret.sig}}'",
           "view": {
+            "fields": [],
             "raw": "curl -X GET 'http://127.0.0.1:<port>/echo?r={{plain.region}}' -H 'X-Sig: {{secret.sig}}'",
             "tokens": [
               {
                 "kind": "bin",
-                "part": "head",
                 "text": "curl"
               },
               {
-                "flag": "request",
-                "group": 1,
                 "kind": "flag",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "-X"
               },
               {
-                "group": 1,
                 "kind": "value",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "GET"
               },
               {
                 "kind": "sep",
-                "part": "head",
                 "text": "'"
               },
               {
                 "join": true,
                 "kind": "arg",
-                "part": "head",
                 "text": "http://127.0.0.1:<port>/echo?r="
               },
               {
                 "join": true,
                 "kind": "var",
-                "part": "head",
                 "text": "{{plain.region}}"
               },
               {
                 "join": true,
                 "kind": "sep",
-                "part": "head",
                 "text": "'"
               },
               {
-                "flag": "header",
-                "group": 2,
                 "kind": "flag",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "-H"
               },
               {
-                "group": 2,
                 "kind": "sep",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "'"
               },
               {
-                "group": 2,
                 "join": true,
                 "kind": "arg",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "X-Sig"
               },
               {
-                "group": 2,
                 "join": true,
                 "kind": "sep",
-                "part": "flag",
-                "role": "behaviour",
                 "text": ":"
               },
               {
-                "group": 2,
                 "kind": "var",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "{{secret.sig}}"
               },
               {
-                "group": 2,
                 "join": true,
                 "kind": "sep",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "'"
               }
             ]

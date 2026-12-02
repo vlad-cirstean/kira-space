@@ -417,16 +417,15 @@
         "binary": "curl",
         "raw": "curl <http>/asked",
         "view": {
+          "fields": [],
           "raw": "curl <http>/asked",
           "tokens": [
             {
               "kind": "bin",
-              "part": "head",
               "text": "curl"
             },
             {
               "kind": "arg",
-              "part": "head",
               "text": "<http>/asked"
             }
           ]
@@ -524,99 +523,62 @@
         "binary": "curl",
         "raw": "curl -X POST <http>/envcheck -H 'Authorization: Bearer {{token}}' --json '{\"a\":1}'",
         "view": {
+          "fields": [],
           "raw": "curl -X POST <http>/envcheck -H 'Authorization: Bearer {{token}}' --json '{\"a\":1}'",
           "tokens": [
             {
               "kind": "bin",
-              "part": "head",
               "text": "curl"
             },
             {
-              "flag": "request",
-              "group": 1,
               "kind": "flag",
-              "part": "flag",
-              "role": "behaviour",
               "text": "-X"
             },
             {
-              "group": 1,
               "kind": "value",
-              "part": "flag",
-              "role": "behaviour",
               "text": "POST"
             },
             {
               "kind": "arg",
-              "part": "head",
               "text": "<http>/envcheck"
             },
             {
-              "flag": "header",
-              "group": 2,
               "kind": "flag",
-              "part": "flag",
-              "role": "behaviour",
               "text": "-H"
             },
             {
-              "group": 2,
               "kind": "sep",
-              "part": "flag",
-              "role": "behaviour",
               "text": "'"
             },
             {
-              "group": 2,
               "join": true,
               "kind": "arg",
-              "part": "flag",
-              "role": "behaviour",
               "text": "Authorization"
             },
             {
-              "group": 2,
               "join": true,
               "kind": "sep",
-              "part": "flag",
-              "role": "behaviour",
               "text": ":"
             },
             {
-              "group": 2,
               "kind": "value",
-              "part": "flag",
-              "role": "behaviour",
               "text": "Bearer"
             },
             {
-              "group": 2,
               "kind": "var",
-              "part": "flag",
-              "role": "behaviour",
               "text": "{{token}}"
             },
             {
-              "group": 2,
               "join": true,
               "kind": "sep",
-              "part": "flag",
-              "role": "behaviour",
               "text": "'"
             },
             {
-              "flag": "json",
-              "group": 3,
               "kind": "flag",
-              "part": "flag",
-              "role": "behaviour",
               "text": "--json"
             },
             {
-              "group": 3,
               "kind": "body",
-              "part": "flag",
-              "role": "behaviour",
               "text": "'{\"a\":1}'"
             }
           ]
@@ -691,92 +653,58 @@
         "binary": "curl",
         "raw": "curl -X POST <http>/literal -H 'X-Api-Key: ••••' --json '{\"a\":1}'",
         "view": {
+          "fields": [],
           "raw": "curl -X POST <http>/literal -H 'X-Api-Key: ••••' --json '{\"a\":1}'",
           "tokens": [
             {
               "kind": "bin",
-              "part": "head",
               "text": "curl"
             },
             {
-              "flag": "request",
-              "group": 1,
               "kind": "flag",
-              "part": "flag",
-              "role": "behaviour",
               "text": "-X"
             },
             {
-              "group": 1,
               "kind": "value",
-              "part": "flag",
-              "role": "behaviour",
               "text": "POST"
             },
             {
               "kind": "arg",
-              "part": "head",
               "text": "<http>/literal"
             },
             {
-              "flag": "header",
-              "group": 2,
               "kind": "flag",
-              "part": "flag",
-              "role": "behaviour",
               "text": "-H"
             },
             {
-              "group": 2,
               "kind": "sep",
-              "part": "flag",
-              "role": "behaviour",
               "text": "'"
             },
             {
-              "group": 2,
               "join": true,
               "kind": "arg",
-              "part": "flag",
-              "role": "behaviour",
               "text": "X-Api-Key"
             },
             {
-              "group": 2,
               "join": true,
               "kind": "sep",
-              "part": "flag",
-              "role": "behaviour",
               "text": ":"
             },
             {
-              "group": 2,
               "kind": "masked",
-              "part": "flag",
-              "role": "behaviour",
               "text": "••••"
             },
             {
-              "group": 2,
               "join": true,
               "kind": "sep",
-              "part": "flag",
-              "role": "behaviour",
               "text": "'"
             },
             {
-              "flag": "json",
-              "group": 3,
               "kind": "flag",
-              "part": "flag",
-              "role": "behaviour",
               "text": "--json"
             },
             {
-              "group": 3,
               "kind": "body",
-              "part": "flag",
-              "role": "behaviour",
               "text": "'{\"a\":1}'"
             }
           ]
@@ -884,99 +812,62 @@
         "binary": "curl",
         "raw": "curl -X POST <http>/echo -H 'Authorization: Bearer {{secret.tok}}' --json '{\"a\":1}'",
         "view": {
+          "fields": [],
           "raw": "curl -X POST <http>/echo -H 'Authorization: Bearer {{secret.tok}}' --json '{\"a\":1}'",
           "tokens": [
             {
               "kind": "bin",
-              "part": "head",
               "text": "curl"
             },
             {
-              "flag": "request",
-              "group": 1,
               "kind": "flag",
-              "part": "flag",
-              "role": "behaviour",
               "text": "-X"
             },
             {
-              "group": 1,
               "kind": "value",
-              "part": "flag",
-              "role": "behaviour",
               "text": "POST"
             },
             {
               "kind": "arg",
-              "part": "head",
               "text": "<http>/echo"
             },
             {
-              "flag": "header",
-              "group": 2,
               "kind": "flag",
-              "part": "flag",
-              "role": "behaviour",
               "text": "-H"
             },
             {
-              "group": 2,
               "kind": "sep",
-              "part": "flag",
-              "role": "behaviour",
               "text": "'"
             },
             {
-              "group": 2,
               "join": true,
               "kind": "arg",
-              "part": "flag",
-              "role": "behaviour",
               "text": "Authorization"
             },
             {
-              "group": 2,
               "join": true,
               "kind": "sep",
-              "part": "flag",
-              "role": "behaviour",
               "text": ":"
             },
             {
-              "group": 2,
               "kind": "value",
-              "part": "flag",
-              "role": "behaviour",
               "text": "Bearer"
             },
             {
-              "group": 2,
               "kind": "var",
-              "part": "flag",
-              "role": "behaviour",
               "text": "{{secret.tok}}"
             },
             {
-              "group": 2,
               "join": true,
               "kind": "sep",
-              "part": "flag",
-              "role": "behaviour",
               "text": "'"
             },
             {
-              "flag": "json",
-              "group": 3,
               "kind": "flag",
-              "part": "flag",
-              "role": "behaviour",
               "text": "--json"
             },
             {
-              "group": 3,
               "kind": "body",
-              "part": "flag",
-              "role": "behaviour",
               "text": "'{\"a\":1}'"
             }
           ]
@@ -1027,56 +918,96 @@
         "binary": "kubectl",
         "raw": "kubectl delete pod web-1 -n default --context kind-dev",
         "view": {
+          "fields": [
+            {
+              "id": "<masked>",
+              "label": "Action",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "verb",
+                      "text": "delete"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "<masked>",
+              "label": "Kind",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "arg",
+                      "text": "pod"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "<masked>",
+              "label": "Name",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "arg",
+                      "text": "web-1"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "<masked>",
+              "label": "Namespace",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "default"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
           "raw": "kubectl delete pod web-1 -n default --context kind-dev",
           "tokens": [
             {
               "kind": "bin",
-              "part": "head",
               "text": "kubectl"
             },
             {
               "kind": "verb",
-              "part": "head",
               "text": "delete"
             },
             {
               "kind": "arg",
-              "part": "head",
               "text": "pod"
             },
             {
               "kind": "arg",
-              "part": "head",
               "text": "web-1"
             },
             {
-              "flag": "namespace",
-              "group": 1,
               "kind": "flag",
-              "part": "flag",
-              "role": "target",
               "text": "-n"
             },
             {
-              "group": 1,
               "kind": "value",
-              "part": "flag",
-              "role": "target",
               "text": "default"
             },
             {
-              "flag": "context",
-              "group": 2,
               "kind": "flag",
-              "part": "flag",
-              "role": "target",
               "text": "--context"
             },
             {
-              "group": 2,
               "kind": "value",
-              "part": "flag",
-              "role": "target",
               "text": "kind-dev"
             }
           ]
@@ -1148,46 +1079,31 @@
         "binary": "curl",
         "raw": "curl -X POST <http>/login --json '{\"user\":\"kira\"}'",
         "view": {
+          "fields": [],
           "raw": "curl -X POST <http>/login --json '{\"user\":\"kira\"}'",
           "tokens": [
             {
               "kind": "bin",
-              "part": "head",
               "text": "curl"
             },
             {
-              "flag": "request",
-              "group": 1,
               "kind": "flag",
-              "part": "flag",
-              "role": "behaviour",
               "text": "-X"
             },
             {
-              "group": 1,
               "kind": "value",
-              "part": "flag",
-              "role": "behaviour",
               "text": "POST"
             },
             {
               "kind": "arg",
-              "part": "head",
               "text": "<http>/login"
             },
             {
-              "flag": "json",
-              "group": 2,
               "kind": "flag",
-              "part": "flag",
-              "role": "behaviour",
               "text": "--json"
             },
             {
-              "group": 2,
               "kind": "body",
-              "part": "flag",
-              "role": "behaviour",
               "text": "'{\"user\":\"kira\"}'"
             }
           ]
@@ -1241,76 +1157,104 @@
         "binary": "kubectl",
         "raw": "kubectl apply -f k.yaml -n default --context kind-dev > out.txt",
         "view": {
+          "fields": [
+            {
+              "id": "<masked>",
+              "label": "Action",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "verb",
+                      "text": "apply"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "<masked>",
+              "label": "Namespace",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "default"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "<masked>",
+              "label": "File",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "path",
+                      "text": "k.yaml"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "<masked>",
+              "label": "Writes output to",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "path",
+                      "text": "out.txt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
           "raw": "kubectl apply -f k.yaml -n default --context kind-dev > out.txt",
           "tokens": [
             {
               "kind": "bin",
-              "part": "head",
               "text": "kubectl"
             },
             {
               "kind": "verb",
-              "part": "head",
               "text": "apply"
             },
             {
-              "flag": "filename",
-              "group": 1,
               "kind": "flag",
-              "part": "flag",
-              "role": "behaviour",
               "text": "-f"
             },
             {
-              "group": 1,
               "kind": "path",
-              "part": "flag",
-              "role": "behaviour",
               "text": "k.yaml"
             },
             {
-              "flag": "namespace",
-              "group": 2,
               "kind": "flag",
-              "part": "flag",
-              "role": "target",
               "text": "-n"
             },
             {
-              "group": 2,
               "kind": "value",
-              "part": "flag",
-              "role": "target",
               "text": "default"
             },
             {
-              "flag": "context",
-              "group": 3,
               "kind": "flag",
-              "part": "flag",
-              "role": "target",
               "text": "--context"
             },
             {
-              "group": 3,
               "kind": "value",
-              "part": "flag",
-              "role": "target",
               "text": "kind-dev"
             },
             {
-              "group": 4,
-              "kind": "flag",
-              "note": "Writes stdout to this worktree file.",
-              "part": "out",
-              "role": "output",
+              "kind": "sep",
               "text": ">"
             },
             {
-              "group": 4,
               "kind": "path",
-              "part": "out",
-              "role": "output",
               "text": "out.txt"
             }
           ]
@@ -1449,51 +1393,78 @@
         "binary": "kubectl",
         "raw": "kubectl get pods -n default --context kind-dev",
         "view": {
+          "fields": [
+            {
+              "id": "<masked>",
+              "label": "Action",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "verb",
+                      "text": "get"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "<masked>",
+              "label": "Kind",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "arg",
+                      "text": "pods"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "<masked>",
+              "label": "Namespace",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "default"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
           "raw": "kubectl get pods -n default --context kind-dev",
           "tokens": [
             {
               "kind": "bin",
-              "part": "head",
               "text": "kubectl"
             },
             {
               "kind": "verb",
-              "part": "head",
               "text": "get"
             },
             {
               "kind": "arg",
-              "part": "head",
               "text": "pods"
             },
             {
-              "flag": "namespace",
-              "group": 1,
               "kind": "flag",
-              "part": "flag",
-              "role": "target",
               "text": "-n"
             },
             {
-              "group": 1,
               "kind": "value",
-              "part": "flag",
-              "role": "target",
               "text": "default"
             },
             {
-              "flag": "context",
-              "group": 2,
               "kind": "flag",
-              "part": "flag",
-              "role": "target",
               "text": "--context"
             },
             {
-              "group": 2,
               "kind": "value",
-              "part": "flag",
-              "role": "target",
               "text": "kind-dev"
             }
           ]
@@ -1551,66 +1522,100 @@
         "binary": "kubectl",
         "raw": "kubectl scale deployment/orders-api --replicas 3 -n default --context kind-dev",
         "view": {
+          "fields": [
+            {
+              "id": "<masked>",
+              "label": "Action",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "verb",
+                      "text": "scale"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "<masked>",
+              "label": "Resource",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "arg",
+                      "text": "deployment/orders-api"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "<masked>",
+              "label": "Namespace",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "default"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "<masked>",
+              "label": "Replicas",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "number",
+                      "text": "3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
           "raw": "kubectl scale deployment/orders-api --replicas 3 -n default --context kind-dev",
           "tokens": [
             {
               "kind": "bin",
-              "part": "head",
               "text": "kubectl"
             },
             {
               "kind": "verb",
-              "part": "head",
               "text": "scale"
             },
             {
               "kind": "arg",
-              "part": "head",
               "text": "deployment/orders-api"
             },
             {
-              "flag": "replicas",
-              "group": 1,
               "kind": "flag",
-              "part": "flag",
-              "role": "behaviour",
               "text": "--replicas"
             },
             {
-              "group": 1,
               "kind": "value",
-              "part": "flag",
-              "role": "behaviour",
               "text": "3"
             },
             {
-              "flag": "namespace",
-              "group": 2,
               "kind": "flag",
-              "part": "flag",
-              "role": "target",
               "text": "-n"
             },
             {
-              "group": 2,
               "kind": "value",
-              "part": "flag",
-              "role": "target",
               "text": "default"
             },
             {
-              "flag": "context",
-              "group": 3,
               "kind": "flag",
-              "part": "flag",
-              "role": "target",
               "text": "--context"
             },
             {
-              "group": 3,
               "kind": "value",
-              "part": "flag",
-              "role": "target",
               "text": "kind-dev"
             }
           ]
@@ -1680,31 +1685,23 @@
         "binary": "curl",
         "raw": "curl -X POST '<http>/lines?n=3'",
         "view": {
+          "fields": [],
           "raw": "curl -X POST '<http>/lines?n=3'",
           "tokens": [
             {
               "kind": "bin",
-              "part": "head",
               "text": "curl"
             },
             {
-              "flag": "request",
-              "group": 1,
               "kind": "flag",
-              "part": "flag",
-              "role": "behaviour",
               "text": "-X"
             },
             {
-              "group": 1,
               "kind": "value",
-              "part": "flag",
-              "role": "behaviour",
               "text": "POST"
             },
             {
               "kind": "arg",
-              "part": "head",
               "text": "'<http>/lines?n=3'"
             }
           ]
@@ -1787,31 +1784,23 @@
         "binary": "curl",
         "raw": "curl -X POST '<http>/lines?n=300000'",
         "view": {
+          "fields": [],
           "raw": "curl -X POST '<http>/lines?n=300000'",
           "tokens": [
             {
               "kind": "bin",
-              "part": "head",
               "text": "curl"
             },
             {
-              "flag": "request",
-              "group": 1,
               "kind": "flag",
-              "part": "flag",
-              "role": "behaviour",
               "text": "-X"
             },
             {
-              "group": 1,
               "kind": "value",
-              "part": "flag",
-              "role": "behaviour",
               "text": "POST"
             },
             {
               "kind": "arg",
-              "part": "head",
               "text": "'<http>/lines?n=300000'"
             }
           ]
@@ -1885,31 +1874,23 @@
         "binary": "curl",
         "raw": "curl -X POST '<http>/raw?hex=737461727465640a4552524f52206469736b2066756c6c0a6f6b0a4552524f5220616761696e0a&ct=text/plain'",
         "view": {
+          "fields": [],
           "raw": "curl -X POST '<http>/raw?hex=737461727465640a4552524f52206469736b2066756c6c0a6f6b0a4552524f5220616761696e0a&ct=text/plain'",
           "tokens": [
             {
               "kind": "bin",
-              "part": "head",
               "text": "curl"
             },
             {
-              "flag": "request",
-              "group": 1,
               "kind": "flag",
-              "part": "flag",
-              "role": "behaviour",
               "text": "-X"
             },
             {
-              "group": 1,
               "kind": "value",
-              "part": "flag",
-              "role": "behaviour",
               "text": "POST"
             },
             {
               "kind": "arg",
-              "part": "head",
               "text": "'<http>/raw?hex=737461727465640a4552524f52206469736b2066756c6c0a6f6b0a4552524f5220616761696e0a&ct=text/plain'"
             }
           ]

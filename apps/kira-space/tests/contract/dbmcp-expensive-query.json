@@ -19,6 +19,7 @@
       "connectionId": "<id:2>",
       "detected": "read",
       "enforcement": "session",
+      "host": "localhost:5432",
       "limits": [
         {
           "limit": "expensive_query",
@@ -28,6 +29,7 @@
         }
       ],
       "mode": "read",
+      "path": "flowdb",
       "plan": {
         "estimatedRowsRead": 5000,
         "issues": [
@@ -44,11 +46,12 @@
       "reason": "the report needs the whole table",
       "reviewOffered": true,
       "reviewResult": false,
+      "script": null,
       "statement": "select * from app.big"
     },
     "reason": "exemption",
     "target": {
-      "color": "indigo",
+      "color": "blue",
       "kind": "postgres",
       "location": "localhost:5432 · flowdb",
       "name": "flow pg",

@@ -33,37 +33,78 @@
           "binary": "git",
           "raw": "git -C <work>/api worktree remove <home>/kira-space-wts/api/<wt>",
           "view": {
+            "fields": [
+              {
+                "id": "<masked>",
+                "label": "Action",
+                "values": [
+                  {
+                    "parts": [
+                      {
+                        "kind": "verb",
+                        "text": "worktree"
+                      },
+                      {
+                        "kind": "verb",
+                        "text": "remove"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "<masked>",
+                "label": "Path",
+                "values": [
+                  {
+                    "parts": [
+                      {
+                        "kind": "path",
+                        "text": "<home>/kira-space-wts/api/<wt>"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "<masked>",
+                "label": "Directory",
+                "values": [
+                  {
+                    "parts": [
+                      {
+                        "kind": "path",
+                        "text": "<work>/api"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
             "raw": "git -C <work>/api worktree remove <home>/kira-space-wts/api/<wt>",
             "tokens": [
               {
                 "kind": "bin",
-                "part": "head",
                 "text": "git"
               },
               {
-                "flag": "dir",
                 "kind": "flag",
-                "part": "head",
                 "text": "-C"
               },
               {
                 "kind": "path",
-                "part": "head",
                 "text": "<work>/api"
               },
               {
                 "kind": "verb",
-                "part": "head",
                 "text": "worktree"
               },
               {
                 "kind": "verb",
-                "part": "head",
                 "text": "remove"
               },
               {
                 "kind": "path",
-                "part": "head",
                 "text": "<home>/kira-space-wts/api/<wt>"
               }
             ]

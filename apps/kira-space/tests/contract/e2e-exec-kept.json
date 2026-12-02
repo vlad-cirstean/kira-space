@@ -93,92 +93,58 @@
           "binary": "curl",
           "raw": "curl -X POST http://127.0.0.1:<port>/echo -H 'Content-Type: application/json' --data '{\"ids\": {{secret.ids}}}'",
           "view": {
+            "fields": [],
             "raw": "curl -X POST http://127.0.0.1:<port>/echo -H 'Content-Type: application/json' --data '{\"ids\": {{secret.ids}}}'",
             "tokens": [
               {
                 "kind": "bin",
-                "part": "head",
                 "text": "curl"
               },
               {
-                "flag": "request",
-                "group": 1,
                 "kind": "flag",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "-X"
               },
               {
-                "group": 1,
                 "kind": "value",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "POST"
               },
               {
                 "kind": "arg",
-                "part": "head",
                 "text": "http://127.0.0.1:<port>/echo"
               },
               {
-                "flag": "header",
-                "group": 2,
                 "kind": "flag",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "-H"
               },
               {
-                "group": 2,
                 "kind": "sep",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "'"
               },
               {
-                "group": 2,
                 "join": true,
                 "kind": "arg",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "Content-Type"
               },
               {
-                "group": 2,
                 "join": true,
                 "kind": "sep",
-                "part": "flag",
-                "role": "behaviour",
                 "text": ":"
               },
               {
-                "group": 2,
                 "kind": "value",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "application/json"
               },
               {
-                "group": 2,
                 "join": true,
                 "kind": "sep",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "'"
               },
               {
-                "flag": "data",
-                "group": 3,
                 "kind": "flag",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "--data"
               },
               {
-                "group": 3,
                 "kind": "body",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "'{\"ids\": {{secret.ids}}}'"
               }
             ]

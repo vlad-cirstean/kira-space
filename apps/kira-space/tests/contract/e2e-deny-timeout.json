@@ -415,95 +415,65 @@
           "binary": "curl",
           "raw": "curl -X GET '{{base_url}}/echo' -H 'X-Api-Key: {{secret.apikey}}'",
           "view": {
+            "fields": [],
             "raw": "curl -X GET '{{base_url}}/echo' -H 'X-Api-Key: {{secret.apikey}}'",
             "tokens": [
               {
                 "kind": "bin",
-                "part": "head",
                 "text": "curl"
               },
               {
-                "flag": "request",
-                "group": 1,
                 "kind": "flag",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "-X"
               },
               {
-                "group": 1,
                 "kind": "value",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "GET"
               },
               {
                 "kind": "sep",
-                "part": "head",
                 "text": "'"
               },
               {
                 "join": true,
                 "kind": "var",
-                "part": "head",
                 "text": "{{base_url}}"
               },
               {
                 "join": true,
                 "kind": "arg",
-                "part": "head",
                 "text": "/echo"
               },
               {
                 "join": true,
                 "kind": "sep",
-                "part": "head",
                 "text": "'"
               },
               {
-                "flag": "header",
-                "group": 2,
                 "kind": "flag",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "-H"
               },
               {
-                "group": 2,
                 "kind": "sep",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "'"
               },
               {
-                "group": 2,
                 "join": true,
                 "kind": "arg",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "X-Api-Key"
               },
               {
-                "group": 2,
                 "join": true,
                 "kind": "sep",
-                "part": "flag",
-                "role": "behaviour",
                 "text": ":"
               },
               {
-                "group": 2,
                 "kind": "var",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "{{secret.apikey}}"
               },
               {
-                "group": 2,
                 "join": true,
                 "kind": "sep",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "'"
               }
             ]

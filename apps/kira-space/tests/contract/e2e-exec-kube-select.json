@@ -88,77 +88,50 @@
           "binary": "curl",
           "raw": "curl -X GET http://127.0.0.1:<port>/echo -H 'X-Pod: {{secret.pod}}'",
           "view": {
+            "fields": [],
             "raw": "curl -X GET http://127.0.0.1:<port>/echo -H 'X-Pod: {{secret.pod}}'",
             "tokens": [
               {
                 "kind": "bin",
-                "part": "head",
                 "text": "curl"
               },
               {
-                "flag": "request",
-                "group": 1,
                 "kind": "flag",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "-X"
               },
               {
-                "group": 1,
                 "kind": "value",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "GET"
               },
               {
                 "kind": "arg",
-                "part": "head",
                 "text": "http://127.0.0.1:<port>/echo"
               },
               {
-                "flag": "header",
-                "group": 2,
                 "kind": "flag",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "-H"
               },
               {
-                "group": 2,
                 "kind": "sep",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "'"
               },
               {
-                "group": 2,
                 "join": true,
                 "kind": "arg",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "X-Pod"
               },
               {
-                "group": 2,
                 "join": true,
                 "kind": "sep",
-                "part": "flag",
-                "role": "behaviour",
                 "text": ":"
               },
               {
-                "group": 2,
                 "kind": "var",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "{{secret.pod}}"
               },
               {
-                "group": 2,
                 "join": true,
                 "kind": "sep",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "'"
               }
             ]
@@ -212,66 +185,100 @@
           "binary": "kubectl",
           "raw": "kubectl get pods -n default --context kind-dev -o json",
           "view": {
+            "fields": [
+              {
+                "id": "action",
+                "label": "Action",
+                "values": [
+                  {
+                    "parts": [
+                      {
+                        "kind": "verb",
+                        "text": "get"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "kind",
+                "label": "Kind",
+                "values": [
+                  {
+                    "parts": [
+                      {
+                        "kind": "arg",
+                        "text": "pods"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "namespace",
+                "label": "Namespace",
+                "values": [
+                  {
+                    "parts": [
+                      {
+                        "kind": "value",
+                        "text": "default"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "output",
+                "label": "Output",
+                "values": [
+                  {
+                    "parts": [
+                      {
+                        "kind": "value",
+                        "text": "json"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
             "raw": "kubectl get pods -n default --context kind-dev -o json",
             "tokens": [
               {
                 "kind": "bin",
-                "part": "head",
                 "text": "kubectl"
               },
               {
                 "kind": "verb",
-                "part": "head",
                 "text": "get"
               },
               {
                 "kind": "arg",
-                "part": "head",
                 "text": "pods"
               },
               {
-                "flag": "namespace",
-                "group": 1,
                 "kind": "flag",
-                "part": "flag",
-                "role": "target",
                 "text": "-n"
               },
               {
-                "group": 1,
                 "kind": "value",
-                "part": "flag",
-                "role": "target",
                 "text": "default"
               },
               {
-                "flag": "context",
-                "group": 2,
                 "kind": "flag",
-                "part": "flag",
-                "role": "target",
                 "text": "--context"
               },
               {
-                "group": 2,
                 "kind": "value",
-                "part": "flag",
-                "role": "target",
                 "text": "kind-dev"
               },
               {
-                "flag": "output",
-                "group": 3,
                 "kind": "flag",
-                "part": "flag",
-                "role": "output",
                 "text": "-o"
               },
               {
-                "group": 3,
                 "kind": "value",
-                "part": "flag",
-                "role": "output",
                 "text": "json"
               }
             ]

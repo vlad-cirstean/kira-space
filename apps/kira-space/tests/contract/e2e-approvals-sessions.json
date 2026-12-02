@@ -58,31 +58,23 @@
           "binary": "curl",
           "raw": "curl -X GET 'http://127.0.0.1:<port>/echo?n=a1'",
           "view": {
+            "fields": [],
             "raw": "curl -X GET 'http://127.0.0.1:<port>/echo?n=a1'",
             "tokens": [
               {
                 "kind": "bin",
-                "part": "head",
                 "text": "curl"
               },
               {
-                "flag": "request",
-                "group": 1,
                 "kind": "flag",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "-X"
               },
               {
-                "group": 1,
                 "kind": "value",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "GET"
               },
               {
                 "kind": "arg",
-                "part": "head",
                 "text": "'http://127.0.0.1:<port>/echo?n=a1'"
               }
             ]
@@ -156,31 +148,23 @@
           "binary": "curl",
           "raw": "curl -X GET 'http://127.0.0.1:<port>/echo?n=a2'",
           "view": {
+            "fields": [],
             "raw": "curl -X GET 'http://127.0.0.1:<port>/echo?n=a2'",
             "tokens": [
               {
                 "kind": "bin",
-                "part": "head",
                 "text": "curl"
               },
               {
-                "flag": "request",
-                "group": 1,
                 "kind": "flag",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "-X"
               },
               {
-                "group": 1,
                 "kind": "value",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "GET"
               },
               {
                 "kind": "arg",
-                "part": "head",
                 "text": "'http://127.0.0.1:<port>/echo?n=a2'"
               }
             ]
@@ -254,31 +238,23 @@
           "binary": "curl",
           "raw": "curl -X GET 'http://127.0.0.1:<port>/echo?n=b1'",
           "view": {
+            "fields": [],
             "raw": "curl -X GET 'http://127.0.0.1:<port>/echo?n=b1'",
             "tokens": [
               {
                 "kind": "bin",
-                "part": "head",
                 "text": "curl"
               },
               {
-                "flag": "request",
-                "group": 1,
                 "kind": "flag",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "-X"
               },
               {
-                "group": 1,
                 "kind": "value",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "GET"
               },
               {
                 "kind": "arg",
-                "part": "head",
                 "text": "'http://127.0.0.1:<port>/echo?n=b1'"
               }
             ]
@@ -352,31 +328,23 @@
           "binary": "curl",
           "raw": "curl -X GET 'http://127.0.0.1:<port>/echo?n=b2'",
           "view": {
+            "fields": [],
             "raw": "curl -X GET 'http://127.0.0.1:<port>/echo?n=b2'",
             "tokens": [
               {
                 "kind": "bin",
-                "part": "head",
                 "text": "curl"
               },
               {
-                "flag": "request",
-                "group": 1,
                 "kind": "flag",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "-X"
               },
               {
-                "group": 1,
                 "kind": "value",
-                "part": "flag",
-                "role": "behaviour",
                 "text": "GET"
               },
               {
                 "kind": "arg",
-                "part": "head",
                 "text": "'http://127.0.0.1:<port>/echo?n=b2'"
               }
             ]
