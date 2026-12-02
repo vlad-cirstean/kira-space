@@ -8,7 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// mysql.go ports planParsers/mysql.ts verbatim: MySQL's `EXPLAIN FORMAT=JSON`. Two schemas: schema 1
+// mysql.go parses MySQL's `EXPLAIN FORMAT=JSON`. Two schemas: schema 1
 // (8.0, 8.4 default) roots at query_block, schema 2.0 (9.x default explain_json_format_version=2)
 // at query_plan, an iterator tree of operation nodes under inputs (mysqlV2Node). Schema 1: one row, one
 // column, a query_block whose real content sits under `table` (single-table), `nested_loop` (a

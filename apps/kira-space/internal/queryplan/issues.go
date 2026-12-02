@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// commaFormat renders n the way planIssues.ts's toLocaleString() does for a plain integer-valued
+// commaFormat renders n like JS toLocaleString() for a plain integer-valued
 // count: thousands-grouped, no decimal point (every row count this package formats is a whole
 // number by construction — a JSON row estimate, never a fraction of a row).
 func commaFormat(n float64) string {
@@ -45,14 +45,14 @@ func pushWideScanIssueTo(issues *[]Issue, label string, rows float64, thresholdR
 	})
 }
 
-// pushWideScanIssue mirrors planIssues.ts's own — D14's "wide scan" rule: any scan-type node
+// pushWideScanIssue is D14's "wide scan" rule: any scan-type node
 // whose own row estimate meets/exceeds the threshold. Pushed onto that node directly (not the
 // roll-up alone) so the tree view can point at exactly which node is the expensive one.
 func pushWideScanIssue(node *Node, rows float64, thresholdRows int) {
 	pushWideScanIssueTo(&node.Issues, node.Label, rows, thresholdRows)
 }
 
-// tableLabel mirrors mysqlTableLabel/mariadbTableLabel — MySQL and MariaDB's own EXPLAIN
+// tableLabel names a table-level node: MySQL and MariaDB's own EXPLAIN
 // JSON name a table-level node identically ("Full scan on t" / "ref access on t" / bare name),
 // even though the two engines' raw table structs otherwise stay separate (genuinely different
 // schemas beyond this shared name/access_type pair).
@@ -70,8 +70,8 @@ func tableLabel(name, accessType *string) string {
 	return label
 }
 
-// pushIndexIssues mirrors the full-scan/unused-index issue pair MySQL and MariaDB's own
-// per-table node builders push identically: relation is the resolved "?"-placeholder
+// pushIndexIssues pushes the full-scan/unused-index issue pair MySQL and MariaDB's own
+// per-table node builders share: relation is the resolved "?"-placeholder
 // name already used for the node's other messages; accessType/possibleKeys/key are that engine's
 // own raw table fields, read verbatim.
 func pushIndexIssues(node *Node, relation string, accessType *string, possibleKeys []string, key *string) {
@@ -89,7 +89,7 @@ func pushIndexIssues(node *Node, relation string, accessType *string, possibleKe
 	}
 }
 
-// maxEstimatedRows mirrors planIssues.ts's own — the widest single read among the dialect's own
+// maxEstimatedRows is the widest single read among the dialect's own
 // scan-type nodes. Takes bare row counts, not node references — see plan.go's own note on why.
 func maxEstimatedRows(scans []float64) *float64 {
 	if len(scans) == 0 {
@@ -104,7 +104,7 @@ func maxEstimatedRows(scans []float64) *float64 {
 	return &max
 }
 
-// rollupIssues mirrors planIssues.ts's own — depth-first walk collecting every node's own issues
+// rollupIssues is a depth-first walk collecting every node's own issues
 // into one deduplicated, order-preserving list (severity+code+message triple).
 func rollupIssues(root *Node) []Issue {
 	seen := map[string]bool{}
@@ -127,15 +127,14 @@ func rollupIssues(root *Node) []Issue {
 	return out
 }
 
-// isOverThreshold mirrors planIssues.ts's own — strictly the row-count threshold.
+// isOverThreshold is strictly the row-count threshold.
 func isOverThreshold(estimatedRowsRead *float64, thresholdRows int) bool {
 	return estimatedRowsRead != nil && *estimatedRowsRead >= float64(thresholdRows)
 }
 
 // sortMetricsByLabel is the shared helper: every parser emits its untyped/fallthrough metrics
-// sorted by label, since a Go map has no insertion order to preserve the way
-// Object.entries(raw) does on the TypeScript side. Declared non-contractual (plan.go's own doc
-// comment) and sorted on both sides before the parity fixtures compare.
+// sorted by label, since a Go map has no insertion order to preserve. Declared non-contractual
+// (plan.go's own doc comment).
 func sortMetricsByLabel(metrics []Metric) []Metric {
 	sort.Slice(metrics, func(i, j int) bool { return metrics[i].Label < metrics[j].Label })
 	return metrics

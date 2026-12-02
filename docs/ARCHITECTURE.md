@@ -227,7 +227,7 @@ whatever sandbox a session happens to be in),
 - PostgreSQL and MySQL/MariaDB drain remaining rows off the wire without allocating them after the cap, so memory is bounded but server and network time are not.
 - A CancelRequest after the cap was declined aborts the BEGIN READ ONLY wrap and fails later statements in the batch.
 - Redis console rewrites KEYS, HGETALL/HKEYS/HVALS, SMEMBERS, LRANGE, ZRANGE/ZREVRANGE, ZRANGEBYSCORE/ZRANGEBYLEX and XRANGE/XREVRANGE into bounded forms (SCAN/HSCAN/SSCAN loops, clamped ranges, LIMIT/COUNT) in redis/consolebound.go, keeping the reply shape.
-- The renderer shows a banner on a truncated console page, and queryplan and console/plan.ts refuse a truncated page as an incomplete plan.
+- The renderer shows a banner on a truncated console page, and queryplan refuses a truncated page as an incomplete plan; the console shows that as too large to display.
 - A Chunk carries an optional sorted binary row list whose cells hold standard base64 of bytes that were not valid UTF-8 (page.BytesCell).
 - Kafka keys, values and header values use the binary mechanism instead of a replacement-character string; a non-UTF-8 header value becomes {"base64":"…"} in the headers JSON.
 - SQS bodies go through the binary helper but it never fires, because SQS rejects a body outside its Unicode set at SendMessage and binary attributes are already base64 in the headers cell.
@@ -1151,9 +1151,9 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - At a connection's root console (path === ''), rootContainerPathFor/rootRelationNames resolve the single container the console runs against, or union the containers already loaded in the tree, from data already in the renderer with no new round trip.
 - The language layer never issues schema introspection itself; every fetch is triggered by a view's lifecycle hook (tab activation, tree expansion), never from a CompletionSource.
 - P60b replaced @codemirror/lang-sql's per-dialect Lezer parser and vocabulary with a hand-rolled tokenizer (packages/shared/domain/sqlTokens.ts) and sqlKeywords.ts, when the dependency was removed app-wide.
-- EXPLAIN is sent as an ordinary query through the existing data:execute op, with the statement text composed in the renderer (views/console/explain.ts); it needed no new Adapter method, Caps field or wire.fbs change.
-- Each dialect's EXPLAIN returns an ordinary TabularPage: Postgres/MySQL/MariaDB one row of JSON text, SQLite N rows of (id, parent, notused, detail), ClickHouse a JSON-plan page plus a second EXPLAIN ESTIMATE page; views/console/planParsers/*.ts normalizes them into one QueryPlan tree.
-- MySQL returns schema 1 (`query_block`, 8.0, 8.4) or schema 2.0 (`query_plan` iterator tree, 9.x default `explain_json_format_version=2`); both parse in Go and TS. The v2 estimate is the max leaf `estimated_rows`.
+- Console Explain and auto-explain call `ConsoleService.Explain`; Go composes the EXPLAIN (`queryplan.StatementsFor`), runs it through the same `Router.Execute` seam `data:execute` uses (op log, Stop) and returns `queryplan.Plan`. No adapter method, Caps field or wire.fbs change.
+- Each dialect's EXPLAIN returns an ordinary TabularPage: Postgres/MySQL/MariaDB one row of JSON text, SQLite N rows of (id, parent, notused, detail), ClickHouse a JSON-plan page plus a second EXPLAIN ESTIMATE page; `internal/queryplan` normalizes them into one Plan tree.
+- MySQL returns schema 1 (`query_block`, 8.0, 8.4) or schema 2.0 (`query_plan` iterator tree, 9.x default `explain_json_format_version=2`); queryplan parses both. The v2 estimate is the max leaf `estimated_rows`.
 - The expensive-query threshold (advanced.expensiveQueryRows, or the connection's own explain_threshold_rows) is an estimated-rows-read number, never a cost unit, because two of five dialects report no cost and MySQL and MariaDB disagree by three orders of magnitude on cost for a comparable scan.
 - Never issue EXPLAIN ANALYZE (or an equivalent) for auto-explain, because it executes the statement; plain EXPLAIN is roughly three orders of magnitude cheaper, measured against a real Postgres server.
 - Settings dialog edits are staged in a local per-dialog draft and committed as one patch on Save; SettingsDialog.vue is the only caller of patchSettings, and Save still broadcasts app-wide to every window.
@@ -3383,8 +3383,9 @@ Built-in `PreLimit` `expensive_query`: an agent `run_query` whose plan estimates
 
 ### EXPLAIN (M3)
 
-- internal/queryplan is a Go port of the frontend EXPLAIN parser (plan.ts, planModel.ts, planIssues.ts, planParsers/*.ts), not a language bridge; every function is pure data transformation over the page each dialect's EXPLAIN returns, importing only internal/page and stdlib.
-- The Go and frontend EXPLAIN parsers are pinned against the same fixture set, tests/fixtures/studio/explain-plans/*.{input,expected}.json, read by both internal/queryplan/parse_test.go and tests/unit/explain-plan.spec.ts, so drift in either port fails on the same bytes.
+- internal/queryplan is the app's one EXPLAIN normalizer (console via ConsoleService, dbmcp, conformance); every function is pure data transformation over the page each dialect's EXPLAIN returns, importing only internal/page and stdlib.
+- Fixtures live in internal/queryplan/testdata/*.{input,expected}.json, read by parse_test.go.
+- Plan node labels and issue messages are backend English text, not catalog text; locale applies to view chrome only. Metric rows sort by label.
 - run_query with explain refuses anything but a leading SELECT/WITH (queryplan.Explainable) and refuses unsupported adapter kinds before connecting.
 - queryplan.Supported accepts only postgres, mysql, mariadb, sqlite and clickhouse adapter kinds.
 - The SELECT/WITH-only restriction on explain exists because on ClickHouse EXPLAIN can execute its own target on some forms, so letting DDL/DML through would make the path a write oracle.
@@ -3902,7 +3903,6 @@ repo's CI runs.
 - gitclient/porcelain is guarded by a committed golden-byte corpus of recorded real git output, because a porcelain parser has several interacting rules.
 - gitsearch is guarded by packages/git-core/testdata/searchConformance.json, read by both its Go suite and the TypeScript twin's suite.
 - The git perf probes TestGraphStreamPerf and TestG8PerfBaseline (internal/flows/gitflow/) run only with KIRA_GIT_PERF=1 and assert nothing, printing one key=value line each, because a hard threshold would be flaky on real macOS hardware; numbers are in docs/PERF.md §2.13.
-- internal/queryplan/parse_test.go and tests/unit/explain-plan.spec.ts read the same fixtures in tests/fixtures/studio/explain-plans/, pinning the Go EXPLAIN-parser port against the frontend parser so drift in either fails on the same bytes.
 - internal/mask/parity_test.go and tests/unit/mask-parity.spec.ts both read 66 shared masking fixture pairs under tests/fixtures/studio/mask/.
 - apps/kira-space/playwright.config.ts runs ten projects: ui, ui-clipboard, ui-heap, ui-timing, ipc-frontend, mobile-ios, mobile-insecure, e2e-real, visual and screenshots. All but ui-timing are fullyParallel. perf lives in its own apps/kira-space/playwright.perf.config.ts, opt-in and in no suite script.
 - mobile-insecure is Chromium and runs the insecure-origin spec only; e2e-real runs workers: 2.

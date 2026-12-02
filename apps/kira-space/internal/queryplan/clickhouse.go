@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// clickhouse.go ports planParsers/clickhouse.ts verbatim: ClickHouse's `EXPLAIN PLAN json = 1,
+// clickhouse.go parses ClickHouse's `EXPLAIN PLAN json = 1,
 // indexes = 1, description = 1` plus a second `EXPLAIN ESTIMATE` call. Neither reports a cost, so
 // NativeCost stays unset; ESTIMATE's own row count is the only size figure available, and the
 // plan's own Indexes[] entries are the only index-usage signal.

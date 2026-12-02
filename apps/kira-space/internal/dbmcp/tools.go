@@ -702,7 +702,7 @@ type explainQueryArgs struct {
 }
 
 // explainQueryResult embeds queryplan.Plan so its own fields inline directly into the result
-// object — the same shape planModel.ts's QueryPlan is, plus ThresholdRows: an MCP client
+// object — the same shape as queryplan.Plan, plus ThresholdRows: an MCP client
 // cannot otherwise interpret OverThreshold, since the threshold itself lives in this app's own
 // settings, never sent to the client any other way.
 type explainQueryResult struct {
