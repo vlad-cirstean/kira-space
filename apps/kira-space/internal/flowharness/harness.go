@@ -226,7 +226,9 @@ type noAzLocator struct{}
 
 func (noAzLocator) Locate() (string, []string, bool) { return "", []string{"az (on PATH)"}, false }
 
-func (noGhLocator) Locate() (string, []string, bool) { return "", []string{"gh (on PATH)"}, false }
+func (noGhLocator) Locate(string) (string, []string, bool) {
+	return "", []string{"gh (on PATH)"}, false
+}
 
 // App is one booted Kira Space.
 type App struct {

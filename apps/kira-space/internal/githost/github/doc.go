@@ -11,11 +11,13 @@
 // requires ("delegate entirely to the `gh` CLI already on the user's machine, own no credentials of
 // any kind").
 //
-// D3's three departures from gitclient/discovery.go's own template:
+// D3 shares gitclient's discovery seams through cliprobe (Locator, bounded probe step, TTL cache).
+// gh's own departures from git:
 //   - Probe order: PATH -> /opt/homebrew/bin/gh -> /usr/local/bin/gh. No Xcode Command Line Tools
 //     shim gate — `gh` has no analogue to git's own CLT-shim trap.
 //   - No configured path: there is no `gh.path` setting (§10.6) — `gh` is optional, not mandatory,
-//     so an inert feature is the designed failure mode, not a footgun to route around.
+//     so an inert feature is the designed failure mode, not a footgun to route around. Locate
+//     gets "".
 //   - No version floor: every `gh api`/`gh auth status` call this package makes has been stable
 //     since `gh` 1.0, so there is no RequiredVersion/tooOld kind to enforce.
 //

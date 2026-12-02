@@ -34,7 +34,7 @@ func (r *countingGhRunner) count() int { return int(atomic.LoadInt32(&r.calls)) 
 
 type fakeGhLocatorForActivationTest struct{}
 
-func (fakeGhLocatorForActivationTest) Locate() (string, []string, bool) {
+func (fakeGhLocatorForActivationTest) Locate(string) (string, []string, bool) {
 	return "/usr/local/bin/gh", []string{"/usr/local/bin/gh"}, true
 }
 

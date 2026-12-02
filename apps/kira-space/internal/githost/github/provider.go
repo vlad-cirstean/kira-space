@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/cliprobe"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/clisetup"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 )
@@ -19,9 +20,9 @@ const primaryHost = "github.com"
 
 // Options are the `gh` seams; a nil field takes the real one.
 type Options struct {
-	Locator Locator
+	Locator cliprobe.Locator
 	Runner  Runner
-	Clock   Clock
+	Clock   cliprobe.Clock
 }
 
 // Provider adapts Client to the githost roles.
@@ -40,13 +41,13 @@ var (
 // New builds the GitHub provider over the `gh` CLI.
 func New(o Options) *Provider {
 	if o.Locator == nil {
-		o.Locator = NewPlatformLocator()
+		o.Locator = cliprobe.NewPathLocator("gh", cliprobe.HomebrewPaths("gh")...)
 	}
 	if o.Runner == nil {
 		o.Runner = NewExecRunner()
 	}
 	if o.Clock == nil {
-		o.Clock = NewRealClock()
+		o.Clock = cliprobe.NewRealClock()
 	}
 	return &Provider{client: NewClient(NewDiscovery(o.Locator, o.Runner, o.Clock), o.Runner)}
 }

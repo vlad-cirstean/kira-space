@@ -23,7 +23,7 @@ func (fakeGhAuthRunner) Run(_ context.Context, _ string, _ github.Spec) (github.
 
 type fakeGhLocator struct{}
 
-func (fakeGhLocator) Locate() (string, []string, bool) {
+func (fakeGhLocator) Locate(string) (string, []string, bool) {
 	return "/usr/local/bin/gh", []string{"/usr/local/bin/gh"}, true
 }
 
