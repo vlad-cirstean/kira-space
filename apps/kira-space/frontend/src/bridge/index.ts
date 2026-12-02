@@ -84,13 +84,13 @@ import type {
   ScriptsSnapshot,
   SecretValues,
 } from '@shared/domain/scripts';
+import { scriptsSnapshotOf } from '@shared/domain/scripts';
 import type {
   SessionRestoreArgs,
   SessionRestoreResult,
   SessionRestoreState,
 } from '@shared/domain/sessionRestore';
 import { CHANNEL } from '@shared/protocol/events';
-import { scriptsSnapshotOf } from '@workbench/automations/createCustomScriptsStore';
 import { createOpenExternal } from '@workbench/bridge/openExternal';
 import { on, trust, unwrap, windowKey } from '@workbench/bridge/rpc';
 import type { FormEdit } from '@workbench/config/configForm';
