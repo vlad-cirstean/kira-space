@@ -14,8 +14,8 @@ const FieldNone = "-"
 
 // Field is one labelled fact of a command: what the card shows instead of the command line.
 type Field struct {
-	ID     string       `json:"field"` // camelCase, stable; testids and specs key on it
-	Label  string       `json:"label"` // English, from fieldLabels
+	ID     string       `json:"field"`           // camelCase, stable; testids and specs key on it
+	Label  string       `json:"label"`           // English, from fieldLabels
 	Group  string       `json:"group"`           // bucket name: layout role on the card
 	Shape  Shape        `json:"shape,omitempty"` // value structure of the first occurrence
 	Values []FieldValue `json:"values"`
