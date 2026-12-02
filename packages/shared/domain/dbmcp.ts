@@ -305,7 +305,7 @@ export const apiRequestPayloadSchema = /*#__PURE__*/ z.object({
 export type ApiRequestPayload = z.infer<typeof apiRequestPayloadSchema>;
 
 // The command a stage runs as display tokens in argv order (execcmd.View). A flag token and its value tokens
-// share `group`; `part` places a token on the head line, a flag line or the tail line.
+// share `group`; `part` places a token on the head line, a flag line, the tail line or a redirect (`out`) line.
 const execTokenSchema = /*#__PURE__*/ z.object({
   text: z.string(),
   kind: z.enum([
@@ -321,7 +321,7 @@ const execTokenSchema = /*#__PURE__*/ z.object({
     'cmd',
     'body',
   ]),
-  part: z.enum(['head', 'flag', 'tail']),
+  part: z.enum(['head', 'flag', 'tail', 'out']),
   group: z.number().default(0),
   role: z.enum(['target', 'behaviour', 'output']).optional(),
   flag: z.string().optional(),
@@ -335,32 +335,27 @@ export const execViewSchema = /*#__PURE__*/ z.object({
 });
 export type ExecView = z.infer<typeof execViewSchema>;
 
-// exec.run item payload (dbmcp execPayload). A stage carries the command as `view` (null when the walk
+// exec.run item payload (dbmcp execPayload). `stage` is the one command as `view` (null when the walk
 // refuses it) and `raw`, its one-line shell text; curl values that look like credentials are masked in both.
-const execDetailSchema = /*#__PURE__*/ z.object({ label: z.string(), value: z.string() });
+// It is null for an outside command, whose text is `raw`.
 export const execPayloadSchema = /*#__PURE__*/ z.object({
   effect: z.enum(['read', 'write', 'destructive']),
-  summary: z.string(),
   declared: z.string(),
   outside: z.boolean(),
   raw: z.string(),
   // Consequence notes found on an outside command, by flag.
   notes: z.array(z.object({ flag: z.string(), text: z.string() })).default([]),
-  context: z.string(),
-  repo: z.string().default(''),
+  // Consequences derived from the command's inputs, such as the kinds an apply creates.
+  facts: z.array(z.object({ flag: z.string(), text: z.string() })).default([]),
   server: z.string(),
-  stages: z.array(
-    z.array(
-      z.object({
-        binary: z.string(),
-        effect: z.enum(['read', 'write', 'destructive']),
-        summary: z.string(),
-        details: z.array(execDetailSchema),
-        raw: z.string().default(''),
-        view: execViewSchema.nullish().transform((v) => v ?? null),
-      }),
-    ),
-  ),
+  stage: z
+    .object({
+      binary: z.string(),
+      raw: z.string().default(''),
+      view: execViewSchema.nullish().transform((v) => v ?? null),
+    })
+    .nullish()
+    .transform((v) => v ?? null),
   request: apiRequestPayloadSchema.nullish().transform((v) => v ?? null),
   select: z.string().optional(),
   keeps: z.array(z.string()).optional(),
@@ -413,9 +408,7 @@ export type ApiResponsePayload = z.infer<typeof apiResponsePayloadSchema>;
 // pending-response query. curl carries the api.response facts, the other binaries their command view.
 export const execResponsePayloadSchema = /*#__PURE__*/ z.object({
   tool: z.string(),
-  summary: z.string(),
   effect: z.enum(['read', 'write', 'destructive']),
-  context: z.string(),
   server: z.string(),
   view: execViewSchema.nullish().transform((v) => v ?? null),
   select: z.string().optional(),

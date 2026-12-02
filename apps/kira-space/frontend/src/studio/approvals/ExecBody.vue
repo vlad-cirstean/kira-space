@@ -14,13 +14,14 @@ import KeptVariablesPanel from './KeptVariablesPanel.vue';
 import UserInputsPanel from './UserInputsPanel.vue';
 
 // What the agent would run: the command text when it is outside the supported subset (with the notes a
-// lexical match finds), otherwise the stage's rendered facts, the formatted command with its raw line
-// collapsed beneath and, for curl, the masked request. A command whose view could not be built shows its
-// raw line open.
+// lexical match finds), otherwise the one formatted command (flags with their notes, redirect line) with its
+// raw line collapsed beneath and, for curl, the masked request with the raw line beneath. A command whose
+// view could not be built shows its raw line open.
 const props = defineProps<{ item: ApprovalItem }>();
 
 const payload = computed(() => execPayloadSchema.parse(props.item.payload));
-const stages = computed(() => payload.value.stages.flat());
+const stage = computed(() => payload.value.stage);
+const isCurl = computed(() => payload.value.request !== null);
 const keptRows = computed(() => (payload.value.request?.kept ?? []).filter((u) => !u.pending));
 const pairName = (field: 'header' | 'query' | 'form', index: number): string => {
   const r = payload.value.request;
@@ -54,34 +55,14 @@ const pairName = (field: 'header' | 'query' | 'form', index: number): string => 
       </ApprovalDetails>
     </ApprovalBox>
     <template v-else>
-      <ApprovalBox v-for="(stage, i) in stages" :key="i" testid="exec-approval-box-stage">
-        <ApprovalDetails>
-          <ApprovalDetailItem :label="stage.binary" testid="exec-approval-summary">
-            {{ stage.summary }}
-          </ApprovalDetailItem>
-          <ApprovalDetailItem
-            v-for="d in stage.details"
-            :key="d.label"
-            :label="d.label"
-            testid="exec-approval-detail"
-          >
-            {{ d.value }}
-          </ApprovalDetailItem>
-          <ApprovalDetailItem
-            v-if="stage.view && stage.binary !== 'curl'"
-            :label="t('common.field.command.label')"
-            testid="exec-approval-command-row"
-          >
-            <ExecCommandView :view="stage.view" layout="lines" testid="exec-approval-command" />
-          </ApprovalDetailItem>
-          <ApprovalDetailItem
-            v-else-if="!stage.view && stage.raw"
-            :label="t('common.field.command.label')"
-            testid="exec-approval-raw"
-          >
-            <ApprovalCode>{{ stage.raw }}</ApprovalCode>
-          </ApprovalDetailItem>
-        </ApprovalDetails>
+      <ApprovalBox v-if="stage && !isCurl" testid="exec-approval-box-command">
+        <ExecCommandView
+          v-if="stage.view"
+          :view="stage.view"
+          layout="lines"
+          testid="exec-approval-command"
+        />
+        <ApprovalCode v-else data-testid="exec-approval-raw">{{ stage.raw }}</ApprovalCode>
         <ExecRawCommand v-if="stage.view" :view="stage.view" />
       </ApprovalBox>
       <ApprovalBox v-if="keptRows.length" testid="exec-approval-box-kept">
@@ -96,6 +77,7 @@ const pairName = (field: 'header' | 'query' | 'form', index: number): string => 
           :variables="payload.request.variables"
           :kept="payload.request.kept"
         />
+        <ExecRawCommand v-if="stage?.view" :view="stage.view" />
       </ApprovalBox>
       <ApprovalBox v-if="payload.request?.inputs.length" testid="exec-approval-box-inputs">
         <UserInputsPanel :item-id="item.id" :inputs="payload.request.inputs" />
