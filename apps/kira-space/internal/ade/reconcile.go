@@ -69,7 +69,7 @@ func (s *reconSched) stop() {
 // reconcileSoon schedules an unhinted pass for the repo; a burst of ref moves makes one.
 func (b *TaskBoard) reconcileSoon(codeRepoID string) {
 	b.recon.schedule(codeRepoID, func() {
-		b.runTracked(func() { b.reconcileRepoID(context.Background(), codeRepoID, nil) })
+		b.runTracked(func() { b.reconcileRepoID(b.ctx, codeRepoID, nil) }) // b.ctx carries the ade origin for the op log
 	})
 }
 
