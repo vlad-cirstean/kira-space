@@ -43,7 +43,7 @@ const preview = useQuery({
 const pv = computed(() => preview.data.value ?? null);
 
 const saving = useAsyncAction(async () => {
-  await ctx.scripts.setScheduleTarget?.(props.script.id, taskId.value, branchId.value);
+  await ctx.scripts.setScheduleTarget(props.script.id, taskId.value, branchId.value);
 });
 async function save(): Promise<void> {
   if (await saving.run()) emit('close');

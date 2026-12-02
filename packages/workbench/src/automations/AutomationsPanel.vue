@@ -360,11 +360,9 @@ const scriptActions: ScriptMenuActions = {
     }
   },
   editFile,
-  editTarget: scripts.setScheduleTarget
-    ? (script) => {
-        targetFor.value = script;
-      }
-    : undefined,
+  editTarget: (script) => {
+    targetFor.value = script;
+  },
   remove: onRemove,
   collections: () => scripts.collections().map((c) => c.name),
   moveTo: (script, collection) => guarded(() => scripts.move(script.id, collection, null)),

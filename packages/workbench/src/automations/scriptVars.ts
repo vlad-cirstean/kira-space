@@ -8,8 +8,6 @@ import type { RangeHighlight } from '../editor/ranges';
 export interface ScriptVarSource {
   kind: ScriptKind;
   params: readonly ScriptParam[];
-  /** Kira Space: built-in task variables exist only there. */
-  ade: boolean;
   /** Secret params with a saved value. */
   saved?: readonly string[];
 }
@@ -32,10 +30,6 @@ function paramDetail(p: ScriptParam): string {
   return p.default.join(', ') || p.type;
 }
 
-function builtins(src: ScriptVarSource): readonly string[] {
-  return src.ade ? BUILTIN_VARS : [];
-}
-
 /** Suggestions for the token under the caret: `{name` in a prompt, `$KIRA_…` in a command. */
 export function scriptCandidates(
   src: ScriptVarSource,
@@ -52,7 +46,7 @@ export function scriptCandidates(
           detail: paramDetail(p),
           icon: 'symbol-variable',
         }));
-      for (const b of builtins(src))
+      for (const b of BUILTIN_VARS)
         out.push({
           label: b,
           insert: b + close,
@@ -71,7 +65,7 @@ export function scriptCandidates(
         detail: p.secret ? t('common.secret.label') : paramDetail(p),
         icon: 'symbol-variable',
       }));
-    for (const b of builtins(src))
+    for (const b of BUILTIN_VARS)
       out.push({
         label: builtinEnvName(b),
         insert: builtinEnvName(b) + close,
@@ -94,7 +88,7 @@ interface VarRef {
 function refsIn(text: string, src: ScriptVarSource): VarRef[] {
   const out: VarRef[] = [];
   const paramBy = (n: string) => src.params.find((p) => p.name === n) ?? null;
-  const isBuiltin = (n: string) => builtins(src).includes(n);
+  const isBuiltin = (n: string) => (BUILTIN_VARS as readonly string[]).includes(n);
   if (src.kind === 'smart') {
     for (const m of text.matchAll(PROMPT_VAR_RE)) {
       const name = m[1] ?? '';
@@ -115,7 +109,7 @@ function refsIn(text: string, src: ScriptVarSource): VarRef[] {
       continue;
     }
     const b = BUILTIN_VARS.find((v) => builtinEnvName(v) === env);
-    if (b) out.push({ from, to, name: src.ade ? b : null, param: null, builtin: src.ade });
+    if (b) out.push({ from, to, name: b, param: null, builtin: true });
   }
   return out;
 }
@@ -155,18 +149,18 @@ export function scriptHover(
 }
 
 /** Names of the params and built-ins the body uses, in order of first use. */
-function envVarsUsed(command: string, params: readonly ScriptParam[], ade: boolean): string[] {
+function envVarsUsed(command: string, params: readonly ScriptParam[]): string[] {
   const names: string[] = [];
-  for (const r of refsIn(command, { kind: 'script', params, ade })) {
+  for (const r of refsIn(command, { kind: 'script', params })) {
     if (r.name !== null && !names.includes(r.name)) names.push(r.name);
   }
   return names;
 }
 
 /** Names a prompt uses in `{…}`, restricted to the ones the run substitutes. */
-function promptVarsUsed(prompt: string, params: readonly ScriptParam[], ade: boolean): string[] {
+function promptVarsUsed(prompt: string, params: readonly ScriptParam[]): string[] {
   const names: string[] = [];
-  for (const r of refsIn(prompt, { kind: 'smart', params, ade })) {
+  for (const r of refsIn(prompt, { kind: 'smart', params })) {
     if (r.name !== null && !names.includes(r.name)) names.push(r.name);
   }
   return names;
@@ -186,9 +180,7 @@ function usesValue(name: string, src: ScriptVarSource): string {
 /** The "Uses:" line: each used var with what the run gets without any input. */
 export function usesParts(src: ScriptVarSource, body: string): TextPart[] {
   const names =
-    src.kind === 'smart'
-      ? promptVarsUsed(body, src.params, src.ade)
-      : envVarsUsed(body, src.params, src.ade);
+    src.kind === 'smart' ? promptVarsUsed(body, src.params) : envVarsUsed(body, src.params);
   const parts: TextPart[] = [`${t('automations.script.uses.label')} `];
   names.forEach((n, i) => {
     if (i > 0) parts.push(', ');

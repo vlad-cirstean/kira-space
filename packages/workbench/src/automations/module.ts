@@ -28,12 +28,12 @@ import type { FormEdit } from '../config/configForm';
 import type { TerminalLaunch } from '../state/createTerminalTabs';
 import type { TerminalHostDeps } from '../terminal/terminalHost';
 
-// P128 §2.4: the shared automations module's own injected context — AutomationsPanel.vue/
-// AutomationsStart.vue/AutomationsNewTab.vue read this instead of an app-specific store, so the same
-// three components mount in both apps. `openTerminalTab` binds the app's own module workspace
-// ('terminal' in both) itself, so shared code never names a workspace key.
+// The automations module's injected context: AutomationsPanel.vue/AutomationsStart.vue/
+// AutomationsNewTab.vue read this instead of an app store (a package cannot import app code).
+// `openTerminalTab` binds the app's terminal workspace itself, so shared code never names a
+// workspace key.
 
-/** Each app's script store (createCustomScriptsStore.ts), as the panel and its file dialog see it. */
+/** The app's script store, as the panel and its file dialog see it. */
 export interface ScriptsSeam {
   records(): readonly CustomScript[];
   collections(): readonly ScriptCollection[];
@@ -50,8 +50,8 @@ export interface ScriptsSeam {
   form(file: string, text: string, edits: FormEdit[]): Promise<RunFormResult>;
   /** A string saves, null clears, an absent name keeps. Write-only: no read returns a value. */
   setSecrets(id: string, values: SecretValues): Promise<void>;
-  /** Kira Space: the ADE task and branch a schedule runs in. Absent in Kira Studio. */
-  setScheduleTarget?(id: string, taskId: string, branchId: string): Promise<void>;
+  /** The ADE task and branch a schedule runs in. */
+  setScheduleTarget(id: string, taskId: string, branchId: string): Promise<void>;
   /** Persists one set's order: the ungrouped scripts ('') or one collection's. */
   reorder(collection: string, ids: string[]): Promise<void>;
   reorderCollections(names: string[]): Promise<void>;
@@ -63,9 +63,9 @@ export interface ScriptsSeam {
   removeCollection(name: string): Promise<void>;
 }
 
-/** The run store's bound calls and push channel (ScriptRunsService), the same in both apps. */
+/** The run store's bound calls and push channel (ScriptRunsService). */
 export interface ScriptRunsSeam {
-  /** A task id narrows to that task's runs (Kira Space). */
+  /** A task id narrows to that task's runs. */
   list(limit?: number, taskId?: string): Promise<ScriptRun[]>;
   stop(id: string): Promise<void>;
   /** Where a saved script runs; an empty id answers the app home as `base`, for an unsaved script. */
@@ -127,10 +127,6 @@ export interface AutomationsModuleContext {
   showAutomations(): void;
   /** Opens the Operations dock, where finished runs are listed. */
   showOperations(): void;
-  /** Kira Space: scripts can run for an ADE task. */
-  ade: boolean;
-  /** Kira Studio: a normal script can be exposed to agents on the Database MCP server. */
-  mcp?: boolean;
 }
 
 export const automationsModuleKey: InjectionKey<AutomationsModuleContext> =

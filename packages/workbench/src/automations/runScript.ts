@@ -36,7 +36,7 @@ export function useRunScript(): (
       tabs.openRun({ ...key, runId: running.id, label: script.name });
       return;
     }
-    const usesTask = ctx.ade && varsUsed(script.command).some(isBuiltinVar);
+    const usesTask = varsUsed(script.command).some(isBuiltinVar);
     if (script.kind === 'smart' || script.params.length > 0 || usesTask || context?.taskId) {
       dialog.open({ scriptId: script.id, prefill, ...context });
       return;
