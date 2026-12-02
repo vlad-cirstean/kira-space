@@ -19,7 +19,7 @@ P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow a
 | P775 | Git through `exec` with audit, reconcile external branch changes, remove the ADE branch tool | Done |
 | P776 | `exec` commands in the ops panel with a working Stop | Done |
 | P777 | Remove the lease tool and its queues | Done |
-| P778 | Exec approval card readability: docker, kubectl, gh (git, curl raw text) cards show the command tokenised, syntax-highlighted and wrapped one flag per line (flags grouped target/behaviour/output) like the SQL and API cards, plus labelled facts (effect, target, key parameters) and engineer-level notes on consequential flags (`--force`, `--privileged`, `--rm`, `-v`, `--squash`, `--grace-period=0`); raw command collapsed by default behind a disclosure on every exec card with a complete structured view, curl included (`outsideSubset` raw cards stay expanded); owner screenshots before and after | Not started |
+| P778 | Exec approval card readability: docker, kubectl, gh (git, curl raw text) cards show the command tokenised, syntax-highlighted and wrapped one flag per line (flags grouped target/behaviour/output) like the SQL and API cards, plus labelled facts (effect, target, key parameters) and engineer-level notes on consequential flags (`--force`, `--privileged`, `--rm`, `-v`, `--squash`, `--grace-period=0`); raw command collapsed by default behind a disclosure on every exec card with a complete structured view, curl included (`outsideSubset` raw cards stay expanded); owner screenshots before and after | Done |
 | P779 | Runs module: plus opens a terminal directly | Done |
 | P780 | Drop faker outside the API module: remove faker (fake-data generation: the library/dependency and every feature built on it) from the Studio module and every other place it is used, except the API module (HTTP request client), where it stays for now; the plan inventories every use (frontend and Go, settings, i18n, docs, tests), removes dependencies that become unused, keeps API-module behaviour intact (with its tests), and drops stored data/settings for removed features only where a migration is needed (minor-bump rule: no legacy code) | Done |
 | P781 | Remove the HTTP request timing timeline: `httpclient/timeline.go`, `TimelinePane.vue` and their tests; keep total duration (audit A13) | Not started |
@@ -248,6 +248,8 @@ text) show the command formatted and syntax-highlighted like the SQL and API (cu
 Owner reviews before and after screenshots.
 
 ### Result
+
+Exec cards show the command tokenised and highlighted: one flag per line, grouped by role, with a consequence note per flag. Raw bash line sits behind a disclosure (closed by default) on every card with a complete view, curl included; outside-subset cards stay expanded verbatim with scanned notes. Built in `execcmd.ViewOf` from renderer flag tables; tool text and `budget.tsv` unchanged. Visual baselines for exec cards recorded by CI.
 
 ## P779
 
