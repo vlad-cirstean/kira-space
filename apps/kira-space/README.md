@@ -3,8 +3,8 @@
 [![PR](https://github.com/vlad-cirstean/kira-space/actions/workflows/pr.yml/badge.svg)](https://github.com/vlad-cirstean/kira-space/actions/workflows/pr.yml)
 
 Native macOS workbench: git client, code workspace, coding agents, terminal, phone
-view, plus the database (Studio), Api, Docker and Kubernetes modules. Wails (Go) and Vue 3. Modes:
-Agents, Automations, Studio, Api, Docker, Kubernetes, Git. Replaces the former Kira Studio
+view, plus the database (Studio), Api and Docker modules. Wails (Go) and Vue 3. Modes:
+Agents, Automations, Studio, Api, Docker, Git. Replaces the former Kira Studio
 app.
 
 [Presentation page](https://vlad-cirstean.github.io/kira-space/) and
@@ -187,7 +187,7 @@ Run from the repo root. Shared scripts (`setup`, `lint`, `typecheck`, `test:go`)
 | `bun run test:e2e-real` | Playwright against a real `-tags server` build |
 | `bun run test:flows` | Go flow tests on a temp home (`test:flows:complete` adds slow permutations) |
 | `bun run test:claude` | Opt-in: real `claude` CLI, spends tokens |
-| `bun run test:claude:db` | Opt-in: Studio MCP, Kubernetes, proof and smart-script rows |
+| `bun run test:claude:db` | Opt-in: Studio MCP, exec, proof and smart-script rows |
 | `bun run test:visual` | Pixel-diff baselines |
 | `bun run package` | Native Wails bundle and `.dmg`, ad-hoc signed: `apps/kira-space/bin/Kira Space.{app,dmg}` |
 

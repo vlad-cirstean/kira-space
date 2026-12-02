@@ -1596,12 +1596,6 @@
       "dbMcp": {
         "title": "Approve this query"
       },
-      "dbMcpAPI": {
-        "title": "Send {method} request to {host}"
-      },
-      "dbMcpAPIResponse": {
-        "title": "Response from {host}: {method}"
-      },
       "dbMcpExec": {
         "title": "{summary}"
       },
@@ -2815,44 +2809,6 @@
           "body": "Unsupported URL scheme: {scheme}."
         }
       },
-      "kubernetes": {
-        "badMcpMode": {
-          "error": "Unknown MCP approval mode: {mode}"
-        },
-        "badMcpReview": {
-          "error": "Unknown MCP review setting: {review}"
-        },
-        "badSelector": {
-          "error": "Invalid label selector: {message}"
-        },
-        "config": {
-          "error": "The kubeconfig can’t be used: {message}"
-        },
-        "forbidden": {
-          "error": "The cluster denied access: {message}"
-        },
-        "mcpDescriptionTooLong": {
-          "error": "The MCP description is longer than {max} characters."
-        },
-        "notFound": {
-          "error": "Not found in the cluster: {message}"
-        },
-        "plugin": {
-          "error": "The credential plugin failed: {message}"
-        },
-        "pluginInteractive": {
-          "error": "The credential plugin needs a terminal. Sign in once from a terminal, then retry."
-        },
-        "timeout": {
-          "error": "The cluster did not answer in time: {message}"
-        },
-        "unauthorized": {
-          "error": "The cluster rejected the credentials: {message}"
-        },
-        "unreachable": {
-          "error": "The cluster is unreachable: {message}"
-        }
-      },
       "proof": {
         "clipboardUnavailable": {
           "body": "This system can’t copy several images to the clipboard. Save the screenshots instead."
@@ -3867,9 +3823,6 @@
       },
       "kiraSpace": {
         "label": "Kira Space"
-      },
-      "kubernetes": {
-        "label": "Kubernetes"
       }
     },
     "progressPercent": {
@@ -6286,256 +6239,6 @@
       },
       "switch": {
         "tooltip": "Switch to this worktree"
-      }
-    }
-  },
-  "kubernetes": {
-    "cluster": {
-      "copyContext": {
-        "label": "Copy context name"
-      },
-      "current": {
-        "label": "Current context"
-      },
-      "state": {
-        "error": {
-          "label": "Unavailable"
-        },
-        "ok": {
-          "label": "Connected"
-        },
-        "unknown": {
-          "label": "Not connected"
-        }
-      }
-    },
-    "config": {
-      "invalid": {
-        "body": "{message}. Fix the kubeconfig, then refresh.",
-        "title": "The kubeconfig can’t be read"
-      },
-      "missing": {
-        "body": "Looked in {paths}. Set {env} or create {path}.",
-        "title": "No kubeconfig found"
-      }
-    },
-    "describe": {
-      "copyManifest": {
-        "label": "Copy manifest"
-      },
-      "field": {
-        "apiVersion": {
-          "label": "API version"
-        },
-        "uid": {
-          "label": "UID"
-        }
-      },
-      "filter": {
-        "placeholder": "Filter details"
-      },
-      "noEvents": {
-        "empty": "No events"
-      },
-      "section": {
-        "annotations": {
-          "label": "Annotations"
-        },
-        "conditions": {
-          "label": "Conditions"
-        },
-        "events": {
-          "label": "Events"
-        },
-        "manifest": {
-          "label": "Manifest"
-        },
-        "owners": {
-          "label": "Owners"
-        }
-      }
-    },
-    "detail": {
-      "tab": {
-        "describe": {
-          "label": "Describe"
-        }
-      }
-    },
-    "kind": {
-      "category": {
-        "access": {
-          "label": "Access control"
-        },
-        "cluster": {
-          "label": "Cluster"
-        },
-        "config": {
-          "label": "Config"
-        },
-        "custom": {
-          "label": "Custom resources"
-        },
-        "storage": {
-          "label": "Storage"
-        },
-        "workloads": {
-          "label": "Workloads"
-        }
-      }
-    },
-    "kinds": {
-      "more": {
-        "label": "More kinds"
-      },
-      "none": {
-        "empty": "This cluster lists no resource kinds"
-      },
-      "partial": {
-        "hint": "Some API groups did not answer; their kinds are missing."
-      },
-      "picker": {
-        "search": {
-          "placeholder": "Find a resource kind"
-        }
-      }
-    },
-    "list": {
-      "count": {
-        "status": "{count} row | {count} rows"
-      },
-      "empty": {
-        "empty": "No resources"
-      },
-      "emptyHint": {
-        "emptyHint": "Nothing of this kind in the chosen namespace."
-      },
-      "filter": {
-        "placeholder": "Filter rows"
-      },
-      "labelSelector": {
-        "label": "Filter rows by label",
-        "placeholder": "Label selector"
-      },
-      "truncated": {
-        "status": "Showing the first {count} rows; sort and filter cover loaded rows only"
-      }
-    },
-    "logs": {
-      "container": {
-        "label": "Container name"
-      },
-      "ended": {
-        "status": "Stream ended"
-      },
-      "initContainer": {
-        "option": "{name} (init)"
-      }
-    },
-    "mcp": {
-      "allow": {
-        "label": "Read straight away"
-      },
-      "approval": {
-        "label": "When an agent reads it"
-      },
-      "descriptionNote": {
-        "label": "What this cluster is for, read verbatim by MCP clients"
-      },
-      "dialog": {
-        "description": "Choose whether AI clients on the Studio MCP server may read this cluster, and whether each read asks you first.",
-        "title": "MCP access · {cluster}"
-      },
-      "discover": {
-        "label": "Discovery"
-      },
-      "enable": {
-        "hint": "An agent on the Studio MCP server can list this cluster and read its namespaces, kinds, objects and pod logs. Reads only; Kira never changes the cluster.",
-        "label": "Let agents read this cluster"
-      },
-      "execRules": {
-        "hint": "Which kubectl commands run, ask or are refused is set by the exec rules in settings.",
-        "link": {
-          "label": "Edit exec rules"
-        }
-      },
-      "list": {
-        "label": "List"
-      },
-      "menu": {
-        "label": "MCP settings…"
-      },
-      "review": {
-        "hint": "Holds a list, describe or logs result until you send it on. Inherit follows the app-wide setting.",
-        "label": "Hold results for review"
-      }
-    },
-    "namespace": {
-      "all": {
-        "option": "All namespaces"
-      },
-      "picker": {
-        "search": {
-          "placeholder": "Find a namespace"
-        }
-      },
-      "restricted": {
-        "hint": "Your account can’t list namespaces. Type a name to use it."
-      }
-    },
-    "panel": {
-      "none": {
-        "empty": "No contexts"
-      },
-      "noneHint": {
-        "emptyHint": "The kubeconfig lists no contexts."
-      }
-    },
-    "row": {
-      "openLogs": {
-        "label": "Open logs"
-      }
-    },
-    "start": {
-      "body": "Choose a context in the sidebar.",
-      "title": "Browse a cluster"
-    },
-    "tabs": {
-      "aria": "Open resources",
-      "hideList": {
-        "label": "Hide resource list"
-      },
-      "resize": {
-        "label": "Resize resource list"
-      },
-      "showList": {
-        "label": "Show resource list"
-      }
-    },
-    "unavailable": {
-      "config": {
-        "hint": "This context is incomplete or invalid in the kubeconfig.",
-        "title": "Context can’t be used"
-      },
-      "forbidden": {
-        "hint": "Your account is not allowed to read this cluster.",
-        "title": "Access denied"
-      },
-      "plugin": {
-        "hint": "The kubeconfig credential plugin did not return a token. Run it in a terminal, then retry.",
-        "title": "Credential plugin failed"
-      },
-      "timeout": {
-        "hint": "The request timed out. Retry in a moment.",
-        "title": "The cluster did not answer"
-      },
-      "unauthorized": {
-        "hint": "The cluster refused the credentials. Sign in again, then retry.",
-        "title": "Sign-in rejected"
-      },
-      "unreachable": {
-        "hint": "Check the server address, your network connection and any proxy.",
-        "title": "Can’t reach the cluster"
       }
     }
   },
@@ -13365,50 +13068,17 @@
     "dbMcp": {
       "approval": {
         "api": {
-          "dontSend": {
-            "label": "Don’t send"
-          },
           "masked": {
             "status": "Secrets masked: {names}"
           },
-          "redirectsOff": {
-            "status": "Redirects off"
-          },
-          "redirectsOn": {
-            "status": "Follows redirects"
-          },
-          "responseViews": {
-            "aria": "Response views"
-          },
           "reviewResultOn": {
             "body": "Already on by this environment’s settings or Kira’s."
-          },
-          "scriptChanged": {
-            "label": "Set by script"
-          },
-          "scriptInput": {
-            "label": "Script input"
           },
           "scriptPrepare": {
             "label": "Prepare script"
           },
           "scriptTransform": {
             "label": "Transform script"
-          },
-          "sends": {
-            "status": "Sends: {names}"
-          },
-          "sendsEnvironment": {
-            "label": "{name} to {hosts} (environment secret)"
-          },
-          "sendsTemporary": {
-            "label": "{name} to {hosts} (temporary secret)"
-          },
-          "sendsTyped": {
-            "label": "{name} to {hosts} (you type it)"
-          },
-          "timeout": {
-            "status": "Timeout {seconds} s"
           }
         },
         "detail": {
@@ -13423,9 +13093,6 @@
           },
           "looksLike": {
             "label": "Looks like"
-          },
-          "options": {
-            "label": "Options"
           },
           "paramsBound": {
             "status": "{count} bound"
@@ -13495,44 +13162,8 @@
           "option": "Formatted"
         },
         "kube": {
-          "beforeScript": {
-            "tooltip": "Before the script"
-          },
-          "changedByScript": {
-            "tooltip": "Set by the prepare script"
-          },
-          "logsTruncated": {
-            "status": "Older lines were cut off at the size limit"
-          },
-          "logsUnmasked": {
-            "status": "Kira masks nothing in logs"
-          },
-          "manifestTruncated": {
-            "status": "Manifest cut off at the size limit"
-          },
-          "previous": {
-            "label": "Previous container"
-          },
-          "readOnly": {
-            "hint": "Read-only: Kira sends only GET requests to the cluster API."
-          },
           "reviewResultOn": {
             "body": "Already on by this cluster’s settings or Kira’s."
-          },
-          "rows": {
-            "status": "Up to {count} rows"
-          },
-          "secretBytes": {
-            "status": "Secret values reach the agent as byte counts only"
-          },
-          "secretRedacted": {
-            "hint": "Secret values are redacted by Kira."
-          },
-          "server": {
-            "label": "Server"
-          },
-          "tail": {
-            "status": "Last {tail} lines"
           }
         },
         "op": {
@@ -13580,12 +13211,6 @@
           "label": "Review result"
         },
         "risk": {
-          "bodyTruncated": {
-            "status": "Body truncated"
-          },
-          "scriptFailed": {
-            "status": "Script failed"
-          },
           "timeout": {
             "status": "Timeout {measured} / {max}"
           }
@@ -13610,9 +13235,6 @@
           }
         },
         "verdict": {
-          "apiWriteResult": {
-            "hint": "The request was already sent. Withhold only keeps the response from the agent."
-          },
           "dbWriteResult": {
             "hint": "The statement already ran. Withhold only keeps the result from the agent."
           },
@@ -16478,9 +16100,6 @@
         },
         "data": {
           "label": "Data"
-        },
-        "studioMcpApi": {
-          "label": "API tools"
         },
         "studioMcpExec": {
           "label": "Exec"

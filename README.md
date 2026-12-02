@@ -15,9 +15,8 @@ The agents board: tasks across stages, with runs live.
 Kira Space is a native macOS workbench for developers, built on Wails (Go) and Vue 3. One app holds
 a git client and code workspace, coding agents (Claude Code or OpenCode), a terminal
 and a phone view on your home network. The same window also holds a visual database client for ten
-engines (DataGrip/DBeaver class), an HTTP/gRPC API client (Postman/Insomnia class), a Kubernetes
-view and a Docker manager. You switch between modules with the mode switcher: **Agents**,
-**Automations**, **Studio** (databases), **Api**, **Docker**, **Kubernetes** and **Git**.
+engines (DataGrip/DBeaver class), an HTTP/gRPC API client (Postman/Insomnia class), and a Docker manager. You switch between modules with the mode switcher: **Agents**,
+**Automations**, **Studio** (databases), **Api**, **Docker** and **Git**.
 
 See the presentation page: [Kira Space](https://vlad-cirstean.github.io/kira-space/).
 

@@ -28,11 +28,9 @@ export const OWNERSHIP_MODULES: readonly (readonly [prefix: string, namespace: s
 ];
 
 /**
- * Studio's Kubernetes view keeps its own top-level namespace; all of Studio's sources read both. The
- * shell is the Space app's frame: it reads `space` and has no namespace of its own.
+ * The shell is the Space app's frame: it reads `space` and has no namespace of its own.
  */
 const ALSO_OWNS: Readonly<Record<string, readonly string[]>> = {
-  studio: ['kubernetes'],
   shell: ['space'],
 };
 

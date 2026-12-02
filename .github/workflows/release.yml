@@ -214,7 +214,7 @@ jobs:
           README.md.
 
           This release carries one app, **Kira Space**: git, coding agents, databases, API client,
-          Docker and Kubernetes in one window. It replaces Kira Studio.
+          and Docker in one window. It replaces Kira Studio.
 
           ## Install or update
 

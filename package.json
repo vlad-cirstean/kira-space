@@ -1,7 +1,7 @@
 {
   "name": "kira-studio",
   "version": "0.0.0",
-  "description": "Native macOS workbench: Kira Space (git client, coding agents, databases, API client, Docker and Kubernetes).",
+  "description": "Native macOS workbench: Kira Space (git client, coding agents, databases, API client and Docker).",
   "author": "Vlad Cirstean",
   "license": "MIT",
   "private": true,
