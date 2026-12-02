@@ -50,7 +50,7 @@ export async function openMoreFiles(
 }
 
 export interface RestoredTab {
-  kind: 'repo-file' | 'repo-diff';
+  kind: 'repo-file' | 'repo-diff' | 'repo-multi-diff';
   path: string;
   active?: boolean;
   /** Merged over the kind's empty state. */
@@ -66,6 +66,14 @@ const EMPTY_STATE = {
     rightLabel: null,
     review: null,
     working: null,
+  },
+  'repo-multi-diff': {
+    left: '',
+    right: '',
+    leftLabel: '',
+    rightLabel: '',
+    files: [],
+    review: null,
   },
 } as const;
 

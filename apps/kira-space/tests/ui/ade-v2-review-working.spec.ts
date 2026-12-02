@@ -152,6 +152,41 @@ reviewTest('a working tab is badged and its hunk mark reviews the lines', async 
   expect(await gitStreamParams(page, 'review.mark')).toHaveLength(0);
 });
 
+// Backend half: adeflow TestTaskFileBlame (contract ade-task-files). An uncommitted file's modified
+// side is the task worktree, so blame goes through AdeTaskService.TaskFileBlame, not blame.line.
+reviewTest(
+  'a working tab blames its modified side through the task worktree',
+  async ({ relaunch }) => {
+    const blame = contract<{ author: string; summary: string }>(
+      'ade-task-files',
+      'AdeTaskService.TaskFileBlame#committed',
+    );
+    const { window: page, control: mock } = await relaunch({
+      control: [...control(), { channel: IPC.adeTaskFileBlame, response: blame }],
+      gitStream: GIT,
+    });
+    await page.locator(t('ade-review-window')).waitFor();
+    await page
+      .locator(`${t('review-working-tree')} ${t('file-tree-row')}`)
+      .first()
+      .click();
+    const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
+    await expect(renderedLine(modified, 'C!')).toHaveCount(1, { timeout: 15_000 });
+    await modified.locator('.view-lines').click();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowDown');
+
+    await expect(page.locator('.kira-blame-inline')).toContainText(blame.author);
+    const sent = calls(mock, IPC.adeTaskFileBlame).map((c) => c.args);
+    expect(sent.length).toBeGreaterThan(0);
+    for (const args of sent) {
+      expect(args).toMatchObject({ branchId: target.branchId, path: PATH });
+      expect((args as { line: number }).line).toBeGreaterThanOrEqual(1);
+    }
+    expect(await gitStreamParams(page, 'blame.line')).toHaveLength(0);
+  },
+);
+
 reviewTest(
   'a working comment is composed on the worktree and listed as uncommitted',
   async ({ relaunch }) => {

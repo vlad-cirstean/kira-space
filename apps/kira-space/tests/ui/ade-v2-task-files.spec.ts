@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { defaultSettings } from '../../frontend/src/state/settingsDomain';
 import { expect, taskFilesWindowTest as test } from './fixtures';
 import {
   FILES_BRANCH,
@@ -70,6 +71,49 @@ test('contract: a file opens in the read-only viewer', async ({ relaunch }) => {
   await expect(page.locator(t('ade-files-view-toggle'))).toBeVisible();
   await page.locator(t('ade-files-view-reading')).click();
   await expect(page.locator(t('ade-files-markdown'))).toContainText('Readme');
+});
+
+// Backend half: adeflow TestTaskFileBlame (contract ade-task-files). The viewer blames the worktree
+// line through AdeTaskService.TaskFileBlame; an uncommitted line answers the all-zero sha.
+test('contract: the viewer shows inline blame, Uncommitted for an edited line, and the setting hides it', async ({
+  relaunch,
+}) => {
+  const committed = contract<{ author: string; summary: string }>(
+    'ade-task-files',
+    'AdeTaskService.TaskFileBlame#committed',
+  );
+  const uncommitted = contract<object>(
+    'ade-task-files',
+    'AdeTaskService.TaskFileBlame#uncommitted',
+  );
+  const { window: page, control } = await openFilesWindow(
+    relaunch,
+    taskFilesControl([{ channel: IPC.adeTaskFileBlame, response: committed }]),
+  );
+  await openTaskFile(page, 'README.md');
+  await expect(editorText(page)).toContainText('the needle is here');
+  const inline = page.locator('.kira-blame-inline');
+
+  await editorText(page).click();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowDown');
+  await expect(inline).toContainText(committed.author);
+  await expect(inline).toContainText(committed.summary);
+  await expect
+    .poll(() => calls(control, IPC.adeTaskFileBlame).map((c) => c.args))
+    .toContainEqual({ branchId: FILES_BRANCH, path: 'README.md', line: 2 });
+
+  // Line 3 was never visited: lines 1 and 2 are cached from the moves above.
+  control.respond(IPC.adeTaskFileBlame, uncommitted);
+  await page.keyboard.press('ArrowDown');
+  await expect(inline).toHaveText(/Uncommitted/);
+
+  await emitWailsEvent(page, IPC.settingsChanged, {
+    ...defaultSettings,
+    appearance: { ...defaultSettings.appearance, inlineBlame: false },
+  });
+  await expect(inline).toHaveCount(0);
 });
 
 test('contract: search lists matches and a match opens its file', async ({ relaunch }) => {

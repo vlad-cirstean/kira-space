@@ -90,7 +90,10 @@ reviewTest("the left bar stays on the window's branch", async ({ relaunch }) => 
   expect(await gitStreamRequests(page)).not.toContain('review.session.save');
 });
 
-reviewTest('a review diff opens side by side', async ({ relaunch }) => {
+async function openPendingDiff(
+  relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'],
+  extraResults: Record<string, unknown> = {},
+): Promise<Page> {
   const { window: page } = await relaunch({
     storage: AGENT_PANEL_ON,
     control: reviewControl([
@@ -115,6 +118,7 @@ reviewTest('a review diff opens side by side', async ({ relaunch }) => {
       extraResults: {
         ...GIT.extraResults,
         'file.read': { kind: 'found', content: 'export const a = 1;\n' },
+        ...extraResults,
         'review.snapshot': { kind: 'none', text: null, reviewedAtSha: null },
         'review.fileDiff': {
           path: 'src/pending.ts',
@@ -131,6 +135,11 @@ reviewTest('a review diff opens side by side', async ({ relaunch }) => {
   await page
     .locator(`${t('review-files-tree')} ${t('file-tree-row')}`, { hasText: 'pending.ts' })
     .click();
+  return page;
+}
+
+reviewTest('a review diff opens side by side', async ({ relaunch }) => {
+  const page = await openPendingDiff(relaunch);
   const editor = page.locator(t('repo-diff-editor'));
   await expect(editor.locator('.monaco-diff-editor .editor.original')).toBeVisible();
   const width = await editor
@@ -138,6 +147,35 @@ reviewTest('a review diff opens side by side', async ({ relaunch }) => {
     .evaluate((el) => el.getBoundingClientRect().width);
   expect(width).toBeGreaterThan(100);
 });
+
+// Backend half: gitflow TestBlameLineAtRevision, same contract. The modified side of a committed
+// review diff is the review target revision, so blame reads that blob.
+reviewTest(
+  'contract: a review diff blames the modified side at the branch tip',
+  async ({ relaunch }) => {
+    const blame = {
+      ...contract<{ author: string }>('git-blame', 'git:blame.line#rev-line-3'),
+      sha: 'e'.repeat(40),
+      authorTimeSeconds: 1_700_000_000,
+    };
+    const page = await openPendingDiff(relaunch, { 'blame.line': blame });
+    const modified = page.locator(`${t('repo-diff-editor')} .editor.modified .view-lines`);
+    await expect(modified).toContainText('export const a = 1;');
+    await modified.click();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowDown');
+
+    await expect(page.locator('.kira-blame-inline')).toContainText(blame.author);
+    await expect
+      .poll(async () => await gitStreamParams(page, 'blame.line'))
+      .toContainEqual({
+        repoId: target.gitRepoId,
+        path: 'src/pending.ts',
+        line: 2,
+        rev: REVIEW_FILES.branchTip,
+      });
+  },
+);
 
 reviewTest('a review diff shows only the hunk and the commented line', async ({ relaunch }) => {
   const { page, modified } = await openHunkDiff(relaunch);

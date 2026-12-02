@@ -66,6 +66,8 @@ export function attachBlameAnnotation(
     const decoration: DeltaDecoration = {
       range: new mod.Range(state.line, maxCol, state.line, maxCol),
       options: {
+        // Monaco drops injected text on an empty range unless this is set.
+        showIfCollapsed: true,
         after: {
           // A few leading spaces so the annotation never butts against the code.
           content: `    ${annotationText(state)}`,
