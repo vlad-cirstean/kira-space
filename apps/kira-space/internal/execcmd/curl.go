@@ -105,7 +105,7 @@ func renderCurl(argv []string, _ RenderCtx) (Result, error) {
 	if bodies > 0 && len(form) > 0 {
 		return Result{}, r.deny("give a body or form fields, not both")
 	}
-	if bodies == 1 && jsonBodyRequired(p.All("header")) && !json.Valid([]byte(body)) {
+	if bodies == 1 && jsonBodyRequired(p.All("header")) && !json.Valid([]byte(refSlot.ReplaceAllString(body, "null"))) {
 		return Result{}, r.deny("body must be valid JSON")
 	}
 	method, ok := p.Get("request")
@@ -144,6 +144,10 @@ func renderCurl(argv []string, _ RenderCtx) (Result, error) {
 	}
 	return res, nil
 }
+
+// refSlot is a {{variable}} reference. A bare one stands for any JSON value, so the body is checked with
+// each reference read as null; the reference itself is checked when the request plans.
+var refSlot = regexp.MustCompile(`\{\{[^{}]*\}\}`)
 
 // jsonBodyRequired: a body must be JSON unless a Content-Type header names another type.
 func jsonBodyRequired(headers []string) bool {
