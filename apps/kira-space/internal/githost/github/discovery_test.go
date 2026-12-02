@@ -96,8 +96,8 @@ func TestDiscovery_UnparseableVersionIsNotFound(t *testing.T) {
 	}
 }
 
-// TestDiscovery_ProbeOrder_VersionBeforeAuth proves D3's own three-step order: auth status is
-// never even attempted when --version itself fails.
+// TestDiscovery_ProbeOrder_VersionBeforeAuth proves own three-step order: auth status is never even
+// attempted when --version itself fails.
 func TestDiscovery_ProbeOrder_VersionBeforeAuth(t *testing.T) {
 	runner := &fakeRunner{byFirstArg: map[string]Result{
 		"--version": {ExitCode: 1},
@@ -113,14 +113,13 @@ func TestDiscovery_ProbeOrder_VersionBeforeAuth(t *testing.T) {
 }
 
 // TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable proves the github-package mirror of
-// gitclient's own discovery.go (apps/kira-space/internal/gitclient/discovery_test.go's own test
-// of the same name): a caller cancelling its own ctx (not probe's internal
+// gitclient's own discovery.go (apps/kira-space/internal/gitclient/discovery_test.go's own test of
+// the same name): a caller cancelling its own ctx (not probe's internal
 // versionProbeTimeout/authProbeTimeout) while the --version probe is in flight must not poison the
 // 30s cache with a "not found" verdict for every OTHER caller's Status(host). Without the fix,
-// fakeRunner's blockOnCtx path returning ctx.Err()
-// (context.Canceled) landed in the generic `err != nil` branch, got cached under the not-ok TTL, and the
-// fresh, uncancelled caller below would be served that poisoned entry instead of triggering its
-// own probe.
+// fakeRunner's blockOnCtx path returning ctx.Err() (context.Canceled) landed in the generic `err !=
+// nil` branch, got cached under the not-ok TTL, and the fresh, uncancelled caller below would be
+// served that poisoned entry instead of triggering its own probe.
 func TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable(t *testing.T) {
 	runner := &fakeRunner{blockOnCtx: true}
 	d := NewDiscovery(fakeLocator{found: true, path: "/usr/local/bin/gh"}, runner, &fakeClock{})

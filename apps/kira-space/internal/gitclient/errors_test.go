@@ -44,7 +44,7 @@ func TestClassify_UnknownFallsThrough(t *testing.T) {
 	}
 }
 
-// TestError_SummaryIsFirstNonEmptyStderrLine proves the whole stderr wall never crosses (D6) — a
+// TestError_SummaryIsFirstNonEmptyStderrLine proves the whole stderr wall never crosses — a
 // multi-line stderr summarises to its first non-empty line; Stderr itself keeps everything.
 func TestError_SummaryIsFirstNonEmptyStderrLine(t *testing.T) {
 	res := Result{ExitCode: 1, Stderr: []byte("\nerror: hook declined\nremote: see https://example\n")}
@@ -58,8 +58,8 @@ func TestError_SummaryIsFirstNonEmptyStderrLine(t *testing.T) {
 	}
 }
 
-// TestError_SummaryFallsBackToExitCodeWhenStderrEmpty covers D6's other named case: a nonzero exit
-// with no stderr at all still produces a useful one-liner.
+// TestError_SummaryFallsBackToExitCodeWhenStderrEmpty covers other named case: a nonzero exit with
+// no stderr at all still produces a useful one-liner.
 func TestError_SummaryFallsBackToExitCodeWhenStderrEmpty(t *testing.T) {
 	res := Result{ExitCode: 2}
 	err := Classify(context.Background(), []string{"merge-tree"}, res, nil).(*Error)

@@ -57,8 +57,8 @@ func nextAutoFetchDelay(interval time.Duration, failures int) time.Duration {
 	return d
 }
 
-// autoFetchState is one RepoEntry's own background-fetch timer (D23) — one per repository,
-// regardless of how many windows have it open, silent, credential-free and self-stopping.
+// autoFetchState is one RepoEntry's own background-fetch timer — one per repository, regardless
+// of how many windows have it open, silent, credential-free and self-stopping.
 type autoFetchState struct {
 	mu    sync.Mutex
 	timer *time.Timer
@@ -76,7 +76,7 @@ type autoFetchState struct {
 
 // startAutoFetch arms the timer if minutes > 0 — called once, by newRepoEntry, with whatever the
 // server-owned interval reads as at entry-creation time. The first tick always waits a full
-// interval (D23: a tick racing a window's cold start would compete with the initial graph load).
+// interval (a tick racing a window's cold start would compete with the initial graph load).
 func (e *RepoEntry) startAutoFetch(minutes int) {
 	if minutes <= 0 {
 		return
@@ -94,18 +94,14 @@ func (e *RepoEntry) startAutoFetch(minutes int) {
 // Registry.ReconcileAutoFetch, the OTHER off→on path: a user flipping fetch.autoInterval from 0
 // back to a positive value while the repository is already open, with no repo.open in between to
 // reach this any other way (ReconcileAutoFetch's own comment traces the rest of that call chain up
-// to bridge/settings.go).
-// startAutoFetch already no-ops when a timer is already running, the entry is `disabled` (torn
-// down) or `stopped` (permanent failure, cleared only by rearmAutoFetch), so calling this
-// redundantly (both an open AND a settings change, or several windows) arms exactly one timer.
-// Exported for registry.go's own cross-file call; unexported callers within this package (conn.go)
-// use it exactly the same way.
-//
-// Also no-ops entirely when this entry has never had a non-quiet acquirer (see
-// markAcquiredNonQuiet) — otherwise ReconcileAutoFetch, which arms every constructed entry with no
-// memory of how each was acquired, could arm a repository the native git-graph/review UI alone has
-// ever opened (AcquireQuiet), defeating that surface's own "provably read-only" guarantee
-// the moment the user set a positive fetch interval in Settings.
+// to bridge/settings.go). startAutoFetch already no-ops when a timer is already running, the entry
+// is `disabled` (torn down) or `stopped` (permanent failure, cleared only by rearmAutoFetch), so
+// calling this redundantly (both an open AND a settings change, or several windows) arms exactly
+// one timer. Also no-ops entirely when this entry has never had a non-quiet acquirer (see
+// markAcquiredNonQuiet) — otherwise ReconcileAutoFetch, which arms every constructed entry with
+// no memory of how each was acquired, could arm a repository the native git-graph/review UI alone
+// has ever opened (AcquireQuiet), defeating that surface's own "provably read-only" guarantee the
+// moment the user set a positive fetch interval in Settings.
 func (e *RepoEntry) EnsureAutoFetch() {
 	if !e.hasNonQuietAcquirer() {
 		return
@@ -173,8 +169,7 @@ func (e *RepoEntry) pauseAutoFetch() {
 // autoFetchTick re-reads the server-owned interval fresh (a setting change takes effect within one
 // interval) and, when nothing else is using the repository, runs one silent fetch through the SAME
 // RunRemote path an explicit fetch takes — with conn == nil, which makes it credential-free
-// structurally: no askpass env, no progress emission. Busy right now
-// reschedules; settleAutoFetch decides what each failure kind means.
+// structurally: no askpass env, no progress emission.
 func (e *RepoEntry) autoFetchTick() {
 	if e.autoFetchDisabled() {
 		return
@@ -289,8 +284,8 @@ func (e *RepoEntry) autoFetchDisabled() bool {
 	return e.autoFetch.disabled
 }
 
-// pickAutoFetchRemote is D23's own rule: "origin" if it exists, else the sole remote if there is
-// exactly one, else the tick is skipped (no guessing among several).
+// pickAutoFetchRemote is own rule: "origin" if it exists, else the sole remote if there is exactly
+// one, else the tick is skipped (no guessing among several).
 func (e *RepoEntry) pickAutoFetchRemote(ctx context.Context) (string, bool) {
 	remotes, err := metaGet(e.meta, "remotes", func() ([]string, error) {
 		raw, err := e.runOne(ctx, gitops.RemotesArgs())

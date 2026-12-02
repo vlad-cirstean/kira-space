@@ -12,8 +12,8 @@ import (
 )
 
 // Deps is what Scan needs to spawn one process — logsession.Deps's own shape, minus the Read
-// gate: D12's caller (gitsession's (*Walk).Search) runs Scan itself inside entry.Repo.Read, so a
-// second, nested gate here would be redundant and layered wrong.
+// gate: caller (gitsession's (*Walk).Search) runs Scan itself inside entry.Repo.Read, so a second,
+// nested gate here would be redundant and layered wrong.
 type Deps struct {
 	Runner  gitclient.Runner
 	GitPath string
@@ -22,8 +22,8 @@ type Deps struct {
 
 // Options configures one Scan call.
 type Options struct {
-	// Args is the full argv — porcelain.LogScanArgs(spec)'s own output, never a user pattern
-	// (D0's own ground rule: the pattern never reaches git).
+	// Args is the full argv — porcelain.LogScanArgs(spec)'s own output, never a user pattern (own
+	// ground rule: the pattern never reaches git).
 	Args []string
 	// Matcher is Compile's own result. Must not be nil.
 	Matcher *Matcher
@@ -47,8 +47,8 @@ type Hit struct {
 type Result struct {
 	// Hits is walk order (upstream probe 11), capped at Limit.
 	Hits []Hit
-	// Total is EXACT, counted over every commit scanned — never just len(Hits) (D11: the scan
-	// runs to git's own end regardless of Limit, so this stays exact even once Hits is full).
+	// Total is EXACT, counted over every commit scanned — never just len(Hits) (the scan runs to
+	// git's own end regardless of Limit, so this stays exact even once Hits is full).
 	Total int
 	// Truncated is Total > len(Hits).
 	Truncated bool
@@ -58,8 +58,7 @@ type Result struct {
 }
 
 // DefaultScanBudget is upstream's own SEARCH_SCAN_BUDGET_MS. Checked after every scanned record and
-// while a read blocks. It bounds both a very large repository and a backtracking pattern: the same
-// value is each match's regexp2 MatchTimeout, and a timed-out match ends the scan incomplete.
+// while a read blocks.
 const DefaultScanBudget = 5 * time.Second
 
 // DefaultLimit is upstream's own DEFAULT_SEARCH_LIMIT — 200 tail hits.
@@ -73,12 +72,11 @@ var errScanBudget = errors.New("gitsearch: scan budget exhausted")
 // (cancellable exactly like logsession.readChunkLocked) -> porcelain.RecordSplitter.Push (NUL-
 // delimited fields) -> porcelain.FieldGrouper.Push (groups into records) ->
 // porcelain.ParseScanRecord -> Matcher.MatchFields — the same spawn/split/group/classify pieces
-// logsession already composes, built fresh rather than reused (a paused logsession cannot be
-// read from without consuming the paging walk's own records, and its argv differs anyway).
-//
-// Never buffers the whole of stdout (unlike gitclient.Run): the scan's own output measured ~20 MB
-// over 100k commits, and the matcher is a streaming fold that has no reason
-// to hold all of it in memory at once.
+// logsession already composes, built fresh rather than reused (a paused logsession cannot be read
+// from without consuming the paging walk's own records, and its argv differs anyway). Never buffers
+// the whole of stdout (unlike gitclient.Run): the scan's own output measured ~20 MB over 100k
+// commits, and the matcher is a streaming fold that has no reason to hold all of it in memory at
+// once.
 func Scan(ctx context.Context, deps Deps, opts Options) (Result, error) {
 	limit := opts.Limit
 	if limit <= 0 {
@@ -144,10 +142,7 @@ func Scan(ctx context.Context, deps Deps, opts Options) (Result, error) {
 }
 
 // scanRound is Scan's own loop body — one read of proc's stdout, split into records, each matched
-// and folded into result. Returns whether Scan's loop should read another chunk: false on a clean
-// EOF, a read/split/parse error (returned alongside), the scan running past deadline, or a matcher error — those last cases leave
-// result.Complete false, which the caller uses
-// to skip the post-loop flush/Wait and return result immediately.
+// and folded into result.
 func scanRound(ctx context.Context, proc gitclient.Process, splitter *porcelain.RecordSplitter, grouper *porcelain.FieldGrouper, opts Options, limit int, deadline time.Time, expired <-chan time.Time, result *Result) (bool, error) {
 	chunk, readErr := readScanChunk(ctx, proc, expired)
 	if len(chunk) > 0 {

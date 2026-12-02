@@ -10,7 +10,6 @@ import (
 // FileDiffArgs is one file's unified patch, from a commit against a chosen parent (pathspec rule:
 // originalPath must be named alongside path for a rename to render as a rename rather than a
 // whole-file add). from == nil selects a root commit's diff against the empty tree.
-// No --no-optional-locks here — buildArgv already places it at git level for a ReadOnly spec.
 func FileDiffArgs(from *string, to, path string, originalPath *string) []string {
 	args := []string{
 		"diff-tree", "-r", "-p", "-M", "-C", "--no-commit-id",
@@ -46,8 +45,8 @@ const (
 	LineDel     DiffLineKind = "del"
 )
 
-// DiffLine mirrors @kira/git-ipc's own DiffLine (D5) — OldLine/NewLine are Go pointers with
-// omitempty (undefined on the wire when not meaningful for Kind).
+// DiffLine mirrors @kira/git-ipc's own DiffLine — OldLine/NewLine are Go pointers with omitempty
+// (undefined on the wire when not meaningful for Kind).
 type DiffLine struct {
 	Kind           DiffLineKind `json:"kind"`
 	Text           string       `json:"text"`
@@ -261,11 +260,10 @@ func parseHunkCount(numStr, countStr []byte) (start, count int, err error) {
 }
 
 // parseOneHunk parses one hunk's header (already matched, m) plus exactly as many content lines
-// (from rest) as its own oldLines/newLines counts call for — a `\ No newline at end of file` marker
-// attaches to the line before it and is not itself counted. Returns how many of rest were
-// consumed. A hunk whose header count is never satisfied by rest's actual content (EOF or the next
-// "@@" reached first) is an error — the counts invariant CLAUDE.md's "no skipped validation" rule
-// exists for.
+// (from rest) as its own oldLines/newLines counts call for — a `\ No newline at end of file`
+// marker attaches to the line before it and is not itself counted. A hunk whose header count is
+// never satisfied by rest's actual content (EOF or the next "@@" reached first) is an error — the
+// counts invariant CLAUDE.md's "no skipped validation" rule exists for.
 func parseOneHunk(m [][]byte, rest [][]byte) (DiffHunk, int, error) {
 	oldStart, oldLines, err := parseHunkCount(m[1], m[2])
 	if err != nil {

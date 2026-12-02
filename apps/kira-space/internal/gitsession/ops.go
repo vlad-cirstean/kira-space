@@ -16,20 +16,18 @@ import (
 
 // ErrInvalidOpArg mirrors gitrpc's own validRefArg (review.go): every read-side RPC that lets a
 // client-supplied ref/sha/name reach a git argv already runs it through validRefArg first
-// (non-empty, no leading "-") before "the one entrance a client-supplied ref name reaches an
-// argv" — op.run's own write path never had the same guard, even though its prepare* functions
-// below splice OpRequest fields into argv exactly the same way.
-// A value beginning with "-" would be read by git as a flag of its own rather
-// than the name/rev/sha it is meant to be — many git subcommands scan their WHOLE argv for
-// dash-prefixed tokens, not just a leading one, so this applies at every position, not only the
-// first.
+// (non-empty, no leading "-") before "the one entrance a client-supplied ref name reaches an argv"
+// — op.run's own write path never had the same guard, even though its prepare* functions below
+// splice OpRequest fields into argv exactly the same way. A value beginning with "-" would be read
+// by git as a flag of its own rather than the name/rev/sha it is meant to be — many git
+// subcommands scan their WHOLE argv for dash-prefixed tokens, not just a leading one, so this
+// applies at every position, not only the first.
 var ErrInvalidOpArg = errors.New("gitsession: op.run: argument must not be empty or begin with '-'")
 
-// validOpArg is ErrInvalidOpArg's own check, called at each prepare* function's own point of use —
-// deliberately not one blanket check in RunOp, since which OpRequest fields matter (and whether a
-// given field is even required to be non-empty) is entirely kind-specific, the same reason opTable
-// dispatches Prepare per kind at all. A field already independently validated by resolving against
-// a real, existing ref (worktreeAdd's Path) needs no separate call here.
+// validOpArg is ErrInvalidOpArg's own check, called at each prepare* function's own point of use
+// — deliberately not one blanket check in RunOp, since which OpRequest fields matter (and whether
+// a given field is even required to be non-empty) is entirely kind-specific, the same reason
+// opTable dispatches Prepare per kind at all.
 func validOpArg(field, value string) error {
 	if value == "" || strings.HasPrefix(value, "-") {
 		return fmt.Errorf("%w (%s)", ErrInvalidOpArg, field)
@@ -38,23 +36,20 @@ func validOpArg(field, value string) error {
 }
 
 // OpRequest is op.run's own request — the Go decode of @kira/git-ipc's own fifteen-member
-// OpRequest union, flattened into one struct (a
-// field absent from the wire JSON for a given kind simply decodes to its zero value, which no
-// served kind's Prepare function ever reads). Only fields the thirteen kinds opTable serves
-// actually need are declared — two of OpRequest's fifteen kinds (tagPush/tagDeleteRemote) are
-// unserved and unassigned (G22 §9: blocked on RunOp's own write path having no askpass wiring),
-// and their own fields are never decoded here at all, since opTable rejects an unlisted kind
-// before any field is read (D5).
+// OpRequest union, flattened into one struct (a field absent from the wire JSON for a given kind
+// simply decodes to its zero value, which no served kind's Prepare function ever reads). Only
+// fields the thirteen kinds opTable serves actually need are declared — two of OpRequest's
+// fifteen kinds (tagPush/tagDeleteRemote) are unserved and unassigned (: blocked on RunOp's own
+// write path having no askpass wiring), and their own fields are never decoded here at all, since
+// opTable rejects an unlisted kind before any field is read.
 type OpRequest struct {
 	Kind string `json:"kind"`
 
 	Target              string `json:"target,omitempty"` // checkout, tagCreate
 	Mode                string `json:"mode,omitempty"`   // checkout: "switch" | "detach"
 	DiscardLocalChanges bool   `json:"discardLocalChanges,omitempty"`
-	// AutoStash is the checkout addition: prepend a whole-tree `stash push [-u]` tagged
-	// with the CURRENT branch, so the switch cannot be blocked by a dirty tree. Never popped back.
-	// Mutually exclusive with DiscardLocalChanges — prepareCheckout refuses both at once
-	// rather than guessing which the caller meant.
+	// AutoStash is the checkout addition: prepend a whole-tree `stash push [-u]` tagged with the
+	// CURRENT branch, so the switch cannot be blocked by a dirty tree. Never popped back.
 	AutoStash bool `json:"autoStash,omitempty"` // checkout
 
 	Name       string  `json:"name,omitempty"` // branchCreate/branchDelete/tagCreate/tagDelete
@@ -101,7 +96,7 @@ type OpError struct {
 	Message string `json:"message"`
 }
 
-// OpResult mirrors @kira/git-ipc's own OpResult field for field (D5's encoding rule).
+// OpResult mirrors @kira/git-ipc's own OpResult field for field (encoding rule).
 type OpResult struct {
 	OK         bool                              `json:"ok"`
 	Error      *OpError                          `json:"error,omitempty"`
@@ -109,16 +104,16 @@ type OpResult struct {
 	InProgress *gitpreflight.InProgressOperation `json:"inProgress"`
 }
 
-// ErrUnservedOpKind is RunOp's answer for an OpRequest.Kind not present in opTable (D5) — two of
-// OpRequest's twenty-four kinds (tagPush/tagDeleteRemote) are unserved and unassigned — see G22 §9.
-// gitrpc maps this to E_UNKNOWN_METHOD naming the kind — never a stub, never a silent success.
+// ErrUnservedOpKind is RunOp's answer for an OpRequest.Kind not present in opTable — two of
+// OpRequest's twenty-four kinds (tagPush/tagDeleteRemote) are unserved and unassigned — gitrpc
+// maps this to E_UNKNOWN_METHOD naming the kind — never a stub, never a silent success.
 type ErrUnservedOpKind struct{ Kind string }
 
 func (e ErrUnservedOpKind) Error() string {
 	return "gitsession: op.run: " + e.Kind + " is not served yet"
 }
 
-// prepared is #prepareOp's own return shape (D6's opSpec.Prepare): the argv sequence to write and
+// prepared is #prepareOp's own return shape (opSpec.Prepare): the argv sequence to write and
 // earlyError for a refusal that never reaches a write at all.
 type prepared struct {
 	argvList   [][]string
@@ -185,8 +180,8 @@ func prepareCheckout(ctx context.Context, e *RepoEntry, op OpRequest) (prepared,
 		return prepared{}, err
 	}
 
-	// D3 step 1: refuse both at once, no write at all. Guessing which the user meant would be
-	// worse than asking again.
+	// step 1: refuse both at once, no write at all. Guessing which the user meant would be worse
+	// than asking again.
 	if op.AutoStash && op.DiscardLocalChanges {
 		return prepared{earlyError: &OpError{
 			Kind:    "Unknown",
@@ -240,8 +235,8 @@ func prepareCheckout(ctx context.Context, e *RepoEntry, op OpRequest) (prepared,
 		return prepared{argvList: [][]string{switchArgv}}, nil
 	}
 
-	// D3 step 4: derive -u server-side — the common case (tracked-only dirt) does not sweep
-	// untracked build output; the untracked-blocked case cannot block without it (F5).
+	// step 4: derive -u server-side — the common case (tracked-only dirt) does not sweep
+	// untracked build output; the untracked-blocked case cannot block without it.
 	includeUntracked := false
 	for _, d := range dirty {
 		if !d.Tracked {
@@ -250,17 +245,15 @@ func prepareCheckout(ctx context.Context, e *RepoEntry, op OpRequest) (prepared,
 		}
 	}
 
-	// D3 step 5: the message is tagged with the CURRENT branch by git's own reflog-subject
-	// convention ("On <currentBranch>: auto-stash: switching to <target>") — resolved.Name is the
-	// TARGET this switch is headed to, which is what belongs in the message text itself.
+	// step 5: the message is tagged with the CURRENT branch by git's own reflog-subject convention
+	// ("On <currentBranch>: auto-stash: switching to <target>") — resolved.Name is the TARGET
+	// this switch is headed to, which is what belongs in the message text itself.
 	msg := gitops.AutoStashMessage(resolved.Name)
 	stashArgv := gitops.StashPushArgs(&msg, includeUntracked, false, nil)
 	return prepared{argvList: [][]string{stashArgv, switchArgv}, autoStashApplied: true}, nil
 }
 
 func prepareBranchCreate(_ context.Context, _ *RepoEntry, op OpRequest) (prepared, error) {
-	// G32 round-3 architecture/security review, finding #4: both reach BranchCreateArgs/
-	// BranchCreateAndSwitchArgs as bare argv tokens.
 	if err := validOpArg("name", op.Name); err != nil {
 		return prepared{}, err
 	}
@@ -289,8 +282,6 @@ func prepareBranchCreate(_ context.Context, _ *RepoEntry, op OpRequest) (prepare
 
 // prepareBranchDelete is branchDelete's own Prepare.
 func prepareBranchDelete(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error) {
-	// G32 round-3 architecture/security review, finding #4: reaches BranchDeleteArgs/
-	// BranchRevParseArgs as a bare argv token.
 	if err := validOpArg("name", op.Name); err != nil {
 		return prepared{}, err
 	}
@@ -300,8 +291,6 @@ func prepareBranchDelete(ctx context.Context, e *RepoEntry, op OpRequest) (prepa
 // prepareBranchRename is branchRename's own Prepare: `git branch -m` moves the whole
 // branch.<name>.* config section itself.
 func prepareBranchRename(_ context.Context, _ *RepoEntry, op OpRequest) (prepared, error) {
-	// G32 round-3 architecture/security review, finding #4: both reach BranchRenameArgs as bare
-	// argv tokens.
 	if err := validOpArg("from", op.From); err != nil {
 		return prepared{}, err
 	}
@@ -316,8 +305,6 @@ func prepareBranchRename(_ context.Context, _ *RepoEntry, op OpRequest) (prepare
 }
 
 func prepareTagCreate(_ context.Context, _ *RepoEntry, op OpRequest) (prepared, error) {
-	// G32 round-3 architecture/security review, finding #4: both reach TagCreateArgs as bare argv
-	// tokens.
 	if err := validOpArg("name", op.Name); err != nil {
 		return prepared{}, err
 	}
@@ -328,8 +315,6 @@ func prepareTagCreate(_ context.Context, _ *RepoEntry, op OpRequest) (prepared, 
 }
 
 func prepareTagDelete(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error) {
-	// G32 round-3 architecture/security review, finding #4: reaches TagDeleteArgs as a bare argv
-	// token.
 	if err := validOpArg("name", op.Name); err != nil {
 		return prepared{}, err
 	}
@@ -341,10 +326,6 @@ func prepareStashPush(_ context.Context, _ *RepoEntry, op OpRequest) (prepared, 
 }
 
 func prepareStashApply(_ context.Context, _ *RepoEntry, op OpRequest) (prepared, error) {
-	// G32 round-3 architecture/security review, finding #4: unlike pop/drop/branch (position-
-	// addressed, verified against a fresh rev-parse before writing), apply accepts a raw sha
-	// directly (probe 8) — it reaches StashApplyArgs as a bare argv token with no resolution step
-	// at all.
 	if err := validOpArg("sha", op.Sha); err != nil {
 		return prepared{}, err
 	}
@@ -352,9 +333,9 @@ func prepareStashApply(_ context.Context, _ *RepoEntry, op OpRequest) (prepared,
 }
 
 // stashPositionMismatch verifies `rev-parse stash@{index} == sha` immediately before a
-// position-addressed write (pop/drop/branch — none of the three can address by sha alone),
-// per the contract's own "the service verifies... immediately before writing" convention
-// (contract.ts:603-604). A non-nil *OpError is an early refusal — no write is ever spawned.
+// position-addressed write (pop/drop/branch — none of the three can address by sha alone), per
+// the contract's own "the service verifies... immediately before writing" convention
+// (contract.ts:603-604).
 func stashPositionMismatch(ctx context.Context, e *RepoEntry, index int, sha string) (*OpError, error) {
 	res, err := e.runAllowingExit(ctx, gitops.StashRevParseArgs(index), 0, 1)
 	if err != nil {
@@ -408,14 +389,11 @@ func prepareStashBranch(ctx context.Context, e *RepoEntry, op OpRequest) (prepar
 	return prepared{argvList: [][]string{gitops.StashBranchArgs(op.Branch, op.Index)}}, nil
 }
 
-// reclassifyStashPop is stashPop's/stashApply's own Reclassify. A conflicting pop/apply writes
-// to stdout and leaves stderr EMPTY — ClassifyOpError's stderr-only path already misclassified
-// this as "Unknown"; the post-write status read-back RunOp already fetches is what tells a real
-// conflict apart from every other non-zero exit here. The "untracked working tree file" stderr
-// pattern is shared with checkout's own blocker, so its generic UntrackedWouldBeOverwritten kind
-// is remapped to the stash-specific StashUntrackedCollision here — the one place with the caller
-// context (stash pop/apply) ClassifyOpError itself does not have. The third parameter is unused
-// here — an empty cherry-pick is the only kind that needs it.
+// reclassifyStashPop is stashPop's/stashApply's own Reclassify. A conflicting pop/apply writes to
+// stdout and leaves stderr EMPTY — ClassifyOpError's stderr-only path already misclassified this
+// as "Unknown"; the post-write status read-back RunOp already fetches is what tells a real conflict
+// apart from every other non-zero exit here. The third parameter is unused here — an empty
+// cherry-pick is the only kind that needs it.
 func reclassifyStashPop(opErr *OpError, status porcelain.StatusResult, _ *gitpreflight.InProgressOperation) *OpError {
 	if opErr == nil {
 		return nil
@@ -446,7 +424,7 @@ func (e *RepoEntry) runWriteArgvList(ctx context.Context, argvList [][]string) (
 		for i, argv := range argvList {
 			res, rerr := gitclient.Run(ctx, e.Repo.Runner(), e.Repo.GitPath(), gitclient.Spec{
 				Dir: repoWorkingDir(e.Summary), Args: argv, ReadOnly: false,
-				// G8 D6: see runWriteArgv's own identical comment.
+				// G8 see runWriteArgv's own identical comment.
 				Setsid: true,
 			})
 			if ctx.Err() != nil || rerr != nil {
@@ -509,10 +487,9 @@ func (e *RepoEntry) RunOp(ctx context.Context, conn ConnID, connLabel string, op
 	// the only thing that ever notices our own write.
 	defer e.invalidateAfterWrite()
 
-	// The whole argvList runs under ONE Repo.Write acquisition —
-	// prepareCheckout's own doc comment already claimed this ("there is no window in which the
-	// tree is stashed and the switch never happened"), which runWriteArgv's own per-argv Write
-	// did not deliver.
+	// The whole argvList runs under ONE Repo.Write acquisition — prepareCheckout's own doc
+	// comment already claimed this ("there is no window in which the tree is stashed and the switch
+	// never happened"), which runWriteArgv's own per-argv Write did not deliver.
 	opErr, failedAt, werr := e.runWriteArgvList(ctx, prep.argvList)
 	if werr != nil {
 		return OpResult{}, werr
@@ -530,8 +507,8 @@ func (e *RepoEntry) RunOp(ctx context.Context, conn ConnID, connLabel string, op
 	}
 	statusResult, inProgress, head, readOK := e.readBackAfterWrite(ctx)
 	if readOK && spec.Reclassify != nil {
-		// D6: reuses the status read above to let a kind reclassify its own stderr-only result. A
-		// nil Reclassify is a no-op by construction.
+		// reuses the status read above to let a kind reclassify its own stderr-only result. A nil
+		// Reclassify is a no-op by construction.
 		opErr = spec.Reclassify(opErr, statusResult, inProgress)
 	}
 
@@ -554,9 +531,7 @@ func (e *RepoEntry) autoStashFailureNote(ctx context.Context) string {
 	return fmt.Sprintf(" Your local changes were stashed as %s (stash@{0}) before the switch failed — see stash.list.", short)
 }
 
-// readBackAfterWrite reads status and head once a write has already landed. A read error is
-// logged and degrades to the last known head and nil in-progress state (ok false): the write
-// happened, so the caller still reports it rather than answering a Go error.
+// readBackAfterWrite reads status and head once a write has already landed.
 func (e *RepoEntry) readBackAfterWrite(ctx context.Context) (porcelain.StatusResult, *gitpreflight.InProgressOperation, gitclient.HeadState, bool) {
 	statusResult, inProgress, err := e.statusAndInProgress(ctx)
 	if err != nil {

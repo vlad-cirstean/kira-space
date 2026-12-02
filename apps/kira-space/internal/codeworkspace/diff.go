@@ -9,9 +9,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/catfile"
 )
 
-// DiffSide is one side of a HEAD-vs-worktree diff (C6 §5) — the same four-value classification
-// FileContent already gives the worktree side, so a caller sees one consistent vocabulary for
-// "what happened to this file" everywhere in the app.
+// DiffSide is one side of a HEAD-vs-worktree diff — the same four-value classification
+// FileContent already gives the worktree side, so a caller sees one consistent vocabulary for "what
+// happened to this file" everywhere in the app.
 type DiffSide struct {
 	Kind       string `json:"kind"` // found | binary | tooLarge | missing | unchanged
 	Text       string `json:"text"`
@@ -30,9 +30,9 @@ type DiffGate struct {
 	HeadOid      string
 }
 
-// DiffContent is ReadDiff's own wire shape — no status field (D12): the two sides already say what
-// happened (HEAD missing means added, worktree missing means deleted, both present means
-// modified), so a second `git status` spawn to restate that would be cost for nothing.
+// DiffContent is ReadDiff's own wire shape — no status field: the two sides already say what
+// happened (HEAD missing means added, worktree missing means deleted, both present means modified),
+// so a second `git status` spawn to restate that would be cost for nothing.
 type DiffContent struct {
 	Path     string   `json:"path"`
 	Language string   `json:"language"`
@@ -43,9 +43,9 @@ type DiffContent struct {
 	ContentHash string `json:"contentHash,omitempty"`
 }
 
-// ReadDiff reads relPath's own HEAD and worktree content for a diff tab (C6 §5) — validating
-// relPath against the session's own root itself (§11's boundary), the one path-safety check every
-// other read primitive already performs before ever touching disk.
+// ReadDiff reads relPath's own HEAD and worktree content for a diff tab — validating relPath
+// against the session's own root itself ( boundary), the one path-safety check every other read
+// primitive already performs before ever touching disk.
 func ReadDiff(ctx context.Context, s *Session, relPath string) (DiffContent, error) {
 	return ReadDiffGated(ctx, s, relPath, DiffGate{})
 }

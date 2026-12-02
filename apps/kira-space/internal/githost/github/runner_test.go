@@ -65,9 +65,9 @@ func TestExecRunner_Run(t *testing.T) {
 	}
 }
 
-// TestExecRunner_TimeoutKillsProcess proves D2's own bounded-timeout discipline without a real 10s
-// wait: a Spec.Timeout shorter than the script's own sleep must make Run return promptly rather
-// than block until the sleep finishes.
+// TestExecRunner_TimeoutKillsProcess proves own bounded-timeout discipline without a real 10s wait:
+// a Spec.Timeout shorter than the script's own sleep must make Run return promptly rather than
+// block until the sleep finishes.
 func TestExecRunner_TimeoutKillsProcess(t *testing.T) {
 	script := writeScript(t, "#!/bin/sh\nsleep 30\necho done\n")
 	r := NewExecRunner()
@@ -113,8 +113,7 @@ func TestExecRunner_CancellationStopsEscalationTimerAfterCleanExit(t *testing.T)
 	_, _ = r.Run(context.Background(), script, Spec{Args: nil, Timeout: 50 * time.Millisecond})
 
 	// Run has already returned, meaning cmd.Run (Start+Wait) confirmed the process reaped — the
-	// escalation timer armed above must already have been stopped. Wait comfortably past that
-	// window and confirm no SIGKILL was ever attempted.
+	// escalation timer armed above must already have been stopped.
 	time.Sleep(3 * gracefulStopDelay)
 	mu.Lock()
 	defer mu.Unlock()

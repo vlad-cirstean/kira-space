@@ -11,14 +11,11 @@ import (
 )
 
 // RefsFormat is refs.list's own eleven-field for-each-ref format, %00-delimited (not %1f):
-// %(taggername) is attacker-controlled (a tag's tagger identity) and CAN carry a literal
-// 0x1f — verified against real git 2.43 — which would silently shift %(taggerdate:unix) and, on
+// %(taggername) is attacker-controlled (a tag's tagger identity) and CAN carry a literal 0x1f —
+// verified against real git 2.43 — which would silently shift %(taggerdate:unix) and, on
 // TagRefsFormat's own extension, the annotation's subject/body after it. NUL is the one byte git
 // guarantees can never appear inside any of its own field values, so it is the only delimiter safe
-// in any position. Every field, the last included, is NUL-terminated: %(worktreepath) can carry a
-// raw newline, so records are framed by field count, not by the \n for-each-ref appends.
-// Probed against real git 2.43: both %1f and %00 expand under for-each-ref's own %NN escape syntax
-// (distinct from `git log --pretty`'s %x1f/%x00, which LogFormat uses instead).
+// in any position.
 const RefsFormat = "%(refname)%00%(objectname)%00%(objecttype)%00%(upstream)%00%(upstream:track)%00" +
 	"%(committerdate:unix)%00%(HEAD)%00%(*objectname)%00%(worktreepath)%00%(taggername)%00%(taggerdate:unix)%00"
 
@@ -37,11 +34,9 @@ const tagRefsFieldCount = 13
 
 // HeadsRefsArgs is refs.list's branches+remote-branches spawn — committer-date order, upstream's
 // own sort for the branch picker. --exclude drops refs/remotes/<remote>/HEAD, the symbolic pointer
-// every `git clone`d repo carries — left in, it showed as a phantom third badge alongside the real
-// default branch's own remote tracking badge, appeared in the branch picker as a checkout-able row,
-// and attempting that checkout failed outright ("HEAD" is not a legal branch name). Verified
-// against real git 2.43: --exclude combines with the positive refs/heads/refs/remotes patterns
-// rather than replacing them.
+// every `git clone`d repo carries — left in, it showed as a phantom third badge alongside the
+// real default branch's own remote tracking badge, appeared in the branch picker as a checkout-able
+// row, and attempting that checkout failed outright ("HEAD" is not a legal branch name).
 func HeadsRefsArgs() []string {
 	return []string{
 		"for-each-ref", "--format=" + RefsFormat, "--sort=-committerdate",
@@ -49,8 +44,8 @@ func HeadsRefsArgs() []string {
 	}
 }
 
-// TagRefsArgs is refs.list's tags-only spawn — version-aware sort (§7.9: v10 after v9, which git
-// does correctly and no client-side sort should reimplement).
+// TagRefsArgs is refs.list's tags-only spawn — version-aware sort (: v10 after v9, which git does
+// correctly and no client-side sort should reimplement).
 func TagRefsArgs() []string {
 	return []string{"for-each-ref", "--format=" + TagRefsFormat, "--sort=-v:refname", "refs/tags"}
 }
@@ -71,8 +66,8 @@ type TagAnnotation struct {
 	Body    string `json:"body"`
 }
 
-// RefRow mirrors @kira/git-ipc's own RefRow field for field (D5's encoding rule: undefined fields
-// are omitted, never present-and-null). ObjectType is parsed but never crosses the wire (json:"-").
+// RefRow mirrors @kira/git-ipc's own RefRow field for field (encoding rule: undefined fields are
+// omitted, never present-and-null). ObjectType is parsed but never crosses the wire (json:"-").
 type RefRow struct {
 	Refname        string  `json:"refname"`
 	Kind           string  `json:"kind"` // "branch" | "remoteBranch" | "tag"
@@ -151,9 +146,9 @@ func parseRefRow(fields [][]byte, withSubject bool) (RefRow, error) {
 	committerDate, _ := strconv.ParseInt(string(fields[5]), 10, 64)
 	headMarker := string(fields[6])
 	peeled := string(fields[7])
-	// G27 D5c: %(worktreepath) is an absolute worktree directory (D2 tier 1), not a repository-
-	// relative file path -- normalized to NFC so it agrees with Identify's own already-composed
-	// Root (D5a) when gitsession's subtractOwnWorktree compares the two (F4).
+	// G27 %(worktreepath) is an absolute worktree directory (tier 1), not a repository- relative
+	// file path -- normalized to NFC so it agrees with Identify's own already-composed Root when
+	// gitsession's subtractOwnWorktree compares the two.
 	worktreePath := gitpath.NFC(string(fields[8]))
 	taggerName := string(fields[9])
 	taggerDate := string(fields[10])
@@ -212,8 +207,7 @@ func ParseRefRows(raw []byte, withSubject bool) ([]RefRow, error) {
 // appends its own "\n" after each formatted record, so the raw stream is
 // `<f1>\0...<fN>\0\n<f1>\0...<fN>\0\n`: splitting the whole stream on NUL yields a flat token list
 // where every n-th token after the first record carries that "\n" glued on its front, and the last
-// split part is exactly "\n". Grouping n tokens per record finds each boundary, the same principle
-// FieldGrouper applies to LogFormat/ScanFormat. Empty input is zero records.
+// split part is exactly "\n".
 func splitNULRecords(raw []byte, n int) ([][][]byte, error) {
 	if len(raw) == 0 {
 		return nil, nil

@@ -6,7 +6,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 )
 
-// TestResolvePullStrategy_Ladder is D24's own six-rung matrix, one case per rung in order.
+// TestResolvePullStrategy_Ladder is own six-rung matrix, one case per rung in order.
 func TestResolvePullStrategy_Ladder(t *testing.T) {
 	t.Parallel()
 	t.Run("1 explicit wins over everything", func(t *testing.T) {
@@ -149,9 +149,9 @@ func TestWantsRebaseMerges(t *testing.T) {
 	}
 }
 
-// TestResolveRebaseMerges is P111's own table test: strategy x source x two config keys is a
-// decision structure with interacting rules, replacing five real-git subtests gitsession's own
-// now-deleted executor-side re-derivation once ran through I/O.
+// TestResolveRebaseMerges is own table test: strategy x source x two config keys is a decision
+// structure with interacting rules, replacing five real-git subtests gitsession's own now-deleted
+// executor-side re-derivation once ran through I/O.
 func TestResolveRebaseMerges(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

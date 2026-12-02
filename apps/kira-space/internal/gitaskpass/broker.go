@@ -18,16 +18,13 @@ import (
 	"github.com/kirathecat/kira-studio/internal/localsock"
 )
 
-// DefaultTimeout is the broker's own bound on one credential wait — long enough for a
-// human to type a passphrase, short enough that a broker-side bug can never hang a remote
-// op forever. Mirrored to the helper via KIRA_ASKPASS_TIMEOUT_MS (WithOp) so the helper's own
-// independent deadline agrees with the broker's.
+// DefaultTimeout is the broker's own bound on one credential wait — long enough for a human to
+// type a passphrase, short enough that a broker-side bug can never hang a remote op forever.
 const DefaultTimeout = 120 * time.Second
 
-// Options configures a Broker. HelperCommand is the test seam (D8): defaulted in production to
-// {os.Executable(), "askpass"}; tests set it to
-// the stdlib os/exec "helper process" idiom instead, so the whole broker is provable with no app
-// binary at all.
+// Options configures a Broker. HelperCommand is the test seam: defaulted in production to
+// {os.Executable(), "askpass"}; tests set it to the stdlib os/exec "helper process" idiom instead,
+// so the whole broker is provable with no app binary at all.
 type Options struct {
 	// Timeout bounds one credential wait. Zero uses DefaultTimeout.
 	Timeout time.Duration
@@ -36,8 +33,8 @@ type Options struct {
 	HelperCommand []string
 }
 
-// opEntry is one in-flight remote op's registration (D4/D21): the ctx WithOp was called with, and
-// the Prompter to relay a prompt to.
+// opEntry is one in-flight remote op's registration: the ctx WithOp was called with, and the
+// Prompter to relay a prompt to.
 type opEntry struct {
 	ctx      context.Context
 	prompter Prompter
@@ -48,9 +45,9 @@ type opEntry struct {
 type Broker struct {
 	shimPath string
 	timeout  time.Duration
-	// inheritedGitAskpass is captured once, at construction (D10) — os.Getenv read here rather
-	// than per-op, matching upstream's own "the inherited value comes from os.Getenv('GIT_ASKPASS')
-	// at broker construction".
+	// inheritedGitAskpass is captured once, at construction — os.Getenv read here rather than
+	// per-op, matching upstream's own "the inherited value comes from os.Getenv('GIT_ASKPASS') at
+	// broker construction".
 	inheritedGitAskpass string
 
 	ln *localsock.Listener
@@ -82,8 +79,8 @@ func New(opts Options) (*Broker, error) {
 		return nil, err
 	}
 
-	// localsock.Listen is the Claude hooks listener's identical precedent (D8's whole security boundary,
-	// P107 T2-9): no other OS user can read the shim or reach the socket.
+	// localsock.Listen is the Claude hooks listener's identical precedent (whole security boundary,
+	// T2-9): no other OS user can read the shim or reach the socket.
 	ln, err := localsock.Listen(localsock.Options{DirPrefix: "kira-askpass-", TokenBytes: 32})
 	if err != nil {
 		return nil, fmt.Errorf("gitaskpass: %w", err)
@@ -148,8 +145,8 @@ func (b *Broker) Env() []string {
 }
 
 // ShouldInterpose reports whether this broker's shim should override coreAskPass for one spawn —
-// D10: never overrides a user's own core.askPass or an inherited GIT_ASKPASS (captured once, at
-// construction, above). The one-argument wrapper callers actually reach for.
+// never overrides a user's own core.askPass or an inherited GIT_ASKPASS (captured once, at
+// construction, above).
 func (b *Broker) ShouldInterpose(coreAskPass string) bool {
 	return ShouldInterpose(coreAskPass, b.inheritedGitAskpass)
 }

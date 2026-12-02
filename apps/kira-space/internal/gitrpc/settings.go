@@ -35,14 +35,11 @@ func repoSettingsSnapshotFrom(s model.GitRepoSettings) RepoSettingsSnapshot {
 }
 
 // toModel converts the wire's own dotted-key patch into storage/model's own patch shape — a plain
-// field-for-field rename, since both are already "every leaf optional".
-// WorktreePrepareScript is deliberately not mapped: handleRepoSettingsSet refuses it first.
-//
-// WorktreeBasePath is a client-supplied directory parameter, normalized to NFC when set to a
-// non-empty value — nil (leave unset) and "" (explicitly reset to no override,
-// storage/repos.gitreposettings_test.go's own precedent) both stay exactly as the client sent
-// them; CleanNFC("") would turn a deliberate reset into ".", which is not what an empty patch
-// value means here.
+// field-for-field rename, since both are already "every leaf optional". WorktreeBasePath is a
+// client-supplied directory parameter, normalized to NFC when set to a non-empty value — nil
+// (leave unset) and "" (explicitly reset to no override, storage/repos.gitreposettings_test.go's
+// own precedent) both stay exactly as the client sent them; CleanNFC("") would turn a deliberate
+// reset into ".", which is not what an empty patch value means here.
 func (p RepoSettingsPatchWire) toModel() model.GitRepoSettingsPatch {
 	worktreeBasePath := p.WorktreeBasePath
 	if worktreeBasePath != nil && *worktreeBasePath != "" {
@@ -68,10 +65,9 @@ func (r *Router) handleRepoSettingsGet(_ context.Context, _ *gitsession.Conn, pa
 			return requireNonEmpty("repoSettings.get", "repoId", p.RepoID)
 		},
 		func(p RepoSettingsGetParams) (RepoSettingsSnapshot, error) {
-			// F8 (P108 Part 17 review): every other repo-keyed handler normalizes to NFC before use
-			// (G27 D6/G31 #4) — this one didn't, so a decomposed (non-NFC) repoId read back
-			// whatever the storage layer's own NFC-normalized RepoEntry.RepoSettings() lookup
-			// never actually matched.
+			// F8: every other repo-keyed handler normalizes to NFC before use (G27 /G31 #4) —
+			// this one didn't, so a decomposed (non-NFC) repoId read back whatever the storage
+			// layer's own NFC-normalized RepoEntry.RepoSettings lookup never actually matched.
 			p.RepoID = gitpath.CleanNFC(p.RepoID)
 			s, err := r.deps.Registry.RepoSettingsGet(p.RepoID)
 			if err != nil {
@@ -83,7 +79,7 @@ func (r *Router) handleRepoSettingsGet(_ context.Context, _ *gitsession.Conn, pa
 }
 
 // handleRepoSettingsSet writes the patch, then emits repoSettings.changed to EVERY currently
-// connected client (D7) — not only the one that made the change, via this Router's own
+// connected client — not only the one that made the change, via this Router's own
 // notify.Emitter[RepoSettingsChangedPayload] (repoSettingsChanged, ForConn below).
 func (r *Router) handleRepoSettingsSet(_ context.Context, _ *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleCall("repoSettings.set", params,
@@ -94,11 +90,10 @@ func (r *Router) handleRepoSettingsSet(_ context.Context, _ *gitsession.Conn, pa
 			return requireNonEmpty("repoSettings.set", "repoId", p.RepoID)
 		},
 		func(p RepoSettingsSetParams) (RepoSettingsSnapshot, error) {
-			// Normalize before both the storage write and the emitted
-			// event, matching repo.changed's own always-NFC convention elsewhere in this codebase
-			// — a client sending a decomposed repoId must not write settings rows that no entry
-			// ever reads back, nor have repoSettings.changed echo the raw, possibly non-NFC
-			// spelling.
+			// Normalize before both the storage write and the emitted event, matching
+			// repo.changed's own always-NFC convention elsewhere in this codebase — a client
+			// sending a decomposed repoId must not write settings rows that no entry ever reads
+			// back, nor have repoSettings.changed echo the raw, possibly non-NFC spelling.
 			p.RepoID = gitpath.CleanNFC(p.RepoID)
 			snapshot, err := r.setRepoSettings(p.RepoID, p.Patch.toModel())
 			if err != nil {

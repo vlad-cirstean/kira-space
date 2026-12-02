@@ -42,8 +42,9 @@ func TestClassify(t *testing.T) {
 		{"another worktree's own HEAD (detached add, the G5-era gap)", "/repo/.git/worktrees/other/HEAD", SignalRefsChanged, true},
 		{"another worktree's own gitdir file", "/repo/.git/worktrees/other/gitdir", SignalRefsChanged, true},
 		{"the worktrees root directory itself (a new worktree's own top-level entry)", "/repo/.git/worktrees/other", SignalRefsChanged, true},
-		// G26 D16: a hand-edited .git/config (the one legitimate out-of-app way to change a stack)
-		// must now produce refsChanged, and its own in-flight .lock write must too (F12's stripLockSuffix).
+		// G26 a hand-edited.git/config (the one legitimate out-of-app way to change a stack) must
+		// now produce refsChanged, and its own in-flight.lock write must too (F12's
+		// stripLockSuffix).
 		{"config", "/repo/.git/config", SignalRefsChanged, true},
 		{"config, in-flight write", "/repo/.git/config.lock", SignalRefsChanged, true},
 	}
@@ -79,11 +80,9 @@ func TestClassify(t *testing.T) {
 	}
 }
 
-// TestClassify_NFDEventPathMatchesNFCCommonDir is the regression guard: a repository at a
-// non-ASCII path must not silence the watcher forever because the OS handed back a different
-// byte spelling of the same directory than Identify recorded. Byte literals throughout — no
-// filesystem involved, so this proves the fix regardless of what this container's own filesystem
-// does with the two forms.
+// TestClassify_NFDEventPathMatchesNFCCommonDir is the regression guard: a repository at a non-ASCII
+// path must not silence the watcher forever because the OS handed back a different byte spelling of
+// the same directory than Identify recorded.
 func TestClassify_NFDEventPathMatchesNFCCommonDir(t *testing.T) {
 	composedE := string([]byte{0xc3, 0xa9})         // U+00E9, composed "é"
 	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"
@@ -169,12 +168,10 @@ func TestRepoWatcher_AddProducesWorktreeChanged(t *testing.T) {
 	awaitSignal(t, w.Signals(), SignalWorktreeChanged)
 }
 
-// TestRepoWatcher_DetachedWorktreeAddProducesRefsChanged is the end-to-end proof: a
-// `worktree add` run as a SEPARATE process (simulating another window/terminal creating a
-// worktree this watcher's own entry did not initiate) writes only under
-// commonDir/worktrees/<name>/ — a real, pre-existing blind spot.
-// Exercises the real fswatch backend end to end, not just classify()'s own
-// pure table.
+// TestRepoWatcher_DetachedWorktreeAddProducesRefsChanged is the end-to-end proof: a `worktree add`
+// run as a SEPARATE process (simulating another window/terminal creating a worktree this watcher's
+// own entry did not initiate) writes only under commonDir/worktrees/<name>/ — a real,
+// pre-existing blind spot.
 func TestRepoWatcher_DetachedWorktreeAddProducesRefsChanged(t *testing.T) {
 	dir, _, w := newWatcherFixture(t)
 	wtDir := t.TempDir()
@@ -231,9 +228,9 @@ drain:
 	awaitSignal(t, w.Signals(), SignalRefsChanged)
 }
 
-// TestRepoWatcher_BurstCoalesces proves D11's coalescing: a burst of N ref-creating commands
-// produces far fewer than N signals — the honest assertion, not an exact count (CLAUDE.md's own
-// note on timing assertions this container cannot make honestly).
+// TestRepoWatcher_BurstCoalesces proves coalescing: a burst of N ref-creating commands produces far
+// fewer than N signals — the honest assertion, not an exact count (CLAUDE.md's own note on timing
+// assertions this container cannot make honestly).
 func TestRepoWatcher_BurstCoalesces(t *testing.T) {
 	dir, _, w := newWatcherFixture(t)
 	const n = 20
@@ -299,17 +296,13 @@ func TestRepoWatcher_Close_StopsSignals(t *testing.T) {
 	}
 }
 
-// TestRepoWatcher_SymlinkedRepoStillClassifies guards: a repository opened through a
-// symlinked ancestor must still classify. `git rev-parse --absolute-git-dir`/`--git-common-dir`
-// do not resolve symlinks, so without fswatch resolving the roots once up
-// front, a real macOS FSEvents backend — which always reports realpaths — would prefix-match
-// nothing and this would hang forever.
-//
-// This is a partial guard, not a reproduction of that failure: fsnotify (this platform's backend)
-// echoes back whatever path it was told to watch, unresolved or not, so it cannot by itself
-// exhibit the mismatch the way FSEvents does. What it does prove is that fswatch's re-rooting
-// keeps events in the caller's spelling, matching classify's comparison target, and that a
-// repository whose CommonDir/GitDir contain a symlink component still works end to end.
+// TestRepoWatcher_SymlinkedRepoStillClassifies guards: a repository opened through a symlinked
+// ancestor must still classify. `git rev-parse --absolute-git-dir`/`--git-common-dir` do not
+// resolve symlinks, so without fswatch resolving the roots once up front, a real macOS FSEvents
+// backend — which always reports realpaths — would prefix-match nothing and this would hang
+// forever. This is a partial guard, not a reproduction of that failure: fsnotify (this platform's
+// backend) echoes back whatever path it was told to watch, unresolved or not, so it cannot by
+// itself exhibit the mismatch the way FSEvents does.
 func TestRepoWatcher_SymlinkedRepoStillClassifies(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("no symlink semantics to exercise on Windows-like platforms")
@@ -338,7 +331,7 @@ func TestRepoWatcher_SymlinkedRepoStillClassifies(t *testing.T) {
 }
 
 // fakeBackend is an in-package backend implementation for driving RepoWatcher's own logic (the
-// debounce and the Rescan rule, D6) with no filesystem and no real git.
+// debounce and the Rescan rule,) with no filesystem and no real git.
 type fakeBackend struct {
 	events chan fswatch.Event
 }

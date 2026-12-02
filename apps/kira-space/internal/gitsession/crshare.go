@@ -6,9 +6,7 @@ import (
 	"time"
 )
 
-// crShared coordinates the change request syncers of one registry. Linked worktrees and clones of
-// one remote are separate entries with one repo key; their syncers share one index and one sync
-// state row, so a run holds the key's gate from the state read to the state write.
+// crShared coordinates the change request syncers of one registry.
 type crShared struct {
 	mu   sync.Mutex
 	keys map[string]*crKey

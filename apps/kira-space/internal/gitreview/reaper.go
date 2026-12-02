@@ -7,8 +7,8 @@ import (
 	"time"
 )
 
-// IdleTTL is SPEC's own number: a review session nobody has touched in this long is reclaimed
-// (D11) — returning after the window starts clean, by design, not an error case.
+// IdleTTL is SPEC's own number: a review session nobody has touched in this long is reclaimed —
+// returning after the window starts clean, by design, not an error case.
 const IdleTTL = 14 * 24 * time.Hour
 
 // sweepPeriod is the reaper's own tick: one sweep at open (ensureOpen), then hourly.
@@ -47,10 +47,8 @@ func (s *Store) sweep(now time.Time) (int, error) {
 	return sweepDB(db, now)
 }
 
-// Purge removes every unpinned row for (repoID, branch) immediately, regardless of idle time
-// (a pinned session survives; SetPinned(false) first) — the eager purge on PR closed/merged.
-// The sweep calls this same statement in bulk; the PR-closed handler calls it per (repoID,
-// branch).
+// Purge removes every unpinned row for (repoID, branch) immediately, regardless of idle time (a
+// pinned session survives; SetPinned(false) first) — the eager purge on PR closed/merged.
 func (s *Store) Purge(ctx context.Context, repoID, branch string) error {
 	db, err := s.conn()
 	if err != nil {
@@ -103,10 +101,8 @@ func (s *Store) Branches(ctx context.Context, repoID string) ([]string, error) {
 	return branches, nil
 }
 
-// startReaperLocked launches the hourly sweep ticker — one goroutine per store, stopped and joined
-// by Close. Not AfterFunc-per-session: there is no per-session object to hang a timer on, and
-// a single ticker over one DELETE is cheaper than N timers regardless. Caller holds openMu (called
-// only from ensureOpen).
+// startReaperLocked launches the hourly sweep ticker — one goroutine per store, stopped and
+// joined by Close. Caller holds openMu (called only from ensureOpen).
 func (s *Store) startReaperLocked() {
 	stop := make(chan struct{})
 	done := make(chan struct{})

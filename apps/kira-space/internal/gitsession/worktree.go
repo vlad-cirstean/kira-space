@@ -20,12 +20,10 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// ---------------------------------------------------------------------------------------
-// worktree.list (D1)
-// ---------------------------------------------------------------------------------------
+// worktree.list
 
 // WorktreeLockInfo/WorktreePrunableInfo mirror the wire's own WorktreeEntry.locked/.prunable —
-// {reason: string} or null, never a bare boolean plus a separate string field (D1).
+// {reason: string} or null, never a bare boolean plus a separate string field.
 type WorktreeLockInfo struct {
 	Reason string `json:"reason"`
 }
@@ -33,7 +31,7 @@ type WorktreePrunableInfo struct {
 	Reason string `json:"reason"`
 }
 
-// WorktreeEntry mirrors D1's own wire shape exactly — Head/Branch nil rather than "" for the
+// WorktreeEntry mirrors own wire shape exactly — Head/Branch nil rather than "" for the
 // bare/orphan/detached cases porcelain.WorktreeRecord already distinguishes.
 type WorktreeEntry struct {
 	Path          string                `json:"path"`
@@ -56,7 +54,7 @@ func nonEmpty(s string) *string {
 }
 
 // rawWorktreeList spawns WorktreeListArgs and parses it — the one spawn worktree.list, both
-// pre-flights, and the remove op's own re-check all share (D1's own doc comment: "never cached").
+// pre-flights, and the remove op's own re-check all share (own doc comment: "never cached").
 func (e *RepoEntry) rawWorktreeList(ctx context.Context) ([]porcelain.WorktreeRecord, error) {
 	raw, err := e.runOne(ctx, porcelain.WorktreeListArgs())
 	if err != nil {
@@ -109,9 +107,7 @@ func (e *RepoEntry) Worktrees(ctx context.Context) ([]WorktreeEntry, error) {
 	return out, nil
 }
 
-// ---------------------------------------------------------------------------------------
-// preflight.worktreeAdd (D4)
-// ---------------------------------------------------------------------------------------
+// preflight.worktreeAdd
 
 // WorktreeAddParams is preflight.worktreeAdd's own request, minus repoId (the entry's own).
 type WorktreeAddParams struct {
@@ -122,7 +118,7 @@ type WorktreeAddParams struct {
 }
 
 // isPathInsideRepo: Path resolves (Abs, never symlink-resolved — a legal nesting question, not a
-// security boundary; D4's own note, never a blocker) inside root's own working tree.
+// security boundary; own note, never a blocker) inside root's own working tree.
 func isPathInsideRepo(path, root string) bool {
 	absPath, err1 := filepath.Abs(path)
 	absRoot, err2 := filepath.Abs(root)
@@ -202,9 +198,7 @@ func (e *RepoEntry) WorktreeAddPreflight(ctx context.Context, p WorktreeAddParam
 	}), nil
 }
 
-// ---------------------------------------------------------------------------------------
-// preflight.worktreeRemove (D8)
-// ---------------------------------------------------------------------------------------
+// preflight.worktreeRemove
 
 // runOneInDir runs a READ-ONLY spawn against an arbitrary directory — not necessarily this
 // entry's own root — through this SAME entry's own read gate (e.Repo.Read): worktree remove's own
@@ -288,9 +282,7 @@ func (e *RepoEntry) WorktreeRemovePreflight(ctx context.Context, path string) (g
 	return gitpreflight.ClassifyWorktreeRemove(in), nil
 }
 
-// ---------------------------------------------------------------------------------------
-// opTable's two new kinds (D2) — worktreeAdd/worktreeRemove
-// ---------------------------------------------------------------------------------------
+// opTable's two new kinds — worktreeAdd/worktreeRemove
 
 // worktreeAddBlockedError maps ClassifyWorktreeAdd's own five blocker kinds onto EXISTING
 // OpErrorKind values (exactly one new kind is added to the whole contract, WorktreeLocked,

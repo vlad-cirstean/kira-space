@@ -17,16 +17,15 @@ type RefsResult struct {
 	Head           gitclient.HeadState `json:"head"`
 }
 
-// Refs is refs.list's own query (D10): cache-reading, dropped on refsChanged before the fan-out
+// Refs is refs.list's own query: cache-reading, dropped on refsChanged before the fan-out
 // (entry.go's note). One value, not an LRU — a repository has one ref list.
 func (e *RepoEntry) Refs(ctx context.Context) (RefsResult, error) {
 	if cached, ok := e.refs.get(); ok {
 		return cached, nil
 	}
-	// F10 (P108 Part 16 review): captured before the spawn below — a ref change that lands (and
-	// clears this cache) while refsSnapshot is still in flight must not have its own clear
-	// clobbered by this call's now-stale result once it finally returns. See cacheGeneration's own
-	// doc comment.
+	// F10: captured before the spawn below — a ref change that lands (and clears this cache)
+	// while refsSnapshot is still in flight must not have its own clear clobbered by this call's
+	// now-stale result once it finally returns.
 	gen := e.cacheGeneration()
 	result, err := e.refsSnapshot(ctx)
 	if err != nil {
@@ -123,19 +122,16 @@ func subtractOwnWorktree(rows []porcelain.RefRow, ownRoot string) []porcelain.Re
 }
 
 // resolvedCheckoutTarget is resolveCheckoutTarget's own output — the {kind, name} shape
-// gitpreflight.ClassifyCheckout expects, plus the checkedOutIn it needs to build the fifth
-// blocker.
+// gitpreflight.ClassifyCheckout expects, plus the checkedOutIn it needs to build the fifth blocker.
 type resolvedCheckoutTarget struct {
 	Kind         string
 	Name         string
 	CheckedOutIn *string
 }
 
-// resolveCheckoutTarget resolves the wire's bare target string against a FRESH ref snapshot
-// (never the cache) into resolvedCheckoutTarget — branches checked before tags before remote
-// branches, so a local branch always wins a same-named ambiguity. Anything matching none of the
-// three is a raw sha, passed through verbatim: ClassifyCheckout's "sha" kind always detaches, and
-// git itself refuses a target resolving to nothing when the argv runs.
+// resolveCheckoutTarget resolves the wire's bare target string against a FRESH ref snapshot (never
+// the cache) into resolvedCheckoutTarget — branches checked before tags before remote branches,
+// so a local branch always wins a same-named ambiguity.
 func resolveCheckoutTarget(snapshot RefsResult, target string) resolvedCheckoutTarget {
 	for _, r := range snapshot.Branches {
 		if r.ShortName == target {

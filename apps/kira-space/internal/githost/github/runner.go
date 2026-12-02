@@ -22,10 +22,9 @@ const (
 	apiTimeout          = 10 * time.Second
 )
 
-// maxStdoutBytes/maxStderrBytes bound how much of a child's output this package retains.
-// Stdout is a JSON body from GitHub itself: 64 MiB is derived from the OpenPulls worst case (a
-// 100-item page of ~450 KiB items), not a guess at "never this large". Vars, not consts: a test
-// lowers the stdout cap. Stderr is `gh`'s own diagnostic text, capped like gitclient's.
+// maxStdoutBytes/maxStderrBytes bound how much of a child's output this package retains. Stdout is
+// a JSON body from GitHub itself: 64 MiB is derived from the OpenPulls worst case (a 100-item page
+// of ~450 KiB items), not a guess at "never this large".
 var (
 	maxStdoutBytes = 64 << 20
 	maxStderrBytes = 1 << 20
@@ -117,12 +116,10 @@ type execRunner struct{}
 
 // gracefulStopDelay mirrors gitclient/runner.go's own constant of the same name and purpose: on
 // cancellation, the child's process group is sent SIGTERM and given this long to exit before
-// escalating to SIGKILL.
-//
-// A var, not a const (mirrors internal/preconnect/supervisor.go's own killGrace/settleWindow
-// precedent and gitclient/runner.go's own identical fix): runner_test.go lowers it so a regression
-// test proving cmd.Cancel's SIGKILL escalation timer is stopped once the process exits cleanly
-// doesn't cost 2s of real wall-clock time.
+// escalating to SIGKILL. A var, not a const (mirrors internal/preconnect/supervisor.go's own
+// killGrace/settleWindow precedent and gitclient/runner.go's own identical fix): runner_test.go
+// lowers it so a regression test proving cmd.Cancel's SIGKILL escalation timer is stopped once the
+// process exits cleanly doesn't cost 2s of real wall-clock time.
 var gracefulStopDelay = 2 * time.Second
 
 // A var, not a plain func (internal/preconnect/supervisor.go's own killSignal is this codebase's

@@ -84,7 +84,7 @@ func TestParseShowBodyAndSignature_BodyIsAllTrailers(t *testing.T) {
 	}
 }
 
-// --- SplitTrailerBlock's own paragraph-rule cases (D16), independent of any fixture. ---
+// --- SplitTrailerBlock's own paragraph-rule cases, independent of any fixture. ---
 
 func TestSplitTrailerBlock_NoTrailers(t *testing.T) {
 	t.Parallel()

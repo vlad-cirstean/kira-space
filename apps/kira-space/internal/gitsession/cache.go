@@ -9,11 +9,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// detailCacheCap is upstream's own 64-entry cap (D7).
+// detailCacheCap is upstream's own 64-entry cap.
 const detailCacheCap = 64
 
-// diffCacheCapBytes is upstream's own 4 MiB cap, evicted by total bytes rather than entry count
-// (D7) — a handful of huge patches and thousands of tiny ones are both bounded the same way.
+// diffCacheCapBytes is upstream's own 4 MiB cap, evicted by total bytes rather than entry count —
+// a handful of huge patches and thousands of tiny ones are both bounded the same way.
 const diffCacheCapBytes = 4 << 20
 
 type detailCacheKey struct {
@@ -21,13 +21,12 @@ type detailCacheKey struct {
 	parentIndex int
 }
 
-// detailCache caches commit.detail results by <sha>:<parentIndex>, capped at detailCacheCap
-// entries (plain LRU by entry count — a CommitDetail is small and roughly fixed-size, unlike a
-// patch), and dropped **whole** on refsChanged: one field of the cached value (decoration,
-// %D) is a fact about refs, not about the commit, and there is no per-entry way to know which
-// entries a given ref move touched. Backed by golang-lru (library-first over a
-// hand-rolled slice-based LRU) — its Cache[K, V] is safe for concurrent use on its own, so no
-// wrapper mutex is needed here.
+// detailCache caches commit.detail results by <sha>:<parentIndex>, capped at detailCacheCap entries
+// (plain LRU by entry count — a CommitDetail is small and roughly fixed-size, unlike a patch),
+// and dropped **whole** on refsChanged: one field of the cached value (decoration, %D) is a fact
+// about refs, not about the commit, and there is no per-entry way to know which entries a given ref
+// move touched. Backed by golang-lru (library-first over a hand-rolled slice-based LRU) — its
+// Cache[K, V] is safe for concurrent use on its own, so no wrapper mutex is needed here.
 type detailCache struct {
 	c *lru.Cache[detailCacheKey, porcelain.CommitDetail]
 }
@@ -46,7 +45,7 @@ func (c *detailCache) set(sha string, parentIndex int, v porcelain.CommitDetail)
 }
 
 // dropAll evicts every entry — called on refsChanged, before the fan-out (entry.go's note),
-// mirroring G3 D13's ordering rule for marking a Walk stale.
+// mirroring G3 ordering rule for marking a Walk stale.
 func (c *detailCache) dropAll() {
 	c.c.Purge()
 }
@@ -89,7 +88,7 @@ func (c *valueCache[T]) drop() {
 	c.valid = false
 }
 
-// refsCache is refs.list's own single-value cache (D10) — see valueCache's own doc comment.
+// refsCache is refs.list's own single-value cache — see valueCache's own doc comment.
 type refsCache = valueCache[RefsResult]
 
 func newRefsCache() *refsCache { return newValueCache[RefsResult]() }
@@ -110,14 +109,13 @@ type mergeBaseCacheValue struct {
 }
 
 // mergeBaseCache caches `git merge-base <base> <branch>`'s own result by (base, branch) REF NAME
-// pair (every review RPC — review.files, review.fileDiff, RangeFiles's other caller — re-spawned
-// this uncached, once per request, even though the same (base, branch) pair is looked up on nearly
-// every one of them while a review session sits open). base/branch are ref names, not shas, so —
-// the same reasoning detailCache's own dropAll already documents for refs/%D decoration — a ref
-// moving can change what its own merge-base with another ref resolves to, and there is no
-// per-entry way to know which cached pairs a given ref move touched: dropped **whole** on
-// refsChanged, capped at mergeBaseCacheCap entries (plain LRU by entry count). Backed by
-// golang-lru, same as detailCache.
+// pair (every review RPC — review.files, review.fileDiff, RangeFiles's other caller —
+// re-spawned this uncached, once per request, even though the same (base, branch) pair is looked up
+// on nearly every one of them while a review session sits open). base/branch are ref names, not
+// shas, so — the same reasoning detailCache's own dropAll already documents for refs/%D
+// decoration — a ref moving can change what its own merge-base with another ref resolves to, and
+// there is no per-entry way to know which cached pairs a given ref move touched: dropped **whole**
+// on refsChanged, capped at mergeBaseCacheCap entries (plain LRU by entry count).
 type mergeBaseCache struct {
 	c *lru.Cache[mergeBaseCacheKey, mergeBaseCacheValue]
 }
@@ -153,19 +151,13 @@ type diffCacheEntry struct {
 	// size"), reused as the cache's accounting unit so the two numbers can never diverge
 }
 
-// diffCache caches one file's patch by <baseSha>:<sha>:<path>, LRU-evicted by total bytes,
-// and **never invalidated**: two tree oids and a path determine a patch forever, which is exactly
-// why this cache carries no drop-on-refsChanged logic at all — that absence is deliberate, not an
-// oversight.
-//
-// `order` used to be a plain `[]diffCacheKey`, so
-// every touch-on-get and every re-set of an already-cached key did a linear scan
-// (removeFromOrderLocked) to find and splice the key out before re-appending it — O(n) per access
-// against a cache with no entry-count cap at all (only a 4 MiB byte budget, which
-// a repository with many small-patch files can hold thousands of entries under). `order` is
-// now a `container/list.List` (front = least-recently-used, back = most-recently-used) plus an
-// `elems` index from key to `*list.Element`, giving touch/remove both O(1): `MoveToBack` and
-// `Remove` are pointer operations on the list's own doubly-linked nodes, never a scan.
+// diffCache caches one file's patch by <baseSha>:<sha>:<path>, LRU-evicted by total bytes, and
+// **never invalidated**: two tree oids and a path determine a patch forever, which is exactly why
+// this cache carries no drop-on-refsChanged logic at all — that absence is deliberate, not an
+// oversight. `order` is now a `container/list.List` (front = least-recently-used, back =
+// most-recently-used) plus an `elems` index from key to `*list.Element`, giving touch/remove both
+// O(1): `MoveToBack` and `Remove` are pointer operations on the list's own doubly-linked nodes,
+// never a scan.
 type diffCache struct {
 	mu       sync.Mutex
 	capacity int64

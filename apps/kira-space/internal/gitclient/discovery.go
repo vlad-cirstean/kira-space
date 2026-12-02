@@ -13,9 +13,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/toolexec"
 )
 
-// RequiredVersion is the hard floor (docs/HISTORY.md (v1.3), "The user's own Git, at 2.38 or newer") —
-// `git merge-tree --write-tree` (2.38) is what a later phase's conflict prediction needs to be
-// exact rather than heuristic.
+// RequiredVersion is the hard floor (docs/HISTORY.md (v1.3), "The user's own Git, at 2.38 or
+// newer") — `git merge-tree --write-tree` (2.38) is what a later phase's conflict prediction
+// needs to be exact rather than heuristic.
 const RequiredVersion = "2.38.0"
 
 // GitPathSettingID is the settings key GitStatus.SettingID names — `git-core`'s SETTINGS schema
@@ -26,7 +26,6 @@ const GitPathSettingID = "git.path"
 // GitStatus is the blocking-state discriminant — the wire shape crossing as 'app.init's `git`
 // field, structurally matching @kira/git-ipc's own GitStatus union (contract.ts) field-for-field;
 // git-ui's GitBlockedPanel.vue/gitBlockedCopy.ts already render every non-"ok" Kind unchanged.
-// Every field below is used by exactly one Kind — see gitBlockedCopy.ts's own switch for which.
 type GitStatus struct {
 	Kind      string   `json:"kind"` // "ok" | "notFound" | "tooOld" | "unusable"
 	Path      string   `json:"path,omitempty"`
@@ -38,9 +37,7 @@ type GitStatus struct {
 	Reason    string   `json:"reason,omitempty"`
 }
 
-// clToolsShim is the Xcode Command Line Tools' own git shim — the one path D3's own trap is
-// about. It is filepath.Clean'd on both sides of every comparison below so a caller-supplied
-// git.path of "/usr/bin/git/" or similar still matches.
+// clToolsShim is the Xcode Command Line Tools' own git shim — the one path own trap is about.
 const clToolsShim = "/usr/bin/git"
 
 // darwinLocator implements the exact probe order: git.path setting -> PATH ->
@@ -108,16 +105,16 @@ func (l *darwinLocator) Locate(configuredPath string) (string, []string, bool) {
 	return "", probed, false
 }
 
-// unsupportedLocator is D3's explicit non-macOS case: "Windows/Linux ... returning a 'platform
-// not supported yet' error" rather than attempting (and silently misbehaving on) a probe order
-// designed around macOS's own filesystem layout.
+// unsupportedLocator is explicit non-macOS case: "Windows/Linux... returning a 'platform not
+// supported yet' error" rather than attempting (and silently misbehaving on) a probe order designed
+// around macOS's own filesystem layout.
 type unsupportedLocator struct{ platform string }
 
 func (u unsupportedLocator) Locate(string) (string, []string, bool) {
 	return "", []string{"git discovery is not implemented on " + u.platform + " yet"}, false
 }
 
-// NewPlatformLocator selects D3's named per-platform strategy on runtime.GOOS — only darwin is
+// NewPlatformLocator selects named per-platform strategy on runtime.GOOS — only darwin is
 // implemented (docs/HISTORY.md (v1.3), "macOS only").
 func NewPlatformLocator() cliprobe.Locator {
 	if runtime.GOOS == "darwin" {
@@ -142,17 +139,17 @@ func NewHostLocator() cliprobe.Locator {
 // up within a session without a restart.
 const discoveryTTL = 30 * time.Second
 
-// Discovery is D3 end to end: Locate a candidate, run --version on it, and classify the result
-// into GitStatus — cached per configuredPath for discoveryTTL via the Clock, so a fake clock can
-// prove both "cached within the window" and "re-probed after it" without a real sleep.
+// Discovery is end to end: Locate a candidate, run --version on it, and classify the result into
+// GitStatus — cached per configuredPath for discoveryTTL via the Clock, so a fake clock can prove
+// both "cached within the window" and "re-probed after it" without a real sleep.
 type Discovery struct {
 	locator cliprobe.Locator
 	runner  Runner
 	cache   *cliprobe.Cache[GitStatus]
 }
 
-// NewDiscovery constructs a Discovery over the given Locator/Runner/Clock — all three D2 seams,
-// so a test can fake any combination independently.
+// NewDiscovery constructs a Discovery over the given Locator/Runner/Clock — all three seams, so a
+// test can fake any combination independently.
 func NewDiscovery(locator cliprobe.Locator, runner Runner, clock cliprobe.Clock) *Discovery {
 	return &Discovery{
 		locator: locator, runner: runner,

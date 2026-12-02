@@ -200,5 +200,5 @@ func TestResolveBase(t *testing.T) {
 	}
 }
 
-// derefOrNil is testx.DerefOrNil (P107 I2-28).
+// derefOrNil is testx.DerefOrNil ( I2-28).
 var derefOrNil = testx.DerefOrNil

@@ -6,11 +6,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpath"
 )
 
-// WorktreeListArgs is worktree.list's own spawn: `git worktree list --porcelain -z`
-// unconditionally — `-z` shipped in git 2.36.0, below this app's 2.38 floor, so there is
-// no fallback branch to maintain. `--porcelain -v` is rejected outright ("fatal: options
-// '--verbose' and '--porcelain' cannot be used together"), so this is the only flag combination
-// that exists.
+// WorktreeListArgs is worktree.list's own spawn: `git worktree list --porcelain -z` unconditionally
+// — `-z` shipped in git 2.36.0, below this app's 2.38 floor, so there is no fallback branch to
+// maintain. `--porcelain -v` is rejected outright ("fatal: options '--verbose' and '--porcelain'
+// cannot be used together"), so this is the only flag combination that exists.
 func WorktreeListArgs() []string {
 	return []string{"worktree", "list", "--porcelain", "-z"}
 }
@@ -70,9 +69,9 @@ func ParseWorktreeList(raw []byte) ([]WorktreeRecord, error) {
 		key, value, _ := cutFirstSpace(line)
 		switch key {
 		case "worktree":
-			// G27 D5c: an absolute worktree directory (D2 tier 1), not a repository-relative file
-			// path -- normalized to NFC so it agrees with Identify's own already-composed Root/
-			// GitDir/CommonDir (D5a) and with gitsession's cross-worktree comparisons (F4).
+			// G27 an absolute worktree directory (tier 1), not a repository-relative file path --
+			// normalized to NFC so it agrees with Identify's own already-composed Root/
+			// GitDir/CommonDir and with gitsession's cross-worktree comparisons.
 			cur.Path = gitpath.NFC(value)
 		case "HEAD":
 			cur.Head = value
@@ -89,7 +88,7 @@ func ParseWorktreeList(raw []byte) ([]WorktreeRecord, error) {
 			cur.Prunable = true
 			cur.PrunableReason = value
 		default:
-			// Unknown attribute — ignored, not an error (D1's doc comment on WorktreeEntry).
+			// Unknown attribute — ignored, not an error (doc comment on WorktreeEntry).
 		}
 	}
 	flush()

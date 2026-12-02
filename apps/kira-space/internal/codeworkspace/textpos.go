@@ -3,7 +3,7 @@ package codeworkspace
 import "unicode/utf8"
 
 // LineIndex converts between Monaco's own 1-based line / 1-based UTF-16-column positions and the
-// 0-based row / byte-column positions codegraph and codeindex speak (C6 §4/D1). codegraph reads
+// 0-based row / byte-column positions codegraph and codeindex speak. codegraph reads
 // file bytes never, so this is the one place in the app that can honestly do this conversion —
 // codeworkspace already reads the same bytes for ReadFile.
 //
@@ -52,11 +52,6 @@ func (li *LineIndex) LineCount() int { return len(li.starts) }
 
 // lineBounds returns [start, end) byte offsets for 0-based row, end excluding the row's own
 // trailing EOL entirely — both the '\n' and, for a CRLF line, the '\r' immediately before it.
-// The '\r' byte still belongs to this row for row-splitting purposes (rule 1: starts[] only ever
-// breaks on '\n'), but Monaco's own line content never includes it, so both ByteOffset and
-// Position must stop consuming right before it — the "last non-EOL byte" rule 1's own doc comment
-// names, on both directions: ByteOffset never advances a column into it, and Position never counts
-// it as a further column past the line's own displayed length.
 func (li *LineIndex) lineBounds(row int) (start, end int) {
 	start = li.starts[row]
 	if row+1 < len(li.starts) {

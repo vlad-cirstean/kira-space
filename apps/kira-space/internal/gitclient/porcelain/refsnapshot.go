@@ -6,16 +6,12 @@ import (
 )
 
 // RefSnapshotArgs is the paged walk's own narrow ref snapshot — refname -> object id only,
-// deliberately smaller than refs.list's own for-each-ref query (no upstream tracking, no
-// worktree path, no tag annotation: those cost git a reachability computation per ref this
-// comparison never needs).
-//
-// No `-z`: for-each-ref's NUL-terminated output (`--nul`/`-z`) is not available on this app's
-// git floor (RequiredVersion 2.38 — `-z` was added later; probed here against a real 2.43.0
-// binary: "error: unknown switch `z'"). A refname and an object id can never contain a raw
-// newline (git's own refname grammar forbids control characters), so the plain, one-record-
-// per-line output for-each-ref already produces is a safe, simpler record delimiter for exactly
-// this query — ParseRefSnapshot splits on '\n', not NUL.
+// deliberately smaller than refs.list's own for-each-ref query (no upstream tracking, no worktree
+// path, no tag annotation: those cost git a reachability computation per ref this comparison never
+// needs). A refname and an object id can never contain a raw newline (git's own refname grammar
+// forbids control characters), so the plain, one-record- per-line output for-each-ref already
+// produces is a safe, simpler record delimiter for exactly this query — ParseRefSnapshot splits
+// on '\n', not NUL.
 func RefSnapshotArgs() []string {
 	// for-each-ref's own --format has no %x1f hex-escape placeholder (that syntax is `git log
 	// --pretty=format:`'s own, confirmed against a real 2.43.0 binary — %x1f passes through

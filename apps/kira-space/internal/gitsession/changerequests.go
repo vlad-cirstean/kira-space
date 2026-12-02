@@ -30,8 +30,7 @@ const (
 	cacheStale
 )
 
-// hostBreakerFallback is how long a rate-limited status blocks further host calls. The host calls
-// request no response headers, so there is no reset time to parse.
+// hostBreakerFallback is how long a rate-limited status blocks further host calls.
 const hostBreakerFallback = 15 * time.Minute
 
 // ChangeRequestLookup is the shared shape of commit and branch change-request lookups; gitrpc's wire
@@ -77,12 +76,7 @@ type hostState struct {
 	gen uint64
 
 	// remoteChecked/setting/provider/repo/resolved cache the one-git-spawn host detection for this
-	// entry's life, keyed by the setting it was resolved under. A refsChanged drops it (a remote
-	// could have changed); a changed setting drops it and every cache below.
-	//
-	// refsStaleAt marks every entry cached before it as stale: still served, refreshed in the
-	// background (stale-while-revalidate) instead of dropped. refreshing single-flights those
-	// refreshes by key.
+	// entry's life, keyed by the setting it was resolved under.
 	remoteChecked bool
 	setting       string
 	provider      githost.Provider
@@ -356,8 +350,7 @@ func (e *RepoEntry) hostSetting() string {
 
 // hostRepo resolves the host and repository identity of this entry's "origin" remote under the
 // current setting. It costs one git spawn (`git remote get-url origin`) per refsChanged, and none
-// when the setting is off, so a repo with no matching host never triggers a host call. A changed
-// setting, host or repository drops every cached fact so nothing crosses hosts.
+// when the setting is off, so a repo with no matching host never triggers a host call.
 func (e *RepoEntry) hostRepo(ctx context.Context) (githost.Provider, githost.Repo, bool) {
 	p, repo, ok, _ := e.hostRepoGen(ctx)
 	return p, repo, ok
@@ -396,8 +389,7 @@ func (e *RepoEntry) hostRepoGen(ctx context.Context) (githost.Provider, githost.
 	e.host.mu.Lock()
 	defer e.host.mu.Unlock()
 	if e.host.gen != gen {
-		// A reset landed while resolving: this answer belongs to the old choice. Serve it under the
-		// old generation so its puts drop, and leave the slot for the next lookup.
+		// A reset landed while resolving: this answer belongs to the old choice.
 		return p, repo, ok, gen
 	}
 	if e.host.resolved && (!ok || e.host.provider.ID() != p.ID() || e.host.repo != repo) {
@@ -412,12 +404,9 @@ func (e *RepoEntry) hostRepoGen(ctx context.Context) (githost.Provider, githost.
 
 // ensureSnapshot is the repo-wide open snapshot, fetched lazily on first need and cached for
 // hostSnapshotTTL — the one bulk read this feature makes, serving the graph indicator's pre-seed,
-// the branch-picker badges and search's synchronous match at once. Never called at repo open.
-//
-// A cold cache (repo open, or every hostSnapshotTTL expiry) is exactly when the client's fan-out
-// fires up to 6 concurrent branch lookups to warm the branch picker. The single-flight below makes
-// only the first caller (the leader) fetch; every other concurrent caller waits on that fetch and
-// shares its result.
+// the branch-picker badges and search's synchronous match at once. Never called at repo open. The
+// single-flight below makes only the first caller (the leader) fetch; every other concurrent caller
+// waits on that fetch and shares its result.
 func (e *RepoEntry) ensureSnapshot(ctx context.Context) ([]githost.ChangeRequest, githost.Status) {
 	// A complete persisted index is the snapshot: no host call, and it survives a restart.
 	if p, repo, ok := e.hostRepo(ctx); ok {
@@ -542,8 +531,7 @@ func (e *RepoEntry) resolveBranchChangeRequest(ctx context.Context, branch strin
 		return disabledResult()
 	}
 
-	// A complete persisted index answers a branch it holds with no host call. The eager purge pass
-	// (fresh) skips it: that pass needs the host's current state.
+	// A complete persisted index answers a branch it holds with no host call.
 	if !fresh {
 		if cr, ok := e.indexedBranch(p, repo, branch); ok {
 			e.maybePurgeClosed(ctx, branch, &cr)
@@ -563,8 +551,7 @@ func (e *RepoEntry) resolveBranchChangeRequest(ctx context.Context, branch strin
 		for _, cr := range snapshot {
 			// HeadRef alone is not enough: a fork's change request from a commonly-named branch
 			// ("main", "master", "patch-1") would otherwise badge onto an unrelated local branch of
-			// the same name. ForBranch filters by owner server-side; the repo-wide snapshot has no
-			// per-branch owner to ask for, so the loop filters client-side.
+			// the same name.
 			if cr.HeadRef == branch && cr.HeadOwner == repo.Owner {
 				e.maybePurgeClosed(ctx, branch, &cr)
 				return okResult([]githost.ChangeRequest{cr})
@@ -697,10 +684,9 @@ const maxEagerPurgeBranches = 8
 
 // eagerResolveClosedBranches is the eager purge, run in its own goroutine by the refsChanged
 // handler AFTER the cache drop: skipped when the setting is off, no host matches, or the breaker is
-// armed. It resolves at most maxEagerPurgeBranches branches that have a stored review
-// session (a read, never a second lifecycle), reusing the snapshot exactly like
-// ResolveBranchChangeRequest, and purges each closed or merged one through maybePurgeClosed. It is
-// a background best-effort pass, not a request with a caller waiting on it.
+// armed. It resolves at most maxEagerPurgeBranches branches that have a stored review session (a
+// read, never a second lifecycle), reusing the snapshot exactly like ResolveBranchChangeRequest,
+// and purges each closed or merged one through maybePurgeClosed.
 func (e *RepoEntry) eagerResolveClosedBranches() {
 	if !e.host.eagerPurgeAllowed() {
 		return

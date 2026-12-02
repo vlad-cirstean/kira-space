@@ -13,12 +13,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// `remote.run`'s `remote` field reached `git
-// fetch`/`push` argv as a bare, unguarded token — a remote beginning with "-" is read as an
-// option rather than a remote name, and `git fetch --upload-pack=<cmd> <local-path-remote>`
-// executes `<cmd>` through a shell. This test proves the same exploit the review verified against
-// a real `git` (an `--upload-pack=` remote name spawning an arbitrary command) is now rejected at
-// the RPC boundary, before any git process is spawned, rather than merely happening not to fire.
+// `remote.run`'s `remote` field reached `git fetch`/`push` argv as a bare, unguarded token — a
+// remote beginning with "-" is read as an option rather than a remote name, and `git fetch
+// --upload-pack=<cmd> <local-path-remote>` executes `<cmd>` through a shell.
 func TestRemoteRun_RejectsOptionInjectingRemoteName(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")

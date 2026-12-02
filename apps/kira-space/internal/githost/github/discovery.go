@@ -8,9 +8,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/cliprobe"
 )
 
-// Discovery is D3 end to end: Locate a candidate, run --version then `gh auth status --hostname
-// <host>` on it, and classify the result into Status — cached per host with D3's own asymmetric
-// TTL via the Clock, so a fake clock can prove both directions with no real sleep.
+// Discovery is end to end: Locate a candidate, run --version then `gh auth status --hostname
+// <host>` on it, and classify the result into Status — cached per host with own asymmetric TTL
+// via the Clock, so a fake clock can prove both directions with no real sleep.
 type Discovery struct {
 	locator cliprobe.Locator
 	runner  Runner
@@ -22,8 +22,8 @@ func NewDiscovery(locator cliprobe.Locator, runner Runner, clock cliprobe.Clock)
 	return &Discovery{locator: locator, runner: runner, cache: cliprobe.NewCache(clock, cliprobe.Asymmetric(Status.OK))}
 }
 
-// Status resolves and classifies gh's own auth state for host, reusing a cached result within
-// D3's own asymmetric TTL.
+// Status resolves and classifies gh's own auth state for host, reusing a cached result within own
+// asymmetric TTL.
 func (d *Discovery) Status(ctx context.Context, host string) Status {
 	return d.cache.Get(ctx, host, func(ctx context.Context) Status { return d.probe(ctx, host) })
 }
@@ -31,14 +31,14 @@ func (d *Discovery) Status(ctx context.Context, host string) Status {
 // Forget drops the cached probe of host, so the next Status asks gh again.
 func (d *Discovery) Forget(host string) { d.cache.Forget(host) }
 
-// Hosts returns every host this Discovery has ever probed to "ok" — D15's own "is this a GitHub
+// Hosts returns every host this Discovery has ever probed to "ok" — own "is this a GitHub
 // repository" test consults this alongside a literal "github.com" check, so a GHES host that has
 // ever answered "ok" here is recognised on every later call too.
 func (d *Discovery) Hosts(_ context.Context) []string { return d.cache.Keys(Status.OK) }
 
-// probe is D3's own three-step order: Locate -> `gh --version` -> `gh auth status --hostname
-// <host>` -> classify. No CLT-shim gate (there is none for gh) and no version floor (every call
-// this package makes has been stable since gh 1.0).
+// probe is own three-step order: Locate -> `gh --version` -> `gh auth status --hostname <host>` ->
+// classify. No CLT-shim gate (there is none for gh) and no version floor (every call this package
+// makes has been stable since gh 1.0).
 func (d *Discovery) probe(ctx context.Context, host string) Status {
 	path, probed, found := d.locator.Locate("")
 	if !found {

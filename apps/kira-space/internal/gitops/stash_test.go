@@ -10,10 +10,9 @@ import (
 
 func strPtr(s string) *string { return &s }
 
-// TestStashPushArgs_LiteralPathspec is D14/F16/probe P22's own golden: every generated path is
-// prefixed with `:(literal)` — the two-line hardening that closes a real over-match bug
-// (`stash push -- 'x*.txt'` stashed `xy.txt` too) even though no caller in this repo populates
-// paths today.
+// TestStashPushArgs_LiteralPathspec is /probe P22's own golden: every generated path is prefixed
+// with `:(literal)` — the two-line hardening that closes a real over-match bug (`stash push --
+// 'x*.txt'` stashed `xy.txt` too) even though no caller in this repo populates paths today.
 func TestStashPushArgs_LiteralPathspec(t *testing.T) {
 	t.Parallel()
 	got := gitops.StashPushArgs(nil, false, false, []string{"a*.txt", "b.txt"})
@@ -41,8 +40,8 @@ func TestStashPushArgs_MessageAndKeepIndex(t *testing.T) {
 	}
 }
 
-// TestAutoStashMessage_NoNewline is D3's own guard: the message becomes a single reflog-subject
-// line, so it must never contain one, and must carry the deliberate marker prefix (D1).
+// TestAutoStashMessage_NoNewline is own guard: the message becomes a single reflog-subject line, so
+// it must never contain one, and must carry the deliberate marker prefix.
 func TestAutoStashMessage_NoNewline(t *testing.T) {
 	t.Parallel()
 	got := gitops.AutoStashMessage("feature/topic")

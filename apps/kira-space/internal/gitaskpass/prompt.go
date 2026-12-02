@@ -27,9 +27,9 @@ type Request struct {
 	Confirm bool
 }
 
-// Prompter is supplied by gitsession, backed by one Conn's own credential waiters (D20). Ask must
-// return ("", false) for every not-answered outcome — dismissed, disconnected, timed out,
-// cancelled — and must never block past ctx.
+// Prompter is supplied by gitsession, backed by one Conn's own credential waiters. Ask must return
+// ("", false) for every not-answered outcome — dismissed, disconnected, timed out, cancelled —
+// and must never block past ctx.
 type Prompter interface {
 	Ask(ctx context.Context, req Request) (string, bool)
 }

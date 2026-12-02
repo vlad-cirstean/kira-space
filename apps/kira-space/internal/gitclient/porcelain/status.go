@@ -14,8 +14,8 @@ func StatusArgs() []string {
 	return []string{"status", "--porcelain=v2", "--branch", "--untracked-files=normal", "-z"}
 }
 
-// StatusBranchInfo is the "#" header's own parsed shape — OID's absence (Unborn) is probe P11's
-// own "(initial)" signal, never a rev-parse spawn of its own.
+// StatusBranchInfo is the "#" header's own parsed shape — OID's absence (Unborn) is probe own
+// "(initial)" signal, never a rev-parse spawn of its own.
 type StatusBranchInfo struct {
 	OID            string // "" when Unborn.
 	Unborn         bool
@@ -29,9 +29,8 @@ type StatusBranchInfo struct {
 }
 
 // StatusEntry is one non-header status record — deliberately narrower than upstream's own
-// per-kind types: only the fields something in this chapter reads (XY codes, path,
-// original path, rename-vs-copy, similarity). Modes and object ids are framed and skipped, never
-// parsed.
+// per-kind types: only the fields something in this chapter reads (XY codes, path, original path,
+// rename-vs-copy, similarity). Modes and object ids are framed and skipped, never parsed.
 type StatusEntry struct {
 	Kind         string // "ordinary" | "renamed" | "unmerged" | "untracked" | "ignored"
 	Staged       byte   // XY[0], '.' when unchanged in that position.
@@ -137,8 +136,7 @@ func parseUnmergedEntry(rec []byte) (StatusEntry, error) {
 
 // ParseStatus parses StatusArgs' own already-NUL-split records. The '2' marker's rename/copy row
 // carries its originalPath as a SEPARATE following record — consumed here even though only
-// OriginalPath is read from it, since skipping it would misframe every record after it. An
-// unrecognised marker is an error, not a skipped line.
+// OriginalPath is read from it, since skipping it would misframe every record after it.
 func ParseStatus(records [][]byte) (StatusResult, error) {
 	var headerLines []string
 	var entries []StatusEntry

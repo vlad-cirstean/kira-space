@@ -5,8 +5,8 @@ import (
 	"strings"
 )
 
-// ProtectedMatch is MatchProtectedBranch's own result — the matched PATTERN, never a bare bool
-// (D17), so a dialog can say "release/1.2 matches your protected pattern release/*".
+// ProtectedMatch is MatchProtectedBranch's own result — the matched PATTERN, never a bare bool,
+// so a dialog can say "release/1.2 matches your protected pattern release/*".
 type ProtectedMatch struct {
 	Pattern string
 }
@@ -14,10 +14,9 @@ type ProtectedMatch struct {
 // MatchProtectedBranch is the glob matcher, ported verbatim from upstream's
 // model/protectedBranch.ts: `*` matches any run of characters except `/` (so `release/*` covers
 // `release/1.2` but not `release/1.2/hotfix` or `releases/1.2`); anything else in the pattern is
-// literal. Case-sensitive — git refnames are. `**` is not a supported glob — it is matched
-// LITERALLY and reported once at warn (the setting is server-owned, so a bad value is entered
-// in Kira Space's own settings dialog, not somewhere upstream's client-side "settings problem"
-// channel could surface it instead). Returns the first pattern branch matches, or nil.
+// literal. `**` is not a supported glob — it is matched LITERALLY and reported once at warn (the
+// setting is server-owned, so a bad value is entered in Kira Space's own settings dialog, not
+// somewhere upstream's client-side "settings problem" channel could surface it instead).
 func MatchProtectedBranch(branch string, patterns []string) *ProtectedMatch {
 	for _, pattern := range patterns {
 		if strings.Contains(pattern, "**") {
@@ -35,11 +34,11 @@ func MatchProtectedBranch(branch string, patterns []string) *ProtectedMatch {
 	return nil
 }
 
-// matchProtectedGlob is an explicit segment walk (D17), not path.Match (whose `*` also stops at
-// `/` but whose `[`/`?`/`\` semantics differ from upstream's) and not a regexp built per call:
-// branch and pattern are split on `/` first — `*` can never cross that boundary anyway, so a
-// per-segment match is exactly equivalent to a whole-string one — then each segment pair is
-// matched with the classic two-pointer wildcard algorithm.
+// matchProtectedGlob is an explicit segment walk, not path.Match (whose `*` also stops at `/` but
+// whose `[`/`?`/`\` semantics differ from upstream's) and not a regexp built per call: branch and
+// pattern are split on `/` first — `*` can never cross that boundary anyway, so a per-segment
+// match is exactly equivalent to a whole-string one — then each segment pair is matched with the
+// classic two-pointer wildcard algorithm.
 func matchProtectedGlob(branch, pattern string) bool {
 	branchSegs := strings.Split(branch, "/")
 	patternSegs := strings.Split(pattern, "/")
@@ -82,7 +81,7 @@ func matchSegmentGlob(s, pattern string) bool {
 	return pi == len(pattern)
 }
 
-// PushPreflight mirrors @kira/git-ipc's own PushPreflight field for field (D5's encoding rule).
+// PushPreflight mirrors @kira/git-ipc's own PushPreflight field for field (encoding rule).
 type PushPreflight struct {
 	Upstream         *string `json:"upstream"`
 	WouldSetUpstream bool    `json:"wouldSetUpstream"`
@@ -111,7 +110,7 @@ type ClassifyPushInput struct {
 	ProtectedBranches []string
 }
 
-// ClassifyPush is §7.4's push classifier, ported from preflight/push.ts's own classifyPush.
+// ClassifyPush is push classifier, ported from preflight/push.ts's own classifyPush.
 func ClassifyPush(in ClassifyPushInput) PushPreflight {
 	var protectedBy *string
 	if match := MatchProtectedBranch(in.Branch, in.ProtectedBranches); match != nil {
@@ -122,7 +121,7 @@ func ClassifyPush(in ClassifyPushInput) PushPreflight {
 		Upstream: in.Upstream, WouldSetUpstream: in.Upstream == nil,
 		Ahead: in.Ahead, Behind: in.Behind, RemoteTip: in.RemoteTip,
 		ProtectedBy: protectedBy, FastForward: in.Behind == 0,
-		// F2 (P108 Part 16 review): in.Branch is already the resolved upstream remote branch name
+		// F2: in.Branch is already the resolved upstream remote branch name
 		// (gitsession.PushPreflight passes remoteBranch, not the local branch, exactly for this
 		// protectedBy match) — surfacing it is a one-line addition, not a new resolve.
 		ResolvedBranch: in.Branch,

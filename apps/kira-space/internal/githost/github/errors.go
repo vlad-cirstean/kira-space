@@ -94,7 +94,7 @@ func classify(host string, res Result, runErr, ctxErr error) Status {
 	case hasStatus && status >= 500:
 		return Status{Kind: KindForbidden, Host: host, Reason: "GitHub did not answer — try again later"}
 	default:
-		// Undecodable / no recognisable HTTP status at all — D5's own catch-all row.
+		// Undecodable / no recognisable HTTP status at all — own catch-all row.
 		return Status{Kind: KindForbidden, Host: host, Reason: reasonOrDefault(message, "GitHub did not answer — try again later")}
 	}
 }
@@ -136,9 +136,9 @@ func reasonOrDefault(message, fallback string) string {
 	return fallback
 }
 
-// isRateLimited reports whether s represents D7's own breaker-arming condition — a rate-limited
-// forbidden — distinguishing it from every other forbidden reason (SAML, scope, 404, 5xx), none of
-// which should suppress the next call the way an exhausted rate-limit budget must.
+// isRateLimited reports whether s represents own breaker-arming condition — a rate-limited
+// forbidden — distinguishing it from every other forbidden reason (SAML, scope, 404, 5xx), none
+// of which should suppress the next call the way an exhausted rate-limit budget must.
 func isRateLimited(s Status) bool {
 	return s.Kind == KindForbidden && strings.Contains(strings.ToLower(s.Reason), "rate limit")
 }

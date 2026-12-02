@@ -7,9 +7,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 )
 
-// ---------------------------------------------------------------------------------------
 // ClassifyStashBranch
-// ---------------------------------------------------------------------------------------
 
 var cleanCheckout = gitpreflight.CheckoutPreflight{
 	Target:   gitpreflight.CheckoutTarget{Kind: "branch", Name: "topic"},

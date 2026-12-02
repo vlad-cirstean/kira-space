@@ -12,10 +12,8 @@ import (
 
 // EncodeChunkFrame builds one gitwire.Frame wrapping chunk as its PackedCommitChunk payload,
 // finished with the "KIG1" file identifier — the git data plane's own wire bytes for one
-// graph.stream chunk.
-//
-// Every uint32 column crosses little-endian, converted in exactly this one place
-// (createUint32VectorLE, below) — the TypeScript receiver reconstructs native typed arrays
+// graph.stream chunk. Every uint32 column crosses little-endian, converted in exactly this one
+// place (createUint32VectorLE, below) — the TypeScript receiver reconstructs native typed arrays
 // (`new Uint32Array(...)`), so the byte order is the encoder's responsibility. No host-endianness
 // fast path (unlike internal/page/encode.go's, which exists because it encodes multi-megabyte
 // result pages): a 500-row commit chunk is a few thousand uint32s, where the fast path would buy
@@ -116,8 +114,8 @@ func encodeDecorationRef(b *flatbuffers.Builder, ref porcelain.DecorationRef) fl
 	case porcelain.DecorationHead:
 		// no name slot.
 	case porcelain.DecorationStash:
-		// D1/upstream's own convention: the schema has no numeric slot for a stash decoration, so
-		// the index travels in the otherwise-unused "name" string slot as its decimal form
+		// /upstream's own convention: the schema has no numeric slot for a stash decoration, so the
+		// index travels in the otherwise-unused "name" string slot as its decimal form
 		// (graphChunkCodec.ts's toWire carries the identical convention on the TS encode side).
 		nameOffset = b.CreateString(strconv.Itoa(ref.Index))
 	}

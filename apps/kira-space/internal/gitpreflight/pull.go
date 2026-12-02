@@ -12,7 +12,7 @@ const (
 )
 
 // PullStrategySource mirrors @kira/git-ipc's own PullStrategySource union — where a resolved
-// strategy came from, so the UI can say so before running it (§7.3).
+// strategy came from, so the UI can say so before running it.
 type PullStrategySource string
 
 const (
@@ -33,13 +33,13 @@ type PullBlocker string
 
 const BlockerDirtyNonFastForward PullBlocker = "dirtyNonFastForward"
 
-// PullPreflight mirrors @kira/git-ipc's own PullPreflight field for field (D5's encoding rule).
+// PullPreflight mirrors @kira/git-ipc's own PullPreflight field for field (encoding rule).
 type PullPreflight struct {
 	Strategy PullStrategy       `json:"strategy"`
 	Source   PullStrategySource `json:"source"`
-	// RebaseMerges is P111's own field: true only when Strategy is rebase, Source is
+	// RebaseMerges is own field: true only when Strategy is rebase, Source is
 	// branchConfig/pullConfig, and the winning config key said "merges"/"m" -- see
-	// ResolveRebaseMerges. Always emitted (D5's result-field rule), false for every other source.
+	// ResolveRebaseMerges. Always emitted (result-field rule), false for every other source.
 	RebaseMerges bool          `json:"rebaseMerges"`
 	Upstream     *string       `json:"upstream"`
 	Ahead        int           `json:"ahead"`
@@ -63,16 +63,12 @@ type PullConfigValues struct {
 
 // MapRebaseValue maps a raw `branch.<name>.rebase`/`pull.rebase` config value onto a PullStrategy:
 // true (and its own synonyms) or interactive/merges -> rebase, false (and its own synonyms) ->
-// merge; anything else (including an unrecognised string, or nil) is not a decision this key
-// makes, ok is false. Exported so ResolveRebaseMerges (below) can reuse the
-// SAME precedence decision without duplicating this table.
-//
-// Git itself accepts boolean synonyms case-insensitively — `git_config_bool`'s own
-// accepted spellings are yes/on/1 (true) and no/off/0 (false), alongside true/false themselves —
-// plus the short forms `i` (interactive) and `m` (merges). Before this fix, only the four exact
-// strings "true"/"false"/"interactive"/"merges" were recognised, so e.g. `pull.rebase=yes` fell
-// through to this key making no decision at all, silently landing on the ff-only default instead
-// of rebasing as configured.
+// merge; anything else (including an unrecognised string, or nil) is not a decision this key makes,
+// ok is false. Exported so ResolveRebaseMerges (below) can reuse the SAME precedence decision
+// without duplicating this table. Before this fix, only the four exact strings
+// "true"/"false"/"interactive"/"merges" were recognised, so e.g. `pull.rebase=yes` fell through to
+// this key making no decision at all, silently landing on the ff-only default instead of rebasing
+// as configured.
 func MapRebaseValue(raw *string) (PullStrategy, bool) {
 	if raw == nil {
 		return "", false
@@ -107,10 +103,8 @@ func WantsRebaseMerges(raw *string) bool {
 	}
 }
 
-// ResolveRebaseMerges reports whether a ladder result should rebase with --rebase-merges: only
-// when config itself chose to rebase, and the winning key said "merges"/"m". Computed once by
-// remote.pullPreflight and carried on PullPreflight.rebaseMerges/RemoteOpParams.rebaseMerges
-// through to remote.run, which no longer re-derives it from a second git config spawn.
+// ResolveRebaseMerges reports whether a ladder result should rebase with --rebase-merges: only when
+// config itself chose to rebase, and the winning key said "merges"/"m".
 func ResolveRebaseMerges(strategy PullStrategy, source PullStrategySource, cfg PullConfigValues) bool {
 	if strategy != PullRebase {
 		return false
@@ -163,9 +157,9 @@ type ClassifyPullInput struct {
 }
 
 // ClassifyPull is the pull pre-flight, ported from preflight/pull.ts's own buildPullPreflight.
-// `routes` carries `stashAndCarry` whenever any blocker exists (the only PullBlocker there is
-// is dirtyNonFastForward, so "the only blocker is dirtyNonFastForward" reduces to "there is a
-// blocker at all").
+// `routes` carries `stashAndCarry` whenever any blocker exists (the only PullBlocker there is is
+// dirtyNonFastForward, so "the only blocker is dirtyNonFastForward" reduces to "there is a blocker
+// at all").
 func ClassifyPull(in ClassifyPullInput) PullPreflight {
 	diverged := in.Behind > 0 && in.Ahead > 0
 	wouldRewriteHistory := in.Strategy != PullFFOnly && (diverged || in.Behind > 0)

@@ -16,7 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// MaxPatchBytes is D2(b)'s own domain cap on one file's raw patch — upstream's own 1 MiB
+// MaxPatchBytes is (b)'s own domain cap on one file's raw patch — upstream's own 1 MiB
 // (repoService.ts:285). A patch over this never reaches ParseFileDiffBody at all; the wire answer
 // is FileDiffBody's own "tooLarge" arm, never a transport error.
 const MaxPatchBytes = 1 << 20
@@ -101,9 +101,8 @@ func allRecords(raw []byte) ([][]byte, error) {
 	return recs, nil
 }
 
-// runRecords runs one read-only spawn and splits its stdout into records — runOne+allRecords's own
-// shared shape, repeated across every diff-tree/name-status/ls-tree spawn in this package
-// (P113 G8).
+// runRecords runs one read-only spawn and splits its stdout into records — runOne+allRecords's
+// own shared shape, repeated across every diff-tree/name-status/ls-tree spawn in this package.
 func (e *RepoEntry) runRecords(ctx context.Context, args []string) ([][]byte, error) {
 	raw, err := e.runOne(ctx, args)
 	if err != nil {
@@ -123,7 +122,7 @@ func (e *RepoEntry) fileChanges(ctx context.Context, nameStatusArgs []string) ([
 }
 
 // stashUntrackedPaths runs a stash's own untracked ls-tree and turns each record into a path string
-// — StashShow's and stash-pop preflight's own shared third leg of the stash fan-out (P113 G8).
+// — StashShow's and stash-pop preflight's own shared third leg of the stash fan-out.
 func (e *RepoEntry) stashUntrackedPaths(ctx context.Context, untrackedSha string) ([]string, error) {
 	recs, err := e.runRecords(ctx, porcelain.StashUntrackedLsTreeArgs(untrackedSha))
 	if err != nil {
@@ -153,18 +152,17 @@ func resolveFrom(parents []string, parentIndex int) (*string, error) {
 	return &p, nil
 }
 
-// CommitDetail is commit.detail's own query: the metadata `show` first (its parents are what
-// the other two spawns diff from), then the body/signature `show` and the two diff-tree
-// invocations concurrently — three of the repo's four read slots, the deliberate trade that keeps
-// one detail request fast without letting five concurrent ones spawn fifteen processes.
-// Server-side cached; dropped for this sha:parentIndex, or the whole cache, only on
-// refsChanged (entry.go's note).
+// CommitDetail is commit.detail's own query: the metadata `show` first (its parents are what the
+// other two spawns diff from), then the body/signature `show` and the two diff-tree invocations
+// concurrently — three of the repo's four read slots, the deliberate trade that keeps one detail
+// request fast without letting five concurrent ones spawn fifteen processes. Server-side cached;
+// dropped for this sha:parentIndex, or the whole cache, only on refsChanged (entry.go's note).
 func (e *RepoEntry) CommitDetail(ctx context.Context, sha string, parentIndex int) (porcelain.CommitDetail, error) {
 	if cached, ok := e.detail.get(sha, parentIndex); ok {
 		return cached, nil
 	}
-	// F10 (P108 Part 16 review): captured before every spawn below — see Refs' own identical
-	// guard and cacheGeneration's own doc comment.
+	// F10: captured before every spawn below — see Refs' own identical guard and
+	// cacheGeneration's own doc comment.
 	gen := e.cacheGeneration()
 
 	metaRaw, err := e.runOne(ctx, porcelain.ShowMetadataArgs(sha))
@@ -208,10 +206,9 @@ func (e *RepoEntry) CommitDetail(ctx context.Context, sha string, parentIndex in
 		return porcelain.CommitDetail{}, err
 	}
 
-	// The parsers return nil for "none" (a root commit, no trailers, no ref); the wire
-	// contract declares all four non-null arrays, and CommitMeta.vue's "Show more" render threw on
-	// `decoration: null`. `files` is the same shape: a commit whose name-status diff reports no
-	// entries leaves it nil, and FileTree.vue's `filterFiles` throws on `files: null`.
+	// The parsers return nil for "none" (a root commit, no trailers, no ref); the wire contract
+	// declares all four non-null arrays, and CommitMeta.vue's "Show more" render threw on
+	// `decoration: null`.
 	detail := porcelain.CommitDetail{
 		SHA: meta.SHA, Parents: nonNil(meta.Parents), Author: meta.Author, Committer: meta.Committer,
 		Subject: meta.Subject, Body: body, Trailers: nonNil(trailers), Signature: sig,
@@ -225,7 +222,7 @@ func (e *RepoEntry) CommitDetail(ctx context.Context, sha string, parentIndex in
 }
 
 // FileDiffResult is commit.fileDiff's own wire result — structurally matches @kira/git-ipc's
-// 'commit.fileDiff' result field for field (D5, D6).
+// 'commit.fileDiff' result field for field.
 type FileDiffResult struct {
 	SHA         string                 `json:"sha"`
 	ParentIndex int                    `json:"parentIndex"`
@@ -310,8 +307,8 @@ func (e *RepoEntry) FileDiff(ctx context.Context, sha, path, originalPath string
 }
 
 // resolveParsedBody turns porcelain's own narrower ParsedBody into the wire FileDiffBody — the
-// one step porcelain itself cannot take (§3.2's own note): a binary arm's byte counts need a
-// cat-file round trip, which is this package's job, not a pure parser's.
+// one step porcelain itself cannot take ( note): a binary arm's byte counts need a cat-file round
+// trip, which is this package's job, not a pure parser's.
 func (e *RepoEntry) resolveParsedBody(ctx context.Context, parsed porcelain.ParsedBody) (porcelain.FileDiffBody, error) {
 	switch parsed.Kind {
 	case porcelain.ParsedText:
@@ -355,7 +352,7 @@ func (e *RepoEntry) blobSizeOrNil(ctx context.Context, oid string) (*int64, erro
 }
 
 // BlobResult is file.read's own wire result — structurally matches @kira/git-ipc's 'file.read'
-// result union (D3).
+// result union.
 type BlobResult struct {
 	Kind       string `json:"kind"` // "found" | "missing" | "binary" | "tooLarge"
 	Content    string `json:"content,omitempty"`
@@ -364,7 +361,7 @@ type BlobResult struct {
 }
 
 // binarySniffWindow is the NUL-in-the-first-8-KiB binary sniff's own window (upstream's own rule,
-// §3 probes).
+// probes).
 const binarySniffWindow = 8192
 
 func looksBinary(content []byte) bool {
@@ -388,17 +385,16 @@ func (e *RepoEntry) Blob(ctx context.Context, rev, path string) (BlobResult, err
 	var info catfile.ObjectInfo
 	var content []byte
 	var err error
-	// This used to sniff only `path` for a
-	// newline, not `rev` — but `full` (what crosses the batch protocol's stdin) is
-	// `rev + ":" + path`, and the persistent cat-file session is one line in, one line out
-	// (catfile/session.go). A newline anywhere in `full` — rev included, and rev is client-
-	// supplied directly via file.read's own FileReadParams.Rev, validRefArg only rejects empty
-	// and a leading "-" — makes git read it as TWO requests while only one response gets
-	// consumed here; the leftover response line then answers the NEXT unrelated caller on this
+	// This used to sniff only `path` for a newline, not `rev` — but `full` (what crosses the
+	// batch protocol's stdin) is `rev + ":" + path`, and the persistent cat-file session is one
+	// line in, one line out (catfile/session.go). A newline anywhere in `full` — rev included,
+	// and rev is client- supplied directly via file.read's own FileReadParams.Rev, validRefArg only
+	// rejects empty and a leading "-" — makes git read it as TWO requests while only one response
+	// gets consumed here; the leftover response line then answers the NEXT unrelated caller on this
 	// same, connection-shared session, silently, for the life of the RepoEntry (readHeader still
 	// parses a shifted header fine, so nothing errors and the circuit breaker never trips).
-	// readCurrentContent, blobOID and blobOIDs (incremental.go) have the identical
-	// `full`-vs-`path` gap, fixed the same way.
+	// readCurrentContent, blobOID and blobOIDs (incremental.go) have the identical `full`-vs-`path`
+	// gap, fixed the same way.
 	if strings.ContainsRune(full, '\n') {
 		info, content, err = session.ReadOneShot(ctx, full)
 	} else {
@@ -420,7 +416,7 @@ func (e *RepoEntry) Blob(ctx context.Context, rev, path string) (BlobResult, err
 }
 
 // GoToTarget is file.goToTarget's own wire result — structurally matches @kira/git-ipc's
-// 'file.goToTarget' result union (D3, D4).
+// 'file.goToTarget' result union.
 type GoToTarget struct {
 	Kind    string `json:"kind"` // "live" | "historical" | "unavailable"
 	AbsPath string `json:"absPath,omitempty"`

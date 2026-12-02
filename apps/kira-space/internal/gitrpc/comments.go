@@ -11,11 +11,10 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// D17: thin dispatch, five handlers — decode, D15's shape validation, entryFor, one RepoEntry
-// call, marshal (with two size guards, following G11 D15 exactly). No handler here computes
-// anything itself.
+// thin dispatch, five handlers — decode, shape validation, entryFor, one RepoEntry call, marshal
+// (with two size guards, following G11 exactly). No handler here computes anything itself.
 
-// objectIDPattern is D15's own shape check on `at`: a sha-1 or sha-256 object id, lowercase.
+// objectIDPattern is own shape check on `at`: a sha-1 or sha-256 object id, lowercase.
 var objectIDPattern = regexp.MustCompile(`^[0-9a-f]{40}$|^[0-9a-f]{64}$`)
 
 func validObjectID(field, value string) error {
@@ -26,8 +25,8 @@ func validObjectID(field, value string) error {
 }
 
 // validReviewScope validates the branch+at pair review.comment.list and review.comment.export both
-// take (P113 G13): branch is always required, at is optional — "" means "current branch tip", not
-// "no scope" — and only shape-checked when given.
+// take: branch is always required, at is optional — "" means "current branch tip", not "no scope"
+// — and only shape-checked when given.
 func validReviewScope(branch, at string) error {
 	if err := validRefArg("branch", branch); err != nil {
 		return err
@@ -40,7 +39,7 @@ func validReviewScope(branch, at string) error {
 	return nil
 }
 
-// normalizeCommentBody is D15's own body rule: \r\n and \r normalise to \n, then the whole body is
+// normalizeCommentBody is own body rule: \r\n and \r normalise to \n, then the whole body is
 // trimmed — a whitespace-only body trims to "" and is refused as empty, never stored as a
 // whitespace note.
 func normalizeCommentBody(raw string) string {
@@ -104,9 +103,9 @@ func (r *Router) handleReviewCommentList(ctx context.Context, c *gitsession.Conn
 				return nil, mapDetailError(err)
 			}
 
-			// D17: unreachable in practice (MaxCommentBytes at 8 KiB needs hundreds of comments in one
-			// session to cross MaxResultBytes) but "unreachable" is not "unhandled" — no tooLarge arm on
-			// this result to degrade into, so this is an E_TOO_LARGE-shaped ipcerr instead.
+			// unreachable in practice (MaxCommentBytes at 8 KiB needs hundreds of comments in one
+			// session to cross MaxResultBytes) but "unreachable" is not "unhandled" — no tooLarge
+			// arm on this result to degrade into, so this is an E_TOO_LARGE-shaped ipcerr instead.
 			raw, merr := json.Marshal(result)
 			if merr != nil {
 				return nil, ipcerr.Internal(merr.Error())

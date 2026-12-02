@@ -16,9 +16,9 @@ import (
 // wire chunk carries.
 const ChunkRows = 500
 
-// walkSpecFrom resolves entry's own stored kiraSpace.graph.* settings (G18 D6;
-// RepoEntry.RepoSettings, itself falling back to the schema's own "all"/5000 defaults when entry
-// is nil or storage has nothing stored) into a porcelain.WalkSpec and a concrete page size.
+// walkSpecFrom resolves entry's own stored kiraSpace.graph.* settings (G18; RepoEntry.RepoSettings,
+// itself falling back to the schema's own "all"/5000 defaults when entry is nil or storage has
+// nothing stored) into a porcelain.WalkSpec and a concrete page size.
 func walkSpecFrom(entry *gitsession.RepoEntry) (porcelain.WalkSpec, int) {
 	return porcelain.WalkSpec{Scope: repoGraphScope(entry), ExcludeStash: excludeStashFor(entry)}, pageSizeFrom(entry)
 }
@@ -43,9 +43,9 @@ func pageSizeFrom(entry *gitsession.RepoEntry) int {
 	return logsession.DefaultPageSize
 }
 
-// repoGraphScope is walkSpecFrom's own scope-side default (D6) — "all" when entry is nil (no
-// repo.open has happened yet — never reached by a well-behaved client, since c.Walk itself
-// requires a held repo) or the repo has never stored a scope of its own.
+// repoGraphScope is walkSpecFrom's own scope-side default — "all" when entry is nil (no repo.open
+// has happened yet — never reached by a well-behaved client, since c.Walk itself requires a held
+// repo) or the repo has never stored a scope of its own.
 func repoGraphScope(entry *gitsession.RepoEntry) string {
 	if entry != nil {
 		if stored := entry.RepoSettings().GraphScope; stored != "" {
@@ -85,22 +85,19 @@ func (r *Router) handleGraphStatus(ctx context.Context, c *gitsession.Conn, para
 	if err := requireNonEmpty("graph.status", "repoId", p.RepoID); err != nil {
 		return nil, err
 	}
-	// Normalized once, here, at wire ingestion — see this file's own resolveWalkRequest, which
-	// already normalized ITS internal c.Entry lookup but left every c.Walk/WalkFor/ReviewWalkFor
-	// call in this file using the raw p.RepoID. Conn's own maps are keyed by entry.Summary.RepoID
-	// (NFC, since Identify normalizes), so a decomposed repoId for a non-ASCII repository path
-	// failed ErrRepoNotHeld here even though commit.detail/file.read (entryFor, detail.go) already
-	// normalize and work fine.
+	// Conn's own maps are keyed by entry.Summary.RepoID (NFC, since Identify normalizes), so a
+	// decomposed repoId for a non-ASCII repository path failed ErrRepoNotHeld here even though
+	// commit.detail/file.read (entryFor, detail.go) already normalize and work fine.
 	p.RepoID = gitpath.CleanNFC(p.RepoID)
 
-	// D10: `range` present -> the review walk's own counters, never the graph's.
+	// `range` present -> the review walk's own counters, never the graph's.
 	if p.Range != nil {
 		if _, err := rangedWalkSpecFrom(p.Range); err != nil {
 			return nil, err
 		}
 		w, ok := c.ReviewWalkFor(p.RepoID)
 		if !ok {
-			// The same zero-value answer G3 D14 gives for an unopened graph walk.
+			// The same zero-value answer G3 gives for an unopened graph walk.
 			return GraphStatusResult{}, nil
 		}
 		loaded, remaining, exhausted, err := w.Status(ctx)
@@ -137,7 +134,7 @@ func (r *Router) handleGraphLoadMore(ctx context.Context, c *gitsession.Conn, pa
 		return nil, ipcerr.T(ipcerr.CodeGitUnavailable, "backend.space.gitrpc.gitUnavailable.body", nil)
 	}
 
-	// D10: `range` present -> pages the review walk, never the graph's.
+	// `range` present -> pages the review walk, never the graph's.
 	spec, pageSize, precomputedTotal, err := resolveWalkRequest(c, p.RepoID, p.Range)
 	if err != nil {
 		return nil, err
@@ -168,7 +165,7 @@ func (r *Router) handleGraphRefresh(_ context.Context, c *gitsession.Conn, param
 	}
 	p.RepoID = gitpath.CleanNFC(p.RepoID) // G31 round-2 architecture/security review, finding #4.
 
-	// graph.refresh has no `range` — the review view has no refresh affordance (D10).
+	// graph.refresh has no `range` — the review view has no refresh affordance.
 	w, ok := c.WalkFor(p.RepoID)
 	if !ok {
 		return GraphRefreshResult{Restarted: false}, nil
@@ -218,23 +215,18 @@ func (r *Router) handleGraphReportFailure(_ context.Context, c *gitsession.Conn,
 	return struct{}{}, nil
 }
 
-// handleGraphStream serves graph.stream: upstream's streamGraph, via gitsession.Walk.Stream
-// — every emitted StreamChunk is packed to a FlatBuffer (gitstore.EncodeChunkFrame) and
-// handed to the plane's emit as the chunk envelope's out-of-band blob. `range` present
-// streams the review walk instead of the graph's.
-//
-// resumeThroughRow used to be forced nil on this path (the "a ranged walk has no persisted
-// cache to resume from" — true, but conflated "nothing PERSISTED across a cold reopen" with
-// "nothing the CLIENT already has in memory"). Conn.Walk reuses the SAME *Walk (and so the same
-// w.store/w.marks cache) across every graph.stream call for one range spec, exactly like the
-// graph's own non-ranged walk — review.ts's own loadMore does a graph.loadMore (pages the walk)
-// followed immediately by a graph.stream re-open, and that re-open used to always start at row 0,
-// re-sending and re-decoding every row already applied from the walk's own cache, THROWN AWAY AND
-// REBUILT client-side each time (packedStream.ts's own from===0-with-existing-rows reset rule) —
-// quadratic in the number of pages loaded. resumeThroughRow is now honored exactly like the
-// non-ranged path: Walk.Stream's own clamping (a value past what is cached, or with no matching
-// dictionary mark, safely falls back to 0) is what makes trusting it safe, not whether
-// the walk happens to be ranged.
+// handleGraphStream serves graph.stream: upstream's streamGraph, via gitsession.Walk.Stream —
+// every emitted StreamChunk is packed to a FlatBuffer (gitstore.EncodeChunkFrame) and handed to the
+// plane's emit as the chunk envelope's out-of-band blob. Conn.Walk reuses the SAME *Walk (and so
+// the same w.store/w.marks cache) across every graph.stream call for one range spec, exactly like
+// the graph's own non-ranged walk — review.ts's own loadMore does a graph.loadMore (pages the
+// walk) followed immediately by a graph.stream re-open, and that re-open used to always start at
+// row 0, re-sending and re-decoding every row already applied from the walk's own cache, THROWN
+// AWAY AND REBUILT client-side each time (packedStream.ts's own from===0-with-existing-rows reset
+// rule) — quadratic in the number of pages loaded. resumeThroughRow is now honored exactly like
+// the non-ranged path: Walk.Stream's own clamping (a value past what is cached, or with no matching
+// dictionary mark, safely falls back to 0) is what makes trusting it safe, not whether the walk
+// happens to be ranged.
 func (r *Router) handleGraphStream(ctx context.Context, c *gitsession.Conn, params json.RawMessage, emit func(payload any, blob []byte) error) error {
 	var p GraphStreamParams
 	if err := json.Unmarshal(params, &p); err != nil {

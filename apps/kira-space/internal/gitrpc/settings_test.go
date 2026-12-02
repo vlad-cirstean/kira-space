@@ -14,9 +14,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// fakeRepoSettingsStore is a minimal, in-memory stand-in for storage/repos.GitRepoSettingsRepo,
-// the same "closures over a plain map" shape registry_test.go's own fakes already use elsewhere in
-// this chapter.
+// fakeRepoSettingsStore is a minimal, in-memory stand-in for storage/repos.GitRepoSettingsRepo, the
+// same "closures over a plain map" shape registry_test.go's own fakes already use elsewhere in this
+// chapter.
 type fakeRepoSettingsStore struct {
 	rows map[string]model.GitRepoSettings
 }
@@ -73,7 +73,7 @@ func newTestRouter() (*Router, *gitsession.Registry) {
 }
 
 // TestRepoSettings_GetSetRoundTrip proves repoSettings.get/set thread a real patch through to
-// storage and back, including the seven-key snapshot shape (D4).
+// storage and back, including the seven-key snapshot shape.
 func TestRepoSettings_GetSetRoundTrip(t *testing.T) {
 	router, _ := newTestRouter()
 	conn := gitsession.NewConn("conn-1", "client-1", "label", nil)
@@ -107,13 +107,12 @@ func TestRepoSettings_GetSetRoundTrip(t *testing.T) {
 	}
 }
 
-// TestRepoSettings_DecomposedRepoIDReadsBackTheComposedlyWrittenRow is a regression guard:
-// every other repo-keyed handler normalizes repoId to NFC before use, but repoSettings.get/set
-// didn't — RepoEntry.RepoSettings() reads by Summary.RepoID, which IS NFC-normalized
-// internally, so a client writing under a decomposed spelling and reading back under the composed
-// one (or vice versa) used to see two entirely different storage rows. The emitted
-// repoSettings.changed event must also echo the normalized spelling, matching repo.changed's own
-// always-NFC convention elsewhere.
+// TestRepoSettings_DecomposedRepoIDReadsBackTheComposedlyWrittenRow is a regression guard: every
+// other repo-keyed handler normalizes repoId to NFC before use, but repoSettings.get/set didn't —
+// RepoEntry.RepoSettings() reads by Summary.RepoID, which IS NFC-normalized internally, so a client
+// writing under a decomposed spelling and reading back under the composed one (or vice versa) used
+// to see two entirely different storage rows. The emitted repoSettings.changed event must also echo
+// the normalized spelling, matching repo.changed's own always-NFC convention elsewhere.
 func TestRepoSettings_DecomposedRepoIDReadsBackTheComposedlyWrittenRow(t *testing.T) {
 	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"
 	composedE := string([]byte{0xc3, 0xa9})         // U+00E9, composed "é"
@@ -268,10 +267,6 @@ func TestRepoSettings_ChangedEventReachesEveryConnection(t *testing.T) {
 		t.Fatalf("repoSettings.set via connA: %v", err)
 	}
 
-	// G32 round-3 architecture/security review, finding #5: each connection's own delivery now runs
-	// on a dedicated forwarding goroutine, decoupled from repoSettings.set's own caller — never
-	// synchronous the way notify.Emitter.Emit's own subscriber callback still is — so this poll is
-	// no longer merely defensive, it is load-bearing.
 	deadline := time.Now().Add(time.Second)
 	for len(gotA.snapshot()) == 0 || len(gotB.snapshot()) == 0 {
 		if time.Now().After(deadline) {
@@ -287,8 +282,8 @@ func TestRepoSettings_ChangedEventReachesEveryConnection(t *testing.T) {
 		t.Fatalf("connB received %v, want exactly one repoSettings.changed with graphScope=head (fanned out even though connB never opened repo A)", b)
 	}
 
-	// §3.18's own "via EITHER one's repoSettings.set" — the reverse direction, B setting on a
-	// third repo, must fan out to both connections too, not only the direction proven above.
+	// "via EITHER one's repoSettings.set" — the reverse direction, B setting on a third repo,
+	// must fan out to both connections too, not only the direction proven above.
 	gotA.reset()
 	gotB.reset()
 	if _, err := handlersB.Request(context.Background(), "repoSettings.set", []byte(`{
@@ -373,7 +368,7 @@ func TestRepoSettings_WedgedConnectionDoesNotBlockOthers(t *testing.T) {
 	}
 }
 
-// P172: no connection can set the git path over the wire.
+// : no connection can set the git path over the wire.
 func TestSettingsSetGitPath_IsNotAMethod(t *testing.T) {
 	router, _ := newTestRouter()
 	conn := gitsession.NewConn("conn-a", "client-a", "label-a", nil)
@@ -385,7 +380,7 @@ func TestSettingsSetGitPath_IsNotAMethod(t *testing.T) {
 	}
 }
 
-// P172: a socket client never writes the prepare script — the whole patch is refused, nothing is
+// : a socket client never writes the prepare script — the whole patch is refused, nothing is
 // stored and no event fans out.
 func TestRepoSettings_PrepareScriptIsRefusedFromTheWire(t *testing.T) {
 	for name, patch := range map[string]string{

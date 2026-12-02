@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 )
 
-// --- opSlot: D24's own ≤1-slot concurrency matrix -----------------------------------------
+// --- opSlot: own ≤1-slot concurrency matrix -----------------------------------------
 
 func TestRemoteOpSlot_SecondClaimIsRefused(t *testing.T) {
 	t.Parallel()
@@ -41,7 +41,7 @@ func TestRemoteOpSlot_CancelOnNonKillablePhaseReportsFalseAndNeverCancels(t *tes
 	var s opSlot
 	cancelled := false
 	s.claim("push", func() { cancelled = true }, false)
-	// killable defaults to false on claim (push's own default — never killable, D19).
+	// killable defaults to false on claim (push's own default — never killable,).
 	if s.tryCancel() {
 		t.Fatal("cancelling a non-killable phase must report false")
 	}
@@ -166,11 +166,9 @@ func TestPushPreflight_DifferentlyNamedUpstreamIsNotWouldSetUpstream(t *testing.
 }
 
 // TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName is the regression proof, a
-// security-relevant force-push bypass (the bug and its fix both sit at this exact boundary).
-// Before the fix, RunRemote's protected-branch gate matched/confirmed against params.Branch, the
-// LOCAL branch name — but a force-push lands on resolveUpstreamRemoteBranch's result, which can
-// differ. A local "feat" tracking a protected "origin/main" upstream slipped past the gate
-// entirely: MatchProtectedBranch never saw "main", so any (or no) confirmation matched by omission.
+// security-relevant force-push bypass (the bug and its fix both sit at this exact boundary). A
+// local "feat" tracking a protected "origin/main" upstream slipped past the gate entirely:
+// MatchProtectedBranch never saw "main", so any (or no) confirmation matched by omission.
 func TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -235,9 +233,9 @@ func TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName(t *testing.T) {
 	}
 }
 
-// TestPushPreflight_ProtectedByChecksUpstreamName is P108 Part 15 F1's own second regression proof:
-// PushPreflight's ClassifyPushInput.Branch had the identical local-vs-upstream bug — a differently
-// named upstream's protection never surfaced in the preflight's own protectedBy field.
+// TestPushPreflight_ProtectedByChecksUpstreamName is F1's own second regression proof:
+// PushPreflight's ClassifyPushInput.Branch had the identical local-vs-upstream bug — a
+// differently named upstream's protection never surfaced in the preflight's own protectedBy field.
 func TestPushPreflight_ProtectedByChecksUpstreamName(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -320,9 +318,7 @@ func runGitStackOutput(t *testing.T, dir string, args ...string) string {
 
 // TestRunRemote_Pull_BranchChangedIsDetectedInsideTheWrite is the regression proof: the "is the
 // pulled branch still checked out" re-check now runs fresh, INSIDE Repo.Write, immediately before
-// the merge/rebase spawns -- not before Repo.Write is even acquired. Confirms the refactor still
-// catches "the checked-out branch changed" and reports BranchChanged rather than silently merging
-// into whatever is checked out now.
+// the merge/rebase spawns -- not before Repo.Write is even acquired.
 func TestRunRemote_Pull_BranchChangedIsDetectedInsideTheWrite(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)

@@ -11,14 +11,14 @@ import "github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/por
 type Reason string
 
 const (
-	// ReasonUpstream is §6.8 step 1: the branch's upstream, and it names a different branch.
+	// ReasonUpstream is step 1: the branch's upstream, and it names a different branch.
 	ReasonUpstream Reason = "upstream"
-	// ReasonDefaultBranch is §6.8 step 2: origin/HEAD, or the first existing baseCandidates member.
+	// ReasonDefaultBranch is step 2: origin/HEAD, or the first existing baseCandidates member.
 	ReasonDefaultBranch Reason = "defaultBranch"
 	// ReasonOverride: the user picked it from the header picker — never returned by ResolveBase
 	// itself; gitsession's own orchestration substitutes it when an explicit base is supplied.
 	ReasonOverride Reason = "override"
-	// ReasonNone is §6.8 step 3: nothing detected. Base is nil and no walk is opened.
+	// ReasonNone is step 3: nothing detected. Base is nil and no walk is opened.
 	ReasonNone Reason = "none"
 )
 
@@ -31,8 +31,8 @@ type Candidate struct {
 	Reason Reason `json:"reason"`
 }
 
-// RangeState is contract.ts's ReviewRangeState union. CommitCount is present only for "ready"
-// (G4 D5's absent-vs-null rule) — exactly what omitempty on a *int reproduces.
+// RangeState is contract.ts's ReviewRangeState union. CommitCount is present only for "ready" (G4
+// absent-vs-null rule) — exactly what omitempty on a *int reproduces.
 type RangeState struct {
 	Kind        string `json:"kind"` // "ready" | "empty" | "unrelated" | "ask"
 	CommitCount *int   `json:"commitCount,omitempty"`
@@ -70,7 +70,7 @@ type Core struct {
 }
 
 // DefaultBaseCandidates mirrors SETTINGS' own kiraSpace.review.baseCandidates default — the
-// server's own fallback for a raw socket client with no settings snapshot to inject from (D1).
+// server's own fallback for a raw socket client with no settings snapshot to inject from.
 var DefaultBaseCandidates = []string{"main", "master"}
 
 // bareUpstreamName strips every namespace prefix AND the remote name: "refs/heads/main" ->

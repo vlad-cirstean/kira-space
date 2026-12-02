@@ -9,9 +9,7 @@ import (
 )
 
 // GitHub rejects a whole request over an invalid document (differing-argument field merges,
-// nullability conflicts), and fixture-fed tests never see that. Validate against GitHub's published
-// schema; refresh testdata/github-schema.docs.graphql from
-// https://docs.github.com/public/fpt/schema.docs.graphql.
+// nullability conflicts), and fixture-fed tests never see that.
 func TestGraphQLDocumentsValidate(t *testing.T) {
 	src, err := os.ReadFile("testdata/github-schema.docs.graphql")
 	if err != nil {

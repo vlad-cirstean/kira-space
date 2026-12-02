@@ -56,7 +56,7 @@ func StashApplyArgs(sha string, restoreIndex bool) []string {
 
 // StashPopArgs builds `stash pop [--index] stash@{<index>}` — pop REFUSES a raw sha (probe 8), so
 // this addresses by stack position; the caller verifies `rev-parse stash@{index} == sha`
-// immediately before this runs (D6's own reclassification step reuses that same read).
+// immediately before this runs (own reclassification step reuses that same read).
 func StashPopArgs(index int, restoreIndex bool) []string {
 	args := []string{"stash", "pop"}
 	if restoreIndex {

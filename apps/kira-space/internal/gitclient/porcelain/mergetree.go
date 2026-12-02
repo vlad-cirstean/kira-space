@@ -43,15 +43,14 @@ func splitNULTerminated(raw []byte) []string {
 	return parts
 }
 
-// ParseMergeTreeOutput parses MergeTreeArgs' own NUL-framed stdout (-z, not the default LF
-// framing a conflicted path can come back C-quoted under), gated on exitCode: 0 or 1 only,
-// anything else is the caller's own error to classify, never this parser's.
-//
-// The stream (probed against real git 2.43.0, git 2.38+'s own -z shape): <treeID>\0, then the
-// CONFLICTED paths only (never every changed path — confirmed: a clean auto-merge's own paths
-// section is empty even though it still carries an informational message below), each \0-
-// terminated, the list ending with one extra empty \0 entry (so an empty list is just that lone
-// terminator); then zero or more informational/conflict messages, each shaped
+// ParseMergeTreeOutput parses MergeTreeArgs' own NUL-framed stdout (-z, not the default LF framing
+// a conflicted path can come back C-quoted under), gated on exitCode: 0 or 1 only, anything else is
+// the caller's own error to classify, never this parser's. The stream (probed against real git
+// 2.43.0, git 2.38+'s own -z shape): <treeID>\0, then the CONFLICTED paths only (never every
+// changed path — confirmed: a clean auto-merge's own paths section is empty even though it still
+// carries an informational message below), each \0- terminated, the list ending with one extra
+// empty \0 entry (so an empty list is just that lone terminator); then zero or more
+// informational/conflict messages, each shaped
 // <pathCount>\0<path1>\0...<pathN>\0<category>\0<message>\0 — message's own trailing "\n" kept
 // verbatim, since its own text can itself span multiple real lines.
 func ParseMergeTreeOutput(stdout []byte, exitCode int) (MergePrediction, error) {

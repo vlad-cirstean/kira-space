@@ -1,7 +1,7 @@
 package gitstore
 
 // Interner assigns each distinct string a stable, insertion-order uint32 id — the packer's own
-// dictionary (ported from commitStore.ts's intern.ts).
+// dictionary.
 type Interner struct {
 	ids    map[string]uint32
 	values []string
@@ -26,9 +26,9 @@ func (in *Interner) Intern(s string) uint32 {
 // Size is the number of distinct strings interned so far — the next id ValuesFrom would find.
 func (in *Interner) Size() int { return len(in.values) }
 
-// ValuesFrom returns the dictionary delta from base (inclusive) through the interner's current
-// size — only the strings interned since base, never the whole dictionary (D12/upstream W3): a
-// chunk's dictionary field is a delta keyed by dictionaryBase, not a running cursor.
+// ValuesFrom returns the dictionary delta from base (inclusive) through the interner's current size
+// — only the strings interned since base, never the whole dictionary (/upstream W3): a chunk's
+// dictionary field is a delta keyed by dictionaryBase, not a running cursor.
 func (in *Interner) ValuesFrom(base int) []string {
 	if base < 0 {
 		base = 0

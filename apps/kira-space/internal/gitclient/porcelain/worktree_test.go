@@ -116,7 +116,7 @@ func TestParseWorktreeList_NewlineInPath(t *testing.T) {
 }
 
 // TestParseWorktreeList_UnknownAttributeIgnored: a future git version's own new attribute line must
-// never abort parsing or be misfiled onto an adjacent field (D1's own WorktreeEntry doc comment).
+// never abort parsing or be misfiled onto an adjacent field (own WorktreeEntry doc comment).
 func TestParseWorktreeList_UnknownAttributeIgnored(t *testing.T) {
 	t.Parallel()
 	raw := nul(
@@ -156,10 +156,9 @@ func TestParseWorktreeList_TruncatedInput(t *testing.T) {
 	}
 }
 
-// TestParseWorktreeList_PathComposesToNFC is the tier-1 positive: `worktree` is an
-// absolute directory path, so a decomposed spelling in git's own output must come back composed.
-// Byte literals only -- no test here depends on the host filesystem's own normalization
-// behaviour.
+// TestParseWorktreeList_PathComposesToNFC is the tier-1 positive: `worktree` is an absolute
+// directory path, so a decomposed spelling in git's own output must come back composed. Byte
+// literals only -- no test here depends on the host filesystem's own normalization behaviour.
 func TestParseWorktreeList_PathComposesToNFC(t *testing.T) {
 	t.Parallel()
 	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"

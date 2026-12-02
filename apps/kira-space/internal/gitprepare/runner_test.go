@@ -11,7 +11,7 @@ import (
 
 // These tests exercise the real osRunner against the system's own /bin/sh — this package's own
 // production seam (unlike gitsession, which fakes gitprepare.Runner entirely and never spawns a
-// real shell in its own test suite, D18).
+// real shell in its own test suite,).
 
 func TestRun_ExitCodeAndStdout(t *testing.T) {
 	dir := t.TempDir()
@@ -75,8 +75,8 @@ func TestRun_EnvIsExactlySpecEnv(t *testing.T) {
 	}
 }
 
-// TestRun_StdinClosed proves D12's "stdin closed, never a pty" — a script that tries to read a
-// line from stdin gets EOF immediately rather than hanging.
+// TestRun_StdinClosed proves "stdin closed, never a pty" — a script that tries to read a line
+// from stdin gets EOF immediately rather than hanging.
 func TestRun_StdinClosed(t *testing.T) {
 	dir := t.TempDir()
 	done := make(chan struct{})

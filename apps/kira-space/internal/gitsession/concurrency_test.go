@@ -13,15 +13,12 @@ import (
 )
 
 // This file is the concurrency tier: every test here is designed to fail only for a concurrency
-// reason (ordering, a lost release, a double-close, a race on shared state) and is run at
-// `-race -count=10` by name (every test here begins TestConcurrent, the filter). Each of the first
-// several reproduces one of the findings on the pre-fix tree — the exact pre-fix output is quoted
-// in its own comment so a future reader can tell a regression test from a speculative one.
+// reason (ordering, a lost release, a double-close, a race on shared state) and is run at `-race
+// -count=10` by name (every test here begins TestConcurrent, the filter).
 
 // TestConcurrent_OpenAfterCloseIsARelease is the deterministic ordering: Close() then Open() for
 // the same connection must release rather than store the ref Open takes, and the caller still gets
-// a correct summary back. On the pre-fix tree this leaves refs=1 forever (the probe: "after
-// Close-then-Open: entry present=true refs=1 heldLen=1").
+// a correct summary back.
 func TestConcurrent_OpenAfterCloseIsARelease(t *testing.T) {
 	reg := newTestRegistry()
 	reg.LingerFor = time.Hour
@@ -220,10 +217,9 @@ func TestConcurrent_SubscribeSameConnNeverOrphansTheWinner(t *testing.T) {
 	}
 }
 
-// TestConcurrent_CatFileAfterTeardownIsRefused is the probe: CatFile() after teardown must
-// return nil (never a live, unmemoised session nothing will ever close) so its callers can refuse
-// with ErrRepoTornDown instead of leaking a `cat-file --batch` pair. On the pre-fix tree this
-// returns a fresh, live session every time.
+// TestConcurrent_CatFileAfterTeardownIsRefused is the probe: CatFile() after teardown must return
+// nil (never a live, unmemoised session nothing will ever close) so its callers can refuse with
+// ErrRepoTornDown instead of leaking a `cat-file --batch` pair.
 func TestConcurrent_CatFileAfterTeardownIsRefused(t *testing.T) {
 	reg := newTestRegistry()
 	entry, _, err := reg.Acquire(context.Background(), "/usr/bin/git", "/repo")
@@ -295,7 +291,7 @@ func TestConcurrent_AutoFetchArmsOnOpen(t *testing.T) {
 		t.Fatal("a second Open on an already-armed entry armed a NEW timer")
 	}
 
-	// A `disabled` entry (a real fetch failure already killed its timer, G7 D23) must never be
+	// A `disabled` entry (a real fetch failure already killed its timer, G7) must never be
 	// resurrected by a later Open.
 	entry.disableAutoFetch()
 	c4 := NewConn("c4", "client-4", "label-4", func(string, any) {})
@@ -310,11 +306,9 @@ func TestConcurrent_AutoFetchArmsOnOpen(t *testing.T) {
 	}
 }
 
-// TestConcurrent_RemoteOpSlotAdmitsExactlyOne is the pin: opSlot.claim is a
-// mutex-guarded CAS, and the existing gitflow coverage already drives it with a
-// genuinely in-flight op — what nothing exercises is N goroutines calling claim at the SAME
-// instant. Already correct today; this locks it in under real concurrency rather than a sequential
-// fake.
+// TestConcurrent_RemoteOpSlotAdmitsExactlyOne is the pin: opSlot.claim is a mutex-guarded CAS, and
+// the existing gitflow coverage already drives it with a genuinely in-flight op — what nothing
+// exercises is N goroutines calling claim at the SAME instant.
 func TestConcurrent_RemoteOpSlotAdmitsExactlyOne(t *testing.T) {
 	var slot opSlot
 	const n = 16

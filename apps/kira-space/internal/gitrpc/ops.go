@@ -27,9 +27,9 @@ func (r *Router) handleOpRun(ctx context.Context, c *gitsession.Conn, params jso
 			if err != nil {
 				var unserved gitsession.ErrUnservedOpKind
 				if errors.As(err, &unserved) {
-					// D5: an unserved kind names itself in the error, never a stub and never a
-					// silent success — the same E_UNKNOWN_METHOD code the router already answers
-					// with for a method it does not serve at all.
+					// an unserved kind names itself in the error, never a stub and never a silent
+					// success — the same E_UNKNOWN_METHOD code the router already answers with
+					// for a method it does not serve at all.
 					return gitsession.OpResult{}, ipcerr.T(ipcerr.CodeUnknownMethod, "backend.space.gitrpc.unknownMethod.body", map[string]string{"method": "op.run " + unserved.Kind})
 				}
 				// validOpArg's refusals (ops.go) are client input errors, never a git spawn

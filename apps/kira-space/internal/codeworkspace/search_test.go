@@ -142,10 +142,9 @@ func TestBuildPreview_CutsOnRuneBoundaries(t *testing.T) {
 	}
 }
 
-// TestScanFile_ZeroWidthPatternTerminates is the one genuine trap in the scan loop: a
-// zero-width match (here, "x*" against a line with no 'x' at all) must advance by one byte rather
-// than looping forever at the same position. This test's own failure mode, if the rule regressed,
-// is a hang, not a wrong answer.
+// TestScanFile_ZeroWidthPatternTerminates is the one genuine trap in the scan loop: a zero-width
+// match (here, "x*" against a line with no 'x' at all) must advance by one byte rather than looping
+// forever at the same position.
 func TestScanFile_ZeroWidthPatternTerminates(t *testing.T) {
 	matches, truncated, skipped := scanContent(t, []byte("abc\n"),
 		SearchRequest{Query: "x*", Regex: true, CaseSensitive: true})
@@ -190,10 +189,9 @@ func TestScanFile_NULInFirst8KiBIsBinary(t *testing.T) {
 	}
 }
 
-// TestScanFile_NULOnlyOnMatchLineDropsWholeFile: a file whose first 8 KiB is plain ASCII
-// (so the sniff passes it as text) but whose body later contains a NUL on a line that would
-// otherwise be a match must be dropped whole — including a match already collected earlier in the
-// same file.
+// TestScanFile_NULOnlyOnMatchLineDropsWholeFile: a file whose first 8 KiB is plain ASCII (so the
+// sniff passes it as text) but whose body later contains a NUL on a line that would otherwise be a
+// match must be dropped whole — including a match already collected earlier in the same file.
 func TestScanFile_NULOnlyOnMatchLineDropsWholeFile(t *testing.T) {
 	var b strings.Builder
 	b.WriteString("TARGET early match\n")
@@ -217,8 +215,8 @@ func TestScanFile_LineOverMaxLengthSkipsWholeFile(t *testing.T) {
 	}
 }
 
-// TestScanFile_RegexAnchorsPerLine is D5: ^ and $ anchor to each line, never to the whole file —
-// a match spanning a line boundary is out of scope by construction, since the scanner hands the
+// TestScanFile_RegexAnchorsPerLine is ^ and $ anchor to each line, never to the whole file — a
+// match spanning a line boundary is out of scope by construction, since the scanner hands the
 // matcher one line at a time.
 func TestScanFile_RegexAnchorsPerLine(t *testing.T) {
 	matches, _, skipped := scanContent(t, []byte("abc\nxabcx\nabc\n"),
@@ -234,11 +232,8 @@ func TestScanFile_RegexAnchorsPerLine(t *testing.T) {
 	}
 }
 
-// TestScanFile_RegexAnchorsWithinLine: ^ must anchor to the real start of the line even
-// past an earlier match on that same line, not to wherever the previous match happened to end. The
-// old find-and-reslice loop re-sliced the line at each match's end and re-ran the regex against
-// that slice, which made "^" look true again at the slice's own start — wrongly reporting two
-// matches of "^import" against "importimport" instead of one.
+// TestScanFile_RegexAnchorsWithinLine: ^ must anchor to the real start of the line even past an
+// earlier match on that same line, not to wherever the previous match happened to end.
 func TestScanFile_RegexAnchorsWithinLine(t *testing.T) {
 	matches, _, skipped := scanContent(t, []byte("importimport\n"),
 		SearchRequest{Query: "^import", Regex: true, CaseSensitive: true})
@@ -253,11 +248,10 @@ func TestScanFile_RegexAnchorsWithinLine(t *testing.T) {
 	}
 }
 
-// TestScanFile_WordBoundaryWithinLine: the same re-slicing bug made a `\b`
-// alternative in the pattern falsely match mid-word, since the reslice presented a false "start of
-// line" as a false word boundary too. "bar|\bfoo" against "barfoo foo" must match only the real
-// "bar" at the start and the real, boundary-preceded "foo" at the end — never the "foo" embedded
-// inside "barfoo".
+// TestScanFile_WordBoundaryWithinLine: the same re-slicing bug made a `\b` alternative in the
+// pattern falsely match mid-word, since the reslice presented a false "start of line" as a false
+// word boundary too. "bar|\bfoo" against "barfoo foo" must match only the real "bar" at the start
+// and the real, boundary-preceded "foo" at the end — never the "foo" embedded inside "barfoo".
 func TestScanFile_WordBoundaryWithinLine(t *testing.T) {
 	matches, _, skipped := scanContent(t, []byte("barfoo foo\n"),
 		SearchRequest{Query: `bar|\bfoo`, Regex: true, CaseSensitive: true})

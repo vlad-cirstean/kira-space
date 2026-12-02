@@ -10,11 +10,7 @@ import (
 // Sync without an update time. Azure DevOps stamps no "updated" on a pull request, so Page orders
 // by pull request id, which is creation order, and ChangeRequest.UpdatedAt is the creation time:
 // the delta walk stops at the first pull request older than its watermark, so every pull request
-// created since the last run is above it and none is missed. State, head, review and checks
-// changes of an open pull request come from Checks, which crsync runs for every open row on its
-// sweep. A listing carries no policy results (one spawn per pull request), so Page marks an open
-// pull request EXPECTED, which crsync refreshes on its next focused pending pass. A pull request that left active is read by id and its new state stored. An abandoned pull
-// request that is reactivated stays closed in the index until a re-backfill.
+// created since the last run is above it and none is missed.
 
 // Page reads pull requests, closed ones included, newest created first. cursor is the skip offset.
 func (p *Provider) Page(ctx context.Context, r githost.Repo, cursor string, first int) (githost.ChangeRequestPage, githost.Status) {

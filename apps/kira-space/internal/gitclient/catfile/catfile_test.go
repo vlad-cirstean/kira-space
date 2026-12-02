@@ -17,7 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// skipWithoutGit is testx.SkipWithoutGit (P107 I2-28).
+// skipWithoutGit is testx.SkipWithoutGit ( I2-28).
 var skipWithoutGit = testx.SkipWithoutGit
 
 func initRepo(t *testing.T) string {
@@ -217,7 +217,7 @@ func (r batchOnlyPanicRunner) Start(ctx context.Context, gitPath string, spec gi
 	return r.real.Start(ctx, gitPath, spec)
 }
 
-// TestSession_ReadOneShot_NewlinePath is D10's own new case: a path containing a newline cannot be
+// TestSession_ReadOneShot_NewlinePath is own new case: a path containing a newline cannot be
 // expressed in the batch protocol at all (one request per line), so it must resolve through the
 // one-shot `git show` fallback instead.
 func TestSession_ReadOneShot_NewlinePath(t *testing.T) {
@@ -477,12 +477,11 @@ func TestSession_KilledProcess_FailsQueuedRequestsRatherThanHanging(t *testing.T
 
 // TestSession_CheckMany_LargeBatchDoesNotDeadlock is the regression proof: CheckMany used to write
 // its entire batch to the child's stdin before reading a single response line back. Past roughly a
-// thousand-plus revs, the child's own stdout pipe back to us fills (nothing has started draining
-// it yet) and git blocks writing further responses; our own write to its stdin then blocks too,
-// since git has stopped reading it —
-// deadlock, forever, with no ctx on this path to time it out. A real `git cat-file --batch-check`
-// process is used (not a fake): the pipe buffers this depends on are a real OS/kernel property,
-// not something a fake reader/writer would reproduce.
+// thousand-plus revs, the child's own stdout pipe back to us fills (nothing has started draining it
+// yet) and git blocks writing further responses; our own write to its stdin then blocks too, since
+// git has stopped reading it — deadlock, forever, with no ctx on this path to time it out. A real
+// `git cat-file --batch-check` process is used (not a fake): the pipe buffers this depends on are a
+// real OS/kernel property, not something a fake reader/writer would reproduce.
 func TestSession_CheckMany_LargeBatchDoesNotDeadlock(t *testing.T) {
 	skipWithoutGit(t)
 	dir := initRepo(t)
@@ -568,12 +567,11 @@ func (r *f8Runner) Start(ctx context.Context, gitPath string, spec gitclient.Spe
 	return r.proc, nil
 }
 
-// TestSession_CheckMany_RespErrDoesNotDeadlockOnBlockedWrite is the regression guard: on a
-// respErr, requestPipelined must call fail() (closing stdin, unblocking the writer) BEFORE
-// draining writeErrCh — waiting on writeErrCh first, as it used to, deadlocks this call itself
-// whenever the writer goroutine is stuck on a full stdin pipe at the same moment readResp fails,
-// wedging the persistent process's own mutex (and every later Check/Read queued behind it)
-// forever.
+// TestSession_CheckMany_RespErrDoesNotDeadlockOnBlockedWrite is the regression guard: on a respErr,
+// requestPipelined must call fail() (closing stdin, unblocking the writer) BEFORE draining
+// writeErrCh — waiting on writeErrCh first, as it used to, deadlocks this call itself whenever
+// the writer goroutine is stuck on a full stdin pipe at the same moment readResp fails, wedging the
+// persistent process's own mutex (and every later Check/Read queued behind it) forever.
 func TestSession_CheckMany_RespErrDoesNotDeadlockOnBlockedWrite(t *testing.T) {
 	runner := &f8Runner{proc: &f8Process{unblock: make(chan struct{})}}
 	sess := catfile.NewSession(catfile.Deps{Runner: runner, GitPath: "git", Dir: "."}, 0)

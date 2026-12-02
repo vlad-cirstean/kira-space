@@ -7,7 +7,7 @@ import (
 	"unicode/utf8"
 )
 
-// ShowMetadataArgs is commit.detail's first spawn (D8): the log walk's own format, so its parser
+// ShowMetadataArgs is commit.detail's first spawn: the log walk's own format, so its parser
 // (ParseLogRecord) is exactly the one that already exists — F6, resolved.
 func ShowMetadataArgs(sha string) []string {
 	return []string{"show", "-s", "--decorate=full", "-z", "--format=" + LogFormat, sha, "--"}
@@ -43,8 +43,8 @@ type CommitTrailer struct {
 }
 
 // CommitDetail is commit.detail's own wire result — structurally matches @kira/git-ipc's
-// 'commit.detail' result field for field (D5). Files is ParseNameStatusRecords' output, always
-// in --name-status order (D17).
+// 'commit.detail' result field for field. Files is ParseNameStatusRecords' output, always in
+// --name-status order.
 type CommitDetail struct {
 	SHA         string          `json:"sha"`
 	Parents     []string        `json:"parents"`
@@ -127,7 +127,7 @@ func SplitTrailerBlock(body string, trailers []CommitTrailer) string {
 
 // ParseShowBodyAndSignature parses ShowBodyAndSignatureArgs' own raw `-z`-terminated record:
 // signature status/signer, structured trailers, and body with its trailer paragraph already
-// removed (D9).
+// removed.
 func ParseShowBodyAndSignature(raw []byte) (CommitSignature, []CommitTrailer, string, error) {
 	fields, err := splitOneNULRecord(raw, bodyAndSignatureFieldCount)
 	if err != nil {

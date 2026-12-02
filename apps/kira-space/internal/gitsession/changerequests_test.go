@@ -18,7 +18,7 @@ import (
 )
 
 // githubRemoteRunner wraps identifyRunner (registry_test.go, same package) so a fake-git repo also
-// answers `git remote get-url origin` — the ONE git spawn G24 D15 ever needs — with a stubbed
+// answers `git remote get-url origin` — the ONE git spawn G24 ever needs — with a stubbed
 // GitHub URL, with no filesystem behind it.
 type githubRemoteRunner struct{ url string }
 
@@ -368,15 +368,13 @@ func TestResolveBranchPr_NeverPurgesOnOpen(t *testing.T) {
 	}
 }
 
-// ResolveBranchChangeRequest used to read the snapshot cache
-// (snapshotGet) but never called ensureSnapshot, the one thing that populates it —
-// ensureSnapshot had zero callers anywhere in the tree. So on a cold cache, resolving N different
-// branches cost N separate `gh api` calls (one full subprocess spawn each) instead of the ONE
-// bulk repo-wide fetch. This proves the fix: the first resolve pays the
-// one-time Discovery probe plus the one bulk fetch (three gh runner invocations total, matching
-// TestOpenPulls_ArgvGoldenAndEarlyStop's own golden argv — page 1 alone, since three entries is
-// well under per_page); every OTHER branch resolved after that costs ZERO further gh runner
-// invocations, served entirely from the now-warm snapshot.
+// ResolveBranchChangeRequest used to read the snapshot cache (snapshotGet) but never called
+// ensureSnapshot, the one thing that populates it — ensureSnapshot had zero callers anywhere in
+// the tree. This proves the fix: the first resolve pays the one-time Discovery probe plus the one
+// bulk fetch (three gh runner invocations total, matching TestOpenPulls_ArgvGoldenAndEarlyStop's
+// own golden argv — page 1 alone, since three entries is well under per_page); every OTHER branch
+// resolved after that costs ZERO further gh runner invocations, served entirely from the now-warm
+// snapshot.
 func TestResolveBranchPr_ColdCacheCostsOneBulkFetchForManyBranches(t *testing.T) {
 	t.Parallel()
 	f := newGhTestFixture(t, "https://github.com/acme/widgets.git")
@@ -490,9 +488,8 @@ func TestResolveCommitPr_NonGitHubRemoteNeverSpawns(t *testing.T) {
 // call whose path is the repo-wide open-PR snapshot's own (`pulls?state=open`) is counted; the
 // FIRST one to arrive blocks on release until the test lets it through, so the test can reliably
 // get many goroutines racing ensureSnapshot's own cache-miss branch at once before any of them
-// finishes — a second (bug-reproducing) call to this same endpoint would return
-// immediately rather than blocking, so it shows up as an extra count rather than a deadlock.
-// Every other call (the discovery probes) answers immediately, unthrottled.
+// finishes — a second (bug-reproducing) call to this same endpoint would return immediately
+// rather than blocking, so it shows up as an extra count rather than a deadlock.
 type singleFlightGhRunner struct {
 	mu            sync.Mutex
 	snapshotCalls int
@@ -530,9 +527,9 @@ func (r *singleFlightGhRunner) snapshotCallCount() int {
 
 // TestEnsureSnapshot_SingleFlightOnColdCache is G32 round-3 performance review, finding #6's own
 // regression proof: PR_ENSURE_SNAPSHOT_CONCURRENCY (packages/git-ui/src/state/pr.ts) fires up to 6
-// concurrent branch.resolveChangeRequest RPCs at once to warm a branch picker on a cold cache. Before
-// claimSnapshotFetch/finishSnapshotFetch existed, ensureSnapshot's own cache-miss branch had no
-// coordination between concurrent callers at all, so all 6 independently ran their own full
+// concurrent branch.resolveChangeRequest RPCs at once to warm a branch picker on a cold cache.
+// Before claimSnapshotFetch/finishSnapshotFetch existed, ensureSnapshot's own cache-miss branch had
+// no coordination between concurrent callers at all, so all 6 independently ran their own full
 // OpenPulls fetch. This fires 6 concurrent ensureSnapshot calls, holds the first real fetch open
 // until every goroutine has had a chance to reach the cache-miss branch, then releases it — and
 // asserts the gh runner's own snapshot endpoint was reached exactly once, with every caller still

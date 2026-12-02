@@ -36,8 +36,8 @@ type Session struct {
 	catfile *catfile.Session
 	closed  bool
 
-	// searchCancel is C7 D8's own one-in-flight-per-workspace state: beginSearch cancels whatever
-	// this workspace's previous search was running, under the same mutex as every other field here.
+	// searchCancel is C7 own one-in-flight-per-workspace state: beginSearch cancels whatever this
+	// workspace's previous search was running, under the same mutex as every other field here.
 	searchCancel context.CancelFunc
 
 	closeOnce sync.Once
@@ -79,10 +79,9 @@ func (r *Registry) Open(repoID, root string, runner gitclient.Runner, gitPath st
 	return s
 }
 
-// Peek returns repoID's own live session, or nil if none is open — CancelSearch's own
-// accessor: stopping a search must never create a session the way Open's normal fallback would,
-// and must not depend on git being reachable right now the way every read path's own availability
-// check does.
+// Peek returns repoID's own live session, or nil if none is open — CancelSearch's own accessor:
+// stopping a search must never create a session the way Open's normal fallback would, and must not
+// depend on git being reachable right now the way every read path's own availability check does.
 func (r *Registry) Peek(repoID string) *Session {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -118,8 +117,7 @@ func (r *Registry) CloseAll() {
 
 // catfileSession lazily constructs this session's own catfile.Session on first use (diff.go's own
 // HEAD-side reader) — a workspace that never opens a diff tab never pays for the two extra
-// processes. Returns ErrSessionClosed once Close has run rather than building a pair nothing
-// will ever stop.
+// processes.
 func (s *Session) catfileSession() (*catfile.Session, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -157,17 +155,16 @@ func (s *Session) Close() {
 
 // BeginSearch cancels this workspace's previous search, if any (one in flight per workspace —
 // starting a new one is by construction the only way a user's single query box can mean "stop the
-// old one and run this instead"), and returns the context the new one runs under.
-// Rooted at context.Background(), not any per-call ctx: StartSearch's own bound call returns long
-// before a full-worktree scan finishes, so the search must outlive it — CancelSearch and
-// Session.Close are the only two ways this context ever ends. Exported (internal/bridge — a
-// separate package — is its one caller alongside Close, so it must be).
-//
-// On a session Close already ran on, returns an already-cancelled context instead of
-// installing a live searchCancel — codeworkspace.Search then sees ctx.Err() == context.Canceled
-// immediately, the same clean "user stopped it" path StartSearch's own caller already treats a
-// real CancelSearch as, rather than running a full-worktree scan nothing can reach to cancel
-// (CancelSearch's Registry.Peek only ever sees the registry's *current* session for this id).
+// old one and run this instead"), and returns the context the new one runs under. Rooted at
+// context.Background(), not any per-call ctx: StartSearch's own bound call returns long before a
+// full-worktree scan finishes, so the search must outlive it — CancelSearch and Session.Close are
+// the only two ways this context ever ends. Exported (internal/bridge — a separate package — is
+// its one caller alongside Close, so it must be). On a session Close already ran on, returns an
+// already-cancelled context instead of installing a live searchCancel — codeworkspace.Search then
+// sees ctx.Err() == context.Canceled immediately, the same clean "user stopped it" path
+// StartSearch's own caller already treats a real CancelSearch as, rather than running a
+// full-worktree scan nothing can reach to cancel (CancelSearch's Registry.Peek only ever sees the
+// registry's *current* session for this id).
 func (s *Session) BeginSearch() context.Context {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -184,8 +181,8 @@ func (s *Session) BeginSearch() context.Context {
 }
 
 // CancelSearch stops this workspace's own in-flight search (if any) — a no-op otherwise. Takes no
-// search id (D8: the bound service's CancelSearch(workspace id) always means "stop whatever this
-// panel is running", never a specific search).
+// search id (the bound service's CancelSearch(workspace id) always means "stop whatever this panel
+// is running", never a specific search).
 func (s *Session) CancelSearch() {
 	s.mu.Lock()
 	defer s.mu.Unlock()

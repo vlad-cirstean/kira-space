@@ -50,9 +50,9 @@ func initSearchRepo(t *testing.T, commits []searchCommitSpec) string {
 	return dir
 }
 
-// TestWalkSearch_HitInNotYetLoadedTail is §3.12's first named case: Search must find a commit
-// no ReadPage has ever loaded into the store — the whole point of running an independent scan
-// rather than reading the paused logsession.
+// TestWalkSearch_HitInNotYetLoadedTail is first named case: Search must find a commit no ReadPage
+// has ever loaded into the store — the whole point of running an independent scan rather than
+// reading the paused logsession.
 func TestWalkSearch_HitInNotYetLoadedTail(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
@@ -85,8 +85,8 @@ func TestWalkSearch_HitInNotYetLoadedTail(t *testing.T) {
 	}
 }
 
-// TestWalkSearch_BodyOnlyHitOnAlreadyLoadedRow is §3.12's second named case: gitsearch.Scan reads
-// a commit's real body regardless of whether the row is already paged into the store — the
+// TestWalkSearch_BodyOnlyHitOnAlreadyLoadedRow is second named case: gitsearch.Scan reads a
+// commit's real body regardless of whether the row is already paged into the store — the
 // client-side loaded scan never can (the column store holds no bodies at all).
 func TestWalkSearch_BodyOnlyHitOnAlreadyLoadedRow(t *testing.T) {
 	t.Parallel()
@@ -161,8 +161,8 @@ func TestWalkSearch_SupersedeCancelsThePreviousScan(t *testing.T) {
 	}
 }
 
-// TestWalkSearch_ResetCancelsInFlightScan is D12's own resetLocked line: a walk rebuild (refs
-// moved, an explicit graph.refresh) must cancel any scan already reading the walk's old rev set.
+// TestWalkSearch_ResetCancelsInFlightScan is own resetLocked line: a walk rebuild (refs moved, an
+// explicit graph.refresh) must cancel any scan already reading the walk's old rev set.
 func TestWalkSearch_ResetCancelsInFlightScan(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
@@ -188,9 +188,9 @@ func TestWalkSearch_ResetCancelsInFlightScan(t *testing.T) {
 	}
 }
 
-// TestWalkSearch_RunsInsideTheReadGate is §3.12's fourth named case: Search must actually go
-// through entry.Repo.Read (the four-slot reader pool), not a direct-spawn bypass — proven here by
-// showing it blocks behind an in-progress Write and resumes once the Write releases.
+// TestWalkSearch_RunsInsideTheReadGate is fourth named case: Search must actually go through
+// entry.Repo.Read (the four-slot reader pool), not a direct-spawn bypass — proven here by showing
+// it blocks behind an in-progress Write and resumes once the Write releases.
 func TestWalkSearch_RunsInsideTheReadGate(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)

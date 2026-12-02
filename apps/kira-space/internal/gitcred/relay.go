@@ -1,5 +1,5 @@
-// Package gitcred holds every git credential prompt until a Kira Space window answers it (P178 D2,
-// P246 D13): the ADE board's carry no origin window, a native stream's carry the window it serves.
+// Package gitcred holds every git credential prompt until a Kira Space window answers it: the ADE
+// board's carry no origin window, a native stream's carry the window it serves.
 package gitcred
 
 import (
@@ -36,7 +36,7 @@ type entry struct {
 
 // Relay is a FIFO of pending prompts fanned out as ordered snapshots (notify.OrderedEmitter).
 type Relay struct {
-	// Prompts routes each pending prompt to a window and an OS notification (P246); nil routes none.
+	// Prompts routes each pending prompt to a window and an OS notification; nil routes none.
 	Prompts prompts.Sink
 
 	mu      sync.Mutex
@@ -75,8 +75,7 @@ func (r *Relay) Ask(ctx context.Context, source string, req gitaskpass.Request) 
 
 // AskFrom enqueues req, publishes it and blocks until a window answers or ctx ends. origin is the
 // window the git op came from, "" for none. It returns ("", false) for every unanswered outcome
-// (gitaskpass.Prompter's contract). Every exit removes the entry and publishes, so every window
-// closes a stale dialog.
+// (gitaskpass.Prompter's contract).
 func (r *Relay) AskFrom(ctx context.Context, origin, source string, req gitaskpass.Request) (string, bool) {
 	e := &entry{
 		prompt: Prompt{

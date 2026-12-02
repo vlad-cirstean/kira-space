@@ -10,10 +10,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// stash.list, stash.show and preflight.stashBranch
-// — thin dispatch (matching refs.go's own shape for this exact category of handler): decode
-// params, resolve c's held RepoEntry, call one RepoEntry method, marshal. All three are reads, so
-// none of them detach ctx (that's op.run's own concern, ops.go).
+// stash.list, stash.show and preflight.stashBranch — thin dispatch (matching refs.go's own shape
+// for this exact category of handler): decode params, resolve c's held RepoEntry, call one
+// RepoEntry method, marshal.
 
 func (r *Router) handleStashList(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "stash.list", params,

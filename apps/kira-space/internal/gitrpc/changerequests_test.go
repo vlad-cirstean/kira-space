@@ -18,8 +18,8 @@ import (
 )
 
 // countingGhRunner is this file's own minimal github.Runner fake (F13: no real `gh` anywhere) —
-// every invocation, of any kind, increments calls; D13's own exit criterion is a spawn count of
-// exactly 0 across six methods, then > 0 after one commit.resolveChangeRequests.
+// every invocation, of any kind, increments calls; own exit criterion is a spawn count of exactly 0
+// across six methods, then > 0 after one commit.resolveChangeRequests.
 type countingGhRunner struct{ calls int32 }
 
 func (r *countingGhRunner) Run(_ context.Context, _ string, spec github.Spec) (github.Result, error) {
@@ -170,8 +170,8 @@ func trimTrailingNLGh(s string) string {
 	return s
 }
 
-// TestBranchResolveChangeRequest_DisabledWhenProviderOff proves the settings.get-driven disabled path
-// (D16) spawns nothing at all.
+// TestBranchResolveChangeRequest_DisabledWhenProviderOff proves the settings.get-driven disabled
+// path spawns nothing at all.
 func TestBranchResolveChangeRequest_DisabledWhenProviderOff(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")

@@ -1,8 +1,8 @@
-// Package logsession is the paged history walk (docs/HISTORY.md): a paused, resumable `git log`
-// process. A page's own limit IS the pause — the read loop stops calling Read on the child's stdout
-// once a page is full, and git's own
-// write() blocks against the now-unread OS pipe, holding the process (and its walk position)
-// exactly where the caller left it, with no explicit protocol needed to say "pause" or "resume".
+// Package logsession is the paged history walk: a paused, resumable `git log` process. A page's own
+// limit IS the pause — the read loop stops calling Read on the child's stdout once a page is
+// full, and git's own write() blocks against the now-unread OS pipe, holding the process (and its
+// walk position) exactly where the caller left it, with no explicit protocol needed to say "pause"
+// or "resume".
 package logsession
 
 import (
@@ -35,9 +35,8 @@ const readChunkSize = 64 * 1024
 
 // Deps is what a Session needs to spawn processes and run bounded, ordinary reads. Read is
 // (*gitclient.Repo).Read, injected rather than imported so this package needs no registry to be
-// testable, and so the split ("short spawns through the gate, the paused one direct") is
-// visible in the type: the paused `git log` itself is spawned through Runner directly, never
-// through Read.
+// testable, and so the split ("short spawns through the gate, the paused one direct") is visible in
+// the type: the paused `git log` itself is spawned through Runner directly, never through Read.
 type Deps struct {
 	Runner  gitclient.Runner
 	GitPath string
@@ -90,10 +89,7 @@ type Session struct {
 	// re-walk and re-queue those same records a second time.
 	readCount int
 	// eof is whether the walk's process has drained — not whether the caller has seen everything
-	// it produced. Kept apart from "exhausted" (exhaustedLocked, below) specifically so
-	// EOF can be reached with records still queued in pending; folding the two together is what
-	// let a page filling exactly at the walk's last record report Exhausted too late, and
-	// separately let EOF-with-pending silently drop those records.
+	// it produced.
 	eof          bool
 	baseSnapshot map[string]string // refname -> object id, captured before the first spawn (D9)
 	reclaimTimer *time.Timer
@@ -109,7 +105,6 @@ type Session struct {
 // exhaustedLocked is what every caller means by "exhausted": the walk's process drained AND every
 // record it produced has been delivered. Keeping the two apart is what makes the one-record
 // lookahead in ReadPage safe — EOF can now be reached with records still queued in pending.
-// Caller holds mu.
 func (s *Session) exhaustedLocked() bool { return s.eof && len(s.pending) == 0 }
 
 // Open constructs a Session. Nothing is spawned until the first ReadPage.
@@ -141,10 +136,9 @@ func (s *Session) ReadPage(ctx context.Context, sink func(porcelain.CommitRecord
 		return Outcome{Exhausted: true}, nil
 	}
 
-	// Guards against re-spawning after EOF while a lookahead record is still parked in
-	// pending — without !s.eof here, that pending-but-not-yet-exhausted case would
-	// send this call into spawnOrResumeLocked and re-walk the history instead of draining
-	// the queue below.
+	// Guards against re-spawning after EOF while a lookahead record is still parked in pending —
+	// without !s.eof here, that pending-but-not-yet-exhausted case would send this call into
+	// spawnOrResumeLocked and re-walk the history instead of draining the queue below.
 	if s.proc == nil && !s.eof {
 		stale, err := s.spawnOrResumeLocked(ctx)
 		if err != nil {
@@ -184,11 +178,9 @@ func (s *Session) drainPendingLocked(sink func(porcelain.CommitRecord), pageSize
 }
 
 // fillLocked is ReadPage's own read-until-page-full-or-EOF loop, continuing from appended already
-// delivered by drainPendingLocked. The lookahead — it keeps reading until either one
-// record parks in pending (so there is definitely more — exhaustedLocked() is then false) or EOF is
-// observed (so there is definitely not). Without this, a page that fills exactly at the walk's last
+// delivered by drainPendingLocked. Without this, a page that fills exactly at the walk's last
 // record would exit with pending still empty and eof still false, leaving exhaustedLocked() wrongly
-// false until a further, empty ReadPage. Caller holds mu.
+// false until a further, empty ReadPage.
 func (s *Session) fillLocked(ctx context.Context, sink func(porcelain.CommitRecord), pageSize, appended int) (int, error) {
 	for !s.eof && (appended < pageSize || len(s.pending) == 0) {
 		chunk, readErr := s.readChunkLocked(ctx)
@@ -213,10 +205,9 @@ func (s *Session) fillLocked(ctx context.Context, sink func(porcelain.CommitReco
 }
 
 // consumeChunkLocked splits one raw chunk into fields, groups every FieldCount of them into one
-// record (LogFormat is NUL-delimited field to field, so s.splitter's own NUL delimiter now
-// splits fields, not whole records — s.grouper is what finds each record's own boundary) and
-// delivers or queues each resulting record — fillLocked's own per-chunk paging step. Caller holds
-// mu.
+// record (LogFormat is NUL-delimited field to field, so s.splitter's own NUL delimiter now splits
+// fields, not whole records — s.grouper is what finds each record's own boundary) and delivers or
+// queues each resulting record — fillLocked's own per-chunk paging step.
 func (s *Session) consumeChunkLocked(chunk []byte, sink func(porcelain.CommitRecord), pageSize, appended int) (int, error) {
 	toks, splitErr := s.splitter.Push(chunk)
 	if splitErr != nil {
@@ -239,12 +230,10 @@ func (s *Session) consumeChunkLocked(chunk []byte, sink func(porcelain.CommitRec
 	return appended, nil
 }
 
-// failLocked marks the session permanently failed (F2): a split/parse error means the splitter's
-// stream position and s.readCount have already diverged from what the child has actually written,
-// so continuing to read would either silently drop the rest of this chunk's records or, on a
-// later reclaim, resume with a --skip offset that duplicates rows. Killing the process now instead
-// of leaving it running-but-unread also frees it rather than letting it sit blocked on a full pipe
-// until GC/idle-reclaim. Caller holds mu.
+// failLocked marks the session permanently failed: a split/parse error means the splitter's stream
+// position and s.readCount have already diverged from what the child has actually written, so
+// continuing to read would either silently drop the rest of this chunk's records or, on a later
+// reclaim, resume with a --skip offset that duplicates rows.
 func (s *Session) failLocked(err error) error {
 	if s.proc != nil {
 		_ = s.proc.Close()
@@ -356,7 +345,7 @@ func (s *Session) snapshot(ctx context.Context) (map[string]string, error) {
 }
 
 // Remaining is one `rev-list --count` over the same rev set as the walk, cached for the life of
-// this Session (a Session that outlives a ref change is discarded by its caller, D13 — the cache
+// this Session (a Session that outlives a ref change is discarded by its caller, — the cache
 // never needs to be invalidated from inside this package).
 func (s *Session) Remaining(ctx context.Context) (int, error) {
 	s.mu.Lock()
@@ -414,14 +403,13 @@ func (s *Session) Exhausted() bool {
 
 // Failed reports whether this Session is permanently failed (failLocked's own state, set once by
 // consumeChunkLocked on a split/parse error): every ReadPage call from here on returns that same
-// error immediately, never resuming past it.
-//
-// F4 (P108 Part 16 review), cross-chunk touch into this Part 14 file, flagged for its reviewer:
-// gitsession/walk.go's own readPageLocked needs this to tell a permanently-dead session apart from
-// an ordinary, resumable ReadPage error — a client `cancel` frame (ctx cancellation, readChunkLocked
-// returns ctx.Err() with readCount left exact) or a transient spawn/snapshot/read failure, neither
-// of which marks failed. Only a Failed session should ever make its caller discard already-loaded
-// state; every other error is this one read's own problem, not a reason to throw away the rest.
+// error immediately, never resuming past it. F4, cross-chunk touch into this Part 14 file, flagged
+// for its reviewer: gitsession/walk.go's own readPageLocked needs this to tell a permanently-dead
+// session apart from an ordinary, resumable ReadPage error — a client `cancel` frame (ctx
+// cancellation, readChunkLocked returns ctx.Err() with readCount left exact) or a transient
+// spawn/snapshot/read failure, neither of which marks failed. Only a Failed session should ever
+// make its caller discard already-loaded state; every other error is this one read's own problem,
+// not a reason to throw away the rest.
 func (s *Session) Failed() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()

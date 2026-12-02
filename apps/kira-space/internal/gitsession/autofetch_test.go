@@ -241,8 +241,8 @@ func TestAutoFetch_ZeroIntervalPausesWithoutPermanentlyDisabling(t *testing.T) {
 		t.Fatal("a user-set interval of zero must clear the timer, not leave a stale one armed")
 	}
 
-	// The user turns auto-fetch back on — EnsureAutoFetch is the real off→on re-arm path
-	// (D5's own precedent, invoked from Conn.Open in production).
+	// The user turns auto-fetch back on — EnsureAutoFetch is the real off→on re-arm path (own
+	// precedent, invoked from Conn.Open in production).
 	currentMinutes = 5
 	entry.EnsureAutoFetch()
 

@@ -19,8 +19,7 @@ import (
 // TestHelperProcess): a no-op unless KIRA_ASKPASS_HELPER_PROCESS=1 is set, which only this
 // package's own tests ever set — so this test contributes nothing when the suite runs normally,
 // and becomes the real askpass helper when the shim execs this same test binary with
-// "-test.run=TestAskpassHelperProcess --" (helperCommand, below). This is the test seam: the
-// whole broker is provable with no app binary at all.
+// "-test.run=TestAskpassHelperProcess --" (helperCommand, below).
 func TestAskpassHelperProcess(t *testing.T) {
 	if os.Getenv("KIRA_ASKPASS_HELPER_PROCESS") != "1" {
 		return
@@ -80,8 +79,8 @@ func runShim(t *testing.T, b *Broker, opEnv []string, prompt string) (stdout str
 type fakePrompter struct {
 	answer   string
 	answered bool
-	// connDone, when non-nil, models D4's "the owning Conn's disconnect signal" bound —
-	// independent of ctx, exactly as gitsession.Conn.AskCredential selects on both.
+	// connDone, when non-nil, models "the owning Conn's disconnect signal" bound — independent of
+	// ctx, exactly as gitsession.Conn.AskCredential selects on both.
 	connDone <-chan struct{}
 	// block, when true, never returns on its own — only ctx.Done()/connDone ends the wait, proving
 	// the broker's/helper's own timeouts are what end it, not the prompter cooperating.
@@ -256,8 +255,8 @@ func TestBroker_BrokerTimeoutEndsTheWait(t *testing.T) {
 	}
 }
 
-// TestBroker_OwningConnectionDiesEndsTheWait models D4's third bound directly: the prompter's own
-// connDone closing (Conn.Close(), on this package's terms) ends the wait even though ctx itself is
+// TestBroker_OwningConnectionDiesEndsTheWait models third bound directly: the prompter's own
+// connDone closing (Conn.Close, on this package's terms) ends the wait even though ctx itself is
 // never cancelled and the broker's timeout is generous.
 func TestBroker_OwningConnectionDiesEndsTheWait(t *testing.T) {
 	b := newTestBroker(t, 30*time.Second)
@@ -289,7 +288,7 @@ func TestBroker_OwningConnectionDiesEndsTheWait(t *testing.T) {
 	}
 }
 
-// TestBroker_OpCancellationEndsTheWait is D4's fourth bound: the op's own ctx (remote.cancel, on
+// TestBroker_OpCancellationEndsTheWait is fourth bound: the op's own ctx (remote.cancel, on
 // gitsession's terms) ending the wait.
 func TestBroker_OpCancellationEndsTheWait(t *testing.T) {
 	b := newTestBroker(t, 30*time.Second)
@@ -351,8 +350,8 @@ func TestBroker_StaleOpIDIsRefused(t *testing.T) {
 	}
 }
 
-// dialAndRequest speaks D8's socket protocol directly, bypassing the shim/helper entirely — the
-// seam TestBroker_WrongTokenIsRefused/TestBroker_StaleOpIDIsRefused need to send a request the real
+// dialAndRequest speaks socket protocol directly, bypassing the shim/helper entirely — the seam
+// TestBroker_WrongTokenIsRefused/TestBroker_StaleOpIDIsRefused need to send a request the real
 // helper would never construct.
 func dialAndRequest(t *testing.T, b *Broker, token, opID, prompt string) socketResponse {
 	t.Helper()
@@ -396,9 +395,9 @@ func TestRunHelper_MissingPromptArgExitsOne(t *testing.T) {
 	}
 }
 
-// TestRunHelper_BrokerNeverAnswersExitsOneWithinItsOwnTimeout is the helper's own independent
-// bound (D4's last row: "the broker never answers at all" -> the helper's OWN timeout, not the
-// broker's, since a broken broker cannot be trusted to honour its own).
+// TestRunHelper_BrokerNeverAnswersExitsOneWithinItsOwnTimeout is the helper's own independent bound
+// (last row: "the broker never answers at all" -> the helper's OWN timeout, not the broker's, since
+// a broken broker cannot be trusted to honour its own).
 func TestRunHelper_BrokerNeverAnswersExitsOneWithinItsOwnTimeout(t *testing.T) {
 	dir := t.TempDir()
 	sockPath := dir + "/s"

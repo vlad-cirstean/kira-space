@@ -123,7 +123,7 @@ func TestClassifyCheckout_StashAvailableAddsRoute(t *testing.T) {
 	if !reflect.DeepEqual(got.Routes, []string{"discard", "stashAndCarry", "autoStash"}) {
 		t.Fatalf("routes = %v", got.Routes)
 	}
-	// The false case, asserted alongside so the two states are seen together (D18).
+	// The false case, asserted alongside so the two states are seen together.
 	gotFalse := gitpreflight.ClassifyCheckout(gitpreflight.ClassifyCheckoutInput{
 		Target: branchTarget("topic"), Mode: "switch",
 		Dirty:          []gitpreflight.DirtyPath{{Path: "conflict.txt", Tracked: true}},
@@ -136,10 +136,9 @@ func TestClassifyCheckout_StashAvailableAddsRoute(t *testing.T) {
 }
 
 // TestClassifyCheckout_AutoStash_TrackedOnlyUntrackedOnlyAndBoth is the route table: "autoStash" is
-// offered for a tracked-only, an untracked-only, AND a both-kinds
-// dirty block — unlike "discard"/"stashAndCarry", which the untracked case suppresses entirely,
-// "stash push -u" is the one argv that clears every dirty-tree blocker, so
-// this route does not share their restriction.
+// offered for a tracked-only, an untracked-only, AND a both-kinds dirty block — unlike
+// "discard"/"stashAndCarry", which the untracked case suppresses entirely, "stash push -u" is the
+// one argv that clears every dirty-tree blocker, so this route does not share their restriction.
 func TestClassifyCheckout_AutoStash_TrackedOnlyUntrackedOnlyAndBoth(t *testing.T) {
 	t.Parallel()
 	trackedOnly := gitpreflight.ClassifyCheckout(gitpreflight.ClassifyCheckoutInput{
@@ -181,9 +180,9 @@ func containsRoute(routes []string, want string) bool {
 	return false
 }
 
-// TestClassifyCheckout_AutoStash_NeverWithInProgressOrStashUnavailable is G28 D2's own negative
-// case (§7.1 item 4): an in-progress operation, or StashAvailable:false, produce neither new route
-// — even with a dirty block present that would otherwise qualify.
+// TestClassifyCheckout_AutoStash_NeverWithInProgressOrStashUnavailable is G28 own negative case (
+// item 4): an in-progress operation, or StashAvailable:false, produce neither new route — even
+// with a dirty block present that would otherwise qualify.
 func TestClassifyCheckout_AutoStash_NeverWithInProgressOrStashUnavailable(t *testing.T) {
 	t.Parallel()
 	op := &gitpreflight.InProgressOperation{Kind: gitpreflight.InProgressMerge, ConflictedPaths: []string{}}
@@ -206,8 +205,8 @@ func TestClassifyCheckout_AutoStash_NeverWithInProgressOrStashUnavailable(t *tes
 	}
 }
 
-// TestClassifyCheckout_DetachHere_WorktreeConflictAlone_SwitchToBranch is G28 D6's own positive
-// case: a switch-mode request to a branch target whose sole blocker is a worktree conflict offers
+// TestClassifyCheckout_DetachHere_WorktreeConflictAlone_SwitchToBranch is G28 own positive case: a
+// switch-mode request to a branch target whose sole blocker is a worktree conflict offers
 // "detachHere".
 func TestClassifyCheckout_DetachHere_WorktreeConflictAlone_SwitchToBranch(t *testing.T) {
 	t.Parallel()
@@ -259,7 +258,7 @@ func TestClassifyCheckout_DetachHere_NeverForDetachModeOrNonBranchTarget(t *test
 	}
 }
 
-// TestClassifyCheckout_NonPathBlockersAloneAndCombined asserts the full blocker order (D18):
+// TestClassifyCheckout_NonPathBlockersAloneAndCombined asserts the full blocker order:
 // inProgressOperation, worktreeConflict, blockedByUntracked, blockedByTracked.
 func TestClassifyCheckout_NonPathBlockersOrder(t *testing.T) {
 	t.Parallel()

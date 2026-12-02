@@ -10,9 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// G25 — worktree support (D1-D14). worktree.list/preflight.worktreeAdd/preflight.worktreeRemove
-// are reads and stay on the request ctx, matching refs.go/reset.go's own shape for this category of
-// handler.
+// worktree support. worktree.list/preflight.worktreeAdd/preflight.worktreeRemove are reads and stay
+// on the request ctx, matching refs.go/reset.go's own shape for this category of handler.
 
 func (r *Router) handleWorktreeList(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "worktree.list", params,

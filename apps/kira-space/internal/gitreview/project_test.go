@@ -22,8 +22,8 @@ func addLine(new int) porcelain.DiffLine {
 	return porcelain.DiffLine{Kind: porcelain.LineAdd, NewLine: &n}
 }
 
-// TestProjectRanges is D18's own decision-structure test: F7's old->new arithmetic over every
-// scenario the plan names by name.
+// TestProjectRanges is own decision-structure test: F7's old->new arithmetic over every scenario
+// the plan names by name.
 func TestProjectRanges(t *testing.T) {
 	// One hunk replacing old lines 10-10 with new lines 10-12 (a net +2 insertion at line 10),
 	// surrounded by context on both sides: old 8,9 -> new 8,9 (unchanged before), old 11,12 ->

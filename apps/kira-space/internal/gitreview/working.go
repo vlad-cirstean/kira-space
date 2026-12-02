@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// Comment origins (P418). A working comment was written against uncommitted worktree content.
+// Comment origins. A working comment was written against uncommitted worktree content.
 const (
 	OriginCommit  = "commit"
 	OriginWorking = "working"

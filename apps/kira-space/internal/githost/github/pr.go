@@ -7,9 +7,9 @@ import (
 	"time"
 )
 
-// PR is one GitHub pull request, trimmed to exactly the fields D4 names as read: number, title,
+// PR is one GitHub pull request, trimmed to exactly the fields names as read: number, title,
 // html_url, state, draft, merged_at, head.ref, head.sha, base.ref, updated_at — plus
-// head.repo.owner.login (F11, P108 Part 16 review).
+// head.repo.owner.login.
 type PR struct {
 	Number  int    `json:"number"`
 	Title   string `json:"title"`
@@ -39,8 +39,9 @@ type PR struct {
 	AutoMerge bool   `json:"autoMerge,omitempty"`
 }
 
-// rawPull is the GitHub REST response shape, decoded exactly as the API sends it — never exported,
-// since PR (above) is this package's only public shape (D4's own "fields read" list, nothing more).
+// rawPull is the GitHub REST response shape, decoded exactly as the API sends it — never
+// exported, since PR (above) is this package's only public shape (own "fields read" list, nothing
+// more).
 type rawPull struct {
 	Number int     `json:"number"`
 	Title  string  `json:"title"`
@@ -117,9 +118,9 @@ func toPRs(raw []rawPull) []PR {
 	return out
 }
 
-// PullsForCommit is D4(a): `repos/{owner}/{repo}/commits/{sha}/pulls?per_page=10` — the one lookup
-// that can answer "is THIS commit part of a pull request", including one opened from a fork (§9's
-// own noted asymmetry with PullsForBranch, which cannot).
+// PullsForCommit is (a): `repos/{owner}/{repo}/commits/{sha}/pulls?per_page=10` — the one lookup
+// that can answer "is THIS commit part of a pull request", including one opened from a fork ( noted
+// asymmetry with PullsForBranch, which cannot).
 func (c *Client) PullsForCommit(ctx context.Context, repo Repo, sha string) ([]PR, Status) {
 	var raw []rawPull
 	// sha is client-supplied (only checked non-empty at gitrpc/gh.go) and reached this path
@@ -134,18 +135,16 @@ func (c *Client) PullsForCommit(ctx context.Context, repo Repo, sha string) ([]P
 	return toPRs(raw), status
 }
 
-// PullsForBranch is D4(b), upstream's own query verbatim:
+// PullsForBranch is (b), upstream's own query verbatim:
 // `repos/{owner}/{repo}/pulls?head={owner}:{branch}&state=all&sort=updated&direction=desc&per_page=5`
 // — `state=all` is what lets this report a PR that has since closed, something no open-PR-only
 // query could ever tell the reaper (F1's own "why two lookups" reasoning).
 func (c *Client) PullsForBranch(ctx context.Context, repo Repo, branch string) ([]PR, Status) {
 	var raw []rawPull
-	// G30 round-1 architecture/security review, finding #6: branch is a real branch name — "+",
-	// "%", "&", "#" are all legal in a ref — and reached this query value unescaped. An ordinary
-	// branch like "feature/a+b" silently corrupted the query (decoded server-side as "feature/a
-	// b"), so branch.resolveChangeRequest reported "no PR" for a branch that had one. url.QueryEscape both
-	// halves of the "owner:branch" value; the literal ":" GitHub's own head= syntax needs stays
-	// outside either escaped piece.
+	// An ordinary branch like "feature/a+b" silently corrupted the query (decoded server-side as
+	// "feature/a b"), so branch.resolveChangeRequest reported "no PR" for a branch that had one.
+	// url.QueryEscape both halves of the "owner:branch" value; the literal ":" GitHub's own head=
+	// syntax needs stays outside either escaped piece.
 	path := fmt.Sprintf("repos/%s/pulls?head=%s:%s&state=all&sort=updated&direction=desc&per_page=5",
 		repo.Path(), url.QueryEscape(repo.Owner), url.QueryEscape(branch))
 	status := c.get(ctx, repo, path, &raw)
@@ -155,8 +154,8 @@ func (c *Client) PullsForBranch(ctx context.Context, repo Repo, branch string) (
 	return toPRs(raw), status
 }
 
-// maxSnapshotPages bounds D6's own repo-wide open-PR snapshot at 300 PRs (3 pages of 100) — D7's
-// own rate-limit arithmetic assumes exactly this cap.
+// maxSnapshotPages bounds own repo-wide open-PR snapshot at 300 PRs (3 pages of 100) — own
+// rate-limit arithmetic assumes exactly this cap.
 const maxSnapshotPages = 3
 
 // OpenPulls is the repo-wide open-PR snapshot, 1-3 calls

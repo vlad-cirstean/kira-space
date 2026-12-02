@@ -71,9 +71,9 @@ func TestExcludeStashFor_NilEntry(t *testing.T) {
 	}
 }
 
-// TestWalkSpecFrom_ExcludeStash_TracksTheStoredSetting is G28 D15's own settings-side wiring proof
-// (§3.16/graph.go): showInGraph:true -> ExcludeStash:false (today's de-facto behaviour,
-// unchanged); showInGraph:false -> ExcludeStash:true (the decidable "off" half, F13).
+// TestWalkSpecFrom_ExcludeStash_TracksTheStoredSetting is G28 own settings-side wiring proof
+// (/graph.go): showInGraph:true -> ExcludeStash:false (today's de-facto behaviour, unchanged);
+// showInGraph:false -> ExcludeStash:true (the decidable "off" half, F13).
 func TestWalkSpecFrom_ExcludeStash_TracksTheStoredSetting(t *testing.T) {
 	on := openGraphSpecEntry(t, true)
 	spec, _ := walkSpecFrom(on)

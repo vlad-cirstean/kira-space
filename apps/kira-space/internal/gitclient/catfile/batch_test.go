@@ -82,10 +82,9 @@ func TestBatchFraming_Ambiguous(t *testing.T) {
 	}
 }
 
-// TestBatchFraming_GenuinelyMalformedHeaderStillErrors proves the fix did not loosen the
-// circuit breaker's real protection: a header that is neither a found "<oid> <type> <size>" line
-// nor a recognised "<input> missing"/"<input> ambiguous" reply is still a parse error, same as
-// before.
+// TestBatchFraming_GenuinelyMalformedHeaderStillErrors proves the fix did not loosen the circuit
+// breaker's real protection: a header that is neither a found "<oid> <type> <size>" line nor a
+// recognised "<input> missing"/"<input> ambiguous" reply is still a parse error, same as before.
 func TestBatchFraming_GenuinelyMalformedHeaderStillErrors(t *testing.T) {
 	r := bufio.NewReader(&dripReader{data: []byte("not a real header at all\n"), n: 1})
 	if _, _, err := readHeader(r); err == nil {

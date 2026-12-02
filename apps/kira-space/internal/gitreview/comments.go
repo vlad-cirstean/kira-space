@@ -13,8 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// Comment is one review_comment row. Ranges are in AnchorSHA's own coordinates (D6's invariant)
-// and are never rewritten — projection happens on read, in gitsession.
+// Comment is one review_comment row. Ranges are in AnchorSHA's own coordinates (invariant) and are
+// never rewritten — projection happens on read, in gitsession.
 type Comment struct {
 	ID            string
 	Path          string
@@ -33,7 +33,7 @@ type Comment struct {
 	AnchorContent []byte
 }
 
-// Comment kinds and states (P286).
+// Comment kinds and states.
 const (
 	CommentKindChange     = "change"
 	CommentKindQuestion   = "question"
@@ -45,10 +45,9 @@ const (
 const MaxCommentBytes = 8 << 10
 
 // AddComment inserts one comment, creating (repoID, branch)'s review_session row if this is the
-// first thing ever recorded for it and bumping last_used_at either way. Returns the row with
-// its assigned id — a UUIDv7 is never reused, which makes it safe for a client to hold across a
+// first thing ever recorded for it and bumping last_used_at either way. Returns the row with its
+// assigned id — a UUIDv7 is never reused, which makes it safe for a client to hold across a
 // remove.
-// NewCommentID mints a comment id; flow tests swap it for a counter their fake agent can name.
 var NewCommentID = ids.NewID
 
 func (s *Store) AddComment(ctx context.Context, repoID, branch string, c Comment) (Comment, error) {
@@ -241,9 +240,9 @@ func (s *Store) updateComments(ctx context.Context, repoID, branch, set string, 
 	return n > 0, nil
 }
 
-// RemoveComment deletes one comment, scoped to (repoID, branch)'s own session so an id belonging
-// to another session matches nothing. false (not an error) when the row is already gone (D11) —
-// two windows sharing one session is the designed state, not a client mistake.
+// RemoveComment deletes one comment, scoped to (repoID, branch)'s own session so an id belonging to
+// another session matches nothing. false (not an error) when the row is already gone — two
+// windows sharing one session is the designed state, not a client mistake.
 func (s *Store) RemoveComment(ctx context.Context, repoID, branch string, id string) (bool, error) {
 	db, err := s.conn()
 	if err != nil {
@@ -294,8 +293,8 @@ func (s *Store) RemoveComments(ctx context.Context, repoID, branch string, ids [
 }
 
 // ClearComments removes every comment for one session and nothing else — never a review_file, a
-// review_range, or the session row itself (D14). Runs no incremental_vacuum (the sweep's and
-// Purge's own job, D14). Returns how many were removed.
+// review_range, or the session row itself. Runs no incremental_vacuum (the sweep's and Purge's own
+// job,). Returns how many were removed.
 func (s *Store) ClearComments(ctx context.Context, repoID, branch string) (int, error) {
 	db, err := s.conn()
 	if err != nil {

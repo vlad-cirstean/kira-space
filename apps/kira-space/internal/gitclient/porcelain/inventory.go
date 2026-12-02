@@ -74,7 +74,7 @@ func parseInventoryRow(fields [][]byte) (InventoryRef, error) {
 	committerUnix, _ := strconv.ParseInt(string(fields[2]), 10, 64)
 	authorName := string(fields[3])
 	authorEmail := string(fields[4])
-	// G27 D5c's own normalization (refs.go): agrees with gitsession's already-composed Root.
+	// G27 own normalization (refs.go): agrees with gitsession's already-composed Root.
 	worktreePath := gitpath.NFC(string(fields[5]))
 	upstream := string(fields[6])
 	trackRaw := string(fields[7])

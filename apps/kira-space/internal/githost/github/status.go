@@ -23,9 +23,9 @@ type Status struct {
 	// Probed lists every candidate path considered, in probe order — set only for "notFound",
 	// mirroring gitclient.GitStatus's own Probed field.
 	Probed []string `json:"probed,omitempty"`
-	// Reason is D5's own human-readable detail — the one place a specific HTTP status or gh exit
-	// code becomes user-facing text (D12: the commit-detail pane is the only surface that ever
-	// shows it). Empty for "ok".
+	// Reason is own human-readable detail — the one place a specific HTTP status or gh exit code
+	// becomes user-facing text (the commit-detail pane is the only surface that ever shows it).
+	// Empty for "ok".
 	Reason string `json:"reason,omitempty"`
 	// ResetAt is when a rate limited call may be retried; zero when GitHub did not say.
 	ResetAt time.Time `json:"-"`

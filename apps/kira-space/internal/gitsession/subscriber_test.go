@@ -64,8 +64,8 @@ collect:
 	}
 }
 
-// TestSubscriber_SlowSubscriberDoesNotDelayAnother is the SPEC §6 sentence this design exists for:
-// one subscriber stuck inside deliver must not stall a second, independent subscriber's delivery.
+// TestSubscriber_SlowSubscriberDoesNotDelayAnother is the SPEC sentence this design exists for: one
+// subscriber stuck inside deliver must not stall a second, independent subscriber's delivery.
 func TestSubscriber_SlowSubscriberDoesNotDelayAnother(t *testing.T) {
 	t.Parallel()
 	block := make(chan struct{}) // never closed in this test: the slow subscriber stays stuck.

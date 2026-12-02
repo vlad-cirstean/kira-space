@@ -89,9 +89,9 @@ func (s *Store) close() error {
 	return db.Close()
 }
 
-// Lock takes the per-(repoID, branch, path) mutex D12 requires review.mark to hold for the whole
-// of its read-diff-write — the returned func releases it. Concurrent marks on different files
-// never contend; the map entry is refcounted so it does not grow without bound.
+// Lock takes the per-(repoID, branch, path) mutex requires review.mark to hold for the whole of its
+// read-diff-write — the returned func releases it. Concurrent marks on different files never
+// contend; the map entry is refcounted so it does not grow without bound.
 func (s *Store) Lock(repoID, branch, path string) func() {
 	return s.locks.lock(repoID + "\x00" + branch + "\x00" + path)
 }
@@ -114,8 +114,8 @@ type FileRecord struct {
 }
 
 // sessionID resolves (repoID, branch) to its review_session row id — false, not an error, when no
-// session has ever been created for it (the common case: a session row is created only by the
-// first review.mark, D11).
+// session has ever been created for it (the common case: a session row is created only by the first
+// review.mark,).
 func sessionID(ctx context.Context, db *sql.DB, repoID, branch string) (int64, bool, error) {
 	var id int64
 	err := db.QueryRowContext(ctx,
@@ -314,8 +314,7 @@ func (s *Store) Put(ctx context.Context, repoID, branch string, rec FileRecord, 
 // PutMany replaces every item's record and ranges in one transaction, creating the session row if
 // this is its first record, and touching last_used_at either way. Ranges are normalized before
 // storing (the invariant is "in the snapshot's coordinates", never "however the caller happened to
-// list them"). One commit and three prepared statements serve all items: a per-file transaction
-// made a whole-folder review.markMany cost seconds (P739).
+// list them").
 func (s *Store) PutMany(ctx context.Context, repoID, branch string, items []PutItem) error {
 	if len(items) == 0 {
 		return nil
@@ -409,8 +408,8 @@ func (s *Store) Delete(ctx context.Context, repoID, branch, path string) error {
 	return nil
 }
 
-// Touch bumps last_used_at for an EXISTING session only (D11) — never creates one. A no-op when
-// no session exists for (repoID, branch).
+// Touch bumps last_used_at for an EXISTING session only — never creates one. A no-op when no
+// session exists for (repoID, branch).
 func (s *Store) Touch(ctx context.Context, repoID, branch string) error {
 	db, err := s.conn()
 	if err != nil {
@@ -425,8 +424,8 @@ func (s *Store) Touch(ctx context.Context, repoID, branch string) error {
 	return nil
 }
 
-// keyedMutex is D12's own concurrency answer for review.mark: a mutex per key, refcounted so the
-// map does not grow without bound once every in-flight mark on a key has released it.
+// keyedMutex is own concurrency answer for review.mark: a mutex per key, refcounted so the map does
+// not grow without bound once every in-flight mark on a key has released it.
 type keyedMutex struct {
 	mu    sync.Mutex
 	locks map[string]*refCountedMutex

@@ -16,8 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 )
 
-// incFixtureEnv isolates every fixture repo's own git config from the machine's (G5 D19's
-// fixtureEnv() convention) — never git config --global/--system.
+// incFixtureEnv isolates every fixture repo's own git config from the machine's (G5 fixtureEnv
+// convention) — never git config --global/--system.
 func incFixtureEnv() []string {
 	return append(os.Environ(),
 		"GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@example.com",
@@ -81,8 +81,8 @@ func buildFileDeltaFixture(t *testing.T) (dir, sha1 string) {
 	return dir, sha1
 }
 
-// TestFileDelta_UnchangedAfterUnrelatedCommits is D18's tier-0 scenario: a.txt's own content never
-// moves, only an unrelated file changes — blob-oid equality answers "unchanged" with no diff spawn.
+// TestFileDelta_UnchangedAfterUnrelatedCommits is tier-0 scenario: a.txt's own content never moves,
+// only an unrelated file changes — blob-oid equality answers "unchanged" with no diff spawn.
 func TestFileDelta_UnchangedAfterUnrelatedCommits(t *testing.T) {
 	t.Parallel()
 	dir, sha1 := buildFileDeltaFixture(t)
@@ -119,8 +119,8 @@ func TestFileDelta_UnchangedAfterUnrelatedCommits(t *testing.T) {
 	}
 }
 
-// TestFileDelta_FastAfterANormalEdit is D18's tier-1 scenario: an ordinary commit edits the
-// reviewed file, and the snapshot commit is still an ancestor of the branch.
+// TestFileDelta_FastAfterANormalEdit is tier-1 scenario: an ordinary commit edits the reviewed
+// file, and the snapshot commit is still an ancestor of the branch.
 func TestFileDelta_FastAfterANormalEdit(t *testing.T) {
 	t.Parallel()
 	dir, sha1 := buildFileDeltaFixture(t)
@@ -161,12 +161,12 @@ func TestFileDelta_FastAfterANormalEdit(t *testing.T) {
 }
 
 // TestFileDelta_FastPathTooLargePatch_StillReportsTheRealCurrentLineCount: when the fast (tier-1)
-// path's own raw patch exceeds MaxPatchBytes, parseAndResolve returns a zero-value ParsedBody
-// (no hunks) — CurrentLineCount used to be computed as `rec.LineCount + sumHunkDelta(nil)`,
-// silently equal to rec.LineCount (the SNAPSHOT's own line count),
-// even though ancestorRes.ExitCode == 0 already proved the file changed.
-// Rewrites a.txt from 3 lines to 9000 DIFFERENT lines (a diff comfortably over the 1 MiB cap) —
-// CurrentLineCount must report 9000, not the stale snapshot's 3.
+// path's own raw patch exceeds MaxPatchBytes, parseAndResolve returns a zero-value ParsedBody (no
+// hunks) — CurrentLineCount used to be computed as `rec.LineCount + sumHunkDelta(nil)`, silently
+// equal to rec.LineCount (the SNAPSHOT's own line count), even though ancestorRes.ExitCode == 0
+// already proved the file changed. Rewrites a.txt from 3 lines to 9000 DIFFERENT lines (a diff
+// comfortably over the 1 MiB cap) — CurrentLineCount must report 9000, not the stale snapshot's
+// 3.
 func TestFileDelta_FastPathTooLargePatch_StillReportsTheRealCurrentLineCount(t *testing.T) {
 	t.Parallel()
 	dir, sha1 := buildFileDeltaFixture(t)
@@ -211,9 +211,9 @@ func TestFileDelta_FastPathTooLargePatch_StillReportsTheRealCurrentLineCount(t *
 	}
 }
 
-// TestFileDelta_SlowAfterAmend is D18's tier-2 scenario, and F4's own headline finding: after
-// `git commit --amend`, the snapshot commit is unreachable but still present (exit 1, not 128) —
-// the overwhelmingly common rewrite case, and this phase's whole reason to exist.
+// TestFileDelta_SlowAfterAmend is tier-2 scenario, and F4's own headline finding: after `git commit
+// --amend`, the snapshot commit is unreachable but still present (exit 1, not 128) — the
+// overwhelmingly common rewrite case, and this phase's whole reason to exist.
 func TestFileDelta_SlowAfterAmend(t *testing.T) {
 	t.Parallel()
 	dir, sha1 := buildFileDeltaFixture(t)
@@ -258,8 +258,8 @@ func TestFileDelta_SlowAfterAmend(t *testing.T) {
 	}
 }
 
-// TestFileDelta_SlowAfterPrune is D18's own "genuinely pruned" scenario: the snapshot commit is
-// not merely unreachable but actually gone (exit 128) — still the slow path, still correct.
+// TestFileDelta_SlowAfterPrune is own "genuinely pruned" scenario: the snapshot commit is not
+// merely unreachable but actually gone (exit 128) — still the slow path, still correct.
 func TestFileDelta_SlowAfterPrune(t *testing.T) {
 	t.Parallel()
 	dir, sha1 := buildFileDeltaFixture(t)
@@ -306,9 +306,9 @@ func TestFileDelta_SlowAfterPrune(t *testing.T) {
 	}
 }
 
-// TestFileDelta_SnapshotUnavailableForRewrittenBinary is D18's own binary-degradation scenario: a
-// binary file's snapshot stores no content at all (D9), so once its sha is rewritten there is
-// nothing left to diff against — reported honestly, never silently as "unchanged" or an error.
+// TestFileDelta_SnapshotUnavailableForRewrittenBinary is own binary-degradation scenario: a binary
+// file's snapshot stores no content at all, so once its sha is rewritten there is nothing left to
+// diff against — reported honestly, never silently as "unchanged" or an error.
 func TestFileDelta_SnapshotUnavailableForRewrittenBinary(t *testing.T) {
 	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -355,9 +355,9 @@ func TestFileDelta_SnapshotUnavailableForRewrittenBinary(t *testing.T) {
 	}
 }
 
-// TestReviewFileDiff_NoSnapshotForAFileWithNoRecord is D18's own "noSnapshot for a file with no
-// record" scenario — decided one level up from FileDelta (which always assumes a record exists),
-// in ReviewFileDiff itself: the delta IS the whole range diff.
+// TestReviewFileDiff_NoSnapshotForAFileWithNoRecord is own "noSnapshot for a file with no record"
+// scenario — decided one level up from FileDelta (which always assumes a record exists), in
+// ReviewFileDiff itself: the delta IS the whole range diff.
 func TestReviewFileDiff_NoSnapshotForAFileWithNoRecord(t *testing.T) {
 	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -513,7 +513,8 @@ func waitForRefsChangedInc(t *testing.T, entry *RepoEntry) {
 	t.Fatal("timed out waiting for the watcher's own refsChanged signal to invalidate refs")
 }
 
-// A renamed file with identical content keeps its review under the new path; an edited rename does not (P150 Q5).
+// A renamed file with identical content keeps its review under the new path; an edited rename does
+// not ( Q5).
 func TestRangeFiles_RenamedUnchangedKeepsReview(t *testing.T) {
 	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {

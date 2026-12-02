@@ -14,7 +14,7 @@ func NameStatusArgs(from *string, to string) []string {
 }
 
 // RangeNameStatusArgs is NameStatusArgs without copy detection (-C): a PR range lists a copy as
-// added, as GitHub does, and -C cost grows with added x modified files (P739).
+// added, as GitHub does, and -C cost grows with added x modified files.
 func RangeNameStatusArgs(from *string, to string) []string {
 	args := []string{"diff-tree", "-r", "--no-commit-id", "--name-status", "-M", "-z"}
 	return appendRevPair(args, from, to)
@@ -40,8 +40,8 @@ const (
 	FileUnmerged    FileChangeKind = "unmerged"
 )
 
-// FileChange structurally matches @kira/git-ipc's own FileChange (D5): OriginalPath/Similarity are
-// Go pointers with omitempty (the contract's `| undefined` fields), never present-and-null.
+// FileChange structurally matches @kira/git-ipc's own FileChange: OriginalPath/Similarity are Go
+// pointers with omitempty (the contract's `| undefined` fields), never present-and-null.
 type FileChange struct {
 	Kind         FileChangeKind `json:"kind"`
 	Path         string         `json:"path"`

@@ -9,9 +9,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// TestRevSetArgs_AllScopeExcludesKiraNamespace is G28 D15/probe P11's own golden: the `--all`
-// scope (the default/unset case too) always excludes `refs/kira/*`, and `--exclude` precedes the
-// `--all` it modifies.
+// TestRevSetArgs_AllScopeExcludesKiraNamespace is G28 /probe own golden: the `--all` scope (the
+// default/unset case too) always excludes `refs/kira/*`, and `--exclude` precedes the `--all` it
+// modifies.
 func TestRevSetArgs_AllScopeExcludesKiraNamespace(t *testing.T) {
 	t.Parallel()
 	got := porcelain.RevSetArgs(porcelain.WalkSpec{Scope: "all"})
@@ -74,10 +74,8 @@ func TestRevSetArgs_IncludeStashShasAppendAfterExcludes(t *testing.T) {
 	}
 }
 
-// parseFixture reads and fully parses a committed .bin fixture into every CommitRecord it holds,
-// in the order git emitted them. LogFormat is NUL-delimited field to field, so splitter.Push
-// returns individual fields, not whole records — a FieldGrouper groups every FieldCount of them
-// into one record, same as production's logsession.consumeChunkLocked.
+// parseFixture reads and fully parses a committed .bin fixture into every CommitRecord it holds, in
+// the order git emitted them.
 func parseFixture(t *testing.T, relPath string) []porcelain.CommitRecord {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join("testdata", relPath))
@@ -108,9 +106,9 @@ func parseFixture(t *testing.T, relPath string) []porcelain.CommitRecord {
 	return out
 }
 
-// TestLog_GeneratedTopologies is the golden corpus's structural half (D15): parent counts and
-// decoration classification per deterministic topology, sha-pinned since these fixtures'
-// deterministic identity/dates/content make their shas reproducible across regenerations.
+// TestLog_GeneratedTopologies is the golden corpus's structural half: parent counts and decoration
+// classification per deterministic topology, sha-pinned since these fixtures' deterministic
+// identity/dates/content make their shas reproducible across regenerations.
 func TestLog_GeneratedTopologies(t *testing.T) {
 	t.Parallel()
 	t.Run("linear", func(t *testing.T) {
@@ -195,7 +193,7 @@ func TestLog_GeneratedTopologies(t *testing.T) {
 	})
 }
 
-// TestLog_HandAuthoredEdgeCases covers what no generated topology produces on its own (D15).
+// TestLog_HandAuthoredEdgeCases covers what no generated topology produces on its own.
 func TestLog_HandAuthoredEdgeCases(t *testing.T) {
 	t.Parallel()
 	t.Run("emptySubject", func(t *testing.T) {

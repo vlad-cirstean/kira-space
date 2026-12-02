@@ -21,14 +21,14 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// defaultLingerFor is upstream's HIDDEN_EVICT_MS, applied at refcount zero (D12): the duration and
-// intent of SPEC §6's "hidden-eviction grace period" carried over, even though the host-visibility
-// mechanism it originally named (setUiVisible) has no wire method here to trigger it (F14).
+// defaultLingerFor is upstream's HIDDEN_EVICT_MS, applied at refcount zero: the duration and intent
+// of SPEC "hidden-eviction grace period" carried over, even though the host-visibility mechanism it
+// originally named (setUiVisible) has no wire method here to trigger it.
 const defaultLingerFor = 5 * time.Minute
 
 // slot is one entry's bookkeeping the Registry itself owns — refs and lingerTimer are
-// deliberately not on RepoEntry (D13: "owned by Registry"), since a RepoEntry has no business
-// tracking its own reference count.
+// deliberately not on RepoEntry ("owned by Registry"), since a RepoEntry has no business tracking
+// its own reference count.
 type slot struct {
 	entry       *RepoEntry
 	refs        int
@@ -46,19 +46,18 @@ type Registry struct {
 	// watcher is proven in gitclient/watcher_test.go.
 	// Exported so a test can inject a counting fake without a production-only accessor.
 	NewWatcher func(gitclient.RepoSummary) (Watcher, error)
-	// LingerFor is the refcount-zero grace period (D12), a field rather than a constant so tests
-	// can shrink it to a few milliseconds. Zero means "use defaultLingerFor" — set by NewRegistry.
+	// LingerFor is the refcount-zero grace period, a field rather than a constant so tests can
+	// shrink it to a few milliseconds. Zero means "use defaultLingerFor" — set by NewRegistry.
 	LingerFor time.Duration
-	// Settings is the server-owned settings accessor: the protected-branch pattern list and
-	// the auto-fetch interval, read fresh on every push pre-flight/run and every auto-fetch tick —
+	// Settings is the server-owned settings accessor: the protected-branch pattern list and the
+	// auto-fetch interval, read fresh on every push pre-flight/run and every auto-fetch tick —
 	// never cached, since a stale protected-branch list is a safety bug. A plain func rather than
 	// an interface so this package keeps importing only gitclient and stdlib (main.go supplies the
 	// real one, backed by storage/repos.SettingsRepo; tests set it directly, the same seam
-	// NewWatcher/LingerFor already are). Defaulted to "no protected branches, auto-fetch off".
-	//
-	// gitPath is the same closure-injected, read-fresh-never-cached leaf of the same server-owned
-	// settings table, threaded through so gitrpc's Discovery.Status call sites can resolve a real
-	// configured path instead of a hardcoded "".
+	// NewWatcher/LingerFor already are). gitPath is the same closure-injected,
+	// read-fresh-never-cached leaf of the same server-owned settings table, threaded through so
+	// gitrpc's Discovery.Status call sites can resolve a real configured path instead of a
+	// hardcoded "".
 	Settings func() (protectedBranches []string, autoFetchMinutes int, gitPath string)
 
 	// RepoSettingsGet/RepoSettingsSet are the closures: the seven per-repo display
@@ -73,14 +72,12 @@ type Registry struct {
 	// Review is the seam: review.db's whole surface, defaulted below to a Store over
 	// gitreview.DefaultPath(). Construction is free (the file opens lazily, on the first review
 	// request) — an instance that never serves one never creates review.db and never starts its
-	// reaper. Tests override this with a Store under t.TempDir(), the same seam NewWatcher already
-	// is ("every review.db a test opens lives under t.TempDir()").
+	// reaper.
 	Review *gitreview.Store
 
 	// Hosts picks each repository's code host — shared off the Registry exactly like Review above
 	// (one process-wide provider set, never one per repository); each RepoEntry gets its own
-	// *hostState (the caches/breaker), but every entry shares these providers. Defaulted below to
-	// the real GitHub provider; tests override it with providers over a fake/counting runner.
+	// *hostState (the caches/breaker), but every entry shares these providers.
 	Hosts githost.Selector
 
 	// CRStore persists each repository's change request index; nil turns the sync off. CRSync tunes
@@ -121,24 +118,22 @@ func NewRegistry(runner gitclient.Runner) *Registry {
 }
 
 // Acquire identifies path (outside any lock — Identify spawns several rev-parse processes, and
-// holding a registry-wide lock across them would serialise every window's repo.open),
-// then either joins an already-open entry (cancelling its linger, if one is armed) or constructs a
-// new one — watcher included — under the lock. The returned release is idempotent; call it exactly
-// once per successful Acquire.
+// holding a registry-wide lock across them would serialise every window's repo.open), then either
+// joins an already-open entry (cancelling its linger, if one is armed) or constructs a new one —
+// watcher included — under the lock.
 func (reg *Registry) Acquire(ctx context.Context, gitPath, path string) (*RepoEntry, func(), error) {
 	return reg.acquire(ctx, gitPath, path, false)
 }
 
 // AcquireQuiet is Acquire, except a brand-new entry's auto-fetch timer is never armed at
-// construction — Conn.Open's own call for a Conn with noAutoFetch set (the native
-// git-graph mount), so its repo.open can never be what arms one. Identical to Acquire in every
-// other respect, REUSED-entry case included: joining an entry someone else already constructed (and
-// may already have armed) is untouched by this — this only ever affects the one moment a brand-new
-// entry is constructed by this call.
-//
-// Also never marks the entry eligible for a LATER arming (markAcquiredNonQuiet) — an entry
-// only ever acquired quietly stays permanently ineligible for EnsureAutoFetch/ReconcileAutoFetch,
-// even across a settings change, until some real (Acquire) caller reaches it.
+// construction — Conn.Open's own call for a Conn with noAutoFetch set (the native git-graph
+// mount), so its repo.open can never be what arms one. Identical to Acquire in every other respect,
+// REUSED-entry case included: joining an entry someone else already constructed (and may already
+// have armed) is untouched by this — this only ever affects the one moment a brand-new entry is
+// constructed by this call. Also never marks the entry eligible for a LATER arming
+// (markAcquiredNonQuiet) — an entry only ever acquired quietly stays permanently ineligible for
+// EnsureAutoFetch/ReconcileAutoFetch, even across a settings change, until some real (Acquire)
+// caller reaches it.
 func (reg *Registry) AcquireQuiet(ctx context.Context, gitPath, path string) (*RepoEntry, func(), error) {
 	return reg.acquire(ctx, gitPath, path, true)
 }
@@ -215,13 +210,10 @@ func (reg *Registry) releaseFunc(repoID string) func() {
 	}
 }
 
-// release drops one ref; at zero it closes the entry's cat-file session and arms the linger
-// timer rather than tearing down immediately — the watcher and every cache keep
-// running through the window, which is the point: a reload that reopens within seconds reuses the
-// entry and its caches stay valid rather than silently stale. The cat-file pair is different: it
-// holds two OS processes for a session nobody is using, its answers are content-addressed so
-// restarting it costs nothing, and CatFile() already restarts it lazily on the next use exactly as
-// it does on first use — so closing it here is pure savings with no correctness cost.
+// release drops one ref; at zero it closes the entry's cat-file session and arms the linger timer
+// rather than tearing down immediately — the watcher and every cache keep running through the
+// window, which is the point: a reload that reopens within seconds reuses the entry and its caches
+// stay valid rather than silently stale.
 func (reg *Registry) release(repoID string) {
 	reg.mu.Lock()
 
@@ -250,7 +242,7 @@ func (reg *Registry) release(repoID string) {
 }
 
 // expire tears an entry down once its linger window has elapsed — re-checking refs == 0 under the
-// lock first (D12 step 4), since a re-acquire between the timer firing and this callback taking the
+// lock first (step 4), since a re-acquire between the timer firing and this callback taking the
 // lock must win.
 func (reg *Registry) expire(repoID string) {
 	reg.mu.Lock()
@@ -286,24 +278,20 @@ func (reg *Registry) IsOpen(repoID string) bool {
 
 // ReconcileAutoFetch calls EnsureAutoFetch on every entry this Registry currently has constructed
 // — held by at least one connection, or still lingering through its post-refcount-zero grace
-// period.
-//
-// EnsureAutoFetch's only OTHER caller is
-// Conn.Open (the off→on path) — nothing at all calls it when fetch.autoInterval changes for
-// a repository that is already open, since that setting is instance-wide (Registry.Settings,
-// backed by storage/repos.SettingsRepo — a different store from the per-repo RepoSettingsGet/Set
-// pair above) and gets written from Kira Space's own settings pane
-// (bridge/settings.go's SettingsService.Set), a call this domain package cannot see or be called
-// from directly (it must not import internal/bridge, internal/layering_test.go's own rule) — so
-// the caller is main.go's own composition instead, via this method, mirroring how
+// period. EnsureAutoFetch's only OTHER caller is Conn.Open (the off→on path) — nothing at all
+// calls it when fetch.autoInterval changes for a repository that is already open, since that
+// setting is instance-wide (Registry.Settings, backed by storage/repos.SettingsRepo — a different
+// store from the per-repo RepoSettingsGet/Set pair above) and gets written from Kira Space's own
+// settings pane (bridge/settings.go's SettingsService.Set), a call this domain package cannot see
+// or be called from directly (it must not import internal/bridge, internal/layering_test.go's own
+// rule) — so the caller is main.go's own composition instead, via this method, mirroring how
 // SettingsService.Set already pushes a changed cache budget to Router.PushCacheConfig. Once a
 // repository's own timer has been cleared by pauseAutoFetch (interval read 0 at some point), this
-// is genuinely the ONLY way it can ever restart without a fresh repo.open.
-//
-// EnsureAutoFetch itself no-ops for an entry that has never had a non-quiet acquirer, so
-// this fan-out is safe to call unconditionally over every constructed entry regardless of how each
-// was acquired — a repository the native git-graph/review UI alone has ever opened (AcquireQuiet)
-// stays unarmed here exactly as it does everywhere else.
+// is genuinely the ONLY way it can ever restart without a fresh repo.open. EnsureAutoFetch itself
+// no-ops for an entry that has never had a non-quiet acquirer, so this fan-out is safe to call
+// unconditionally over every constructed entry regardless of how each was acquired — a repository
+// the native git-graph/review UI alone has ever opened (AcquireQuiet) stays unarmed here exactly as
+// it does everywhere else.
 func (reg *Registry) ReconcileAutoFetch() {
 	reg.mu.Lock()
 	entries := make([]*RepoEntry, 0, len(reg.entries))
@@ -316,9 +304,9 @@ func (reg *Registry) ReconcileAutoFetch() {
 	}
 }
 
-// Close tears down every entry immediately, linger notwithstanding — for app shutdown, a
-// real shutdown rather than a viewer going away for a moment (D12 step 5). Also closes Review
-// (G11 D3) — idempotent and safe even when review.db was never opened.
+// Close tears down every entry immediately, linger notwithstanding — for app shutdown, a real
+// shutdown rather than a viewer going away for a moment (step 5). Also closes Review — idempotent
+// and safe even when review.db was never opened.
 func (reg *Registry) Close() {
 	reg.mu.Lock()
 	entries := reg.entries

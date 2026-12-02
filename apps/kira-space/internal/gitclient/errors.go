@@ -88,9 +88,9 @@ var permissionNeedles = []string{
 	"operation not permitted",
 }
 
-// Classify turns a spawn outcome into gitclient's own Error. ctx is checked first (F20/D8's own
-// point in httpclient/client.go: a caller cancelling mid-run must classify as KindCancelled, not
-// whatever exit code the killed process happened to leave behind).
+// Classify turns a spawn outcome into gitclient's own Error. ctx is checked first (F20/ own point
+// in httpclient/client.go: a caller cancelling mid-run must classify as KindCancelled, not whatever
+// exit code the killed process happened to leave behind).
 func Classify(ctx context.Context, command []string, res Result, runErr error) error {
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		// A process that exited 0 just before the cancel landed leaves runErr nil; the cause must

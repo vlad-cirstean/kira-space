@@ -115,9 +115,9 @@ func TestConn_CloseReleasesEveryHoldAndUnsubscribes(t *testing.T) {
 	}
 }
 
-// TestConn_ConcurrentOpenSameRepoTakesOneRef exercises the race D15's own second held-check exists
-// for: every request runs on its own goroutine, so two repo.open calls for the same
-// path from one connection can race each other.
+// TestConn_ConcurrentOpenSameRepoTakesOneRef exercises the race own second held-check exists for:
+// every request runs on its own goroutine, so two repo.open calls for the same path from one
+// connection can race each other.
 func TestConn_ConcurrentOpenSameRepoTakesOneRef(t *testing.T) {
 	t.Parallel()
 	reg := newTestRegistry()
@@ -274,16 +274,11 @@ func TestConn_ReviewWalkDoesNotDisturbTheGraphWalk(t *testing.T) {
 	}
 }
 
-// TestConn_MarkWalksStaleRacesSafelyWithWalkRebuild is the regression proof.
-// Walk's own `*slot = w` / `(*slot).dispose(); *slot = nil` (rebuilding pair.graph/pair.review on
-// a spec change) only ever runs under c.mu — but markWalksStale used to read those same two fields
-// AFTER releasing c.mu, exactly the "in the real system" scenario Open's own entry.Subscribe
-// callback creates: refsChanged fires on the watcher's notification goroutine, concurrently with
-// an RPC handler goroutine rebuilding a walk via graph.stream/review.stream. One goroutine
+// TestConn_MarkWalksStaleRacesSafelyWithWalkRebuild is the regression proof. One goroutine
 // repeatedly alternates the graph slot between two specs (forcing repeated dispose-and-replace,
-// exactly Walk's own mutation path) while a second concurrently calls markWalksStale
-// — go test -race is what proves this, by flagging the unsynchronized read/write pre-fix and
-// staying silent post-fix.
+// exactly Walk's own mutation path) while a second concurrently calls markWalksStale — go test
+// -race is what proves this, by flagging the unsynchronized read/write pre-fix and staying silent
+// post-fix.
 func TestConn_MarkWalksStaleRacesSafelyWithWalkRebuild(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
@@ -320,14 +315,11 @@ func TestConn_MarkWalksStaleRacesSafelyWithWalkRebuild(t *testing.T) {
 	wg.Wait()
 }
 
-// TestConn_DisableAutoFetch_OptsThisConnOutOfArming: the native git-graph mount's own
-// Conn (bridge/gitwindows.go's GitWindows) calls DisableAutoFetch before serving any request,
-// so its own repo.open must never be what arms a RepoEntry's background auto-fetch timer —
-// docs/ARCHITECTURE.md's "Git graph in the native workspace (C10)" section documents that
-// surface as read-only, and a real `git fetch --prune` is a write.
-// An ordinary Conn (no DisableAutoFetch call) opening the identical scenario
-// DOES arm it, proving this test's own assertion distinguishes the two rather than being
-// vacuously true regardless of the fix.
+// TestConn_DisableAutoFetch_OptsThisConnOutOfArming: the native git-graph mount's own Conn
+// (bridge/gitwindows.go's GitWindows) calls DisableAutoFetch before serving any request, so its own
+// repo.open must never be what arms a RepoEntry's background auto-fetch timer —
+// docs/ARCHITECTURE.md's "Git graph in the native workspace" section documents that surface as
+// read-only, and a real `git fetch --prune` is a write.
 func TestConn_DisableAutoFetch_OptsThisConnOutOfArming(t *testing.T) {
 	t.Parallel()
 	reg := newTestRegistry()
@@ -448,13 +440,12 @@ func TestRegistry_ReconcileAutoFetch_NeverArmsAQuietOnlyEntry(t *testing.T) {
 }
 
 // TestConn_EmitSetEmitConcurrentAccessIsRace_Free is the regression guard: bridge's GitWindows
-// constructs a Conn with no Emit yet,
-// start a goroutine that can call Emit (gitrpc.Router.ForConn's own repoSettings.changed
-// forwarding goroutine, started as soon as ForConn is called) before its own SetEmit call
-// installs the real function moments later — an unguarded bare field there is a genuine read/write
-// data race under the Go memory model, caught here directly rather than via the much harder to
-// reproduce cross-connection timing `go test -race` would otherwise need. Confirmed to fail (race
-// detected) against the pre-fix bare-field version of Conn.Emit.
+// constructs a Conn with no Emit yet, start a goroutine that can call Emit (gitrpc.Router.ForConn's
+// own repoSettings.changed forwarding goroutine, started as soon as ForConn is called) before its
+// own SetEmit call installs the real function moments later — an unguarded bare field there is a
+// genuine read/write data race under the Go memory model, caught here directly rather than via the
+// much harder to reproduce cross-connection timing `go test -race` would otherwise need. Confirmed
+// to fail (race detected) against the pre-fix bare-field version of Conn.Emit.
 func TestConn_EmitSetEmitConcurrentAccessIsRaceFree(t *testing.T) {
 	c := NewConn("race-conn", "client-1", "label", nil)
 

@@ -72,11 +72,9 @@ func rebaseHeadName(gitDir string) string {
 	return ""
 }
 
-// MainRef is the rule: origin/HEAD's target when it resolves to a ref that exists, else the
-// first of the repo's own ReviewBaseCandidates that resolves — tried as `<defaultRemote>/<c>` then
-// local `<c>` — else ok=false ("noMain": branches then carry meta only). Reuses review.go's own
-// originHead/findBranchRef and the same DefaultBaseCandidates fallback ResolveReviewBase already
-// applies when the repo has no stored candidates.
+// MainRef is the rule: origin/HEAD's target when it resolves to a ref that exists, else the first
+// of the repo's own ReviewBaseCandidates that resolves — tried as `<defaultRemote>/<c>` then
+// local `<c>` — else ok=false ("noMain": branches then carry meta only).
 func (e *RepoEntry) MainRef(ctx context.Context) (ref, tip string, ok bool, err error) {
 	snapshot, err := e.Refs(ctx)
 	if err != nil {
@@ -110,8 +108,8 @@ func (e *RepoEntry) MainRef(ctx context.Context) (ref, tip string, ok bool, err 
 	return "", "", false, nil
 }
 
-// DefaultRemote is D23's own pickAutoFetchRemote rule (autofetch.go), exported under the name the
-// queue facts engine calls it by — "origin" if present, else the sole remote, else false.
+// DefaultRemote is own pickAutoFetchRemote rule (autofetch.go), exported under the name the queue
+// facts engine calls it by — "origin" if present, else the sole remote, else false.
 func (e *RepoEntry) DefaultRemote(ctx context.Context) (string, bool) {
 	return e.pickAutoFetchRemote(ctx)
 }
@@ -126,12 +124,10 @@ func (e *RepoEntry) AheadBehind(ctx context.Context, left, right string) (ahead,
 	return porcelain.ParseLeftRightCount(out)
 }
 
-// RangeChanges is a branch's own file changes since it diverged from base: the merge base of
-// (base, tip), then name-status from there to tip — a PR-shaped diff, not a
-// literal two-dot `base..tip` (which would include base's own unrelated later history too when the
-// two have diverged in both directions). No merge base at all (unrelated histories): diffs against
-// base directly rather than failing outright — the same "always return something" spirit the
-// merge-tree fallback follows for the conflict side of this same problem.
+// RangeChanges is a branch's own file changes since it diverged from base: the merge base of (base,
+// tip), then name-status from there to tip — a PR-shaped diff, not a literal two-dot `base..tip`
+// (which would include base's own unrelated later history too when the two have diverged in both
+// directions).
 func (e *RepoEntry) RangeChanges(ctx context.Context, base, tip string) ([]porcelain.FileChange, error) {
 	from := base
 	if sha, ok, err := e.mergeBase(ctx, base, tip); err != nil {
@@ -198,9 +194,8 @@ func (e *RepoEntry) WorktreeStatus(ctx context.Context, dir string) ([]porcelain
 	return result.Entries, nil
 }
 
-// ConfigValue is a plain `git config --get <key>` read (§0.11's own `user.email` lookup) —
-// tolerated via runAllowingExit(0,1), CoreAskPassArgs' own precedent for "no such config is the
-// common case".
+// ConfigValue is a plain `git config --get <key>` read ( `user.email` lookup) — tolerated via
+// runAllowingExit(0,1), CoreAskPassArgs' own precedent for "no such config is the common case".
 func (e *RepoEntry) ConfigValue(ctx context.Context, key string) (string, error) {
 	return metaGet(e.meta, "config:"+key, func() (string, error) {
 		res, err := e.runAllowingExit(ctx, []string{"config", "--get", key}, 0, 1)

@@ -11,9 +11,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// DefaultPath is review.db's own location under KIRA_SPACE_HOME (this app's own home, not Kira
-// Studio's) — a second SQLite file, never a table in kira.db (its lifecycle — bulk blob content,
-// aggressive TTL/PR-close purges — is nothing like the rest of the app's data).
+// DefaultPath is review.db's own location under KIRA_SPACE_HOME — a second SQLite file, never a
+// table in kira.db (its lifecycle — bulk blob content, aggressive TTL/PR-close purges — is
+// nothing like the rest of the app's data).
 func DefaultPath() string {
 	return filepath.Join(config.KiraSpaceHome(), "review.db")
 }
@@ -39,9 +39,9 @@ func (s *Store) ensureOpen() error {
 		return fmt.Errorf("gitreview: ensure layout: %w", err)
 	}
 
-	// sqlitex.Open applies the same six startup pragmas storage/db.go's own buildDSN does (D4:
-	// same single-writer posture), pings to force the file into existence, and tightens it to
-	// 0600 — the open/ping/chmod sequence this package used to hand-roll.
+	// sqlitex.Open applies the same six startup pragmas storage/db.go's own buildDSN does (same
+	// single-writer posture), pings to force the file into existence, and tightens it to 0600 —
+	// the open/ping/chmod sequence this package used to hand-roll.
 	sqlDB, err := sqlitex.Open(s.path)
 	if err != nil {
 		return fmt.Errorf("gitreview: %w", err)

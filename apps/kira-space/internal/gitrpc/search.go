@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// DefaultSearchLimit mirrors upstream's own DEFAULT_SEARCH_LIMIT (gitsearch.DefaultLimit, D11),
+// DefaultSearchLimit mirrors upstream's own DEFAULT_SEARCH_LIMIT (gitsearch.DefaultLimit,),
 // restated under the wire layer's own name — the same "own name, one alias" precedent graph.go's
 // ChunkRows sets for CHUNK_ROWS.
 const DefaultSearchLimit = gitsearch.DefaultLimit
@@ -21,15 +21,14 @@ const DefaultSearchLimit = gitsearch.DefaultLimit
 const MaxSearchLimit = DefaultSearchLimit * 10
 
 // handleSearchRun serves search.run: the git-backed tail scan. search.run carries no
-// `range`/`scope` of its own (contract.ts's own doc comment: "the tail scan is commits-only");
-// this resolves and, if needed, lazily opens the connection's current GRAPH walk exactly as
-// graph.loadMore/graph.stream already do when no walk has been opened yet, so a client
-// that calls search.run before ever touching the graph still gets a real answer over the same rev
-// set the graph would show.
-// handleSearchRun stays on its own hand-rolled dispatch, same reason as graph.go's
-// own four handlers just above it in the doc: it resolves through c.Walk, not entryFor, and lazily
-// opens the walk rather than erroring on an unheld repo. Only the plain "repoId is required" check
-// is shared, via requireNonEmpty.
+// `range`/`scope` of its own (contract.ts's own doc comment: "the tail scan is commits-only"); this
+// resolves and, if needed, lazily opens the connection's current GRAPH walk exactly as
+// graph.loadMore/graph.stream already do when no walk has been opened yet, so a client that calls
+// search.run before ever touching the graph still gets a real answer over the same rev set the
+// graph would show. handleSearchRun stays on its own hand-rolled dispatch, same reason as
+// graph.go's own four handlers just above it in the doc: it resolves through c.Walk, not entryFor,
+// and lazily opens the walk rather than erroring on an unheld repo. Only the plain "repoId is
+// required" check is shared, via requireNonEmpty.
 func (r *Router) handleSearchRun(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	var p SearchRunParams
 	if err := json.Unmarshal(params, &p); err != nil {
@@ -40,9 +39,8 @@ func (r *Router) handleSearchRun(ctx context.Context, c *gitsession.Conn, params
 	}
 	p.RepoID = gitpath.CleanNFC(p.RepoID) // G31 round-2 architecture/security review, finding #4.
 
-	// D7's own empty-query short-circuit, taken here too: no reason to open a walk (a side
-	// effect for a client that has never touched the graph) or spawn a process for a query with
-	// nothing in it.
+	// own empty-query short-circuit, taken here too: no reason to open a walk (a side effect for a
+	// client that has never touched the graph) or spawn a process for a query with nothing in it.
 	if p.Query.Text == "" {
 		return SearchRunResult{Kind: "ok", Hits: []SearchHit{}, Complete: true}, nil
 	}

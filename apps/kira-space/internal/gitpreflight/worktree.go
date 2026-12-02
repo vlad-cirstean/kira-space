@@ -5,7 +5,7 @@
 package gitpreflight
 
 // WorktreeAddBlocker mirrors the wire's own WorktreeAddPreflight blocker union, flattened into one
-// struct with omitempty per kind-specific field — CheckoutBlocker's own convention (D4).
+// struct with omitempty per kind-specific field — CheckoutBlocker's own convention.
 type WorktreeAddBlocker struct {
 	Kind         string `json:"kind"` // "invalidPath"|"pathExists"|"branchCheckedOutElsewhere"|"branchExists"|"unknownStartPoint"
 	Path         string `json:"path,omitempty"`
@@ -52,7 +52,7 @@ type ClassifyWorktreeAddInput struct {
 	// path (probe M1) and even an existing EMPTY directory in most configurations, so this blocks
 	// unconditionally rather than trying to predict which case git would tolerate.
 	PathExists bool
-	// PathInsideRepo: Path is inside this repository's own working tree (D4's named note).
+	// PathInsideRepo: Path is inside this repository's own working tree (named note).
 	PathInsideRepo bool
 	// PathInsideGitDir: Path is inside the repository's own git directory, where a checkout would
 	// corrupt the repository's metadata; blocks as invalidPath.
@@ -138,7 +138,7 @@ func ClassifyWorktreeAdd(in ClassifyWorktreeAddInput) WorktreeAddPreflight {
 	}
 }
 
-// WorktreeRemoveBlocker mirrors D8's own WorktreeRemoveBlocker union exactly, flattened.
+// WorktreeRemoveBlocker mirrors own WorktreeRemoveBlocker union exactly, flattened.
 type WorktreeRemoveBlocker struct {
 	Kind   string `json:"kind"` // "notAWorktree"|"mainWorktree"|"currentWorktree"|"openInAnotherWindow"|"locked"
 	Path   string `json:"path,omitempty"`

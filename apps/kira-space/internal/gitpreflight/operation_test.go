@@ -85,11 +85,9 @@ func TestClassifyInProgress_RebaseShadowsSequencerFiles(t *testing.T) {
 	}
 }
 
-// TestClassifyInProgress_RebaseApplyDirAmMarker_ReportOnly is the regression proof: a plain
-// `git am` shares rebase-apply/ with an apply-backend rebase, distinguished only by
-// the "applying" marker file. Before the fix this was classified as an ordinary rebase, every
-// Can* flag true — but `rebase --continue`/`--abort`/`--skip` all refuse outright against a real
-// `git am` ("It looks like 'git am' is in progress. Cannot rebase.").
+// TestClassifyInProgress_RebaseApplyDirAmMarker_ReportOnly is the regression proof: a plain `git
+// am` shares rebase-apply/ with an apply-backend rebase, distinguished only by the "applying"
+// marker file. Cannot rebase.").
 func TestClassifyInProgress_RebaseApplyDirAmMarker_ReportOnly(t *testing.T) {
 	t.Parallel()
 	op := gitpreflight.ClassifyInProgress(gitpreflight.InProgressStateFiles{
@@ -114,7 +112,7 @@ func TestClassifyInProgress_RebaseApplyDirAmMarker_ReportOnly(t *testing.T) {
 
 // TestClassifyInProgress_RebaseApplyDirWithoutAmMarker_StillRebase confirms F3's fix is additive:
 // an apply-backend rebase (no "applying" marker) is unaffected, still an ordinary offer-everything
-// rebase, matching G26 D12.
+// rebase, matching G26.
 func TestClassifyInProgress_RebaseApplyDirWithoutAmMarker_StillRebase(t *testing.T) {
 	t.Parallel()
 	op := gitpreflight.ClassifyInProgress(gitpreflight.InProgressStateFiles{RebaseApplyDir: true}, nil)

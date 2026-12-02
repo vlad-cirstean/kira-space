@@ -15,9 +15,6 @@ import (
 
 // The golden corpus: committed raw-byte recordings of real `git log`/`for-each-ref` output,
 // regenerated only under KIRA_GIT_FIXTURES=write (mirroring KIRA_IPC_FIXTURES=write, CLAUDE.md).
-// Deterministic fixed identity + fixed dates + fixed tree content make every commit's own sha
-// reproducible run to run, which is what makes a regenerated .bin byte-identical to the committed
-// one.
 
 const fixtureAuthorName = "Kira Fixture"
 const fixtureAuthorEmail = "fixture@kira.test"
@@ -187,13 +184,9 @@ func (b *repoBuilder) commitStaged(message string) string {
 	return b.rev("HEAD")
 }
 
-// commitSigned adds name/content and commits it SSH-signed against testdata/keys/
-// fixtureSigningKey — a fixed, checked-in, throwaway key (never the machine's own, per
-// CLAUDE.md), so the resulting signature bytes, and therefore the commit's own sha, are
-// reproducible across machines and reruns. The key is copied to a fresh 0600 temp file first:
-// ssh-keygen (which `git`'s own gpg.format=ssh shells out to for the actual signing) refuses a
-// key file with group/other permissions, and a git checkout does not reliably preserve the
-// committed file's exact mode bits.
+// commitSigned adds name/content and commits it SSH-signed against testdata/keys/ fixtureSigningKey
+// — a fixed, checked-in, throwaway key (never the machine's own, per CLAUDE.md), so the resulting
+// signature bytes, and therefore the commit's own sha, are reproducible across machines and reruns.
 func (b *repoBuilder) commitSigned(name, content, message string) string {
 	b.t.Helper()
 	if _, err := exec.LookPath("ssh-keygen"); err != nil {
@@ -253,9 +246,9 @@ func trimNL(s string) string {
 	return s
 }
 
-// captureLog runs the real, production argv (porcelain.LogSessionArgs — never a copied string,
-// D15) against dir through gitclient's own runner, and returns raw stdout bytes exactly as the
-// parser is fed.
+// captureLog runs the real, production argv (porcelain.LogSessionArgs — never a copied string,)
+// against dir through gitclient's own runner, and returns raw stdout bytes exactly as the parser is
+// fed.
 func captureLog(t *testing.T, dir string, spec porcelain.WalkSpec) []byte {
 	t.Helper()
 	return captureRaw(t, dir, porcelain.LogSessionArgs(spec))
@@ -274,8 +267,8 @@ func captureRaw(t *testing.T, dir string, args []string) []byte {
 	return res.Stdout
 }
 
-// captureRawAllowExit is captureRaw for a command whose non-zero exit is an ordinary outcome
-// (D14/D15) — merge-tree's own exit 1 (conflicts predicted) chief among them.
+// captureRawAllowExit is captureRaw for a command whose non-zero exit is an ordinary outcome —
+// merge-tree's own exit 1 (conflicts predicted) chief among them.
 func captureRawAllowExit(t *testing.T, dir string, args []string, okExits ...int) []byte {
 	t.Helper()
 	runner := gitclient.NewExecRunner()
@@ -306,7 +299,7 @@ func (b *repoBuilder) runAllowingFailure(args ...string) {
 func strPtr(s string) *string { return &s }
 
 // captureNameStatus/captureFileDiff/captureShowBodyAndSignature run the real production argv
-// builders (never a copied argv string, D15) and return raw stdout exactly as the parser is fed.
+// builders (never a copied argv string,) and return raw stdout exactly as the parser is fed.
 // captureNumstat has no production builder; it feeds ParseNumstatRecords' framing test.
 func captureNumstat(t *testing.T, dir string, from *string, to string) []byte {
 	t.Helper()
@@ -349,9 +342,8 @@ func writeFixture(t *testing.T, relPath string, data []byte) {
 	}
 }
 
-// TestFixtures_Regenerate is the KIRA_GIT_FIXTURES=write regenerator (D15) — the golden corpus's
-// only writer. Skipped by default; every other test in this package reads the committed .bin
-// files it produces.
+// TestFixtures_Regenerate is the KIRA_GIT_FIXTURES=write regenerator — the golden corpus's only
+// writer.
 func TestFixtures_Regenerate(t *testing.T) {
 	if os.Getenv("KIRA_GIT_FIXTURES") != "write" {
 		t.Skip("set KIRA_GIT_FIXTURES=write to regenerate the golden corpus")
@@ -639,7 +631,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 
 	// --- refs/heads.bin: a branch ahead of its upstream, one whose upstream is [gone], a plain
 	// local branch with no upstream at all, a remote-tracking branch, and one checked out in a
-	// linked worktree (D19). ---
+	// linked worktree. ---
 	{
 		b := newRepoBuilder(t)
 		// %(upstream) needs a real remote.<name>.fetch refspec to map a merge ref onto a
@@ -669,7 +661,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 
 	// --- refs/tags.bin: a lightweight tag (whose %(contents:subject) borrows the pointed-at
 	// commit's subject and must be discarded) and an annotated one with a multi-line body, in the
-	// %00+\n framing (D19). ---
+	// %00+\n framing. ---
 	{
 		b := newRepoBuilder(t)
 		base := b.commit("base.txt", "base\n", "a commit with its own subject")
@@ -718,7 +710,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "status/unmerged.bin", captureRaw(t, b.dir, porcelain.StatusArgs()))
 	}
 
-	// --- status/unborn.bin: a fresh repo with zero commits — probe P11's "(initial)". ---
+	// --- status/unborn.bin: a fresh repo with zero commits — probe "(initial)". ---
 	{
 		dir := t.TempDir()
 		initCmd := exec.Command("git", "init", "-q", "-b", "main")

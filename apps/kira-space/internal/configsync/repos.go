@@ -560,8 +560,7 @@ func pruneRepoBaseDir(dir, name string, keep map[string]bool) (left int, err err
 }
 
 // scriptCredentialProblem finds a credential embedded in a word of a string value, such as a token
-// pasted into a script. credentialProblem only sees values that are a credential on their own. Pure
-// hex words pass: commit ids are common in scripts. The message names the line and field.
+// pasted into a script. credentialProblem only sees values that are a credential on their own.
 func scriptCredentialProblem(text []byte) string {
 	var doc yaml.Node
 	if yaml.Unmarshal(text, &doc) != nil {

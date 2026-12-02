@@ -8,11 +8,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 )
 
-// EnumerateAll lists every tracked-plus-untracked-but-not-ignored file in root, unfiltered —
-// The project tree needs this: a tree that must show README.md/Taskfile.yml alongside every
-// parseable source file has no use for a parseable-extension filter. ListFiles (files.go) and
-// Search (search.go) are its only two callers. The argv, the gitclient.Spec shape and the tier-2
-// path-byte rule (git's own bytes, never NFC-normalized) are unchanged.
+// EnumerateAll lists every tracked-plus-untracked-but-not-ignored file in root, unfiltered — The
+// project tree needs this: a tree that must show README.md/Taskfile.yml alongside every parseable
+// source file has no use for a parseable-extension filter. ListFiles (files.go) and Search
+// (search.go) are its only two callers.
 func EnumerateAll(ctx context.Context, runner gitclient.Runner, gitPath, root string) ([]string, error) {
 	args := []string{"ls-files", "-z", "--cached", "--others", "--exclude-standard"}
 	res, err := gitclient.Run(ctx, runner, gitPath, gitclient.Spec{Dir: root, Args: args, ReadOnly: true})

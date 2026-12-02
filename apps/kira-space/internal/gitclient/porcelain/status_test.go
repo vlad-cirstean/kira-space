@@ -113,7 +113,7 @@ func TestParseStatus_Unmerged(t *testing.T) {
 	}
 }
 
-// TestParseStatus_Unborn proves probe P11: "(initial)" is the unborn signal, not an error.
+// TestParseStatus_Unborn proves probe: "(initial)" is the unborn signal, not an error.
 func TestParseStatus_Unborn(t *testing.T) {
 	t.Parallel()
 	result, err := porcelain.ParseStatus(splitStatusRecords(t, readDiffFixture(t, "status/unborn.bin")))
@@ -153,10 +153,9 @@ func TestParseStatus_UnrecognisedMarker(t *testing.T) {
 	}
 }
 
-// TestParseStatus_UntrackedPathStaysDecomposed is the tier-2 negative: a status record's
-// Path is repository-relative (handed straight back to git as a pathspec), so it must
-// stay byte-exact even when git's own readdir-sourced bytes are decomposed. This is the test that
-// stops a future contributor from "finishing the job" by normalizing this field too.
+// TestParseStatus_UntrackedPathStaysDecomposed is the tier-2 negative: a status record's Path is
+// repository-relative (handed straight back to git as a pathspec), so it must stay byte-exact even
+// when git's own readdir-sourced bytes are decomposed.
 func TestParseStatus_UntrackedPathStaysDecomposed(t *testing.T) {
 	t.Parallel()
 	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"

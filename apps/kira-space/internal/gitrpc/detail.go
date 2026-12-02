@@ -39,11 +39,10 @@ func mapDetailError(err error) error {
 }
 
 // entryFor resolves c's held RepoEntry for repoID, or ErrRepoNotHeld mapped the same way graph.*
-// already maps it — repo.open must precede every one of these four methods, exactly as it
-// must for every other per-repo request. repoID is normalized to NFC here, at the layer
-// that owns wire ingestion — Registry.Entry stays a pure map lookup with no opinion about string
-// forms, and a persisted client's un-normalized repoId resolves against the registry rather
-// than erroring.
+// already maps it — repo.open must precede every one of these four methods, exactly as it must
+// for every other per-repo request. repoID is normalized to NFC here, at the layer that owns wire
+// ingestion — Registry.Entry stays a pure map lookup with no opinion about string forms, and a
+// persisted client's un-normalized repoId resolves against the registry rather than erroring.
 func entryFor(c *gitsession.Conn, repoID string) (*gitsession.RepoEntry, error) {
 	entry, ok := c.Entry(gitpath.CleanNFC(repoID)) // G27 D6
 	if !ok {
@@ -134,7 +133,7 @@ func encodedSize(v any) (int, error) {
 	return int(n), nil
 }
 
-// handleFileRead is D2(b)'s other size-sensitive handler — the same measure-then-replace shape as
+// handleFileRead is (b)'s other size-sensitive handler — the same measure-then-replace shape as
 // commit.fileDiff, over file.read's own result union.
 func (r *Router) handleFileRead(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	var p FileReadParams
@@ -144,7 +143,7 @@ func (r *Router) handleFileRead(ctx context.Context, c *gitsession.Conn, params 
 	if p.RepoID == "" || p.Rev == "" || p.Path == "" {
 		return nil, ipcerr.Contract("gitrpc: file.read: repoId, rev and path are required")
 	}
-	// D8 (see validRefArg, review.go): Rev reaches `git show <rev>:<path>` as a bare argv token
+	// (see validRefArg, review.go): Rev reaches `git show <rev>:<path>` as a bare argv token
 	// (gitclient/catfile) — unguarded, a rev beginning with "-" would be read as an option.
 	if err := validRefArg("rev", p.Rev); err != nil {
 		return nil, err
@@ -176,8 +175,8 @@ func (r *Router) handleFileGoToTarget(ctx context.Context, c *gitsession.Conn, p
 	if p.RepoID == "" || p.Rev == "" || p.Path == "" {
 		return nil, ipcerr.Contract("gitrpc: file.goToTarget: repoId, rev and path are required")
 	}
-	// D8 (see validRefArg, review.go): Rev reaches `git diff <rev> -- <path>` as a bare argv token
-	// in an option-consuming position (gitclient/porcelain.WorktreeDiffArgs) — unguarded, a rev of
+	// (see validRefArg, review.go): Rev reaches `git diff <rev> -- <path>` as a bare argv token in
+	// an option-consuming position (gitclient/porcelain.WorktreeDiffArgs) — unguarded, a rev of
 	// "--output=<path>" makes `git diff` write to an arbitrary file instead of erroring.
 	if err := validRefArg("rev", p.Rev); err != nil {
 		return nil, err

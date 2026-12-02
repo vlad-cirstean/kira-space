@@ -42,9 +42,9 @@ type walkPair struct {
 	review *Walk
 }
 
-// Conn is one connection's private session state — SPEC §6's Conn box, minus Walk (G6). Emit is
-// supplied by bridge so this package never imports bridge (SPEC §7's layering rule);
-// it is called from a subscriber's own goroutine (D14), never from the watcher's.
+// Conn is one connection's private session state — SPEC Conn box, minus Walk. Emit is supplied by
+// bridge so this package never imports bridge (SPEC layering rule); it is called from a
+// subscriber's own goroutine, never from the watcher's.
 type Conn struct {
 	ID       ConnID
 	ClientID string
@@ -53,28 +53,25 @@ type Conn struct {
 	// Module is the oplog module this connection's work is attributed to (git, vscode or ade).
 	Module string
 
-	// emitMu guards emitFn: gitrpc.Router.ForConn's own
-	// repoSettings.changed forwarding goroutine starts as soon as ForConn is called — before
-	// bridge's GitWindows reaches its own SetEmit call
-	// — so a bare, unguarded field here was a genuine read/write data race under the Go memory
-	// model (another connection's concurrent repoSettings.set could deliver its notification right
-	// inside that window). The nil-check every call site used to do individually now lives once,
-	// inside Emit itself. Call SetEmit to install it, Emit to call it — never read/write emitFn
-	// directly from outside this file.
+	// emitMu guards emitFn: gitrpc.Router.ForConn's own repoSettings.changed forwarding goroutine
+	// starts as soon as ForConn is called — before bridge's GitWindows reaches its own SetEmit
+	// call — so a bare, unguarded field here was a genuine read/write data race under the Go
+	// memory model (another connection's concurrent repoSettings.set could deliver its notification
+	// right inside that window). Call SetEmit to install it, Emit to call it — never read/write
+	// emitFn directly from outside this file.
 	emitMu sync.RWMutex
 	emitFn func(method string, payload any)
 
-	// noAutoFetch is the opt-out: the native git-graph mount's own Conn (bridge/
-	// gitwindows.go's GitWindows) sets this before serving any request, so its own repo.open
-	// never arms a RepoEntry's background auto-fetch timer (autofetch.go) — restoring
-	// the read-only claim of docs/ARCHITECTURE.md's "Git graph in the native workspace (C10)"
-	// section for that surface specifically. Set once,
-	// before this Conn is handed to anything that could call Open concurrently (a plain field, not
-	// mutex-guarded, on that basis) — see DisableAutoFetch's own doc comment. Every other Conn
-	// leaves this false and keeps today's behaviour unchanged: RepoEntry is shared per-repository
-	// across every connection regardless, so any
-	// OTHER already-open connection on the same repository can still have armed its timer — this
-	// only stops the native mount's OWN repo.open from being what arms it.
+	// noAutoFetch is the opt-out: the native git-graph mount's own Conn (bridge/ gitwindows.go's
+	// GitWindows) sets this before serving any request, so its own repo.open never arms a
+	// RepoEntry's background auto-fetch timer (autofetch.go) — restoring the read-only claim of
+	// docs/ARCHITECTURE.md's "Git graph in the native workspace" section for that surface
+	// specifically. Set once, before this Conn is handed to anything that could call Open
+	// concurrently (a plain field, not mutex-guarded, on that basis) — see DisableAutoFetch's own
+	// doc comment. Every other Conn leaves this false and keeps today's behaviour unchanged:
+	// RepoEntry is shared per-repository across every connection regardless, so any OTHER
+	// already-open connection on the same repository can still have armed its timer — this only
+	// stops the native mount's OWN repo.open from being what arms it.
 	noAutoFetch bool
 
 	mu     sync.Mutex
@@ -86,10 +83,9 @@ type Conn struct {
 	// hold on a connection that is already gone (F1) — the hold would otherwise never be released by
 	// anyone: Close already swapped in the maps it stored into.
 
-	// done is G7 D20/D21's own disconnect signal — closed once, in Close, so a blocked credential
-	// waiter (AskCredential's own select) can observe this connection going away without ever
-	// reaching into the bridge, which this package must stay under (SPEC §7's layering
-	// rule).
+	// done is G7 / own disconnect signal — closed once, in Close, so a blocked credential waiter
+	// (AskCredential's own select) can observe this connection going away without ever reaching
+	// into the bridge, which this package must stay under (SPEC layering rule).
 	done chan struct{}
 	// routeCred answers every credential prompt this connection raises (RouteCredentials).
 	routeCred func(ctx context.Context, req gitaskpass.Request) (string, bool)
@@ -134,7 +130,7 @@ func (c *Conn) Emit(method string, payload any) {
 	}
 }
 
-// Done reports this connection's own disconnect signal (G7 D20) — closed exactly once, by Close.
+// Done reports this connection's own disconnect signal — closed exactly once, by Close.
 func (c *Conn) Done() <-chan struct{} { return c.done }
 
 // DisableAutoFetch opts this Conn's own Open calls out of arming a RepoEntry's background
@@ -144,16 +140,13 @@ func (c *Conn) Done() <-chan struct{} { return c.done }
 // starts each request-handling goroutine) is what makes this safe with no lock of its own.
 func (c *Conn) DisableAutoFetch() { c.noAutoFetch = true }
 
-// RouteCredentials sets where every credential prompt this connection raises goes. Call it once,
-// before this Conn serves — the same happens-before rule as DisableAutoFetch. fn gets a ctx that
-// also ends when this connection closes.
+// RouteCredentials sets where every credential prompt this connection raises goes.
 func (c *Conn) RouteCredentials(fn func(ctx context.Context, req gitaskpass.Request) (string, bool)) {
 	c.routeCred = fn
 }
 
 // AskCredential is this connection's own gitaskpass.Prompter implementation: it hands the prompt to
 // the routed relay and ends the wait when ctx (the op's own cancellation) or this connection ends.
-// A connection with no route answers nothing.
 func (c *Conn) AskCredential(ctx context.Context, req gitaskpass.Request) (string, bool) {
 	if c.routeCred == nil {
 		return "", false
@@ -238,15 +231,14 @@ func (c *Conn) Open(ctx context.Context, reg *Registry, gitPath, path string) (g
 	}
 	c.held[repoID] = &hold{entry: entry, release: release, unsubscribe: unsubscribe}
 	c.mu.Unlock()
-	// Arms auto-fetch for the off→on direction: newRepoEntry only ever sees the interval
-	// AT construction time, so a repository already open when the setting flips on would otherwise
+	// Arms auto-fetch for the off→on direction: newRepoEntry only ever sees the interval AT
+	// construction time, so a repository already open when the setting flips on would otherwise
 	// never get a timer. ensureAutoFetch is a no-op whenever one is already running or the entry is
-	// disabled, so N windows opening this repository arm exactly one.
-	//
-	// Skipped for a Conn that opted out (the native git-graph mount) — its own repo.open
-	// must never be what arms a timer. This is per-Conn only: RepoEntry itself is still shared
-	// across every connection on this repository, so another, ordinary connection opening the same
-	// repository can still arm it regardless of what this Conn does.
+	// disabled, so N windows opening this repository arm exactly one. Skipped for a Conn that opted
+	// out (the native git-graph mount) — its own repo.open must never be what arms a timer. This
+	// is per-Conn only: RepoEntry itself is still shared across every connection on this
+	// repository, so another, ordinary connection opening the same repository can still arm it
+	// regardless of what this Conn does.
 	if !c.noAutoFetch {
 		entry.EnsureAutoFetch()
 	}
@@ -307,9 +299,9 @@ func (c *Conn) CloseRepo(repoID string) bool {
 	return true
 }
 
-// Close releases every hold this connection has — bridge's disconnect teardown (SPEC §6:
-// "release its RepoEntry refcounts"). Every walk (both slots of every pair) is disposed first
-// (D13), same ordering as CloseRepo.
+// Close releases every hold this connection has — bridge's disconnect teardown (SPEC: "release
+// its RepoEntry refcounts"). Every walk (both slots of every pair) is disposed first, same ordering
+// as CloseRepo.
 func (c *Conn) Close() {
 	c.closeOnce.Do(func() { close(c.done) })
 
@@ -342,21 +334,16 @@ func disposePair(pair *walkPair) {
 
 // Walk returns this connection's Walk for repoID — created lazily on first call, rebuilt (the old
 // one disposed) whenever spec no longer matches what it was built with (a scope or range change,
-// the #ensureReviewWalk shape). Errors with ErrRepoNotHeld if this connection has not
-// opened repoID.
-//
-// spec.Range == nil selects the graph slot; spec.Range != nil selects the review slot — both
-// slots live in one walkPair per repoID, so a ranged request can never disturb the graph's own
-// walk and vice versa. Reviewing a second branch replaces the first review walk; there is never
-// more than one per (connection, repository).
-//
-// pageSize (the graph.pageSize) only takes effect on first construction of a given slot — the
-// underlying log session's own page size is fixed at Open time and a later call with a different
-// value does not rebuild an otherwise-matching walk; it is not part of matchesSpec.
-//
-// precomputedTotal is threaded into a freshly-built walk only — an already-matching walk
-// reused here keeps whatever total it already has (a peeked count is a hint for the walk's own
-// FIRST open, never a value that overwrites a walk already under way).
+// the #ensureReviewWalk shape). spec.Range == nil selects the graph slot; spec.Range != nil selects
+// the review slot — both slots live in one walkPair per repoID, so a ranged request can never
+// disturb the graph's own walk and vice versa. Reviewing a second branch replaces the first review
+// walk; there is never more than one per (connection, repository). pageSize (the graph.pageSize)
+// only takes effect on first construction of a given slot — the underlying log session's own page
+// size is fixed at Open time and a later call with a different value does not rebuild an
+// otherwise-matching walk; it is not part of matchesSpec. precomputedTotal is threaded into a
+// freshly-built walk only — an already-matching walk reused here keeps whatever total it already
+// has (a peeked count is a hint for the walk's own FIRST open, never a value that overwrites a walk
+// already under way).
 func (c *Conn) Walk(repoID string, gitPath string, spec porcelain.WalkSpec, pageSize int, precomputedTotal *int) (*Walk, error) {
 	c.mu.Lock()
 
@@ -430,17 +417,14 @@ func (c *Conn) ReviewWalkFor(repoID string) (*Walk, bool) {
 	return c.walkForSlot(repoID, func(p *walkPair) *Walk { return p.review })
 }
 
-// markWalksStale marks BOTH slots of repoID's walk pair stale — called by Open's own
-// subscriber on refsChanged, in place of reaching into a single walk. Never takes a walk's own mu
-// (MarkStale's own doc): the subscriber's goroutine must not block behind a page read.
-//
-// pair.graph/pair.review themselves — the
-// walkPair's own *Walk fields, not the walks it points to — are c.mu-protected state (Walk's own
-// `*slot = w` / `(*slot).dispose(); *slot = nil` above only ever runs under c.mu). This used to
-// read them AFTER releasing c.mu, racing against a concurrent Walk() call rebuilding either slot —
-// exactly the unsynchronized concurrent read/write go test -race exists to catch. Both fields are
-// snapshotted into locals while c.mu is still held; MarkStale itself (an atomic store, walk.go)
-// still runs outside the lock, preserving the original "never block behind a page read" property.
+// markWalksStale marks BOTH slots of repoID's walk pair stale — called by Open's own subscriber
+// on refsChanged, in place of reaching into a single walk. Never takes a walk's own mu (MarkStale's
+// own doc): the subscriber's goroutine must not block behind a page read. pair.graph/pair.review
+// themselves — the walkPair's own *Walk fields, not the walks it points to — are c.mu-protected
+// state (Walk's own `*slot = w` / `(*slot).dispose(); *slot = nil` above only ever runs under
+// c.mu). Both fields are snapshotted into locals while c.mu is still held; MarkStale itself (an
+// atomic store, walk.go) still runs outside the lock, preserving the original "never block behind a
+// page read" property.
 func (c *Conn) markWalksStale(repoID string) {
 	c.mu.Lock()
 	pair, ok := c.walks[repoID]

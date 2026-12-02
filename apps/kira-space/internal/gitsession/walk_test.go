@@ -19,7 +19,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// skipWithoutGitWalk is testx.SkipWithoutGit (P107 I2-28) — suffixed since stack_test.go's and
+// skipWithoutGitWalk is testx.SkipWithoutGit ( I2-28) — suffixed since stack_test.go's and
 // queries_test.go's own copies live in this same package and can't all share the bare name.
 var skipWithoutGitWalk = testx.SkipWithoutGit
 
@@ -57,8 +57,8 @@ func newWalkTestConn(t *testing.T, repoDir string) (*Conn, *Registry, string) {
 	return newWalkTestConnWithRunner(t, gitclient.NewExecRunner(), repoDir)
 }
 
-// countingRunner wraps a real Runner, counting `git log` spawns — D12's own proof needs to know
-// whether a re-open spawned a second one.
+// countingRunner wraps a real Runner, counting `git log` spawns — own proof needs to know whether
+// a re-open spawned a second one.
 type countingRunner struct {
 	gitclient.Runner
 	logSpawns *int32
@@ -348,8 +348,8 @@ func TestWalk_RefsChangedResetsToRowZero(t *testing.T) {
 		t.Fatalf("first stream chunks = %+v, want a chunk starting at row 0", first)
 	}
 
-	// The watcher fan-out marks stale without ever taking the walk's mutex (D13) -- MarkStale is
-	// exactly that call.
+	// The watcher fan-out marks stale without ever taking the walk's mutex -- MarkStale is exactly
+	// that call.
 	w.MarkStale()
 
 	var second []StreamChunk
@@ -439,8 +439,8 @@ func TestWalk_ResumeThroughRowPastStoreClamps(t *testing.T) {
 	}
 }
 
-// TestWalk_ReopenDoesNotReadAnUnrequestedPage is D12's own proof: a graph.loadMore round trip
-// (an explicit ReadPage) followed by the client's own stream re-open must read exactly one page in
+// TestWalk_ReopenDoesNotReadAnUnrequestedPage is own proof: a graph.loadMore round trip (an
+// explicit ReadPage) followed by the client's own stream re-open must read exactly one page in
 // total, not two.
 func TestWalk_ReopenDoesNotReadAnUnrequestedPage(t *testing.T) {
 	t.Parallel()
@@ -504,11 +504,9 @@ func TestWalk_ReopenDoesNotReadAnUnrequestedPage(t *testing.T) {
 	}
 }
 
-// TestWalk_StreamReplayReportsExhausted is the direct regression guard: a cache-replay
-// re-stream of an already-exhausted walk must end with Exhausted:true, not the hardcoded false
-// emitRange's replay loop used to pass. Every re-stream (a webview hide/reveal, graph.loadMore's
-// own resync, the review sidebar's own always-from-zero replay) goes through exactly this path,
-// and this is the state that produced the reported "Load the last 0" button.
+// TestWalk_StreamReplayReportsExhausted is the direct regression guard: a cache-replay re-stream of
+// an already-exhausted walk must end with Exhausted:true, not the hardcoded false emitRange's
+// replay loop used to pass.
 func TestWalk_StreamReplayReportsExhausted(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
@@ -537,7 +535,7 @@ func TestWalk_StreamReplayReportsExhausted(t *testing.T) {
 	}
 
 	// Re-stream from row 0: a fresh webview mount, or the review sidebar's own always-from-zero
-	// replay (F4). Every chunk comes from cache -- no git read runs (D12's own guard).
+	// replay. Every chunk comes from cache -- no git read runs (own guard).
 	resume := 0
 	var second []StreamChunk
 	if err := w.Stream(context.Background(), &resume, 500, func(c StreamChunk) error {
@@ -576,9 +574,8 @@ func TestWalk_DisposingConnDoesNotBlockAFreshOpenOfTheSameRepo(t *testing.T) {
 		t.Fatalf("ReadPage: %v", err)
 	}
 
-	// Close disposes the walk (killing its process) before releasing the repo ref (D13) --
-	// synchronously, so by the time this returns nothing from the old walk should still be
-	// holding the repository.
+	// Close disposes the walk (killing its process) before releasing the repo ref -- synchronously,
+	// so by the time this returns nothing from the old walk should still be holding the repository.
 	conn.Close()
 
 	conn2 := NewConn(ConnID("test-conn-2"), "test-client-2", "test-client-2-label", nil)
@@ -646,8 +643,6 @@ func TestConn_WalkReplaceDoesNotBlockOtherConnOps(t *testing.T) {
 	default:
 	}
 
-	// Entry, another c.mu user, must stay unblocked WHILE the rebuild above is still stuck inside
-	// dispose() -- the actual F7 regression: dispose() used to run before c.mu was released.
 	entryDone := make(chan struct{})
 	go func() {
 		defer close(entryDone)

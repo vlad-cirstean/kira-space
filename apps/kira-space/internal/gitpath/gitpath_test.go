@@ -27,7 +27,7 @@ func TestNFC(t *testing.T) {
 		ohmSign = string([]byte{0xe2, 0x84, 0xa6})
 		omega   = string([]byte{0xce, 0xa9})
 		// U+FB01 LATIN SMALL LIGATURE FI — a *compatibility* equivalence to "fi". NFC must leave
-		// it alone (P6) — this is the concrete reason D1 rejects NFKC.
+		// it alone (P6) — this is the concrete reason rejects NFKC.
 		ligatureFi = string([]byte{0xef, 0xac, 0x81})
 
 		// "a" + U+0327 COMBINING CEDILLA (ccc 202) + U+0301 COMBINING ACUTE ACCENT (ccc 230), and
@@ -47,10 +47,10 @@ func TestNFC(t *testing.T) {
 		invalidBadContinuation = string([]byte{0xc3, 0x28})
 		invalidCESU8Surrogate  = string([]byte{0x61, 0xed, 0xa0, 0x80, 0x62})
 
-		// "a" + acute (decomposed) + "/" + "b" + "/" + "c" — NFC must neither create nor destroy a
-		// separator (P10).
+		// "a" + acute (decomposed) + "/" + "b" + "/" + "c" — NFC must neither create nor destroy
+		// a separator.
 		slashSafety = string([]byte{0x61, 0xcc, 0x81, 0x2f, 0x62, 0x2f, 0x63})
-		// "a" + acute (decomposed) + NUL + "b" — NFC must not touch a NUL byte (P10).
+		// "a" + acute (decomposed) + NUL + "b" — NFC must not touch a NUL byte.
 		nulSafety = string([]byte{0x61, 0xcc, 0x81, 0x00, 0x62})
 	)
 

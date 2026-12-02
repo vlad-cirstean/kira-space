@@ -14,13 +14,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// `file.goToTarget`'s `rev` reached
-// `git diff <rev> -- <path>` (WorktreeDiffArgs) as a bare argv token in an option-consuming
-// position, unguarded beyond non-empty — a rev of "--output=<path>" makes `git diff` write
-// (truncate/overwrite) an arbitrary file rather than erroring. `file.read`'s `rev` has the same
-// shape one layer down (`git show <rev>:<path>`), and `commit.detail`/`commit.fileDiff`'s `sha`
-// reaches `diff-tree`'s own revision position the same way. This proves all four are now rejected
-// at the RPC boundary, and that goToTarget's write no longer happens.
+// `file.goToTarget`'s `rev` reached `git diff <rev> -- <path>` (WorktreeDiffArgs) as a bare argv
+// token in an option-consuming position, unguarded beyond non-empty — a rev of "--output=<path>"
+// makes `git diff` write (truncate/overwrite) an arbitrary file rather than erroring.
 
 func detailSecurityConn(t *testing.T, dir string) (Handlers, string) {
 	t.Helper()

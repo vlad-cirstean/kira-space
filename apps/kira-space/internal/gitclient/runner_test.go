@@ -28,9 +28,9 @@ func TestBuildEnv_AppendsHygieneOntoBase(t *testing.T) {
 	}
 }
 
-// TestBuildEnv_ExtraWinsOverHygieneOnDuplicateKey is G7 D5's own guarantee — Spec.Env's only
-// caller (the askpass broker) relies on GIT_ASKPASS overriding nothing hygieneEnv sets today, but
-// the ordering itself (extra last, so it would win on any future collision) is worth pinning.
+// TestBuildEnv_ExtraWinsOverHygieneOnDuplicateKey is G7 own guarantee — Spec.Env's only caller
+// (the askpass broker) relies on GIT_ASKPASS overriding nothing hygieneEnv sets today, but the
+// ordering itself (extra last, so it would win on any future collision) is worth pinning.
 func TestBuildEnv_ExtraWinsOverHygieneOnDuplicateKey(t *testing.T) {
 	got := buildEnv([]string{"PATH=/usr/bin"}, []string{"GIT_EDITOR=nano"})
 	want := []string{"PATH=/usr/bin", "GIT_TERMINAL_PROMPT=0", "GIT_OPTIONAL_LOCKS=0", "GIT_PAGER=cat", "GIT_EDITOR=true", "LC_ALL=C", "GIT_EDITOR=nano"}
@@ -39,10 +39,9 @@ func TestBuildEnv_ExtraWinsOverHygieneOnDuplicateKey(t *testing.T) {
 	}
 }
 
-// TestBuildEnv_StripsGitRedirectEnvKeys is the regression guard: an inherited GIT_DIR (or
-// any of gitRedirectEnvKeys) must never reach the child, regardless of Spec.Dir — it silently
-// retargets every spawn to a different repository. Stripped, not overridden with an empty value
-// (git does not treat GIT_DIR= the same as unset).
+// TestBuildEnv_StripsGitRedirectEnvKeys is the regression guard: an inherited GIT_DIR (or any of
+// gitRedirectEnvKeys) must never reach the child, regardless of Spec.Dir — it silently retargets
+// every spawn to a different repository.
 func TestBuildEnv_StripsGitRedirectEnvKeys(t *testing.T) {
 	base := []string{
 		"PATH=/usr/bin",
@@ -191,9 +190,9 @@ func TestStart_StdoutStreamsBeforeWait(t *testing.T) {
 	}
 }
 
-// TestStart_CancellationKillsAndUnblocksReader is D3's own proof: cancelling the context sends
-// SIGTERM to the process group, and the reader — blocked on a command that would otherwise run far
-// longer than the test's patience — sees EOF/error promptly rather than hanging.
+// TestStart_CancellationKillsAndUnblocksReader is own proof: cancelling the context sends SIGTERM
+// to the process group, and the reader — blocked on a command that would otherwise run far longer
+// than the test's patience — sees EOF/error promptly rather than hanging.
 func TestStart_CancellationKillsAndUnblocksReader(t *testing.T) {
 	requireExecGit(t)
 	r := NewExecRunner()
@@ -255,8 +254,7 @@ func TestStart_CancellationStopsEscalationTimerAfterCleanExit(t *testing.T) {
 	gracefulStopDelay = 100 * time.Millisecond
 	t.Cleanup(func() { gracefulStopDelay = oldDelay })
 
-	// Only a SIGKILL sent after Wait returned proves a leaked timer. One sent earlier is a
-	// legitimate escalation of a process still alive, which load can cause.
+	// Only a SIGKILL sent after Wait returned proves a leaked timer.
 	var reaped atomic.Bool
 	var sigkillAfterReap atomic.Int32
 	oldKillGroup := killGroup
@@ -286,8 +284,7 @@ func TestStart_CancellationStopsEscalationTimerAfterCleanExit(t *testing.T) {
 	}
 	reaped.Store(true)
 
-	// reap() must already have stopped the escalation timer. Wait past gracefulStopDelay and
-	// confirm no SIGKILL fires after the reap.
+	// reap() must already have stopped the escalation timer.
 	time.Sleep(3 * gracefulStopDelay)
 	if n := sigkillAfterReap.Load(); n != 0 {
 		t.Fatalf("SIGKILL attempted %d time(s) after reap — the escalation timer was not stopped", n)
@@ -360,16 +357,12 @@ func TestStart_GrandchildDoesNotHoldPipeOpen(t *testing.T) {
 	_, _ = p.Wait()
 }
 
-// TestRun_DoesNotHangOnGrandchildHoldingPipesOpen is the regression guard: Run's buffered
-// path (bufferedExecProcess) must not block forever reading to an EOF a hook's backgrounded
-// grandchild — inheriting stdout/stderr, e.g. a post-commit/post-checkout hook's `cmd &` without
-// redirecting output — can hold off indefinitely, with no ctx cancellation to rescue it (the
-// ordinary case: nothing here ever cancels ctx, unlike TestStart_GrandchildDoesNotHoldPipeOpen's
-// own streaming-path scenario, which needs an explicit cancel to trigger the group kill).
-// Previously, this hung for the shim's full 30-second background sleep at best (StdoutPipe()/
-// StderrPipe() readers get no help from cmd.WaitDelay); now cmd.Stdout/cmd.Stderr being
-// plain io.Writers lets Go's own copy goroutines — and WaitDelay's force-close against them —
-// unblock Wait almost immediately once the direct child (the shim) has exited.
+// TestRun_DoesNotHangOnGrandchildHoldingPipesOpen is the regression guard: Run's buffered path
+// (bufferedExecProcess) must not block forever reading to an EOF a hook's backgrounded grandchild
+// — inheriting stdout/stderr, e.g. a post-commit/post-checkout hook's `cmd &` without redirecting
+// output — can hold off indefinitely, with no ctx cancellation to rescue it (the ordinary case:
+// nothing here ever cancels ctx, unlike TestStart_GrandchildDoesNotHoldPipeOpen's own
+// streaming-path scenario, which needs an explicit cancel to trigger the group kill).
 func TestRun_DoesNotHangOnGrandchildHoldingPipesOpen(t *testing.T) {
 	requireExecGit(t)
 	r := NewExecRunner()

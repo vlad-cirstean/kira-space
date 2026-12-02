@@ -14,11 +14,11 @@ import (
 var ErrCommentNotText = errors.New("gitsession: a comment requires a text file")
 
 // ErrCommentRangeOutOfFile is review.comment.add's own refusal for a range past `at`'s own line
-// count — validated against the file rather than trusted, so a caller is told rather than served a
-// comment that silently drifts once projected (D15).
+// count — validated against the file rather than trusted, so a caller is told rather than served
+// a comment that silently drifts once projected.
 var ErrCommentRangeOutOfFile = errors.New("gitsession: comment range is past the end of the file")
 
-// CommentEntry mirrors @kira/git-ipc's own ReviewComment (D11).
+// CommentEntry mirrors @kira/git-ipc's own ReviewComment.
 type CommentEntry struct {
 	ID        string                  `json:"id"`
 	Path      string                  `json:"path"`
@@ -70,15 +70,10 @@ func toCommentEntries(acs []gitreview.AnchoredComment) []CommentEntry {
 	return out
 }
 
-// AddComment is review.comment.add's whole orchestration: readSnapshotSource(ctx, at,
-// path) is the identical call MarkFile makes — refuse non-text, bound the range by its line
-// count at `at` — then blobOID(at, path) captures tier 0's own comparand and the row is written
-// anchored to `at`. `at` is the revision the caller says it was reading; there is no default
-// (the refusal to guess).
+// AddComment is review.comment.add's whole orchestration: readSnapshotSource(ctx, at, path) is the
+// identical call MarkFile makes — refuse non-text, bound the range by its line count at `at` —
+// then blobOID(at, path) captures tier 0's own comparand and the row is written anchored to `at`.
 func (e *RepoEntry) AddComment(ctx context.Context, branch, path, at string, r gitreview.LineRange, body, kind string) (CommentEntry, error) {
-	// G31 round-2 performance review, finding #5 (same fix as MarkFile's): blobOID comes straight
-	// off readSnapshotSource's own return now, not a second blobOID(ctx, at, path) round trip for
-	// the identical rev — valid here since a non-ContentText kind already returns above.
 	contentKind, _, lineCount, blobOID, err := e.readSnapshotSource(ctx, at, path)
 	if err != nil {
 		return CommentEntry{}, err
@@ -151,9 +146,8 @@ func (e *RepoEntry) ExportComments(ctx context.Context, branch, at string) (stri
 	return resolvedAt, gitreview.FormatComments(branch, anchored), nil
 }
 
-// RemoveComment is review.comment.remove's whole orchestration — a thin pass-through plus Touch
-// (D16); the store's own statement is what scopes the delete to this session and makes it
-// idempotent (D11).
+// RemoveComment is review.comment.remove's whole orchestration — a thin pass-through plus Touch;
+// the store's own statement is what scopes the delete to this session and makes it idempotent.
 func (e *RepoEntry) RemoveComment(ctx context.Context, branch string, id string) (bool, error) {
 	removed, err := e.review.RemoveComment(ctx, e.Summary.RepoID, branch, id)
 	if err != nil {
@@ -246,7 +240,7 @@ func (e *RepoEntry) anchorAll(ctx context.Context, at string, cs []gitreview.Com
 //     both take stale: there is no honest mapping to compute, so the original range and sha are
 //     reported rather than guessed. Any other exit is the classified error.
 //
-// A working-origin comment (P418) skips the tiers: anchor "uncommitted", stored range.
+// A working-origin comment skips the tiers: anchor "uncommitted", stored range.
 func (e *RepoEntry) anchorOne(
 	ctx context.Context, at string, c gitreview.Comment,
 	lineCounts map[string]int, patches map[string][]porcelain.DiffHunk,
@@ -297,7 +291,7 @@ func (e *RepoEntry) anchorOne(
 	return gitreview.AnchoredComment{Comment: c, Anchor: gitreview.AnchorProjected, Range: unionRange(projected)}, nil
 }
 
-// unionRange envelopes a (possibly split, D7's own "∪ if it split") projection back into the one
+// unionRange envelopes a (possibly split, own "∪ if it split") projection back into the one
 // LineRange a flat comment carries — min start to max end across every surviving piece.
 func unionRange(rs []gitreview.LineRange) gitreview.LineRange {
 	out := rs[0]

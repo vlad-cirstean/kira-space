@@ -9,11 +9,8 @@ import (
 // UncommittedBlameSHA is the sentinel commit git itself uses (probed directly, git 2.43.0) for a
 // line whose content is not in any commit yet — a plain, on-disk, unstaged edit, in a SHA-1
 // repository. Recognised by value, never by a separate boolean field on BlameLine: both this
-// package's own callers and @kira/git-ipc's wire consumer compare a blame result's SHA against
-// this same literal. A SHA-256 repository's own sentinel is a different-width, all-zero
-// string instead (verified against real git --object-format=sha256: 64 zeros, not 40) — kept
-// exactly as-is for SHA-1/wire back-compat, but IsUncommittedBlameSHA below is the width-agnostic
-// check any Go caller should use instead of comparing against this literal directly.
+// package's own callers and @kira/git-ipc's wire consumer compare a blame result's SHA against this
+// same literal.
 const UncommittedBlameSHA = "0000000000000000000000000000000000000000"
 
 // IsUncommittedBlameSHA reports whether sha is the uncommitted-line sentinel (F18), regardless of
@@ -32,8 +29,7 @@ func IsUncommittedBlameSHA(sha string) bool {
 }
 
 // BlameLineArgs is the single-line spawn: `git blame --line-porcelain -L <line>,<line> [<rev>] --
-// <path>`. An empty rev blames the working tree; a rev blames that revision's blob, so the path
-// need not exist on disk. Probed directly: a range of exactly one line always produces exactly one, fully-headered
+// <path>`. Probed directly: a range of exactly one line always produces exactly one, fully-headered
 // hunk — the "same commit mentioned twice, second mention abbreviated" complication real
 // `--porcelain` output can have never arises for a one-line request, which is what keeps
 // ParseBlameLine (below) a single-hunk parser rather than a general multi-hunk one. `--` before
@@ -41,9 +37,7 @@ func IsUncommittedBlameSHA(sha string) bool {
 // trusted not to start with `-`, and `--` makes the following token unambiguously a pathspec
 // regardless of its content — no separate option-injection guard is needed for path the way
 // validRefArg guards a sha/rev string in gitrpc (path's own safety is filepath.Rel/escape-checked
-// one layer up, in gitsession, the same way GoToTarget already is). `-z` was probed and confirmed
-// to have no effect on blame's own output framing (unlike `worktree list -z`), so it is not part of
-// this argv at all.
+// one layer up, in gitsession, the same way GoToTarget already is).
 func BlameLineArgs(rev, path string, line int) []string {
 	args := []string{"blame", "--line-porcelain", "-L", fmt.Sprintf("%d,%d", line, line)}
 	if rev != "" {
@@ -62,14 +56,11 @@ type BlameLine struct {
 	Summary           string `json:"summary"`
 }
 
-// ParseBlameLine parses exactly one hunk — the shape a `-L <n>,<n>` request always produces. The
-// first line is the commit-info line (`<sha> <origLine> <finalLine> [<groupLineCount>]`), parsed by
-// field position; every line after it is a `key value` attribute (cutFirstSpace, worktree.go, same
-// package) until the tab-prefixed content line, which ends the record. Unrecognised attribute keys
-// (author-mail, author-tz, committer*, previous, boundary, filename) are read only far enough to be
-// skipped — the identical "unknown attribute ignored" contract ParseWorktreeList already documents,
-// since none of them is anything the status bar renders, and a future git version's own new
-// attribute line must not break this parser.
+// ParseBlameLine parses exactly one hunk — the shape a `-L <n>,<n>` request always produces.
+// Unrecognised attribute keys (author-mail, author-tz, committer*, previous, boundary, filename)
+// are read only far enough to be skipped — the identical "unknown attribute ignored" contract
+// ParseWorktreeList already documents, since none of them is anything the status bar renders, and a
+// future git version's own new attribute line must not break this parser.
 func ParseBlameLine(raw []byte) (BlameLine, error) {
 	// No bufio.Scanner: the trailing content line is unbounded (a minified bundle) and unused.
 	rest := raw

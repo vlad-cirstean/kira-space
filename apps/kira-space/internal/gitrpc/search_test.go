@@ -59,9 +59,9 @@ func TestSearchRun_ParamValidation(t *testing.T) {
 	}
 }
 
-// TestSearchRun_EmptyQueryShortCircuits pins D7's own empty-text short-circuit: no walk needs to
-// be opened, and the answer is the same {ok, hits:[], total:0, scanned:0, complete:true} the
-// client's own compileQuery("empty") branch expects.
+// TestSearchRun_EmptyQueryShortCircuits pins own empty-text short-circuit: no walk needs to be
+// opened, and the answer is the same {ok, hits:[], total:0, scanned:0, complete:true} the client's
+// own compileQuery("empty") branch expects.
 func TestSearchRun_EmptyQueryShortCircuits(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")
@@ -88,8 +88,8 @@ func TestSearchRun_EmptyQueryShortCircuits(t *testing.T) {
 	}
 }
 
-// TestSearchRun_EndToEnd is §7.1's own end-to-end socket-dispatch test: a real repo, a real
-// search.run round trip, including a not-yet-loaded (never ReadPage'd) commit's hit and the
+// TestSearchRun_EndToEnd is end-to-end socket-dispatch test: a real repo, a real search.run round
+// trip, including a not-yet-loaded (never ReadPage'd) commit's hit and the
 // `total`/`truncated`/`scanned` accounting.
 func TestSearchRun_EndToEnd(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {

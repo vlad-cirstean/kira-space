@@ -7,13 +7,13 @@ import (
 	"time"
 )
 
-// apiVersionHeader is GitHub's own REST API version pin (D4) — every `gh api` call this package
-// makes is pinned to it, so a future GitHub-side default-version bump can never silently change
-// this package's own field shapes out from under it.
+// apiVersionHeader is GitHub's own REST API version pin — every `gh api` call this package makes
+// is pinned to it, so a future GitHub-side default-version bump can never silently change this
+// package's own field shapes out from under it.
 const apiVersionHeader = "2022-11-28"
 
-// Client is this package's whole GitHub-facing surface (D1) — every future GitHub feature this app
-// grows adds a method here (§9), never a second client type.
+// Client is this package's whole GitHub-facing surface — every future GitHub feature this app
+// grows adds a method here, never a second client type.
 type Client struct {
 	discovery *Discovery
 	runner    Runner

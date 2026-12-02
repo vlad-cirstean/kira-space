@@ -10,7 +10,7 @@ import (
 
 func strPtr(s string) *string { return &s }
 
-// TestDeriveState_FourOutcomes is exit criterion 4: merged/draft/open/closed, in exactly D4's own
+// TestDeriveState_FourOutcomes is exit criterion 4: merged/draft/open/closed, in exactly own
 // derivation order (merged_at wins over everything, including a state of "open").
 func TestDeriveState_FourOutcomes(t *testing.T) {
 	cases := []struct {
@@ -37,10 +37,10 @@ func TestDeriveState_FourOutcomes(t *testing.T) {
 	}
 }
 
-// --- argv-golden tests: D4's three calls, byte-exact []string, --hostname included -------------
+// --- argv-golden tests: three calls, byte-exact []string, --hostname included -------------
 
 // recordingRunner is the Client's own api-call Runner in every test below — separate from the
-// Discovery's own Runner (okRunner(), from discovery_test.go), exactly matching D1's Client shape
+// Discovery's own Runner (okRunner, from discovery_test.go), exactly matching Client shape
 // (discovery + a second, distinct runner).
 type recordingRunner struct {
 	lastArgs []string

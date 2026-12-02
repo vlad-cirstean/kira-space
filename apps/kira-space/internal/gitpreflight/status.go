@@ -3,7 +3,7 @@ package gitpreflight
 import "github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 
 // HeadState mirrors gitclient.HeadState field for field and tag for tag (never imported directly
-// — this package imports gitclient/porcelain and stdlib only, D3) so it stays convertible with a
+// — this package imports gitclient/porcelain and stdlib only,) so it stays convertible with a
 // plain Go type conversion at gitsession's own boundary.
 type HeadState struct {
 	Kind string `json:"kind"`
@@ -41,7 +41,7 @@ type AutoFetchStatus struct {
 	At      string `json:"at"`
 }
 
-// StatusSummary mirrors @kira/git-ipc's own StatusSummary field for field (D5's encoding rule).
+// StatusSummary mirrors @kira/git-ipc's own StatusSummary field for field (encoding rule).
 type StatusSummary struct {
 	Head           HeadState            `json:"head"`
 	Upstream       *StatusUpstream      `json:"upstream,omitempty"`
@@ -55,10 +55,7 @@ type StatusSummary struct {
 
 // HeadStateFromBranch derives HeadState from status --branch's own header — free, since
 // statusAndInProgress already has this on hand, versus a third rev-parse/symbolic-ref spawn
-// (gitclient.ResolveHead's own route). Unborn is exactly the rule: a named branch with no
-// commit behind it yet ("(initial)"). Exported so gitsession's own headStateFromStatusBranch can
-// call this instead of duplicating it, converting the result at its own boundary
-// (this type's own doc comment).
+// (gitclient.ResolveHead's own route).
 func HeadStateFromBranch(b porcelain.StatusBranchInfo) HeadState {
 	if b.Detached {
 		return HeadState{Kind: "detached", SHA: b.OID}
@@ -94,8 +91,6 @@ func SummarizeStatus(result porcelain.StatusResult, inProgress *InProgressOperat
 			untracked++
 			dirtyPaths = append(dirtyPaths, e.Path)
 		case "ignored":
-			// Never dirty — status only reports these at all when --ignored was passed, and this
-			// chapter's classification has no use for a path git will never touch on checkout.
 		}
 	}
 
@@ -116,9 +111,8 @@ func SummarizeStatus(result porcelain.StatusResult, inProgress *InProgressOperat
 }
 
 // DirtyPath is the sibling fold ClassifyCheckout's own `dirty` input needs: every path git
-// considers not-clean, discriminated tracked/untracked — the split §7.5's two blocker kinds
-// (blockedByTracked/blockedByUntracked) are built from. An unmerged path counts as tracked: it has
-// index stages, and blockedByTracked's remedy (discard) is the one that actually applies to it.
+// considers not-clean, discriminated tracked/untracked — the split two blocker kinds
+// (blockedByTracked/blockedByUntracked) are built from.
 type DirtyPath struct {
 	Path    string
 	Tracked bool

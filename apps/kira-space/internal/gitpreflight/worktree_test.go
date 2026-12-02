@@ -38,9 +38,9 @@ func TestClassifyWorktreeAdd_PathExists(t *testing.T) {
 	}
 }
 
-// TestClassifyWorktreeAdd_BranchCheckedOutElsewhere is widened at G28 D7: when
-// branchCheckedOutElsewhere is the SOLE blocker, Routes offers "detachHere" — closing G25 §9's own
-// named hand-forward.
+// TestClassifyWorktreeAdd_BranchCheckedOutElsewhere is widened at G28 when
+// branchCheckedOutElsewhere is the SOLE blocker, Routes offers "detachHere" — closing named
+// hand-forward.
 func TestClassifyWorktreeAdd_BranchCheckedOutElsewhere(t *testing.T) {
 	t.Parallel()
 	elsewhere := "/repos/other-wt"
@@ -60,9 +60,9 @@ func TestClassifyWorktreeAdd_BranchCheckedOutElsewhere(t *testing.T) {
 	}
 }
 
-// TestClassifyWorktreeAdd_DetachHere_SuppressedAlongsideAnotherBlocker is D7's own negative case:
-// branchCheckedOutElsewhere alongside ANY other blocker withholds the route — detaching cannot fix
-// an invalid path, an existing path, an existing branch name, or an unresolved start point.
+// TestClassifyWorktreeAdd_DetachHere_SuppressedAlongsideAnotherBlocker is own negative case:
+// branchCheckedOutElsewhere alongside ANY other blocker withholds the route — detaching cannot
+// fix an invalid path, an existing path, an existing branch name, or an unresolved start point.
 func TestClassifyWorktreeAdd_DetachHere_SuppressedAlongsideAnotherBlocker(t *testing.T) {
 	t.Parallel()
 	elsewhere := "/repos/other-wt"
@@ -128,9 +128,9 @@ func TestClassifyWorktreeAdd_UnknownStartPoint(t *testing.T) {
 	}
 }
 
-// TestClassifyWorktreeAdd_BlockerOrderAndAccumulation proves D4's own blocker order
-// (invalidPath, pathExists, branchCheckedOutElsewhere, branchExists, unknownStartPoint) AND that
-// earlier blockers never suppress later ones — every applicable blocker is reported.
+// TestClassifyWorktreeAdd_BlockerOrderAndAccumulation proves own blocker order (invalidPath,
+// pathExists, branchCheckedOutElsewhere, branchExists, unknownStartPoint) AND that earlier blockers
+// never suppress later ones — every applicable blocker is reported.
 func TestClassifyWorktreeAdd_BlockerOrderAndAccumulation(t *testing.T) {
 	t.Parallel()
 	elsewhere := "/repos/other-wt"
@@ -197,8 +197,8 @@ func TestClassifyWorktreeRemove_NotAWorktree(t *testing.T) {
 	}
 }
 
-// TestClassifyWorktreeRemove_MainAndCurrentUnconditional proves F8/D8: mainWorktree and
-// currentWorktree block even when every other input claims "dirty" — no force route unlocks them.
+// TestClassifyWorktreeRemove_MainAndCurrentUnconditional proves F8/mainWorktree and currentWorktree
+// block even when every other input claims "dirty" — no force route unlocks them.
 func TestClassifyWorktreeRemove_MainAndCurrentUnconditional(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyWorktreeRemove(gitpreflight.ClassifyWorktreeRemoveInput{
@@ -236,9 +236,9 @@ func TestClassifyWorktreeRemove_LockedUnconditional(t *testing.T) {
 	}
 }
 
-// TestClassifyWorktreeRemove_DirtyRequiresTypedConfirmation proves D8/F8: a dirty, otherwise-clear
-// worktree gets verdict "dirty", a "force" route, and a confirmation token equal to the
-// fingerprint the host computed — never a caller-supplied value.
+// TestClassifyWorktreeRemove_DirtyRequiresTypedConfirmation proves a dirty, otherwise-clear
+// worktree gets verdict "dirty", a "force" route, and a confirmation token equal to the fingerprint
+// the host computed — never a caller-supplied value.
 func TestClassifyWorktreeRemove_DirtyRequiresTypedConfirmation(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyWorktreeRemove(gitpreflight.ClassifyWorktreeRemoveInput{

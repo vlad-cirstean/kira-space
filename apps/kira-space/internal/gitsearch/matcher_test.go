@@ -31,7 +31,7 @@ func fieldStrings(fields []Field) []string {
 	return out
 }
 
-// TestMatchFields_FieldOrder pins D8's own contract: the returned slice's order is subject, body,
+// TestMatchFields_FieldOrder pins own contract: the returned slice's order is subject, body,
 // authorName, authorEmail, committerName, committerEmail, sha -- exactly matcher.ts's own order.
 func TestMatchFields_FieldOrder(t *testing.T) {
 	t.Parallel()

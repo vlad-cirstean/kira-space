@@ -96,8 +96,7 @@ const crPageSize = 100
 // maxBranchChangeRequests is how many of one branch's requests the index lists, as ForBranch does.
 const maxBranchChangeRequests = 5
 
-// crSyncer keeps one entry's persisted change request index in step with the host. One run at a
-// time; a trigger during a run asks for one more run after it.
+// crSyncer keeps one entry's persisted change request index in step with the host.
 type crSyncer struct {
 	e     *RepoEntry
 	store ChangeRequestStore
@@ -564,8 +563,7 @@ func (r *crRun) backfill() bool {
 }
 
 // delta reads what changed since the last run: a conditional probe, then pages from the newest
-// until the watermark. A walk that hits the page cap first falls back to a resumable backfill that
-// stops at the pre-delta watermark (DeltaFloor).
+// until the watermark.
 func (r *crRun) delta() bool {
 	changed, etag, status := r.sp.Probe(r.ctx, r.repo, r.st.ETag)
 	if !status.OK() {
@@ -646,8 +644,7 @@ func deltaStop(items []githost.ChangeRequest, watermark int64, skew time.Duratio
 }
 
 // refreshChecks re-reads review and checks state, which a change request's updatedAt does not
-// reflect: pending ones while the window is focused, every open one on the sweep interval. An id the
-// host no longer returns is a deleted or hidden change request, and its row goes.
+// reflect: pending ones while the window is focused, every open one on the sweep interval.
 func (r *crRun) refreshChecks() bool {
 	s := r.s
 	now := time.Now()

@@ -15,15 +15,15 @@ func WorktreeAddExistingBranchArgs(path, branch string) []string {
 	return []string{"worktree", "add", "--", path, branch}
 }
 
-// WorktreeAddNewBranchArgs builds `git worktree add -b <branch> -- <path> <startPoint>` — D2's
-// "newBranch" mode. startPoint is always explicit (D3): never omitted to let git DWIM one from the
+// WorktreeAddNewBranchArgs builds `git worktree add -b <branch> -- <path> <startPoint>` —
+// "newBranch" mode. startPoint is always explicit: never omitted to let git DWIM one from the
 // path's basename.
 func WorktreeAddNewBranchArgs(path, branch, startPoint string) []string {
 	return []string{"worktree", "add", "-b", branch, "--", path, startPoint}
 }
 
-// WorktreeAddDetachArgs builds `git worktree add --detach -- <path> <commitish>` — D2's "detach"
-// mode: no branch at all, an explicit commit-ish (a sha, a tag, or any other resolvable target).
+// WorktreeAddDetachArgs builds `git worktree add --detach -- <path> <commitish>` — "detach" mode:
+// no branch at all, an explicit commit-ish (a sha, a tag, or any other resolvable target).
 func WorktreeAddDetachArgs(path, commitish string) []string {
 	return []string{"worktree", "add", "--detach", "--", path, commitish}
 }

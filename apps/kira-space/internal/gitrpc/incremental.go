@@ -10,10 +10,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// Thin dispatch, three handlers — decode, validate (repoId/branch/path non-empty, validRefArg
-// on branch/base, the same guard review.resolveBase already uses at the same entrance), entryFor,
-// one RepoEntry call, marshal (with the size guard on review.fileDiff). No handler here computes
-// anything itself.
+// Thin dispatch, three handlers — decode, validate (repoId/branch/path non-empty, validRefArg on
+// branch/base, the same guard review.resolveBase already uses at the same entrance), entryFor, one
+// RepoEntry call, marshal (with the size guard on review.fileDiff).
 
 // maxRemovedDismissIDs bounds one review.removed.dismiss call.
 const maxRemovedDismissIDs = 1000
@@ -91,7 +90,7 @@ func (r *Router) handleReviewFiles(ctx context.Context, c *gitsession.Conn, para
 				return nil, mapDetailError(err)
 			}
 
-			// D15: a file list has no `tooLarge` arm, so an over-cap list is an E_TOO_LARGE-shaped
+			// a file list has no `tooLarge` arm, so an over-cap list is an E_TOO_LARGE-shaped
 			// ipcerr naming the file count — unreachable in practice (a FileChange +
 			// ReviewFileStatus is well under 300 bytes), but "unreachable" is not "unhandled".
 			raw, merr := json.Marshal(result)
@@ -158,12 +157,10 @@ func (r *Router) handleReviewMark(ctx context.Context, c *gitsession.Conn, param
 			if err := validRefArg("branch", p.Branch); err != nil {
 				return "", err
 			}
-			// gitreview.Normalize only drops a range where End < Start,
-			// and clampToLineCount only clamps the UPPER bound — so a range like {Start:-9, End:0}
-			// on a 10-line file was accepted and stored, and CountLines then equalled the file's
-			// own lineCount, reading as "fully reviewed" with zero actual lines marked. Every
-			// element is checked, not just the first — comments.go's own review.comment.add
-			// validation right above enforces the identical rule.
+			// gitreview.Normalize only drops a range where End < Start, and clampToLineCount only
+			// clamps the UPPER bound — so a range like {Start:-9, End:0} on a 10-line file was
+			// accepted and stored, and CountLines then equalled the file's own lineCount, reading
+			// as "fully reviewed" with zero actual lines marked.
 			for _, rng := range p.Ranges {
 				if rng.Start < 1 || rng.End < rng.Start {
 					return "", ipcerr.Contract("gitrpc: review.mark: range must satisfy 1 <= start <= end")

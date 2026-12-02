@@ -8,9 +8,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 )
 
-// CommentAnchor is how a stored comment's line range relates to the revision it was asked about
-// (D7) — reported alongside every projected range so a reader (and the export) can tell "current"
-// from "here is where these numbers came from".
+// CommentAnchor is how a stored comment's line range relates to the revision it was asked about —
+// reported alongside every projected range so a reader (and the export) can tell "current" from
+// "here is where these numbers came from".
 type CommentAnchor string
 
 const (
@@ -27,7 +27,7 @@ const (
 	AnchorUncommitted CommentAnchor = "uncommitted"
 )
 
-// AnchoredComment is one stored Comment plus D7's anchor resolution against a requested revision.
+// AnchoredComment is one stored Comment plus anchor resolution against a requested revision.
 type AnchoredComment struct {
 	Comment
 	Anchor CommentAnchor

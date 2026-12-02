@@ -8,13 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// diffCache's own `order` used to be a plain `[]diffCacheKey`, scanned linearly
-// (removeFromOrderLocked) on every touch-on-get and every re-set of an already-cached key — O(n)
-// per access against a cache with no entry-count cap, only a byte budget a repository with many
-// small patches can hold thousands of entries under. Rewired onto a container/list.List (O(1)
-// MoveToBack/Remove via the list's own element pointers) plus an index from key to *list.Element.
-// These tests are diffCache's first-ever coverage — they exist to prove the list-based rewrite
-// preserves the exact LRU behaviour the old slice-based one had, not merely that it doesn't crash.
+// Rewired onto a container/list.List (O(1) MoveToBack/Remove via the list's own element pointers)
+// plus an index from key to *list.Element.
 
 func diffBody(tag string) porcelain.FileDiffBody {
 	return porcelain.FileDiffBody{Kind: porcelain.BodyText, Hunks: []porcelain.DiffHunk{{Heading: tag}}}

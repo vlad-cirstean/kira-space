@@ -1,8 +1,8 @@
 package gitops
 
-// FetchArgs builds `git fetch --progress [--prune] [--prune-tags] <remote>` (D12). --progress
-// always: the child is never a tty (gitclient.Spec.Setsid guarantees it for every remote-op spawn),
-// and without the flag git emits no progress lines at all.
+// FetchArgs builds `git fetch --progress [--prune] [--prune-tags] <remote>`. --progress always: the
+// child is never a tty (gitclient.Spec.Setsid guarantees it for every remote-op spawn), and without
+// the flag git emits no progress lines at all.
 func FetchArgs(remote string, prune, pruneTags bool) []string {
 	argv := []string{"fetch", "--progress"}
 	if prune {

@@ -17,9 +17,9 @@ func byRefname(rows []porcelain.RefRow, refname string) *porcelain.RefRow {
 	return nil
 }
 
-// TestParseRefRows_Heads proves the NUL-framed eleven-field record (D18): all three
-// %(upstream:track) shapes, the trailing-empty-field case (a branch's own %(taggerdate:unix) is
-// empty and last), isHead, and checkedOutIn for a branch checked out in a linked worktree.
+// TestParseRefRows_Heads proves the NUL-framed eleven-field record: all three %(upstream:track)
+// shapes, the trailing-empty-field case (a branch's own %(taggerdate:unix) is empty and last),
+// isHead, and checkedOutIn for a branch checked out in a linked worktree.
 func TestParseRefRows_Heads(t *testing.T) {
 	t.Parallel()
 	rows, err := porcelain.ParseRefRows(readDiffFixture(t, "refs/heads.bin"), false)
@@ -42,7 +42,7 @@ func TestParseRefRows_Heads(t *testing.T) {
 	}
 	// %(worktreepath) is populated for the branch checked out in ANY worktree, including this
 	// session's own (probe P2) — the "elsewhere" subtraction is gitsession's own job
-	// (subtractOwnWorktree, D10), not this parser's, so the raw path is expected here.
+	// (subtractOwnWorktree,), not this parser's, so the raw path is expected here.
 	if main.CheckedOutIn == nil || *main.CheckedOutIn == "" {
 		t.Fatal("main.CheckedOutIn should be populated (checked out in the main worktree)")
 	}
@@ -90,9 +90,9 @@ func TestParseRefRows_Heads(t *testing.T) {
 	}
 }
 
-// TestParseRefRows_Tags proves the NUL-framed thirteen-field record (D18/probe P1/P3): a
-// lightweight tag's borrowed commit subject must be discarded, and an annotated tag's multi-line
-// body must round-trip through the %00+\n framing intact.
+// TestParseRefRows_Tags proves the NUL-framed thirteen-field record (/probe P1/P3): a lightweight
+// tag's borrowed commit subject must be discarded, and an annotated tag's multi-line body must
+// round-trip through the %00+\n framing intact.
 func TestParseRefRows_Tags(t *testing.T) {
 	t.Parallel()
 	rows, err := porcelain.ParseRefRows(readDiffFixture(t, "refs/tags.bin"), true)
@@ -164,10 +164,8 @@ func TestParseRefRows_NULFramingMalformed(t *testing.T) {
 	}
 }
 
-// TestParseRefRows_WorktreePathComposesToNFC is the tier-1 positive: %(worktreepath) is
-// an absolute worktree directory, so a decomposed spelling in git's own output must come back
-// composed. A hand-built NUL-framed record (RefsFormat's own eleven \x00-delimited fields), not a
-// testdata fixture (adding a new one is forbidden: there is no real macOS output to record).
+// TestParseRefRows_WorktreePathComposesToNFC is the tier-1 positive: %(worktreepath) is an absolute
+// worktree directory, so a decomposed spelling in git's own output must come back composed.
 func TestParseRefRows_WorktreePathComposesToNFC(t *testing.T) {
 	t.Parallel()
 	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"

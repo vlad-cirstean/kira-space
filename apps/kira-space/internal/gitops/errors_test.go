@@ -53,7 +53,7 @@ func TestClassifyOpError_UntrackedWouldBeOverwritten(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_StashIndexConflict is G17 D7/probe 10's own new row — must be classified
+// TestClassifyOpError_StashIndexConflict is G17 /probe 10's own new row — must be classified
 // distinctly from the generic Conflict/UntrackedWouldBeOverwritten rows above and below it.
 func TestClassifyOpError_StashIndexConflict(t *testing.T) {
 	t.Parallel()
@@ -71,7 +71,7 @@ func TestClassifyOpError_DirtyWorktree(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_WorktreeRemoveDirty is G25 D15/probe M4's own verbatim stderr — the reused
+// TestClassifyOpError_WorktreeRemoveDirty is G25 /probe M4's own verbatim stderr — the reused
 // DirtyWorktree kind, via a pattern distinct from checkout's own row just above.
 func TestClassifyOpError_WorktreeRemoveDirty(t *testing.T) {
 	t.Parallel()
@@ -81,8 +81,8 @@ func TestClassifyOpError_WorktreeRemoveDirty(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_RebaseDirtyWorktree is G26 D5/probe P12's own verbatim stderr — a
-// rebase refuses a dirty tree with these two exact strings, reused DirtyWorktree, not a new kind.
+// TestClassifyOpError_RebaseDirtyWorktree is G26 /probe own verbatim stderr — a rebase refuses a
+// dirty tree with these two exact strings, reused DirtyWorktree, not a new kind.
 func TestClassifyOpError_RebaseDirtyWorktree(t *testing.T) {
 	t.Parallel()
 	for _, stderr := range []string{
@@ -95,7 +95,7 @@ func TestClassifyOpError_RebaseDirtyWorktree(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_WorktreeLocked is G25 D15/probe M5's own verbatim stderr — the one new kind
+// TestClassifyOpError_WorktreeLocked is G25 /probe M5's own verbatim stderr — the one new kind
 // this phase adds.
 func TestClassifyOpError_WorktreeLocked(t *testing.T) {
 	t.Parallel()
@@ -187,7 +187,7 @@ func TestClassifyOpError_Unknown(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_WorktreeDeleteNotNotFullyMerged is D18's first ordering assertion, named
+// TestClassifyOpError_WorktreeDeleteNotNotFullyMerged is first ordering assertion, named
 // explicitly: a worktree-conflict delete must never be misread as NotFullyMerged.
 func TestClassifyOpError_WorktreeDeleteNotNotFullyMerged(t *testing.T) {
 	t.Parallel()
@@ -197,8 +197,8 @@ func TestClassifyOpError_WorktreeDeleteNotNotFullyMerged(t *testing.T) {
 	}
 }
 
-// G7 D14/F18: the eight remote rows, each pinned to a probe-observed message, plus D24's own three
-// ordering assertions naming the exact row each would otherwise be swallowed by.
+// G7 the eight remote rows, each pinned to a probe-observed message, plus own three ordering
+// assertions naming the exact row each would otherwise be swallowed by.
 
 func TestClassifyOpError_HookRejected(t *testing.T) {
 	t.Parallel()

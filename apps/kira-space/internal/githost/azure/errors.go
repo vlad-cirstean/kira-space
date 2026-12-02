@@ -65,8 +65,7 @@ func containsAny(s string, subs ...string) bool {
 }
 
 // classify is the one place an az exit or stderr line becomes a Status. Callers check ctxErr (the
-// caller's own context) first so a cancellation never reads as an Azure failure. A write that
-// timed out may have landed, so its reason says so.
+// caller's own context) first so a cancellation never reads as an Azure failure.
 func classify(org string, runErr, ctxErr error, write bool) githost.Status {
 	var timeout timeoutError
 	switch {

@@ -16,14 +16,14 @@ import (
 	"github.com/kirathecat/kira-studio/internal/notify"
 )
 
-// Deps is everything a Router needs; nothing more reaches it (D10/D11 from G1, unchanged in shape
-// — only the fields differ, D18).
+// Deps is everything a Router needs; nothing more reaches it (/ from G1, unchanged in shape —
+// only the fields differ,).
 type Deps struct {
 	Discovery     *gitclient.Discovery
 	Runner        gitclient.Runner
 	Registry      *gitsession.Registry
 	ServerVersion string
-	// Askpass is G7's credential broker — nil when it failed to start (main.go's own D8 posture:
+	// Askpass is G7's credential broker — nil when it failed to start (main.go's own posture:
 	// every remote op then runs with no askpass interposition at all, never a fatal boot error).
 	Askpass *gitaskpass.Broker
 	// DateFormat reads Kira Space's appearance.dateFormat; nil means "relative".
@@ -31,7 +31,7 @@ type Deps struct {
 }
 
 // Handlers is gitrpc's own two-function method table: gitrpc must not import internal/bridge (a
-// domain package stays under the layering line, SPEC §7), so internal/bridge adapts these two
+// domain package stays under the layering line, SPEC ), so internal/bridge adapts these two
 // functions onto GitService and the graph data plane.
 type Handlers struct {
 	Request func(ctx context.Context, method string, params json.RawMessage) (any, error)
@@ -63,32 +63,22 @@ func New(deps Deps) *Router { return &Router{deps: deps} }
 
 // ForConn returns the two-function Handlers internal/bridge serves for one connection — c is
 // closed over by repo.open/repo.close (repo.close releases this connection's hold, it never evicts
-// globally).
-//
-// G18 D7: also subscribes c to repoSettingsChanged for the life of the connection — unsubscribed
-// via c.Done() rather than repo.close, since repoSettings.changed is not scoped to any one repo
-// being held open. c.Emit (gitsession.Conn) is a
-// mutex-guarded accessor, not a bare field (P108 Part 17 review F9) — c.SetEmit is not called until
-// just after ForConn returns (bridge's GitWindows), so an event landing in that narrow window
-// safely no-ops rather than racing gitsession.Conn's own unguarded field the way it used to: an
-// event here is never this connection's OWN repoSettings.set (nothing can call it before this
-// connection's own Handlers exist to dispatch it), but it CAN be a different, already-connected
-// client's repoSettings.set landing in settingsQueue while this connection is still mid-construction
-// — exactly the race emitMu closes.
-//
-// G32 round-3 architecture/security review, finding #5: notify.Emitter.Emit (notify.go) calls
-// every subscriber SEQUENTIALLY, on the calling repoSettings.set request's own goroutine.
-// A connection's emit can block on a bounded channel until the frame is accepted or THAT
-// connection ends — a slow-reading or wedged OTHER client used to be
-// able to stall the fan-out entirely, delaying the repoSettings.set RPC response for the client
-// that actually made the change, and every subscriber snapshotted after the wedged one. Each
-// connection now gets its own small, bounded mailbox (repoSettingsQueueCap) plus ONE dedicated
-// forwarding goroutine — never one goroutine per event, which could reorder deliveries against
-// each other — so the subscribe callback itself is a non-blocking channel send: a wedged
-// connection can only ever stall its own forwarding goroutine, never the emitting caller or any
-// other connection. Dropping the oldest queued entry when a connection falls behind is safe
-// because RepoSettingsChangedPayload always carries a FULL snapshot (D4) — the next delivery makes
-// the client current regardless of what was skipped in between.
+// globally). G18 also subscribes c to repoSettingsChanged for the life of the connection —
+// unsubscribed via c.Done rather than repo.close, since repoSettings.changed is not scoped to any
+// one repo being held open. c.Emit (gitsession.Conn) is a mutex-guarded accessor, not a bare field
+// — c.SetEmit is not called until just after ForConn returns (bridge's GitWindows), so an event
+// landing in that narrow window safely no-ops rather than racing gitsession.Conn's own unguarded
+// field the way it used to: an event here is never this connection's OWN repoSettings.set (nothing
+// can call it before this connection's own Handlers exist to dispatch it), but it CAN be a
+// different, already-connected client's repoSettings.set landing in settingsQueue while this
+// connection is still mid-construction — exactly the race emitMu closes. Each connection now gets
+// its own small, bounded mailbox (repoSettingsQueueCap) plus ONE dedicated forwarding goroutine —
+// never one goroutine per event, which could reorder deliveries against each other — so the
+// subscribe callback itself is a non-blocking channel send: a wedged connection can only ever stall
+// its own forwarding goroutine, never the emitting caller or any other connection. Dropping the
+// oldest queued entry when a connection falls behind is safe because RepoSettingsChangedPayload
+// always carries a FULL snapshot — the next delivery makes the client current regardless of what
+// was skipped in between.
 func (r *Router) ForConn(c *gitsession.Conn) Handlers {
 	settingsQueue := make(chan RepoSettingsChangedPayload, repoSettingsQueueCap)
 	unsubscribeRepoSettings := r.repoSettingsChanged.Subscribe(func(payload RepoSettingsChangedPayload) {
@@ -125,8 +115,6 @@ func (r *Router) ForConn(c *gitsession.Conn) Handlers {
 	}()
 
 	return Handlers{
-		// Shape (b): the switch this used to be was itself the whole gocyclo score (one arm per
-		// RPC method) — requestHandlers turns "which method" into a lookup instead of a branch.
 		Request: func(ctx context.Context, method string, params json.RawMessage) (any, error) {
 			h, ok := requestHandlers[method]
 			if !ok {
@@ -333,8 +321,8 @@ func (r *Router) dateFormat() string {
 	return r.deps.DateFormat()
 }
 
-// gitPathFrom is G18 D15's own tiny helper: Registry.Settings' three-value destructure, named so
-// it is not repeated at every Discovery.Status call site across handlers.go/graph.go.
+// gitPathFrom is G18 own tiny helper: Registry.Settings' three-value destructure, named so it is
+// not repeated at every Discovery.Status call site across handlers.go/graph.go.
 // protectedBranches/autoFetchMinutes are unused here — Discovery.Status wants only the third
 // value.
 func gitPathFrom(reg *gitsession.Registry) string {
@@ -364,10 +352,9 @@ func (r *Router) handleRepoOpen(ctx context.Context, c *gitsession.Conn, params 
 		}
 		return nil, mapGitError(err)
 	}
-	// Compose the summary with the entry's own LIVE head rather than the value Identify froze
-	// at whichever window opened this repo first — a second window opening an already-open
-	// repository must see HEAD as it stands now, not as it stood at that first open. Best-effort:
-	// a failure here falls back to the frozen value rather than failing repo.open outright.
+	// Compose the summary with the entry's own LIVE head rather than the value Identify froze at
+	// whichever window opened this repo first — a second window opening an already-open
+	// repository must see HEAD as it stands now, not as it stood at that first open.
 	if entry, ok := c.Entry(summary.RepoID); ok {
 		if head, herr := entry.Head(ctx); herr == nil {
 			summary.Head = head
@@ -393,10 +380,9 @@ func handleRepoClose(c *gitsession.Conn, params json.RawMessage) (any, error) {
 }
 
 // mapGitError turns gitclient's closed error vocabulary into ipcerr codes so the classification
-// survives the wire. The bridge folds anything that is not an *ipcerr.Error into
-// E_INTERNAL, which is the whole reason this exists — a git failure
-// must cross as E_GIT_<KIND>, never as an anonymous internal error. Every code the server emits is
-// listed in packages/git-ipc/src/contract.ts WireErrorCode; add new ones there.
+// survives the wire. The bridge folds anything that is not an *ipcerr.Error into E_INTERNAL, which
+// is the whole reason this exists — a git failure must cross as E_GIT_<KIND>, never as an
+// anonymous internal error.
 func mapGitError(err error) error {
 	switch {
 	case errors.Is(err, gitsession.ErrRepoNotHeld), errors.Is(err, gitsession.ErrRepoTornDown):

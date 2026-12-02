@@ -7,14 +7,10 @@ import (
 	"time"
 )
 
-// os.Stat never blocks regardless of what the path names, but os.Open does —
-// opening a FIFO for reading blocks until some other process opens its write end. A FIFO reached
-// through a symlink git tracked (never an escape: Contain already
-// rejects anything outside root) passed the old code's stat (size 0, not a dir) straight into a
-// blocking os.ReadFile, pinning the bound call forever. This proves the actual fix — checking
-// Mode().IsRegular() on the stat, before Open is ever attempted — rather than merely asserting it
-// against a mock: a real mkfifo with no writer is the one thing that reproduces the hang the old
-// code was vulnerable to, and nothing here waits for or provides a writer.
+// os.Stat never blocks regardless of what the path names, but os.Open does — opening a FIFO for
+// reading blocks until some other process opens its write end. A FIFO reached through a symlink git
+// tracked (never an escape: Contain already rejects anything outside root) passed the old code's
+// stat (size 0, not a dir) straight into a blocking os.ReadFile, pinning the bound call forever.
 func TestReadFile_FIFO_ReturnsMissingWithoutHanging(t *testing.T) {
 	dir := t.TempDir()
 	fifoPath := filepath.Join(dir, "pipe")

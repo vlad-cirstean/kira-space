@@ -76,10 +76,9 @@ func (e *RepoEntry) StashList(ctx context.Context) ([]porcelain.StashEntry, erro
 }
 
 // resolveStashEntry re-reads stash.list and returns the entry matching sha — the fresh read every
-// stash.show/preflight.stashBranch call starts from (contract.ts's own
-// "verifies... immediately before writing" convention applies equally to a preflight read: a stack
-// reshuffle between an earlier stash.list and this call is exactly the race that convention exists
-// to catch).
+// stash.show/preflight.stashBranch call starts from (contract.ts's own "verifies... immediately
+// before writing" convention applies equally to a preflight read: a stack reshuffle between an
+// earlier stash.list and this call is exactly the race that convention exists to catch).
 func (e *RepoEntry) resolveStashEntry(ctx context.Context, sha string) (porcelain.StashEntry, error) {
 	entries, err := e.StashList(ctx)
 	if err != nil {

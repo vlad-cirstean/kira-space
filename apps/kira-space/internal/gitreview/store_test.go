@@ -22,8 +22,8 @@ func newTestStore(t *testing.T) *Store {
 	return s
 }
 
-// TestStoreBranches is G24 D8/F6's own regression guard: a READ-ONLY listing of every branch with
-// a stored session for a repo, and only that repo — never a second delete path.
+// TestStoreBranches is G24 own regression guard: a READ-ONLY listing of every branch with a stored
+// session for a repo, and only that repo — never a second delete path.
 func TestStoreBranches(t *testing.T) {
 	ctx := context.Background()
 	s := newTestStore(t)
@@ -64,8 +64,8 @@ func TestStoreBranches(t *testing.T) {
 	}
 }
 
-// TestStorePutRecordRoundTrip covers D18's own claim: mark -> read back -> re-mark (replacement,
-// not accumulation).
+// TestStorePutRecordRoundTrip covers own claim: mark -> read back -> re-mark (replacement, not
+// accumulation).
 func TestStorePutRecordRoundTrip(t *testing.T) {
 	ctx := context.Background()
 	s := newTestStore(t)
@@ -123,9 +123,9 @@ func TestStorePutRecordRoundTrip(t *testing.T) {
 	}
 }
 
-// TestStoreUnmarkingPartOfAFullFileDemotesIt is D18's own "unmark-a-sub-range (demotes full to
-// partial)" — proved at the Store level by writing the two rows a real MarkFile call would
-// produce and checking the invariant holds.
+// TestStoreUnmarkingPartOfAFullFileDemotesIt is own "unmark-a-sub-range (demotes full to partial)"
+// — proved at the Store level by writing the two rows a real MarkFile call would produce and
+// checking the invariant holds.
 func TestStoreUnmarkingPartOfAFullFileDemotesIt(t *testing.T) {
 	ctx := context.Background()
 	s := newTestStore(t)
@@ -187,8 +187,8 @@ func TestStoreDeleteLeavesSessionRowAlone(t *testing.T) {
 	}
 }
 
-// TestStorePurgeCascades is D18's own "Purge cascades file and range rows" — the one place the FK
-// cascade (_foreign_keys=1, D4) is load-bearing.
+// TestStorePurgeCascades is own "Purge cascades file and range rows" — the one place the FK
+// cascade (_foreign_keys=1,) is load-bearing.
 func TestStorePurgeCascades(t *testing.T) {
 	ctx := context.Background()
 	s := newTestStore(t)
@@ -215,9 +215,9 @@ func TestStorePurgeCascades(t *testing.T) {
 		t.Fatalf("Records after Purge = %+v, want empty", all)
 	}
 
-	// Directly assert the cascade removed the range row too, not merely that Records() reports
+	// Directly assert the cascade removed the range row too, not merely that Records reports
 	// nothing (Records already proves review_file is gone; this proves review_range followed it,
-	// which is the one place the FK cascade — _foreign_keys=1, D4 — is load-bearing).
+	// which is the one place the FK cascade — _foreign_keys=1, — is load-bearing).
 	db, err := s.conn()
 	if err != nil {
 		t.Fatalf("conn: %v", err)
@@ -244,8 +244,8 @@ func TestStorePurgeCascades(t *testing.T) {
 	}
 }
 
-// TestStoreSweepDeletesOnlyExpiredSessions is D18's own "sweep deletes only sessions past IdleTTL
-// and leaves the rest".
+// TestStoreSweepDeletesOnlyExpiredSessions is own "sweep deletes only sessions past IdleTTL and
+// leaves the rest".
 func TestStoreSweepDeletesOnlyExpiredSessions(t *testing.T) {
 	ctx := context.Background()
 	s := newTestStore(t)
@@ -309,8 +309,8 @@ func TestStoreTouchNeverCreatesASession(t *testing.T) {
 	}
 }
 
-// TestKeyedMutexSerializesSameKeyOnly is D12's own concurrency claim at the lock's own level:
-// same-key calls serialize, different-key calls never contend.
+// TestKeyedMutexSerializesSameKeyOnly is own concurrency claim at the lock's own level: same-key
+// calls serialize, different-key calls never contend.
 func TestKeyedMutexSerializesSameKeyOnly(t *testing.T) {
 	k := newKeyedMutex()
 

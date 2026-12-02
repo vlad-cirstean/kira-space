@@ -33,9 +33,9 @@ func TestLogScanArgs_DiffersFromLogSessionArgsInExactlyOneToken(t *testing.T) {
 	}
 }
 
-// TestLogScanArgs_UsesSameWalkArgsCallAsLogSessionArgs pins D1's own load-bearing property: both
-// argv builders' rev-set tail comes from the exact same WalkArgs(spec) call, never a string-patch
-// of one builder's output onto the other.
+// TestLogScanArgs_UsesSameWalkArgsCallAsLogSessionArgs pins own load-bearing property: both argv
+// builders' rev-set tail comes from the exact same WalkArgs(spec) call, never a string-patch of one
+// builder's output onto the other.
 func TestLogScanArgs_UsesSameWalkArgsCallAsLogSessionArgs(t *testing.T) {
 	t.Parallel()
 	spec := porcelain.WalkSpec{Range: &porcelain.RangeSpec{Base: "main", Branch: "feature"}}

@@ -72,10 +72,9 @@ func currentHash(svc *fileservice.Service, name string) (string, error) {
 	return hashBytes(data), nil
 }
 
-// WriteFile atomically replaces name with text when its current hash equals baseHash ("" means
-// the file must be absent), and returns the new hash. The caller serializes calls (steps hash,
-// compare, replace are not atomic against an external writer). Existing permissions are kept; a
-// recreated file gets 0644 minus umask.
+// WriteFile atomically replaces name with text when its current hash equals baseHash ("" means the
+// file must be absent), and returns the new hash. The caller serializes calls (steps hash, compare,
+// replace are not atomic against an external writer).
 func WriteFile(svc *fileservice.Service, name, text, baseHash string) (string, error) {
 	if len(text) > MaxReadBytes {
 		return "", ErrTooLarge

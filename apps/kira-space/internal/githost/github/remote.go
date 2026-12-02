@@ -6,7 +6,7 @@ import (
 )
 
 // Repo is one GitHub (or GHES) repository identity — Host distinguishes github.com from a custom
-// GHES hostname (D15), threaded through every `gh api --hostname` call this package makes.
+// GHES hostname, threaded through every `gh api --hostname` call this package makes.
 type Repo struct {
 	Host  string
 	Owner string
@@ -14,14 +14,6 @@ type Repo struct {
 }
 
 // Path returns "owner/repo", the shape `gh api`'s own REST paths and the calls build against.
-// Owner and Name normally hold nothing that needs escaping (GitHub's own username/repo-name
-// character sets), but both are parsed out of a git remote URL (ParseRemote, below) rather than
-// validated against those character sets — a maliciously crafted remote (e.g. a cloned repo's own
-// .git/config) can put "?", "#", or other URL-special characters into either segment. pr.go's own
-// callers splice this string directly into a `gh api` path that also carries a literal
-// "?"-prefixed query string of its own (state=open&...), so an unescaped Owner/Name segment can
-// inject or override query parameters rather than 404ing. url.PathEscape treats each segment
-// as opaque, exactly as pr.go already does for individually-escaped sha/branch values.
 func (r Repo) Path() string { return url.PathEscape(r.Owner) + "/" + url.PathEscape(r.Name) }
 
 // trimGitSuffix strips a trailing ".git" — every documented remote form may or may not carry one.
@@ -56,8 +48,7 @@ func ParseRemote(url string) (Repo, bool) {
 }
 
 // parseURLForm parses "host/owner/repo(.git)" — the remainder of an https://, http:// or git://
-// URL once its scheme has been stripped. A query string or fragment is dropped, not parsed — no
-// documented remote form carries one, and a URL that does is safer rejected than partially parsed.
+// URL once its scheme has been stripped.
 func parseURLForm(rest string) (Repo, bool) {
 	rest = strings.SplitN(rest, "?", 2)[0]
 	rest = strings.SplitN(rest, "#", 2)[0]

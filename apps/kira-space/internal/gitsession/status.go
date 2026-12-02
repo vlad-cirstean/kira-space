@@ -10,29 +10,24 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 )
 
-// headStateFromStatusBranch calls gitpreflight's own HeadStateFromBranch — status
-// --branch's header already carries HEAD's identity for free, so statusAndInProgress can refresh
-// the entry's live head without a third rev-parse/symbolic-ref spawn. Converted at this package's
-// own boundary, per gitpreflight.HeadState's own doc comment.
+// headStateFromStatusBranch calls gitpreflight's own HeadStateFromBranch — status --branch's
+// header already carries HEAD's identity for free, so statusAndInProgress can refresh the entry's
+// live head without a third rev-parse/symbolic-ref spawn.
 func headStateFromStatusBranch(b porcelain.StatusBranchInfo) gitclient.HeadState {
 	return gitclient.HeadState(gitpreflight.HeadStateFromBranch(b))
 }
 
-// statusAndInProgress is the join point: the one place ParseStatus,
-// gitops.ReadInProgressStateFiles and gitpreflight.ClassifyInProgress meet, so status.get, both
-// pre-flights and RunOp's read-back all pay exactly one status spawn and can never disagree about
-// what "in progress" means. Refreshes the entry's live head as a side effect, unconditionally —
-// every caller here already has a fresh StatusResult in hand, so this is the one place the head
-// can be kept honest for free.
+// statusAndInProgress is the join point: the one place ParseStatus, gitops.ReadInProgressStateFiles
+// and gitpreflight.ClassifyInProgress meet, so status.get, both pre-flights and RunOp's read-back
+// all pay exactly one status spawn and can never disagree about what "in progress" means.
 func (e *RepoEntry) statusAndInProgress(ctx context.Context) (porcelain.StatusResult, *gitpreflight.InProgressOperation, error) {
 	var statusResult porcelain.StatusResult
 	var stateFiles gitpreflight.InProgressStateFiles
 	var statusErr error
 
-	// Captured before the spawns below — see Refs' own identical guard
-	// and cacheGeneration's own doc comment. setHead below is skipped, not just this method's own
-	// cache, since a stale head is exactly the same "serve pre-change data after the change already
-	// invalidated it" hazard.
+	// Captured before the spawns below — see Refs' own identical guard and cacheGeneration's own
+	// doc comment. setHead below is skipped, not just this method's own cache, since a stale head
+	// is exactly the same "serve pre-change data after the change already invalidated it" hazard.
 	gen := e.cacheGeneration()
 
 	var wg sync.WaitGroup

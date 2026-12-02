@@ -9,7 +9,7 @@ import (
 )
 
 // ContentKind is one review_file row's own discriminant for what (if anything) its content column
-// holds (D9).
+// holds.
 type ContentKind string
 
 const (
@@ -25,11 +25,11 @@ const (
 )
 
 // MaxSnapshotBytes caps how large a file's UNCOMPRESSED content this package will ever store —
-// gitsession.MaxPatchBytes's own sibling (D9/F15): a file whose content exceeds the size at which
-// this chapter already refuses to render a patch is a file whose snapshot buys nothing.
+// gitsession.MaxPatchBytes's own sibling: a file whose content exceeds the size at which this
+// chapter already refuses to render a patch is a file whose snapshot buys nothing.
 const MaxSnapshotBytes = 1 << 20
 
-// Compress flate-encodes raw at BestCompression — chosen over gzip (D9) because git's own blob oid
+// Compress flate-encodes raw at BestCompression — chosen over gzip because git's own blob oid
 // (stored alongside every snapshot regardless) is already a stronger integrity check than gzip's
 // CRC32 would add.
 func Compress(raw []byte) ([]byte, error) {
@@ -49,7 +49,7 @@ func Compress(raw []byte) ([]byte, error) {
 }
 
 // flateWriters reuses BestCompression writers: allocating one costs ~0.3 ms and dominated a
-// many-file review.markMany (P739). Reset yields the same output as a fresh writer.
+// many-file review.markMany. Reset yields the same output as a fresh writer.
 var flateWriters sync.Pool
 
 func getFlateWriter(dst io.Writer) (*flate.Writer, error) {
@@ -66,7 +66,7 @@ func getFlateWriter(dst io.Writer) (*flate.Writer, error) {
 
 // Decompress flate-decodes compressed and checks the result's length against want (the row's own
 // content_bytes column) — a corrupt or truncated BLOB is detected here (length mismatch) rather
-// than silently producing a shorter file (D9).
+// than silently producing a shorter file.
 func Decompress(compressed []byte, want int) ([]byte, error) {
 	if want < 0 || want > MaxSnapshotBytes {
 		return nil, fmt.Errorf("gitreview: stored length %d outside 0..%d", want, MaxSnapshotBytes)

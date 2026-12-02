@@ -28,8 +28,8 @@ func smokeGit(t *testing.T, dir string, extraEnv []string, args ...string) {
 	}
 }
 
-// smokeConnOpts is smokeConn's own optional extras (P107 I2-28). discovery, when non-nil, builds
-// a working Discovery off the registry's own runner — search_test.go's own need (search.run
+// smokeConnOpts is smokeConn's own optional extras ( I2-28). discovery, when non-nil, builds a
+// working Discovery off the registry's own runner — search_test.go's own need (search.run
 // resolves gitPath through Discovery.Status, where reset/preflight/op.run never do)..
 type smokeConnOpts struct {
 	discovery func(runner gitclient.Runner) *gitclient.Discovery

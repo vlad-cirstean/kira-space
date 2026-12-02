@@ -1,9 +1,8 @@
-// Package gitstore is the packing half of upstream's commitStore.ts: a column-wise commit
-// store built by appending porcelain.CommitRecord values in walk order, and a slice packer that
-// produces the wire's PackedCommitChunk shape. Every mechanism that exists only for the renderer
-// (lane layout, on-screen materialisation, resolving a parent to a row) is dropped — this store
-// only ever appends and packs, so a parent's sha is stored directly and never resolved to a
-// row.
+// Package gitstore is the packing half of upstream's commitStore.ts: a column-wise commit store
+// built by appending porcelain.CommitRecord values in walk order, and a slice packer that produces
+// the wire's PackedCommitChunk shape. Every mechanism that exists only for the renderer (lane
+// layout, on-screen materialisation, resolving a parent to a row) is dropped — this store only
+// ever appends and packs, so a parent's sha is stored directly and never resolved to a row.
 package gitstore
 
 import (
@@ -93,7 +92,7 @@ func (s *Store) Append(rec porcelain.CommitRecord) {
 func (s *Store) RowCount() int { return s.rowCount }
 
 // Clear resets the store to empty — used when the walk it backs is invalidated (refsChanged,
-// graph.refresh, D13) and must restart from row 0 with a fresh dictionary.
+// graph.refresh,) and must restart from row 0 with a fresh dictionary.
 func (s *Store) Clear() {
 	*s = *New()
 }

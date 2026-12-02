@@ -14,9 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 )
 
-// working_review.go: review of uncommitted worktree content (P418). Marks and comments live in
-// review.db beside the committed ones, in the coordinates of a content snapshot, and project
-// through `diff --no-index` as the worktree file changes.
+// working_review.go: review of uncommitted worktree content.
 
 // WorkingContent is one side of an uncommitted file as the caller read it: Text is set only for
 // ContentText; Bytes is the on-disk size. Hash identifies the content (sha256 of text; a size
@@ -90,8 +88,6 @@ func workingRecordRanges(rec gitreview.WorkingRecord) []gitreview.LineRange {
 
 // projectWorkingRanges maps a record's ranges (snapshot coordinates) onto cur. Non-text records and
 // non-text cur carry no line ranges.
-// It also returns the snapshot-to-cur hunks, nil when none were computed, and whether the delta
-// carried no parsed hunks.
 func (e *RepoEntry) projectWorkingRanges(ctx context.Context, rec gitreview.WorkingRecord, snapshot []byte, cur WorkingContent) ([]gitreview.LineRange, []porcelain.DiffHunk, bool, error) {
 	if rec.ContentKind != gitreview.ContentText || cur.Kind != gitreview.ContentText {
 		return nil, nil, false, nil
@@ -346,8 +342,7 @@ func addedLines(hunks []porcelain.DiffHunk) []gitreview.LineRange {
 
 // PromoteWorkingReview carries uncommitted review state onto commits made since it was taken, and
 // returns the paths it changed. A path is touched only when the branch tip's blob differs from the
-// blob at the record's head; ranges move only for lines the work added. Idempotent. tip is the
-// worktree's own HEAD, read fresh by the caller: the cached ref snapshot can lag a commit.
+// blob at the record's head; ranges move only for lines the work added.
 func (e *RepoEntry) PromoteWorkingReview(ctx context.Context, branch, tip string) ([]string, error) {
 	if tip == "" {
 		return nil, nil

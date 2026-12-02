@@ -47,8 +47,7 @@ func entryCredentialProblem(id string, v any) string {
 }
 
 // secretKeys are keys that hold a credential wherever they appear: a literal under one is blocked,
-// a reference passes. Narrower than credshape.Name, which flags names such as bearer_token_env_var
-// whose value is a variable name.
+// a reference passes.
 var secretKeys = map[string]bool{"password": true, "passwd": true, "pwd": true, "secret": true, "token": true,
 	"api_key": true, "apikey": true, "access_token": true, "client_secret": true, "private_key": true}
 

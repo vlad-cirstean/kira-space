@@ -25,8 +25,8 @@ type fakeRunner struct {
 	result Result
 	err    error
 	calls  int
-	// startCtx, when set, blocks Start until it observes ctx.Done() — the seam
-	// TestDiscovery_VersionProbeTimesOut needs to prove D5's timeout without a real 5s sleep.
+	// startCtx, when set, blocks Start until it observes ctx.Done — the seam
+	// TestDiscovery_VersionProbeTimesOut needs to prove timeout without a real 5s sleep.
 	blockOnCtx bool
 }
 
@@ -43,9 +43,7 @@ func (f *fakeRunner) Start(ctx context.Context, gitPath string, spec Spec) (Proc
 }
 
 // fakeProcess is the canned-bytes Process discovery_test.go's fakes construct — Run(ctx, r, ...)
-// drains it exactly like a real execProcess. Wait returns the full result (Stdout included):
-// the real buffered path (bufferedExecProcess) carries Stdout on Wait rather than a separate
-// Stdout() read, and Run relies on that same contract for every Process it drives, fake or real.
+// drains it exactly like a real execProcess.
 type fakeProcess struct {
 	result Result
 }
@@ -175,7 +173,7 @@ func TestDiscovery_UnusableOnUnparseableVersion(t *testing.T) {
 	}
 }
 
-// --- Discovery.Status: TTL caching, via the fake Clock (D2) ------------------------------------
+// --- Discovery.Status: TTL caching, via the fake Clock ------------------------------------
 
 func TestDiscovery_CachesWithinTTL(t *testing.T) {
 	runner := &fakeRunner{result: Result{ExitCode: 0, Stdout: []byte("git version 2.42.0\n")}}
@@ -218,7 +216,7 @@ func TestDiscovery_ConfiguredPathChangeBypassesCache(t *testing.T) {
 	}
 }
 
-// --- darwinLocator: the probe order and the Command Line Tools gate (D3) -----------------------
+// --- darwinLocator: the probe order and the Command Line Tools gate -----------------------
 
 func fakeStat(files map[string]bool) func(string) (os.FileInfo, error) {
 	return func(path string) (os.FileInfo, error) {

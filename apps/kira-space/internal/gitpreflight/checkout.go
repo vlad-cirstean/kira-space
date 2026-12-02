@@ -60,10 +60,10 @@ type ClassifyCheckoutInput struct {
 	TargetTreePaths map[string]bool
 	InProgress      *InProgressOperation
 	// CheckedOutIn: set when the target ref is checked out in a linked worktree that is NOT this
-	// session's own — the absolute path of that worktree (D12/probe P2).
+	// session's own — the absolute path of that worktree (/probe P2).
 	CheckedOutIn *string
-	// StashAvailable: false through G5-G16 (D12) — G17 D8's preflightCheckout passes true
-	// unconditionally, which alone is what turns the "stashAndCarry" route on.
+	// StashAvailable: false through G5-G16 — G17 preflightCheckout passes true unconditionally,
+	// which alone is what turns the "stashAndCarry" route on.
 	StashAvailable bool
 }
 
@@ -169,7 +169,7 @@ func ClassifyCheckout(in ClassifyCheckoutInput) CheckoutPreflight {
 
 // stripRemotePrefix: "origin/topic" -> "topic". A heuristic (a remote name with a slash in it
 // defeats it) — good enough because the label always states which branch it will create rather
-// than acting on the guess silently (§11.2's sibling judgment call, upstream's own).
+// than acting on the guess silently ( sibling judgment call, upstream's own).
 func stripRemotePrefix(remoteBranchName string) string {
 	if i := strings.IndexByte(remoteBranchName, '/'); i >= 0 {
 		return remoteBranchName[i+1:]

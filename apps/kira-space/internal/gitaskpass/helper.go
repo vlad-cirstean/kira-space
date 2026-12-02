@@ -15,13 +15,12 @@ import (
 // broker that set it correctly always wins; this is a fail-closed floor, not the normal path.
 const helperFallbackTimeout = DefaultTimeout
 
-// RunHelper is the askpass helper's whole client half — main.go's askpass subcommand
-// dispatches straight to this before anything Wails-related runs. Fail closed throughout: any
-// missing env, any malformed response, any deadline exceeded is exit 1 and prints nothing —
-// the finding is that git treats a non-zero askpass exit as immediately fatal, with no
-// retry, which is what turns every one of this function's failure paths into "the op fails
-// promptly" rather than a hang. Never writes the prompt or the answer anywhere but stdout, and
-// only the answer, only on success.
+// RunHelper is the askpass helper's whole client half — main.go's askpass subcommand dispatches
+// straight to this before anything Wails-related runs. Fail closed throughout: any missing env, any
+// malformed response, any deadline exceeded is exit 1 and prints nothing — the finding is that
+// git treats a non-zero askpass exit as immediately fatal, with no retry, which is what turns every
+// one of this function's failure paths into "the op fails promptly" rather than a hang. Never
+// writes the prompt or the answer anywhere but stdout, and only the answer, only on success.
 func RunHelper(args []string, env []string, stdout io.Writer) int {
 	// OpenSSH sets SSH_ASKPASS_PROMPT for two variants this helper otherwise mishandled by
 	// treating both as an ordinary masked text prompt, leaving a stale, meaningless prompt on

@@ -22,17 +22,14 @@ import (
 var ErrRepoTornDown = errors.New("gitsession: repository entry has been torn down")
 
 // Watcher is the minimal seam RepoEntry needs from a repo watcher — gitclient.RepoWatcher
-// satisfies it structurally. Declared here (not imported as a concrete type) and exported so both
-// registry_test.go (same package) and the flow harness (a different package,
-// injecting a counting fake through Registry.NewWatcher) can drive refcount/linger logic with no
-// filesystem and no real git.
+// satisfies it structurally.
 type Watcher interface {
 	Signals() <-chan gitclient.Signal
 	Close() error
 }
 
-// Event is repo.changed's payload, SPEC §6/D20's shape verbatim — crossed as-is by
-// a connection's emit through json.Marshal.
+// Event is repo.changed's payload, SPEC / shape verbatim — crossed as-is by a connection's emit
+// through json.Marshal.
 type Event struct {
 	RepoID string `json:"repoId"`
 	Kind   string `json:"kind"` // "refsChanged" | "worktreeChanged" | "changeRequestsChanged"
@@ -45,10 +42,7 @@ type Event struct {
 type subscriptionID uint64
 
 // RepoEntry is one repository's SHARED state — everything true of the repository rather than of
-// one viewer. It has the identity, the reader/writer gate (unchanged from gitclient, now shared
-// across connections instead of within one), the watcher, and the subscriber fan-out. It has the
-// cat-file session and the two detail/diff caches. It has the live head, the refs cache and the
-// still to come: stash shapes and active remote op.
+// one viewer. It has the cat-file session and the two detail/diff caches.
 type RepoEntry struct {
 	Summary gitclient.RepoSummary
 	Repo    *gitclient.Repo
@@ -56,15 +50,14 @@ type RepoEntry struct {
 	watcher Watcher
 
 	mu sync.Mutex
-	// subs is keyed by subscriptionID, not ConnID: two concurrent
-	// Subscribe calls for the SAME conn (a real case — conn.Open's own two-repo.open-requests
-	// race in conn.go) used to collide on a shared ConnID key, so the second call's
-	// entry silently overwrote the first's, orphaning its goroutine; whichever call's own
-	// unsubscribe fired first then deleted-and-closed whatever currently occupied that slot —
-	// the OTHER call's subscriber — leaving the map with zero entries for this repo/conn pair
-	// until the next repo.open, with no repo.changed delivery in between. subscriptionID is
-	// unique per Subscribe call and never reused, so each call's own unsubscribe can only ever
-	// find, remove and close its own entry.
+	// subs is keyed by subscriptionID, not ConnID: two concurrent Subscribe calls for the SAME conn
+	// (a real case — conn.Open's own two-repo.open-requests race in conn.go) used to collide on a
+	// shared ConnID key, so the second call's entry silently overwrote the first's, orphaning its
+	// goroutine; whichever call's own unsubscribe fired first then deleted-and-closed whatever
+	// currently occupied that slot — the OTHER call's subscriber — leaving the map with zero
+	// entries for this repo/conn pair until the next repo.open, with no repo.changed delivery in
+	// between. subscriptionID is unique per Subscribe call and never reused, so each call's own
+	// unsubscribe can only ever find, remove and close its own entry.
 	subs      map[subscriptionID]*subscriber
 	nextSubID subscriptionID
 	life      context.Context // cancelled first in teardown; bounds background passes
@@ -86,14 +79,11 @@ type RepoEntry struct {
 	// meta caches remotes, origin HEAD and config reads for entryMetaTTL; invalidateAfterWrite drops it.
 	meta *entryMeta
 
-	// cacheGen is F10's own generation counter (P108 Part 16 review): bumped by invalidateAfterWrite
-	// and note's own refsChanged branch, alongside (and for the same reason as) every cache drop
-	// those two already make. Nothing stops a read that started BEFORE a ref change from calling its
-	// own cache.set()/setHead() AFTER that change already cleared the cache for it — serving
-	// pre-change data even to the client's own refetch after the repo.changed event this same change
-	// triggers, until the next ref change happens to clear it again. A reader captures
-	// cacheGeneration() before spawning its own work and only writes back if it still matches
-	// afterward — see CommitDetail/Stacks/mergeBase/Refs/statusAndInProgress's own call sites.
+	// cacheGen is F10's own generation counter: bumped by invalidateAfterWrite and note's own
+	// refsChanged branch, alongside (and for the same reason as) every cache drop those two already
+	// make. A reader captures cacheGeneration() before spawning its own work and only writes back
+	// if it still matches afterward — see
+	// CommitDetail/Stacks/mergeBase/Refs/statusAndInProgress's own call sites.
 	cacheGen atomic.Uint64
 
 	// headMu guards head/headStale, separate from mu (subs' own lock): every read/status/pre-flight
@@ -102,16 +92,16 @@ type RepoEntry struct {
 	head      gitclient.HeadState
 	headStale bool
 
-	// rangeCount is G6 D9's one-entry range-count slot (review.go) — a fact about the repository,
+	// rangeCount is G6 one-entry range-count slot (review.go) — a fact about the repository,
 	// shared the same way detail/diff/refs are.
 	rangeCount reviewRangeCountSlot
 
-	// remoteOp is SPEC §6's own "active remote op (≤1)" box (G7 D9/D11/D20/D21).
+	// remoteOp is SPEC "active remote op (≤1)" box.
 	remoteOp opSlot
-	// autoFetch is G7 D23's own background-fetch timer — one per repository.
+	// autoFetch is G7 own background-fetch timer — one per repository.
 	autoFetch autoFetchState
 	// askPassMu/askPassChecked/askPassValue cache `git config --get core.askPass` for this entry's
-	// whole life (G7 D10) — read once, lazily, on the first remote op.
+	// whole life — read once, lazily, on the first remote op.
 	askPassMu      sync.Mutex
 	askPassChecked bool
 	askPassValue   string
@@ -121,14 +111,14 @@ type RepoEntry struct {
 	// own Registry.Settings field.
 	settings func() (protectedBranches []string, autoFetchMinutes int, gitPath string)
 
-	// repoSettingsGet is the per-repo settings accessor (the seven keys moved into
-	// their own table) — threaded in by Registry.Acquire from Registry.RepoSettingsGet, read
-	// through RepoSettings() below rather than directly, so a nil closure or a storage error both
-	// fall back to the schema's own defaults instead of every caller re-deriving that fallback.
+	// repoSettingsGet is the per-repo settings accessor — threaded in by Registry.Acquire from
+	// Registry.RepoSettingsGet, read through RepoSettings() below rather than directly, so a nil
+	// closure or a storage error both fall back to the schema's own defaults instead of every
+	// caller re-deriving that fallback.
 	repoSettingsGet func(repoID string) (model.GitRepoSettings, error)
 
-	// review is G11's own review.db handle (D3/D14) — shared off the Registry, not per-connection
-	// (D12: "I have reviewed X" is a fact about the repository and the person, not the window).
+	// review is G11's own review.db handle — shared off the Registry, not per-connection ("I have
+	// reviewed X" is a fact about the repository and the person, not the window).
 	review *gitreview.Store
 
 	// host is the three-cache-plus-breaker slot (changerequests.go); hosts is the process-wide
@@ -222,8 +212,7 @@ func (e *RepoEntry) RepoSettings() model.GitRepoSettings {
 }
 
 // pump is the entry's watcher-draining goroutine: one signal in, fanned out to every current
-// subscriber. It exits when the watcher's Signals channel closes (teardown calls watcher.Close,
-// which is what closes it).
+// subscriber.
 func (e *RepoEntry) pump() {
 	defer close(e.done)
 	for sig := range e.watcher.Signals() {
@@ -232,12 +221,11 @@ func (e *RepoEntry) pump() {
 }
 
 func (e *RepoEntry) note(sig gitclient.Signal) {
-	// D7/D10/D16: dropped before the fan-out, exactly the ordering G3 D13 established for marking
-	// a Walk stale — a client that reacts to repo.changed by re-requesting a detail, a ref list or
-	// a fresh head must never be served the pre-change decoration.
+	// //dropped before the fan-out, exactly the ordering G3 established for marking a Walk stale
+	// — a client that reacts to repo.changed by re-requesting a detail, a ref list or a fresh
+	// head must never be served the pre-change decoration.
 	if sig == gitclient.SignalRefsChanged {
-		// F10 (P108 Part 16 review): bumped alongside the drops below — see cacheGeneration's own
-		// doc comment.
+		// F10: bumped alongside the drops below — see cacheGeneration's own doc comment.
 		e.cacheGen.Add(1)
 		e.detail.dropAll()
 		e.refs.drop()
@@ -269,10 +257,7 @@ func (e *RepoEntry) note(sig gitclient.Signal) {
 
 // Subscribe registers deliver for every future signal on this entry, wrapped in the coalescing
 // subscriber so a slow deliver can never stall another subscriber or the watcher itself. The
-// returned func unsubscribes and stops the subscriber's own goroutine; safe to call once. Returns
-// a no-op unsubscribe, constructing no subscriber, when this entry has already been torn down
-// (teardown may run concurrently with Open racing Registry.Close during app quit) — the
-// caller (Conn.Open) then holds a ref on a dead entry for a moment and releases it normally.
+// returned func unsubscribes and stops the subscriber's own goroutine; safe to call once.
 func (e *RepoEntry) Subscribe(_ ConnID, deliver func(Event)) func() {
 	e.mu.Lock()
 	if e.tornDown {
@@ -339,7 +324,7 @@ func (e *RepoEntry) Head(ctx context.Context) (gitclient.HeadState, error) {
 
 // setHead writes a freshly-resolved head (from a status --branch header, or ResolveHead above) and
 // clears the stale flag — called by statusAndInProgress and RunOp's own read-back, both of which
-// already have a fresh head for free from their own spawn's output (D16).
+// already have a fresh head for free from their own spawn's output.
 func (e *RepoEntry) setHead(h gitclient.HeadState) {
 	e.headMu.Lock()
 	e.head = h
@@ -348,22 +333,20 @@ func (e *RepoEntry) setHead(h gitclient.HeadState) {
 }
 
 // invalidateAfterWrite drops exactly what a completed local write can have invalidated, without
-// waiting for the watcher's own debounced signal: the same four drops note() makes on
-// refsChanged. It is a second line of defence for OUR OWN writes, for the case a watch was lost
-// (a watch Add can fail with EMFILE, logs-and-skips; ErrEventOverflow is documented) — the
-// watcher remains the ONLY thing that notices a write made outside this app, and the only thing
-// that fans repo.changed out to subscribers. This emits no event (a second emitter would double
-// every event a client sees) and marks no Walk stale (a Walk is per-connection; reaching from an
-// entry into every connection's walks would invert the dependency the subscriber already owns).
-// cacheGeneration returns the entry's current cache generation — see cacheGen's own doc
-// comment on the RepoEntry struct.
+// waiting for the watcher's own debounced signal: the same four drops note() makes on refsChanged.
+// It is a second line of defence for OUR OWN writes, for the case a watch was lost (a watch Add can
+// fail with EMFILE, logs-and-skips; ErrEventOverflow is documented) — the watcher remains the
+// ONLY thing that notices a write made outside this app, and the only thing that fans repo.changed
+// out to subscribers. This emits no event (a second emitter would double every event a client sees)
+// and marks no Walk stale (a Walk is per-connection; reaching from an entry into every connection's
+// walks would invert the dependency the subscriber already owns). cacheGeneration returns the
+// entry's current cache generation — see cacheGen's own doc comment on the RepoEntry struct.
 func (e *RepoEntry) cacheGeneration() uint64 {
 	return e.cacheGen.Load()
 }
 
 func (e *RepoEntry) invalidateAfterWrite() {
-	// F10 (P108 Part 16 review): bumped alongside the drops below — see cacheGeneration's own doc
-	// comment.
+	// F10: bumped alongside the drops below — see cacheGeneration's own doc comment.
 	e.cacheGen.Add(1)
 	e.detail.dropAll()
 	e.refs.drop()
@@ -401,8 +384,7 @@ func (e *RepoEntry) CatFile() *catfile.Session {
 }
 
 // detachCatFile forgets the memoised cat-file session and returns it for the caller to Close
-// outside any lock. Registry.release calls it under reg.mu so a re-acquirer always builds a fresh
-// session rather than receiving one about to be closed.
+// outside any lock.
 func (e *RepoEntry) detachCatFile() *catfile.Session {
 	e.catfileMu.Lock()
 	defer e.catfileMu.Unlock()
@@ -430,12 +412,11 @@ func (e *RepoEntry) errIfTornDown() error {
 	return nil
 }
 
-// teardown stops the watcher, waits for pump to drain, stops every remaining subscriber, and
-// closes the cat-file session if one was ever started — called by Registry once refcount and
-// linger both say the entry is done, or unconditionally by Registry.Close() at shutdown
-// regardless of refcount. Idempotent: Registry.Close no longer needs to be the only
-// caller, since a concurrent Subscribe/CatFile now sees tornDown rather than racing the
-// map/session this function clears.
+// teardown stops the watcher, waits for pump to drain, stops every remaining subscriber, and closes
+// the cat-file session if one was ever started — called by Registry once refcount and linger both
+// say the entry is done, or unconditionally by Registry.Close() at shutdown regardless of refcount.
+// Idempotent: Registry.Close no longer needs to be the only caller, since a concurrent
+// Subscribe/CatFile now sees tornDown rather than racing the map/session this function clears.
 func (e *RepoEntry) teardown() {
 	e.mu.Lock()
 	if e.tornDown {

@@ -29,7 +29,7 @@ func initWorktreeTestRepo(t *testing.T) string {
 	return dir
 }
 
-// --- Worktrees (worktree.list, D1) ------------------------------------------------------------
+// --- Worktrees (worktree.list,) ------------------------------------------------------------
 
 func TestWorktrees_MainAndLinked(t *testing.T) {
 	t.Parallel()
@@ -57,7 +57,7 @@ func TestWorktrees_MainAndLinked(t *testing.T) {
 	}
 }
 
-// --- WorktreeAddPreflight (D4) -----------------------------------------------------------------
+// --- WorktreeAddPreflight -----------------------------------------------------------------
 
 func TestWorktreeAddPreflight_Clean(t *testing.T) {
 	t.Parallel()
@@ -94,7 +94,7 @@ func TestWorktreeAddPreflight_BranchCheckedOutElsewhere(t *testing.T) {
 	}
 }
 
-// --- WorktreeRemovePreflight / RunOp worktreeRemove (D8/F7/F8) ----------------------------------
+// --- WorktreeRemovePreflight / RunOp worktreeRemove ----------------------------------
 
 func TestWorktreeRemovePreflight_MainAndCurrentBlocked(t *testing.T) {
 	t.Parallel()

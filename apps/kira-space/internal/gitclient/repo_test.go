@@ -255,9 +255,6 @@ func TestRepo_ReadAndWriteAreMutuallyExclusive(t *testing.T) {
 	}
 }
 
-// Registry's own tests moved to gitsession/registry_test.go, rewritten around Acquire (D18) —
-// gitclient.Registry no longer exists; refcounted lifecycle is gitsession's job now.
-
 // --- Identify() against a real repository --------------------------------------------------
 // Skipped when no git is on PATH — this package's own binary discovery is exercised elsewhere
 // (discovery_test.go, entirely faked); this is the one place a real `git init`-produced repo
@@ -366,11 +363,10 @@ func TestIdentify_DetachedHead(t *testing.T) {
 	}
 }
 
-// TestIdentify_BranchNameSharedWithATag is the regression guard: `symbolic-ref --short`
-// shortens AMBIGUOUSLY when a tag shares the current branch's own name, returning "heads/<b>"
-// instead of "<b>" (verified against real git 2.43) — desyncing every later comparison against
-// status/refs.list's own plain "<b>" answer (gitsession's own pull lookups among
-// them). ResolveHead now reads the plain, unshortened symbolic-ref and strips "refs/heads/" itself.
+// TestIdentify_BranchNameSharedWithATag is the regression guard: `symbolic-ref --short` shortens
+// AMBIGUOUSLY when a tag shares the current branch's own name, returning "heads/<b>" instead of
+// "<b>" (verified against real git 2.43) — desyncing every later comparison against
+// status/refs.list's own plain "<b>" answer (gitsession's own pull lookups among them).
 func TestIdentify_BranchNameSharedWithATag(t *testing.T) {
 	dir := initFixtureRepo(t)
 	gitPath := requireRealGit(t)
@@ -454,11 +450,9 @@ func TestIdentify_NotARepository(t *testing.T) {
 	}
 }
 
-// Client.OpenRepo/CloseRepo no longer exist (D18): repo lifecycle is gitrpc+gitsession's job now.
-// The equivalent behaviour (gitUnavailable short-circuit, ok, notARepository) is proven end to end
-// by the gitflow flow tests.
+// Client.OpenRepo/CloseRepo no longer exist: repo lifecycle is gitrpc+gitsession's job now.
 
-// --- G27 D5a: Identify normalizes Root/GitDir/CommonDir (and therefore RepoID) to NFC ----------
+// --- G27 Identify normalizes Root/GitDir/CommonDir (and therefore RepoID) to NFC ----------
 
 // argvScriptedRunner scripts a distinct Result per rev-parse/symbolic-ref invocation, keyed on the
 // joined Args — Identify makes several rev-parse calls in sequence (is-bare-repository, the two

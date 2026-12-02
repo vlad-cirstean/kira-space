@@ -1,8 +1,7 @@
-// Package catfile is the paged history pipeline's blob/metadata reader (docs/HISTORY.md):
-// two persistent `git cat-file` processes
-// (`--batch-check` for metadata-only lookups, `--batch` for content), each driven one request at
-// a time by writing a revision per line and reading its two-phase response. Its first production
-// caller is the commit.detail/commit.fileDiff/blob-read work — RepoEntry
+// Package catfile is the paged history pipeline's blob/metadata reader: two persistent `git
+// cat-file` processes (`--batch-check` for metadata-only lookups, `--batch` for content), each
+// driven one request at a time by writing a revision per line and reading its two-phase response.
+// Its first production caller is the commit.detail/commit.fileDiff/blob-read work — RepoEntry
 // owns a Session lazily (constructed on first use, torn down with the entry) so a connection that
 // never needs it never pays for two extra processes.
 package catfile
@@ -100,16 +99,12 @@ func (p *persistentProcess) fail() {
 	p.failures++
 }
 
-// watchCtx interrupts an in-flight write/read by closing proc once ctx is done (Check/Read/
-// CheckMany previously took no context at all, so a stalled reply blocked the caller — and every
-// later caller queued behind it on mu — with no way to cancel). It never touches persistentProcess
-// state itself (only the main goroutine, already holding mu, does that) — Process.Close is
-// documented safe to call concurrently with an in-flight Read/Write on the same process, same
-// pattern logsession.readChunkLocked already relies on.
-//
-// stop is synchronous: it reports whether the watcher fired, and when it did, waits until Close
-// has finished. A request ctx is cancelled the instant the handler returns, so an async
-// watcher could close a healthy process after a successful request and fail the next one.
+// watchCtx interrupts an in-flight write/read by closing proc once ctx is done. It never touches
+// persistentProcess state itself (only the main goroutine, already holding mu, does that) —
+// Process.Close is documented safe to call concurrently with an in-flight Read/Write on the same
+// process, same pattern logsession.readChunkLocked already relies on. A request ctx is cancelled
+// the instant the handler returns, so an async watcher could close a healthy process after a
+// successful request and fail the next one.
 func watchCtx(ctx context.Context, proc gitclient.Process) (stop func() (fired bool)) {
 	closed := make(chan struct{})
 	stopAfter := context.AfterFunc(ctx, func() {
@@ -133,7 +128,6 @@ func (p *persistentProcess) drop() {
 
 // failOrCancel handles an I/O error mid-request. A fired watcher means this side killed the child
 // for a cancelled ctx, so the error is the cancel, not a process fault: drop without counting.
-// Caller holds mu.
 func (p *persistentProcess) failOrCancel(ctx context.Context, stop func() bool, err error) error {
 	if stop() {
 		p.drop()
@@ -174,15 +168,13 @@ func (p *persistentProcess) request(ctx context.Context, line string, readResp f
 }
 
 // requestPipelined is request's own multi-line counterpart, CheckMany's own use: request's
-// write-then-read ordering deadlocks once a batch is
-// large enough to fill BOTH this process's own pipe to the child (our write blocks) AND the
-// child's stdout pipe back to us (git blocks writing responses to a reader that hasn't started
-// draining, since we're still mid-write) — reachable in practice via CheckMany at roughly a
-// thousand-plus revs (RangeFiles on a monorepo branch touching that many already-reviewed files).
-// Pipelining the write on its own goroutine, concurrent with readResp below, removes the ordering
-// constraint entirely — exactly what --batch-check's own "many requests, one write, streamed
-// answers" protocol exists to allow. Held under the same mu, for the same "one request in flight"
-// reason request's own doc comment gives.
+// write-then-read ordering deadlocks once a batch is large enough to fill BOTH this process's own
+// pipe to the child (our write blocks) AND the child's stdout pipe back to us (git blocks writing
+// responses to a reader that hasn't started draining, since we're still mid-write) — reachable in
+// practice via CheckMany at roughly a thousand-plus revs (RangeFiles on a monorepo branch touching
+// that many already-reviewed files). Pipelining the write on its own goroutine, concurrent with
+// readResp below, removes the ordering constraint entirely — exactly what --batch-check's own
+// "many requests, one write, streamed answers" protocol exists to allow.
 func (p *persistentProcess) requestPipelined(ctx context.Context, lines string, readResp func(*bufio.Reader) error) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -334,14 +326,7 @@ func (s *Session) CheckMany(ctx context.Context, revs []string) ([]ObjectInfo, e
 }
 
 // Read resolves rev and returns its content. Checks the size via --batch-check first (Check) and
-// answers ErrTooLarge without ever asking --batch for the bytes when it exceeds the session's
-// gate. That gate alone is not enough against a mutable rev (e.g. "HEAD:<path>", codeworkspace/
-// diff.go's readHeadSide, or a client-supplied rev via file.read) — the --batch-check process and
-// the --batch process below are two SEPARATE, independently-spawned processes, each resolving rev
-// against whatever HEAD happens to be at the moment IT runs, so HEAD moving between the two calls
-// means the size that passed the gate is not the size about to be read. batchInfo.Size —
-// this second process's own, independent snapshot — is re-checked inside the same closure that
-// already has it, before readContent's own unbounded allocation.
+// answers ErrTooLarge without ever asking --batch for the bytes when it exceeds the session's gate.
 func (s *Session) Read(ctx context.Context, rev string) (ObjectInfo, []byte, error) {
 	info, err := s.Check(ctx, rev)
 	if err != nil {
@@ -362,10 +347,7 @@ func (s *Session) Read(ctx context.Context, rev string) (ObjectInfo, []byte, err
 		}
 		if batchInfo.Size > s.maxBlobBytes {
 			// Still consumed exactly per readContent's own framing (Size bytes plus the trailing
-			// LF) so the process's own stdout stream stays in sync for the next request. A
-			// legitimate outcome, not a protocol failure — returns nil here (not an error) so
-			// request() resets the failure count instead of tearing the process down and
-			// eventually tripping the circuit breaker on an ordinary large blob.
+			// LF) so the process's own stdout stream stays in sync for the next request.
 			tooLarge = true
 			_, rerr = io.CopyN(io.Discard, r, batchInfo.Size+1)
 			return rerr
@@ -408,13 +390,10 @@ func (s *Session) CheckOneShot(ctx context.Context, rev string) (ObjectInfo, err
 
 // ReadOneShot answers a rev the batch protocol cannot express — a path containing a newline
 // (`cat-file --batch` reads one request per line, so a newline mid-request would be seen as two).
-// Checks the size via `cat-file -s <rev>` FIRST, argv-only (no line framing to break, same as
-// the read itself), so the gate is exact before any unbounded read starts — the previous design
-// read the whole (possibly enormous) object into memory via `git show <rev>` and only checked its
-// length afterward, reachable with a client-supplied rev plus a hostile path. A non-zero exit on
-// either spawn is reported as ErrMissing, the same answer a batch lookup gives — the overwhelmingly
-// likely cause is a path that does not resolve at rev, and this package draws no finer distinction
-// than the batch protocol already does.
+// Checks the size via `cat-file -s <rev>` FIRST, argv-only (no line framing to break, same as the
+// read itself), so the gate is exact before any unbounded read starts — the previous design read
+// the whole (possibly enormous) object into memory via `git show <rev>` and only checked its length
+// afterward, reachable with a client-supplied rev plus a hostile path.
 func (s *Session) ReadOneShot(ctx context.Context, rev string) (ObjectInfo, []byte, error) {
 	// Pin the OID once: a mutable rev (HEAD:<path>) could resolve differently in each spawn.
 	pinned, err := s.CheckOneShot(ctx, rev)

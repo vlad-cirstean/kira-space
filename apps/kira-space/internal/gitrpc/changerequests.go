@@ -29,7 +29,7 @@ func (r *Router) handleCommitResolveChangeRequests(ctx context.Context, c *gitse
 	)
 }
 
-// handleBranchResolveChangeRequest is branch.resolveChangeRequest's own handler (D8) — same shape as
+// handleBranchResolveChangeRequest is branch.resolveChangeRequest's own handler — same shape as
 // handleCommitResolveChangeRequests above, over (*gitsession.RepoEntry).ResolveBranchChangeRequest.
 func (r *Router) handleBranchResolveChangeRequest(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "branch.resolveChangeRequest", params,
@@ -83,7 +83,7 @@ func (r *Router) handleBranchSyncChangeRequests(ctx context.Context, c *gitsessi
 	)
 }
 
-// handleChangeRequestBrowserUrl is changeRequest.browserUrl's own handler (P74 §3.3) — a thin projection of
+// handleChangeRequestBrowserUrl is changeRequest.browserUrl's own handler — a thin projection of
 // (*gitsession.RepoEntry).ChangeRequestURL onto the wire's own {url: string|null} shape.
 func (r *Router) handleChangeRequestBrowserUrl(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "changeRequest.browserUrl", params,

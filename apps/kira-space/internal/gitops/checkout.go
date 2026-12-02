@@ -35,8 +35,7 @@ func DetachHeadArgs() []string {
 
 // SwitchCreateTrackingArgs builds `git switch -c <branch> <upstream>` — the executor's route for
 // CheckoutPreflight.createsTracking: `switch -c` with a remote-tracking start point sets up
-// tracking automatically (git's own default branch.autoSetupMerge behaviour). No --no-guess here:
-// -c already names the branch explicitly, so there is nothing left to guess.
+// tracking automatically (git's own default branch.autoSetupMerge behaviour).
 func SwitchCreateTrackingArgs(branch, upstream string, discard bool) []string {
 	if discard {
 		return []string{"switch", "--discard-changes", "-c", branch, upstream}

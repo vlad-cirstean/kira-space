@@ -13,17 +13,17 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// MaxListedFiles is §7.1's own honest cap on a single IPC payload.
+// MaxListedFiles is honest cap on a single IPC payload.
 const MaxListedFiles = 200_000
 
-// MaxReadBytes is §8.1's viewer cap — deliberately larger than C1's 2 MiB parse cap: showing a big
-// file costs one allocation, parsing it costs symbols.
+// MaxReadBytes is viewer cap — deliberately larger than C1's 2 MiB parse cap: showing a big file
+// costs one allocation, parsing it costs symbols.
 const MaxReadBytes = 8 * 1024 * 1024
 
-// binarySniffBytes mirrors C1 §5.4's own rule: a NUL byte in the first 8 KiB marks a file binary.
+// binarySniffBytes mirrors rule: a NUL byte in the first 8 KiB marks a file binary.
 const binarySniffBytes = 8 * 1024
 
-// FileListing is §7.1's own wire shape — Paths as git reported them (repository-relative, never
+// FileListing is wire shape — Paths as git reported them (repository-relative, never
 // NFC-normalized), Status from one porcelain snapshot taken alongside the listing.
 type FileListing struct {
 	Paths     []string          `json:"paths"`
@@ -108,9 +108,9 @@ func collapseXY(staged, unstaged byte) string {
 	return "M"
 }
 
-// FileContent is §8.1's own wire shape, mirroring the git contract's own `file.read` result shape
+// FileContent is wire shape, mirroring the git contract's own `file.read` result shape
 // (found/tooLarge) plus `missing` (a path git listed that no longer exists) and `language` (this
-// app's own id, §9.4 — resolved from the extension only, never sniffed).
+// app's own id, — resolved from the extension only, never sniffed).
 type FileContent struct {
 	Kind       string `json:"kind"` // found | binary | tooLarge | missing | unchanged
 	Text       string `json:"text"`
@@ -129,16 +129,13 @@ type FileStat struct {
 	Hash string `json:"hash"`
 }
 
-// ReadFile reads name through svc and classifies it per §8.1: a NUL byte in the first 8 KiB is binary
-// (C1 §5.4's own rule), a file above MaxReadBytes is tooLarge, a missing file (deleted since
-// ListFiles ran) reports `missing` rather than erroring the whole call. name is a worktree-relative
-// path for a Files(root) Service, an absolute path for fileservice.Host().
-//
-// F12: the type check runs on svc.Stat, before any open: stat never blocks whatever name resolves to,
-// open does (a FIFO with no writer hangs it). A symlink git tracked resolving to a FIFO (never an
-// escape: Contain already rejects anything outside root) would otherwise pin the bound call or a
-// search worker forever. The read itself is capped at MaxReadBytes: a regular file can still grow
-// between the stat and the read, and the cap classifies tooLarge instead of loading it unbounded.
+// ReadFile reads name through svc and classifies it: a NUL byte in the first 8 KiB is binary (
+// rule), a file above MaxReadBytes is tooLarge, a missing file (deleted since ListFiles ran)
+// reports `missing` rather than erroring the whole call. name is a worktree-relative path for a
+// Files(root) Service, an absolute path for fileservice.Host(). F12: the type check runs on
+// svc.Stat, before any open: stat never blocks whatever name resolves to, open does (a FIFO with no
+// writer hangs it). A symlink git tracked resolving to a FIFO (never an escape: Contain already
+// rejects anything outside root) would otherwise pin the bound call or a search worker forever.
 func ReadFile(svc *fileservice.Service, name string) (FileContent, error) {
 	return ReadFileIf(svc, name, nil)
 }
@@ -205,7 +202,7 @@ func ReadFileIf(svc *fileservice.Service, name string, ifStat *FileStat) (FileCo
 }
 
 // languageByExt maps a lower-case extension to its Monaco language id. vue and svelte color with
-// the HTML grammar (no Monaco grammar exists for either, §9.4).
+// the HTML grammar (no Monaco grammar exists for either, ).
 var languageByExt = map[string]string{
 	"ts":       "typescript",
 	"tsx":      "typescript",

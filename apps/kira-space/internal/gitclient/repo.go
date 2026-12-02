@@ -18,9 +18,9 @@ type HeadState struct {
 	SHA  string `json:"sha,omitempty"`
 }
 
-// RepoSummary is one repository's identity, exactly the fields P1's own exit criteria name:
-// "root, git dir, common dir, bare, linked-worktree, HEAD" (§7). Structurally matches
-// @kira/git-ipc's own RepoSummary.
+// RepoSummary is one repository's identity, exactly the fields P1's own exit criteria name: "root,
+// git dir, common dir, bare, linked-worktree, HEAD". Structurally matches @kira/git-ipc's own
+// RepoSummary.
 type RepoSummary struct {
 	RepoID           string    `json:"repoId"`
 	Root             string    `json:"root"`
@@ -31,10 +31,7 @@ type RepoSummary struct {
 	Head             HeadState `json:"head"`
 }
 
-// maxConcurrentReads bounds a repo's own read pool. Small on purpose: every real read this app
-// runs against one repository is a single `git` process, and git itself already serialises on its
-// own index/ref locks — this bound exists to cap how many such processes pile up concurrently
-// against one repository, not to maximise throughput.
+// maxConcurrentReads bounds a repo's own read pool.
 const maxConcurrentReads = 4
 
 // Repo is one open repository: its identity plus the concurrency discipline every operation
@@ -66,11 +63,11 @@ type Repo struct {
 }
 
 // Runner returns this repo's own spawn seam — G3's logsession/catfile need it directly (their
-// long-lived processes are spawned outside Read/Write's gate, D10 dec 2), rather than duplicating
-// what Repo was already constructed with.
+// long-lived processes are spawned outside Read/Write's gate, dec 2), rather than duplicating what
+// Repo was already constructed with.
 func (r *Repo) Runner() Runner { return r.runner }
 
-// Writing reports whether this repo is currently inside a Write call — G7 D11/D23's own auto-fetch
+// Writing reports whether this repo is currently inside a Write call — G7 / own auto-fetch
 // guardrail ("never while another op holds the write queue"), the one caller outside this file.
 func (r *Repo) Writing() bool {
 	r.mu.Lock()
@@ -105,9 +102,7 @@ func (r *Repo) notifyLocked() {
 	r.waitCh = make(chan struct{})
 }
 
-// Write runs fn with exclusive access to this repo — no concurrent Read, no concurrent Write. No
-// operation in P1 actually calls this yet (§0.2: no porcelain, no mutating command); it exists now
-// so a later phase's first real write has nowhere else to go.
+// Write runs fn with exclusive access to this repo — no concurrent Read, no concurrent Write.
 func (r *Repo) Write(ctx context.Context, fn func(ctx context.Context) error) error {
 	// Registered as pending for the whole wait, not just while holding the gate —
 	// this is the signal Read's own admission check refuses a new reader against. notifyLocked on
@@ -178,8 +173,8 @@ func (r *Repo) Read(ctx context.Context, fn func(ctx context.Context) error) err
 }
 
 // WorktreeIdentity answers dir's absolute git dir and common dir — the two rev-parse lines a
-// linked worktree is told apart by (gitDir != commonDir), NFC-canonicalized the same way
-// Identify canonicalizes them (G27 D5a).
+// linked worktree is told apart by (gitDir != commonDir), NFC-canonicalized the same way Identify
+// canonicalizes them.
 func WorktreeIdentity(ctx context.Context, runner Runner, gitPath, dir string) (gitDir, commonDir string, err error) {
 	gitDir, err = revParseLine(ctx, runner, gitPath, dir, "--path-format=absolute", "--absolute-git-dir")
 	if err != nil {
@@ -198,9 +193,9 @@ func WorktreeIdentity(ctx context.Context, runner Runner, gitPath, dir string) (
 	return gitDir, commonDir, nil
 }
 
-// Identify runs the handful of `rev-parse` queries that make up a RepoSummary — line-based
-// output only (§0.2: this is not a porcelain parser; every value here is a single trimmed line
-// from a query whose shape `rev-parse` fixes).
+// Identify runs the handful of `rev-parse` queries that make up a RepoSummary — line-based output
+// only (: this is not a porcelain parser; every value here is a single trimmed line from a query
+// whose shape `rev-parse` fixes).
 func Identify(ctx context.Context, runner Runner, gitPath, path string) (RepoSummary, error) {
 	isBare, err := revParseBool(ctx, runner, gitPath, path, "--is-bare-repository")
 	if err != nil {
@@ -226,17 +221,12 @@ func Identify(ctx context.Context, runner Runner, gitPath, path string) (RepoSum
 		return RepoSummary{}, err
 	}
 
-	// repoID is normalized for free by the gitpath.CleanNFC calls above -- root and gitDir are
-	// both already NFC by the time this reads them, which is what makes RepoID a stable registry/
-	// DB key across two on-disk spellings of one repository.
-	//
-	// RepoID is the worktree root for a non-bare repo, the git dir for a bare one. `repo.open`
-	// is fed a repoId straight back as a path on rehydration (App.vue's own persisted-state path,
-	// and the KIRA_REPO dev seed) — Identify(root) works, Identify(gitDir) does not
-	// ("fatal: this operation must be run in a work tree"). A bare repo has no root at all
-	// (Root == ""), so it keeps keying on gitDir — collapsing every bare repo onto one key is
-	// exactly what the choice of gitDir was protecting against, and staying on gitDir here
-	// preserves that.
+	// repoID is normalized for free by the gitpath.CleanNFC calls above -- root and gitDir are both
+	// already NFC by the time this reads them, which is what makes RepoID a stable registry/ DB key
+	// across two on-disk spellings of one repository. `repo.open` is fed a repoId straight back as
+	// a path on rehydration (App.vue's own persisted-state path, and the KIRA_REPO dev seed) —
+	// Identify(root) works, Identify(gitDir) does not ("fatal: this operation must be run in a work
+	// tree").
 	repoID := gitDir
 	if !isBare {
 		repoID = root

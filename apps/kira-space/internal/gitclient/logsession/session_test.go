@@ -18,7 +18,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// skipWithoutGit is testx.SkipWithoutGit (P107 I2-28).
+// skipWithoutGit is testx.SkipWithoutGit ( I2-28).
 var skipWithoutGit = testx.SkipWithoutGit
 
 func passthroughRead(ctx context.Context, fn func(ctx context.Context) error) error { return fn(ctx) }
@@ -180,12 +180,11 @@ func TestSession_ReclaimAndSkipResume(t *testing.T) {
 	}
 }
 
-// TestSession_ExactMultiplePageIsExhaustedImmediately is the regression guard: a page that
-// fills exactly at the walk's last record (total commits is an exact multiple of PageSize) must
-// report Exhausted:true in the SAME ReadPage call that delivers that last record, via the
-// one-record lookahead — not only on a further, empty ReadPage, which is what the old exhausted
-// field (set only inside the io.EOF branch) produced and what session_test.go used to assert as
-// intended.
+// TestSession_ExactMultiplePageIsExhaustedImmediately is the regression guard: a page that fills
+// exactly at the walk's last record (total commits is an exact multiple of PageSize) must report
+// Exhausted:true in the SAME ReadPage call that delivers that last record, via the one-record
+// lookahead — not only on a further, empty ReadPage, which is what the old exhausted field (set
+// only inside the io.EOF branch) produced and what session_test.go used to assert as intended.
 func TestSession_ExactMultiplePageIsExhaustedImmediately(t *testing.T) {
 	skipWithoutGit(t)
 	const total = 6

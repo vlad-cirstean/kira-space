@@ -10,10 +10,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// TestParseWorkingDiff_Mixed confirms ParseNameStatusRecords
-// — established against diff-tree output — parse plain `git diff`'s identical `-z` framing without
-// any change: a staged add and an unstaged modify against HEAD, both in one spawn (the "one diff
-// HEAD covers both" design).
+// TestParseWorkingDiff_Mixed confirms ParseNameStatusRecords — established against diff-tree
+// output — parse plain `git diff`'s identical `-z` framing without any change: a staged add and
+// an unstaged modify against HEAD, both in one spawn (the "one diff HEAD covers both" design).
 func TestParseWorkingDiff_Mixed(t *testing.T) {
 	t.Parallel()
 	combined, err := porcelain.ParseNameStatusRecords(readFixtureRecords(t, "workingDiff/mixed.nameStatus.bin"))
@@ -67,11 +66,10 @@ func TestParseWorkingDiff_UnbornHead(t *testing.T) {
 	}
 }
 
-// TestEmptyTreeHashArgs_MatchesRepositoryObjectFormat is the regression guard: the old
-// design hardcoded the SHA-1-width empty-tree hash as a literal constant, silently wrong in a
-// SHA-256 repository (verified against real git --object-format=sha256: a completely different,
-// 64-hex value, never just a longer version of the SHA-1 one). EmptyTreeHashArgs derives it from
-// this repository's own object format instead, via a real spawn — checked against both.
+// TestEmptyTreeHashArgs_MatchesRepositoryObjectFormat is the regression guard: the old design
+// hardcoded the SHA-1-width empty-tree hash as a literal constant, silently wrong in a SHA-256
+// repository (verified against real git --object-format=sha256: a completely different, 64-hex
+// value, never just a longer version of the SHA-1 one).
 func TestEmptyTreeHashArgs_MatchesRepositoryObjectFormat(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")

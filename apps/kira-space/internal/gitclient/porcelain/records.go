@@ -29,14 +29,11 @@ const maxRemainderBytes = 64 << 20
 // maxRemainderBytes — a defensive cap, not a limit real git output ever approaches.
 var ErrRecordTooLarge = errors.New("porcelain: an unterminated record exceeded the remainder cap")
 
-// RecordSplitter incrementally splits delimiter-terminated output into records, carrying a
-// partial record across Push calls — a streaming process's stdout arrives in arbitrarily-sized
-// chunks that can split a record (or even a single delimiter byte's neighbourhood) anywhere.
-// Every record Push returns is a fresh copy, never a slice into the caller's chunk or this
-// splitter's own internal buffer — both may be reused or mutated after Push returns.
-//
-// A NUL-delimited caller (LogFormat/ScanFormat) uses this same type to split a flat FIELD
-// stream, not a record stream — see FieldGrouper's own doc comment for why.
+// RecordSplitter incrementally splits delimiter-terminated output into records, carrying a partial
+// record across Push calls — a streaming process's stdout arrives in arbitrarily-sized chunks
+// that can split a record (or even a single delimiter byte's neighbourhood) anywhere. Every record
+// Push returns is a fresh copy, never a slice into the caller's chunk or this splitter's own
+// internal buffer — both may be reused or mutated after Push returns.
 type RecordSplitter struct {
 	delim     byte
 	remainder []byte
@@ -72,11 +69,10 @@ func (s *RecordSplitter) Push(chunk []byte) ([][]byte, error) {
 	return records, nil
 }
 
-// Flush returns whatever bytes remain un-terminated, clearing the splitter's own buffer. git's
-// own `-z` output terminates every record including the last, so a splitter fed a complete,
-// uninterrupted stream has nothing left to Flush; a process killed or crashed mid-write can leave
-// a genuine partial record, which Flush surfaces rather than silently drops. Returns nil, not an
-// empty non-nil slice, when there is nothing pending.
+// Flush returns whatever bytes remain un-terminated, clearing the splitter's own buffer. git's own
+// `-z` output terminates every record including the last, so a splitter fed a complete,
+// uninterrupted stream has nothing left to Flush; a process killed or crashed mid-write can leave a
+// genuine partial record, which Flush surfaces rather than silently drops.
 func (s *RecordSplitter) Flush() []byte {
 	if len(s.remainder) == 0 {
 		return nil
@@ -86,15 +82,10 @@ func (s *RecordSplitter) Flush() []byte {
 	return rest
 }
 
-// FieldGrouper batches a flat NUL-delimited field stream into fixed-size records: git
-// cannot put a literal NUL inside any field value (the one structural guarantee it makes about
-// its own metadata), which is what makes NUL the only field delimiter that is safe even in a
-// non-last position — unlike 0x1f, which a hostile author/committer/tagger name or email can
-// carry. But once every field (LogFormat/ScanFormat's own %x00) AND the record terminator (`-z`'s
-// own automatic per-commit NUL) are the identical byte, a record boundary is no longer a
-// distinguishable delimiter occurrence — it is purely "every fieldCount-th token" of a
-// RecordSplitter(0) fed the same stream. FieldGrouper carries a partial group of fields across
-// Push calls exactly like RecordSplitter carries a partial record.
+// FieldGrouper batches a flat NUL-delimited field stream into fixed-size records: git cannot put a
+// literal NUL inside any field value (the one structural guarantee it makes about its own
+// metadata), which is what makes NUL the only field delimiter that is safe even in a non-last
+// position — unlike 0x1f, which a hostile author/committer/tagger name or email can carry.
 type FieldGrouper struct {
 	fieldCount int
 	pending    [][]byte
@@ -135,9 +126,8 @@ func (g *FieldGrouper) Flush() [][]byte {
 // splitOneNULRecord splits raw — exactly one NUL-fielded record (the LogFormat/ScanFormat
 // framing, where field and record delimiters are the identical byte) — into fieldCount fields.
 // raw must end with the record's own trailing NUL (git's `-z` own per-record terminator, which
-// lands right after the last field since the format string carries no separate delimiter after
-// it — probed against real git 2.43.0). Used by one-shot, whole-buffer callers (a single `show -s
-// -z` spawn); a streaming caller uses RecordSplitter+FieldGrouper instead.
+// lands right after the last field since the format string carries no separate delimiter after it
+// — probed against real git 2.43.0).
 func splitOneNULRecord(raw []byte, fieldCount int) ([][]byte, error) {
 	if len(raw) == 0 || raw[len(raw)-1] != 0 {
 		return nil, errors.New("porcelain: NUL-fielded record missing its trailing NUL terminator")

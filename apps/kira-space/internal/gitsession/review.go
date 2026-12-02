@@ -9,12 +9,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 )
 
-// reviewRangeCountSlot is a one-entry per-repo slot: a rev-list --count remembered for
-// exactly one <base>..<branch> pair, computed by ResolveReviewBase and peeked (never blocking) by
-// the ranged graph.* handlers. A miss -- an empty slot, or one for a different range -- is a
-// correct optimisation fallback, never a correctness dependency: logsession runs its own
-// rev-list --count when this misses. One slot, not a map, matching upstream's
-// lastReviewResolution.
+// reviewRangeCountSlot is a one-entry per-repo slot: a rev-list --count remembered for exactly one
+// <base>..<branch> pair, computed by ResolveReviewBase and peeked (never blocking) by the ranged
+// graph.* handlers. A miss -- an empty slot, or one for a different range -- is a correct
+// optimisation fallback, never a correctness dependency: logsession runs its own rev-list --count
+// when this misses. One slot, not a map, matching upstream's lastReviewResolution.
 type reviewRangeCountSlot struct {
 	mu           sync.Mutex
 	base, branch string
@@ -29,8 +28,8 @@ func (s *reviewRangeCountSlot) remember(base, branch string, n int) {
 }
 
 // take is a non-blocking peek -- it does not consume the slot. (Walk.resetLocked is what consumes
-// its own copy, once, after threading it into logsession.Options -- D9's "cleared after the
-// walk's first open".)
+// its own copy, once, after threading it into logsession.Options -- "cleared after the walk's first
+// open".)
 func (s *reviewRangeCountSlot) take(base, branch string) *int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -47,16 +46,15 @@ func (s *reviewRangeCountSlot) drop() {
 	s.valid = false
 }
 
-// RememberRangeCount records n as the range-count slot's own value for base..branch (D9) — written
-// on a "ready" outcome.
+// RememberRangeCount records n as the range-count slot's own value for base..branch — written on
+// a "ready" outcome.
 func (e *RepoEntry) RememberRangeCount(base, branch string, n int) {
 	e.rangeCount.remember(base, branch, n)
 }
 
-// TakeRangeCount is a non-blocking peek at the range-count slot (D9) — nil on a miss (an empty
-// slot, or one for a different range), which the caller (gitrpc's ranged graph.* handlers) treats
-// as a correct fallback, never an error: logsession runs its own rev-list --count when this
-// misses.
+// TakeRangeCount is a non-blocking peek at the range-count slot — nil on a miss (an empty slot,
+// or one for a different range), which the caller (gitrpc's ranged graph.* handlers) treats as a
+// correct fallback, never an error: logsession runs its own rev-list --count when this misses.
 func (e *RepoEntry) TakeRangeCount(base, branch string) *int {
 	return e.rangeCount.take(base, branch)
 }
@@ -86,11 +84,9 @@ func (e *RepoEntry) readOriginHead(ctx context.Context) (string, error) {
 	return strings.TrimSpace(string(res.Stdout)), nil
 }
 
-// sharesHistory is `merge-base <base> <branch>`: exit 0 means the two share
-// history, exit 1 means they do not (BaseResolution's "unrelated" outcome) -- anything else is a
-// classified error, never a silent "unrelated". A thin wrapper over the mergeBase (incremental.go)
-// — one helper, two callers, one spawn: mergeBase reads the sha this call used to throw away,
-// and this collapses into mergeBase's own `ok` return.
+// sharesHistory is `merge-base <base> <branch>`: exit 0 means the two share history, exit 1 means
+// they do not (BaseResolution's "unrelated" outcome) -- anything else is a classified error, never
+// a silent "unrelated".
 func (e *RepoEntry) sharesHistory(ctx context.Context, base, branch string) (bool, error) {
 	_, ok, err := e.mergeBase(ctx, base, branch)
 	return ok, err
@@ -143,10 +139,8 @@ func (e *RepoEntry) naturalResolution(ctx context.Context, branchRef porcelain.R
 	}), nil
 }
 
-// ResolveReviewBase is review.resolveBase's own orchestration -- upstream's
-// resolveReviewBase, computed fresh on every call before any row is painted. The candidates are
-// this repo's own stored kiraSpace.review.baseCandidates, falling back to
-// gitreview.DefaultBaseCandidates when none are stored.
+// ResolveReviewBase is review.resolveBase's own orchestration -- upstream's resolveReviewBase,
+// computed fresh on every call before any row is painted.
 func (e *RepoEntry) ResolveReviewBase(ctx context.Context, branch string, base *string) (gitreview.BaseResolution, error) {
 	candidates := e.RepoSettings().ReviewBaseCandidates
 	if len(candidates) == 0 {

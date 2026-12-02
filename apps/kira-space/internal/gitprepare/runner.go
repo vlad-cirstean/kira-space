@@ -12,19 +12,17 @@ import (
 	"github.com/kirathecat/kira-studio/internal/procgroup"
 )
 
-// DefaultPrepareTimeout is the hard timeout a repo gets until it sets worktreePrepareTimeout
-// (P145 F2; supersedes G25 D12's fixed cap). A runaway script (an interactive prompt it silently
-// hangs on, an infinite build loop) is killed at the deadline rather than left to run indefinitely.
+// DefaultPrepareTimeout is the hard timeout a repo gets until it sets worktreePrepareTimeout ( F2;
+// supersedes G25 fixed cap).
 const DefaultPrepareTimeout = 15 * time.Minute
 
 // gracefulStopDelay is SIGTERM's own grace window before escalating to SIGKILL — mirrors
 // githost/github/runner.go's own constant of the same name and purpose exactly (this package's own
-// precedent for "a spawned non-git binary gets a real chance to clean up, then dies for real").
-//
-// A var, not a const (mirrors internal/preconnect/supervisor.go's own killGrace/settleWindow
-// precedent, and gitclient/runner.go's own identical fix): runner_test.go
-// lowers it so a regression test proving cmd.Cancel's SIGKILL escalation timer is stopped
-// once the process exits cleanly doesn't cost 2s of real wall-clock time.
+// precedent for "a spawned non-git binary gets a real chance to clean up, then dies for real"). A
+// var, not a const (mirrors internal/preconnect/supervisor.go's own killGrace/settleWindow
+// precedent, and gitclient/runner.go's own identical fix): runner_test.go lowers it so a regression
+// test proving cmd.Cancel's SIGKILL escalation timer is stopped once the process exits cleanly
+// doesn't cost 2s of real wall-clock time.
 var gracefulStopDelay = 2 * time.Second
 
 // Spec is one prepare-script invocation — everything Run needs. Shell/LoginShell/Script are fed
@@ -64,8 +62,8 @@ type Result struct {
 	Incomplete bool
 }
 
-// Runner is the spawn seam (D18/F5) — the one thing gitsession's own tests fake; NewOSRunner is the
-// only production implementation.
+// Runner is the spawn seam — the one thing gitsession's own tests fake; NewOSRunner is the only
+// production implementation.
 type Runner interface {
 	Run(ctx context.Context, spec Spec) (Result, error)
 }
@@ -145,16 +143,10 @@ func (osRunner) Run(ctx context.Context, spec Spec) (Result, error) {
 	cancelled := !timedOut && ctx.Err() != nil
 
 	if (timedOut || cancelled) && cmd.Process != nil {
-		// Wait returning only means cmd.Process (SIGTERM's own direct target,
-		// the shell) has exited — any OTHER process-group member that ignores SIGTERM can still be
-		// running, and escalate.Stop() just above cancelled the only thing that would otherwise
-		// have killed it, letting it outlive the documented hard timeout. Send SIGKILL to the whole
-		// group immediately and unconditionally here instead (tolerate ESRCH: the group may already
-		// be fully gone). The pid-reuse worry (why Stop() exists at all, on the
-		// DELAYED escalation timer) does not apply to this immediate, same-instant kill: Linux does
-		// not free a PGID for reuse while any member of it is still alive, and this fires the
-		// instant Wait proves cmd.Process itself — a member of exactly this group — has just been
-		// reaped, with no gracefulStopDelay-sized window for anything to reuse it in between.
+		// Wait returning only means cmd.Process (SIGTERM's own direct target, the shell) has exited
+		// — any OTHER process-group member that ignores SIGTERM can still be running, and
+		// escalate.Stop() just above cancelled the only thing that would otherwise have killed it,
+		// letting it outlive the documented hard timeout.
 		_ = killGroup(cmd.Process.Pid, syscall.SIGKILL)
 	}
 

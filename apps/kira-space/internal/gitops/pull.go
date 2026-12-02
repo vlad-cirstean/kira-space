@@ -2,7 +2,7 @@ package gitops
 
 // MergeFFOnlyArgs builds `git merge --ff-only <upstream>` — pull's integrate phase, ff-only
 // strategy. Fails fast (NonFastForward) against a diverged branch rather than doing anything at
-// all (D18).
+// all.
 func MergeFFOnlyArgs(upstream string) []string {
 	return []string{"merge", "--ff-only", upstream}
 }
