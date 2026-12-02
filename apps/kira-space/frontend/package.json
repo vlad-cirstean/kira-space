@@ -16,7 +16,7 @@
     "@kira/git-core": "workspace:*",
     "@kira/git-ipc": "workspace:*",
     "@kira/git-ui": "workspace:*",
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.1",
     "htmlparser2": "12.0.0",
     "js-beautify": "2.0.3",
     "jsonc-parser": "3.3.1",
