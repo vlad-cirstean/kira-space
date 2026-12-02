@@ -71,3 +71,21 @@ test('contract: the run card offers the review tick and the answer carries it', 
     .poll(() => control.log().find((e) => e.channel === IPC.approvalsAnswer)?.args)
     .toEqual({ ids: answer.ids, approve: true, options: answer.options });
 });
+
+test('contract: a held Secret read shows redacted values, never the originals', async ({
+  relaunch,
+}) => {
+  const it = item('kubectl');
+  const secret = contract<{ result: string }>('dbmcp-exec-kube', 'secretRedacted').result;
+  const { window: page } = await relaunch({
+    control: [
+      {
+        channel: IPC.dbMcpPendingResponse,
+        response: { ...held('kubectl'), text: JSON.stringify({ exitCode: 0, stdout: secret }) },
+      },
+    ],
+  });
+  await pushApprovals(page, [liveItem(it)]);
+  await expect(page.locator(t('exec-review-result'))).toContainText('<redacted>');
+  await expect(page.locator(t('exec-review-result'))).not.toContainText('c3VwZXI=');
+});

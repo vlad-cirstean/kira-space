@@ -24,11 +24,14 @@ func RedactSecrets(body string) (string, error) {
 		return "", errors.New("secret output is not one JSON document; withheld")
 	}
 	redactNode(doc, true)
-	b, err := json.MarshalIndent(doc, "", "  ")
-	if err != nil {
+	var out strings.Builder
+	enc := json.NewEncoder(&out)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(doc); err != nil {
 		return "", err
 	}
-	return string(b) + "\n", nil
+	return out.String(), nil
 }
 
 // redactNode walks every object. top marks the document root and the items of a root List: they are

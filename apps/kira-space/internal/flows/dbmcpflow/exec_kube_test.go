@@ -1,0 +1,130 @@
+package dbmcpflow
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+)
+
+const secretJSON = `{"apiVersion":"v1","kind":"Secret","metadata":{"name":"db","namespace":"default","annotations":{"kubectl.kubernetes.io/last-applied-configuration":"{\"data\":{\"pw\":\"c3VwZXI=\"}}"}},"data":{"pw":"c3VwZXI="},"type":"Opaque"}`
+
+// TestExecKube covers kubectl reached through exec after the cluster module: contexts, per-context rules,
+// Secret redaction, api-resources and the op row of a run.
+func TestExecKube(t *testing.T) {
+	k := newKubeFixture(t, flowharness.WithoutKubeExposure())
+	k.app.Scenario(fakeagent.Scenario{Kubectl: []fakeagent.KubectlRule{
+		{Match: "config get-contexts", Stdout: "kind-dev\nprod-eu\n"},
+		{Match: "api-resources", Stdout: "NAME SHORTNAMES APIVERSION NAMESPACED KIND\npods po v1 true Pod\n"},
+		{Match: "get secret db", Stdout: secretJSON},
+		{Match: "get pods", Stdout: "NAME READY\nweb-1 1/1\n"},
+	}})
+	on := true
+	if _, err := k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecTool: &on}}}); err != nil {
+		t.Fatal(err)
+	}
+	sess := k.externalSession(t)
+	setRules := func(t *testing.T, rules []execrules.Rule) {
+		t.Helper()
+		if _, err := k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecRules: &rules}}}); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			empty := []execrules.Rule{}
+			_, _ = k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecRules: &empty}}})
+		})
+	}
+	anyOf := []string{"*"}
+
+	t.Run("contexts", func(t *testing.T) {
+		res := callTool(t, sess, "exec", execCall("kubectl config get-contexts -o name", "read", false))
+		if res.IsError {
+			t.Fatalf("get-contexts = %s", text(res))
+		}
+		out := decodeResult[struct {
+			Stdout string `json:"stdout"`
+		}](t, res)
+		if !strings.Contains(out.Stdout, "prod-eu") || k.queueLen(t) != 0 {
+			t.Fatalf("contexts = %q, queue %d, want both contexts without a prompt", out.Stdout, k.queueLen(t))
+		}
+		k.app.Contract(t, "dbmcp-exec-kube", "contexts", out)
+	})
+
+	t.Run("perContext", func(t *testing.T) {
+		setRules(t, []execrules.Rule{
+			{Action: execcmd.Allow, Tool: "kubectl", Verbs: []string{"get"}, Targets: []string{"kind-dev"}, Effects: []string{"read"}},
+			{Action: execcmd.Ask, Tool: "kubectl", Verbs: anyOf, Targets: []string{"prod-*"}, Effects: anyOf},
+		})
+		if res := callTool(t, sess, "exec", execCall("kubectl get pods -n default --context kind-dev", "read", false)); res.IsError || k.queueLen(t) != 0 {
+			t.Fatalf("allowed context = error %v %q queue %d", res.IsError, text(res), k.queueLen(t))
+		}
+		ch := callToolAsync(sess, "exec", execCall("kubectl get pods -n default --context prod-eu", "read", false))
+		p := k.pending(t)
+		if p.Item.Kind != approvals.KindExecRun {
+			t.Fatalf("prod context item = %s, want exec.run", p.Item.Kind)
+		}
+		k.answerItems(t, false, p.Item.ID)
+		if res := wait(t, ch); !res.IsError {
+			t.Fatal("a denied prod read still ran")
+		}
+	})
+
+	t.Run("secretRedacted", func(t *testing.T) {
+		setRules(t, []execrules.Rule{{Action: execcmd.Allow, Tool: "kubectl", Verbs: anyOf, Targets: anyOf, Effects: anyOf}})
+		const cmd = "kubectl get secret db -n default --context kind-dev -o yaml"
+		res := callTool(t, sess, "exec", execCall(cmd, "read", false))
+		if res.IsError {
+			t.Fatalf("get secret = %s", text(res))
+		}
+		out := decodeResult[struct {
+			Stdout string `json:"stdout"`
+		}](t, res).Stdout
+		if strings.Contains(out, "c3VwZXI=") || !strings.Contains(out, execcmd.Redacted) {
+			t.Fatalf("secret output leaked or lacks the marker: %s", out)
+		}
+		sel := execCall(cmd, "read", false)
+		sel["select"] = ".data.pw"
+		if res := callTool(t, sess, "exec", sel); res.IsError || strings.Contains(text(res), "c3VwZXI=") {
+			t.Fatalf("select over a secret = error %v %q", res.IsError, text(res))
+		}
+		if res := callTool(t, sess, "exec", execCall("kubectl describe secret db -n default --context kind-dev", "read", false)); !res.IsError || !strings.Contains(text(res), "describe secret is not supported") {
+			t.Fatalf("describe secret = error %v %q", res.IsError, text(res))
+		}
+		if res := callTool(t, sess, "exec", execCall("kubectl get secret db -n default --context kind-dev -o jsonpath={.data.pw}", "read", false)); !res.IsError {
+			t.Fatalf("jsonpath over a secret ran: %q", text(res))
+		}
+		k.app.Contract(t, "dbmcp-exec-kube", "secretRedacted", map[string]string{"result": out})
+	})
+
+	t.Run("apiResources", func(t *testing.T) {
+		res := callTool(t, sess, "exec", execCall("kubectl api-resources --context kind-dev", "read", false))
+		if res.IsError || !strings.Contains(text(res), "Pod") {
+			t.Fatalf("api-resources = error %v %q", res.IsError, text(res))
+		}
+	})
+
+	t.Run("opRows", func(t *testing.T) {
+		before, err := k.app.W.Ops.Recent(bridge.OpsRecentArgs{Limit: 200})
+		if err != nil {
+			t.Fatal(err)
+		}
+		callTool(t, sess, "exec", execCall("kubectl get pods -n default --context kind-dev", "read", false))
+		after, err := k.app.W.Ops.Recent(bridge.OpsRecentArgs{Limit: 200})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(after) != len(before)+1 {
+			t.Fatalf("a run wrote %d op rows, want 1", len(after)-len(before))
+		}
+		row := after[0]
+		if row.Kind != "exec" || row.Command == nil || !strings.HasPrefix(*row.Command, "kubectl get pods") {
+			t.Fatalf("op row = kind %q command %v, want an exec row for the kubectl command", row.Kind, row.Command)
+		}
+	})
+}
