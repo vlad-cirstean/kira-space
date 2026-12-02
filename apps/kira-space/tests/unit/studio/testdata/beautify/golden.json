@@ -1193,10 +1193,9 @@
         "text": "<!x>",
         "ok": false,
         "reason": {
-          "key": "studio.beautify.unclosedTag.error",
+          "key": "studio.beautify.malformedTag.error",
           "params": {
-            "tag": "<!x>",
-            "offset": 4
+            "offset": 0
           }
         }
       },
@@ -1204,10 +1203,9 @@
         "text": "<!x>",
         "ok": false,
         "reason": {
-          "key": "studio.beautify.unclosedTag.error",
+          "key": "studio.beautify.malformedTag.error",
           "params": {
-            "tag": "<!x>",
-            "offset": 4
+            "offset": 0
           }
         }
       },
