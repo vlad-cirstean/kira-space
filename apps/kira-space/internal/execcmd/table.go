@@ -131,6 +131,8 @@ type Verb struct {
 	Flags  []string // Long names allowed beyond the renderer's Global
 	Min    int      // positionals after the verb words
 	Max    int      // -1 unlimited
+	// Inner: flags stop after the first positional; the rest is a command that runs inside (docker run, exec).
+	Inner bool
 }
 
 // Renderer is one binary's table.

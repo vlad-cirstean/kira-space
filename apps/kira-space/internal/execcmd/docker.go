@@ -78,9 +78,9 @@ var dockerRenderer = Renderer{
 		{Names: []string{"tag"}, Effect: Write, Args: "SRC DST", Min: 2, Max: 2},
 		{Names: []string{"build"}, Effect: Write, Args: "DIR", Flags: []string{"tag", "file", "build-arg", "target", "platform", "no-cache"}, Min: 1, Max: 1},
 		{Names: []string{"volume", "network"}, Subs: []string{"create"}, Effect: Write, Args: "NAME", Min: 1, Max: 1},
-		{Names: []string{"run"}, Effect: Write, Args: "IMAGE [CMD...]",
+		{Names: []string{"run"}, Effect: Write, Args: "IMAGE [CMD...]", Inner: true,
 			Flags: []string{"detach", "rm", "name", "publish", "env", "volume", "network", "workdir", "user", "entrypoint", "platform", "pull", "label"}, Min: 1, Max: 1},
-		{Names: []string{"exec"}, Effect: Write, Args: "CONTAINER CMD...", Flags: []string{"user", "workdir", "env"}, Min: 1, Max: 1},
+		{Names: []string{"exec"}, Effect: Write, Args: "CONTAINER CMD...", Inner: true, Flags: []string{"user", "workdir", "env"}, Min: 1, Max: 1},
 		{Names: []string{"rm"}, Effect: Destructive, Args: "CONTAINER...", Flags: []string{"force", "volumes"}, Min: 1, Max: -1},
 		{Names: []string{"rmi"}, Effect: Destructive, Args: "IMAGE...", Flags: []string{"force"}, Min: 1, Max: -1},
 		{Names: []string{"kill"}, Effect: Destructive, Args: "CONTAINER...", Min: 1, Max: -1},
@@ -133,7 +133,7 @@ func renderDocker(argv []string, rc RenderCtx) (Result, error) {
 	vr := r.forVerb(sp.Verb)
 	var p Parsed
 	var cmd []string
-	if sp.Word == "run" || sp.Word == "exec" {
+	if sp.Verb.Inner {
 		p, cmd, err = vr.parseUntil(sp.Rest, 1)
 	} else {
 		p, err = vr.parseFlags(sp.Rest)
