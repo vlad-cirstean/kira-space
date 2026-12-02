@@ -2,7 +2,7 @@ import { dragTab } from '@workbench/testing/ui/drag';
 import { defaultSettings } from '../../frontend/src/state/settingsDomain';
 import { expect, test } from './fixtures';
 import { contract } from './support/contract';
-import { gitStreamRequests, installGitStreamMock } from './support/gitStreamMock';
+import { gitStreamParams, gitStreamRequests, installGitStreamMock } from './support/gitStreamMock';
 import {
   buildGraphStreamChunk,
   buildMultiBranchChunk,
@@ -1009,6 +1009,46 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
     await expect(targetRow).toContainText('feature-newer F2');
     await expect(targetRow).toBeVisible();
     await expect(targetRow).toHaveClass(/kira-row-selected/);
+  });
+
+  // Lookaround runs in both halves now (Go tail = regexp2 ECMAScript mode): the tail request goes
+  // out with the regex query untouched and its body-only hit lists, with no unsupported-pattern
+  // notice. The "search message bodies" button forces the tail on this small, fully-loaded fixture.
+  test('a lookaround regex search runs the history scan and lists its body hit', async ({
+    relaunch,
+  }) => {
+    const { window: page } = await relaunch({ control: CONTROL });
+    await bootMultiBranchGraph(page, {
+      'search.run': {
+        kind: 'ok',
+        hits: [
+          {
+            sha: 'abcdef0123456789abcdef0123456789abcdef01',
+            subject: 'body hit',
+            authorName: 'Tester',
+            authorEmail: 'tester@example.com',
+            authorTime: 1700000000,
+            fields: ['body'],
+          },
+        ],
+        total: 1,
+        truncated: false,
+        scanned: 10,
+        complete: true,
+      },
+    });
+
+    await page.locator('[data-testid="search-toggle-button"]').click();
+    await page.locator('[data-testid="search-toggle-regex"]').click();
+    await page.locator('[data-testid="search-input"] input').fill('F(?=2)');
+    await page.locator('[data-testid="search-body-button"]').click();
+
+    await expect(page.locator('[data-testid="search-results"]')).toContainText('body hit');
+    await expect(page.locator('[data-testid="search-tail-notice"]')).toHaveCount(0);
+    const params = (await gitStreamParams(page, 'search.run')) as {
+      query: { text: string; regex: boolean };
+    }[];
+    expect(params.at(-1)?.query).toMatchObject({ text: 'F(?=2)', regex: true });
   });
 });
 
