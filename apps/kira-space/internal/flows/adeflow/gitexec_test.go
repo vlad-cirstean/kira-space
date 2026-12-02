@@ -210,3 +210,53 @@ func TestGitExecExternalChange(t *testing.T) {
 		f.app.Contract(t, gitScenario, "AdeTaskService.Board#missing", []adewire.Branch{f.row(t)}, adoptMask)
 	})
 }
+
+// The start point of git worktree add sets the row's base; a second worktree adds a row that stacks on
+// the first when it starts from its branch.
+func TestGitExecBase(t *testing.T) {
+	f := newGitFixture(t)
+	f.repo.Branch("feat/base", "main")
+	first, second := f.newWorktree(t), f.newWorktree(t)
+
+	t.Run("start point sets the base", func(t *testing.T) {
+		f.mustGit(t, "git -C "+f.repo.Dir+" worktree add "+first+" -b feat/a feat/base")
+		if row := f.row(t); row.Name != "feat/a" || row.Base != "feat/base" {
+			t.Fatalf("row = %q on %q, want feat/a on feat/base", row.Name, row.Base)
+		}
+	})
+
+	t.Run("start on another row stacks", func(t *testing.T) {
+		f.mustGit(t, "git -C "+f.repo.Dir+" worktree add "+second+" -b feat/b feat/a")
+		var a, b adewire.Branch
+		for _, br := range board(t, f.app).Branches {
+			if br.TaskID != f.task.ID {
+				continue
+			}
+			switch br.Name {
+			case "feat/a":
+				a = br
+			case "feat/b":
+				b = br
+			}
+		}
+		if b.Base != "feat/a" || b.BaseBranchID != a.ID || b.Worktree != second {
+			t.Fatalf("feat/b = base %q (%s) at %q, want base feat/a (%s) at %q", b.Base, b.BaseBranchID, b.Worktree, a.ID, second)
+		}
+	})
+
+	t.Run("unknown start is refused by git and adds no row", func(t *testing.T) {
+		out, bad := f.git(t, "git -C "+f.repo.Dir+" worktree add "+f.newWorktree(t)+" -b feat/c nope")
+		if !bad && !strings.Contains(out, "exitCode") {
+			t.Fatalf("output = %s, want git to refuse the unknown start point", out)
+		}
+		n := 0
+		for _, br := range board(t, f.app).Branches {
+			if br.TaskID == f.task.ID {
+				n++
+			}
+		}
+		if n != 2 {
+			t.Fatalf("task has %d rows, want 2", n)
+		}
+	})
+}

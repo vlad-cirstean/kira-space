@@ -7,11 +7,13 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
@@ -117,7 +119,7 @@ func (b *TaskBoard) reconcileRepo(ctx context.Context, rec model.CodeRepo, h *gi
 	}
 	if h != nil && h.cmd.Op == execcmd.GitWorktreeAdd {
 		if inv, err := entry.BranchInventory(ctx); err == nil {
-			notes = append(notes, b.adoptWorktree(ctx, rec, h, inv)...)
+			notes = append(notes, b.adoptWorktree(ctx, rec, h, entry, inv)...)
 		}
 	}
 	live, err := b.deps.Tasks.BranchesLive()
@@ -266,7 +268,7 @@ func hasOtherRow(tc *taskCtx, row model.AdeTaskBranch) bool {
 
 // adoptWorktree turns the worktree `git worktree add` made into the task's row: the repo's draft row
 // takes the branch name, a row of that branch without a folder takes the folder, else a row is added.
-func (b *TaskBoard) adoptWorktree(ctx context.Context, rec model.CodeRepo, h *gitHint, inv []porcelain.InventoryRef) []string {
+func (b *TaskBoard) adoptWorktree(ctx context.Context, rec model.CodeRepo, h *gitHint, entry *gitsession.RepoEntry, inv []porcelain.InventoryRef) []string {
 	path := h.cmd.Path
 	if !filepath.IsAbs(path) {
 		path = filepath.Join(h.dir, path)
@@ -275,7 +277,8 @@ func (b *TaskBoard) adoptWorktree(ctx context.Context, rec model.CodeRepo, h *gi
 	seg, name := filepath.Base(path), h.cmd.Branch
 	mu := b.taskMu(h.taskID)
 	mu.Lock()
-	sb, fresh, err := b.adoptRow(rec, h, seg, name)
+	base := b.startBase(ctx, entry, inv, h.cmd.From, name)
+	sb, fresh, err := b.adoptRow(rec, h, seg, name, base)
 	mu.Unlock()
 	if err != nil {
 		slog.Warn("ade: adopt worktree", "scope", "ade", "task", h.taskID, "path", path, "err", err)
@@ -292,7 +295,7 @@ func (b *TaskBoard) adoptWorktree(ctx context.Context, rec model.CodeRepo, h *gi
 }
 
 // adoptRow writes the row for a new worktree folder. fresh is false when the row already had its setup.
-func (b *TaskBoard) adoptRow(rec model.CodeRepo, h *gitHint, seg, name string) (sb model.AdeTaskBranch, fresh bool, err error) {
+func (b *TaskBoard) adoptRow(rec model.CodeRepo, h *gitHint, seg, name, base string) (sb model.AdeTaskBranch, fresh bool, err error) {
 	tc, err := b.loadTaskCtx(h.taskID)
 	if err != nil {
 		return sb, false, err
@@ -331,6 +334,13 @@ func (b *TaskBoard) adoptRow(rec model.CodeRepo, h *gitHint, seg, name string) (
 		if _, err := b.deps.Tasks.ReserveWorktreeDir(draft.ID, seg); err != nil {
 			return sb, false, err
 		}
+		if draft.Base == "" && base != "" {
+			parent := baseRowID(tc, rec.ID, base, name)
+			if err := b.deps.Tasks.SetBranchBase(draft.ID, base, parent, ""); err != nil {
+				return sb, false, err
+			}
+			draft.Base, draft.BaseBranchID = base, parent
+		}
 		sb = *draft
 		sb.Name, sb.Origin, sb.WorktreeDir = name, model.AdeBranchOriginAgent, seg
 		return sb, true, nil
@@ -343,13 +353,7 @@ func (b *TaskBoard) adoptRow(rec model.CodeRepo, h *gitHint, seg, name string) (
 		ID: ids.NewID(), TaskID: h.taskID, CodeRepoID: rec.ID, Kind: kind, Name: name,
 		AddedAt: b.deps.Now().UnixMilli(), Origin: model.AdeBranchOriginAgent, WorktreeDir: seg,
 	}
-	if from := h.cmd.From; from != "" && from != name {
-		for _, br := range tc.branches {
-			if br.CodeRepoID == rec.ID && br.Name == from {
-				row.Base, row.BaseBranchID = from, br.ID
-			}
-		}
-	}
+	row.Base, row.BaseBranchID = base, baseRowID(tc, rec.ID, base, name)
 	sb, err = b.deps.Tasks.AddBranch(row)
 	return sb, err == nil, err
 }
@@ -378,4 +382,38 @@ func (b *TaskBoard) awaitRowSetup(ctx context.Context, sb model.AdeTaskBranch, n
 		return fmt.Sprintf("worktree %s is the task's folder of %s; its setup failed: %s. Tell the user; do not edit until it is fixed", path, name, row.Note)
 	}
 	return fmt.Sprintf("worktree %s is ready: the task's folder of %s", path, name)
+}
+
+// startBase is the base a new worktree's row gets from git's start point: another row's branch stacks on
+// it, a remote or local branch other than main names itself, anything else (main, a commit) is the default.
+func (b *TaskBoard) startBase(ctx context.Context, entry *gitsession.RepoEntry, inv []porcelain.InventoryRef, from, name string) string {
+	if from == "" {
+		return ""
+	}
+	short := strings.TrimPrefix(from, "origin/")
+	if short == name || short == "HEAD" {
+		return ""
+	}
+	if mainRef, _, ok, err := entry.MainRef(ctx); err == nil && ok {
+		if mainName, _ := mainDisplay(mainRef); mainName == short {
+			return ""
+		}
+	}
+	if branchExists(inv, short) || branchExists(inv, from) {
+		return short
+	}
+	return ""
+}
+
+// baseRowID is the ID of the task row whose branch is the base, "" when the base is no row of this task.
+func baseRowID(tc *taskCtx, codeRepoID, base, name string) string {
+	if base == "" || base == name {
+		return ""
+	}
+	for _, br := range tc.branches {
+		if br.CodeRepoID == codeRepoID && br.Name == base {
+			return br.ID
+		}
+	}
+	return ""
 }

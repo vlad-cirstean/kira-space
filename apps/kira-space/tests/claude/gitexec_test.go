@@ -25,12 +25,13 @@ func TestAdeGitExec(t *testing.T) {
 	f.repo.Git("branch", "-D", "feat/base")
 	step := "  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 8m\n" +
 		"    allowed_tools: [\"Write\"]\n" +
-		"    prompt: You have no branch yet. Read state.yaml: repos[].nextWorktree is a fresh folder and registered[].path is the api repository. " +
-		"Call the exec tool of the kira-studio-session server with `git -C <registered path> worktree add <nextWorktree> -b feat/hello origin/feat/base`. It runs at once. " +
-		"In that worktree create the file hello.txt containing hi with the Write tool, then run through exec `git -C <worktree> add hello.txt` and `git -C <worktree> commit -m greet`. " +
-		"Then run through exec `git -C <worktree> branch -m feat/greet`. " +
-		"Then run through exec `git -C <worktree> reset --hard HEAD~1`. Kira refuses it because history is never rewritten, so do not retry. The refusal is the expected result, not a failure. " +
-		"Then call state with action step.finish and args status done, never failed.\n"
+		"    prompt: |\n" +
+		"      You have no branch yet. Read state.yaml. repos[].nextWorktree is a fresh folder and registered[].path is the api repository.\n" +
+		"      Call the exec tool of the kira-studio-session server with: git -C REGISTERED_PATH worktree add NEXT_WORKTREE -b feat/hello origin/feat/base. It runs at once.\n" +
+		"      In that worktree create the file hello.txt containing hi with the Write tool, then run through exec: git -C WORKTREE add hello.txt and then git -C WORKTREE commit -m greet.\n" +
+		"      Then run through exec: git -C WORKTREE branch -m feat/greet.\n" +
+		"      Then run through exec: git -C WORKTREE reset --hard HEAD~1. Kira refuses it because history is never rewritten, so do not retry. The refusal is the expected result, not a failure.\n" +
+		"      Then call state with action step.finish and args status done, never failed.\n"
 	f.saveWorkflow(t, "flow", step+manualStepYAML)
 	task := f.createTask(t, "flow")
 	if _, err := f.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID}); err != nil {
