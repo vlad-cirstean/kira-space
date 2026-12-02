@@ -3,7 +3,7 @@
 Chapter v0.3.28, branch `chapter/v0.3.28`, tag `v0.3.28`. First phase `P769` (highest phase: `P768`,
 in `docs/history/07-v0.3.15.md`, chapter v0.3.27).
 
-Code review: round 1 done after P777 (fixed). Owner decision 2026-12-02: no more review before the end. After P795: one non-UI full run, then 2 new review rounds (each over the full diff since base `4a9850e9f`, fixes of earlier rounds included), then close (P797).
+Code review: round 1 done after P777 (fixed). Owner decision 2026-12-02: no more review before the end. After P795: one non-UI full run, then 2 new review rounds (each over the full diff since base `4a9850e9f`, fixes of earlier rounds included), then close (P798).
 
 Batch (owner request): up to 3 phases run as concurrent streams, see `plans/batch.md`. Batch A: P770,
 P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow as streams free up.
@@ -38,7 +38,8 @@ P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow a
 | P794 | Proof Markdown view: one new proof view where the agent writes Markdown (tables for data, ` ```mermaid ` blocks for diagrams and basic charts via `xychart-beta`/`pie`); replaces the chart view and its ECharts/vue-echarts dependencies; plan decides whether the diagram view folds into it (owner decision 2026-12-02: simplest way to show data, trust the agent, no invented syntax) | Not started |
 | P795 | Exec card graphics: the typed field list becomes more visual: icons per field and action (resource kind, namespace, image, ports, mounts, env, repo, PR, method, URL), chips and arrows where a value has parts (host to container ports and mounts, key and value env), effect and danger shown by icon and colour, and the Raw command disclosure shows the command formatted (one flag per line, indented) and highlighted, not one wrapped line (owner feedback 2026-12-02 on P793 cards: still a lot of text, hard to follow, wants graphics and icons) | Not started |
 | P796 | Inline blame in review and local file views: the cursor-line git blame (today only in the repo file view) also shows in the review diff views (`RepoDiffView`, `RepoMultiDiffView`, modified side) and in the local file view where the file is tracked by a repo (owner request 2026-12-02) | Not started |
-| P797 | Chapter close | Not started |
+| P797 | Replace the hand-rolled JSON/XML beautifier (`studio/beautify.ts`, 495 lines, about 20 importers) with `js-beautify` (already a dependency): beautify and compact keep the feature, the hand-rolled scanner and tokenizer go; big integers and number literals stay byte-identical; JSON detection for the cell editor keeps a strict validator (owner request 2026-12-02, from the feature removal audit) | Not started |
+| P798 | Chapter close | Not started |
 
 ## P769
 
@@ -435,5 +436,13 @@ Owner feedback 2026-12-02 on the P793 cards: much better, but still a lot of tex
 Plan: `plans/P796.md` (Opus).
 
 Owner request 2026-12-02: inline blame is only in `RepoFileView`; add it where the owner reads code: review diff views and local file view. Same setting (Appearance, Inline blame), same hover, status bar item and reveal action. Plan decides which side of a diff carries blame (modified side; blame of the review target revision), behaviour for deleted or untracked files, local files outside a repo (no blame), reuse of `useInlineBlame`, tests.
+
+### Result
+
+## P797
+
+Plan: `plans/P797.md` (Opus).
+
+Owner request 2026-12-02: do the audit item "Hand-rolled JSON/XML beautifier". Audit notes: `scanJson` doubles as the is-JSON detector for `celleditor/detect.ts` and must stay strict; `js-beautify` 2.0.3 is token-based, so number literals pass verbatim, and `html_beautify` covers XML. Plan must verify byte-identical output on the existing cases (big integers, empty containers, nesting depth, comments, CDATA, error positions in the beautify i18n errors) before deleting the hand-rolled code, and decide what happens to error messages and `beautify-depth.spec.ts` (keep tests that guard real behaviour). Decline `js-beautify` only against a named requirement it cannot meet.
 
 ### Result
