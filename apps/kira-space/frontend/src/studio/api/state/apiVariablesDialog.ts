@@ -6,9 +6,9 @@ import type { VariablesSection } from '../variablesForm';
 export const useApiVariablesDialogStore = defineStore('apiVariablesDialog', () => {
   const file = ref<string | null>(null);
   /** The tab the dialog opens on. */
-  const tab = ref<VariablesSection>('variables');
+  const tab = ref<VariablesSection>('yaml');
 
-  function open(name: string, on: VariablesSection = 'variables'): void {
+  function open(name: string, on: VariablesSection): void {
     file.value = name;
     tab.value = on;
   }

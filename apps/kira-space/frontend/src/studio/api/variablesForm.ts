@@ -1,11 +1,3 @@
-import {
-  type EnvEntry,
-  type EnvParseError,
-  type EnvRow,
-  parseEnv,
-  reconcileEnv,
-  serializeEnv,
-} from '@kira/api-core';
 import type { ApiFileVariable } from '@shared/domain/apiConfig';
 import type { FieldSpec } from '@workbench/config/configForm';
 
@@ -23,12 +15,11 @@ export const FILE_FIELDS: readonly FieldSpec[] = [
   { path: ['variables'], unsetWhenEmpty: true },
 ];
 
-export type VariablesSection = 'environment' | 'variables' | 'agent' | 'yaml';
+export type VariablesSection = 'environment' | 'agent' | 'yaml';
 
 /** Pointers each section claims, for the problem strip. */
 export const VARIABLES_SECTION_POINTERS = {
   environment: ['/name', '/description', '/color'],
-  variables: ['/variables'],
   agent: ['/agentAutoApproveReads', '/agentReview'],
 } as const satisfies Record<Exclude<VariablesSection, 'yaml'>, readonly string[]>;
 
@@ -63,90 +54,4 @@ export function defaultAgentHosts(variables: readonly ApiFileVariable[]): string
     }
   }
   return [];
-}
-
-function toEnvRows(vars: readonly ApiFileVariable[]): EnvRow[] {
-  return vars.map((v, i) => ({
-    id: String(i),
-    name: v.name,
-    value: v.secret ? '' : (v.value ?? ''),
-    isSecret: !!v.secret,
-    description: v.description ?? '',
-  }));
-}
-
-export const serializeVariables = (vars: readonly ApiFileVariable[]): string =>
-  serializeEnv(toEnvRows(vars));
-
-export interface BulkResult {
-  variables: ApiFileVariable[];
-  summary: { added: number; updated: number; removed: number };
-  error: EnvParseError | null;
-}
-
-/** 1-based line numbers of the `KEY=VALUE` lines, in entry order (blank and `#` lines hold none). */
-function entryLines(text: string): number[] {
-  const out: number[] = [];
-  text.split('\n').forEach((line, i) => {
-    const trimmed = line.trim();
-    if (trimmed !== '' && !trimmed.startsWith('#')) out.push(i + 1);
-  });
-  return out;
-}
-
-/** The rows `text` describes, matched to `base` by name (the Nth repeat of a name to the Nth row of
- *  that name). A line on a secret's row keeps the reference; a new line is a plain variable. A value
- *  on a secret's line is an error: secret values never enter plain text, only the row's SecretInput. */
-export function applyBulk(base: readonly ApiFileVariable[], text: string): BulkResult {
-  const parsed = parseEnv(text);
-  if (parsed.error) {
-    return {
-      variables: [...base],
-      summary: { added: 0, updated: 0, removed: 0 },
-      error: parsed.error,
-    };
-  }
-  const diff = reconcileEnv(toEnvRows(base), parsed.entries);
-  const pools = new Map<string, ApiFileVariable[]>();
-  for (const v of base) pools.set(v.name, [...(pools.get(v.name) ?? []), v]);
-  const lines = entryLines(text);
-  let secretValueError: EnvParseError | null = null;
-  const variables = parsed.entries.map((e: EnvEntry, i): ApiFileVariable => {
-    const match = pools.get(e.name)?.shift();
-    if (match?.secret) {
-      if (e.hasValue && !secretValueError) {
-        const line = lines[i] ?? 1;
-        secretValueError = {
-          line,
-          message: {
-            key: 'studio.api.variablesDialog.bulk.secretValue.error',
-            params: { name: e.name },
-          },
-        };
-      }
-      return cleanVariable({ ...match, description: e.description });
-    }
-    return cleanVariable({
-      name: e.name,
-      value: e.value,
-      description: e.description,
-      agent: match?.agent,
-    });
-  });
-  if (secretValueError) {
-    return {
-      variables: [...base],
-      summary: { added: 0, updated: 0, removed: 0 },
-      error: secretValueError,
-    };
-  }
-  return {
-    variables,
-    summary: {
-      added: diff.added.length,
-      updated: diff.updated.length,
-      removed: diff.removed.length,
-    },
-    error: null,
-  };
 }

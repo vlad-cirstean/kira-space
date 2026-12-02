@@ -9,7 +9,7 @@ import { useApiVariablesDialogStore } from './state/apiVariablesDialog';
 import type { MatrixOwner } from './state/matrixModel';
 import { useVariablesStore } from './state/variables';
 
-// The ⋯ menu of one column header: the file behind the column (dotenv text, YAML), and for an
+// The ⋯ menu of one column header: the file behind the column (YAML), and for an
 // environment its name and colour, agent access, duplicate and delete.
 const props = defineProps<{ owner: MatrixOwner }>();
 
@@ -48,7 +48,6 @@ function items() {
       moveRight: () => move(1),
       rename: () => dialog.open(props.owner.file, 'environment'),
       agentAccess: () => dialog.open(props.owner.file, 'agent'),
-      dotenv: () => dialog.open(props.owner.file, 'variables'),
       yaml: () => dialog.open(props.owner.file, 'yaml'),
       duplicate: () => void variablesStore.duplicateEnvironment(props.owner.id),
       remove: () => void remove(),

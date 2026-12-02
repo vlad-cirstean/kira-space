@@ -9,8 +9,8 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openHttpMode } from './support/apiMode';
 
-// The variables dialog (opened from a column menu of the Variables tab) edits an environment or
-// collection file as a form, as dotenv text and as YAML over one draft.
+// The variables dialog (opened from a column menu of the Variables tab) edits an environment file as
+// a form and as YAML, a collection file as YAML, over one draft.
 // Backend half: apiflow.TestApiVariablesForm writes the api-variables-form contract.
 
 const KEY = 'api-variables-form';
@@ -99,7 +99,7 @@ test('contract: a form edit lands in the YAML tab with its comments', async ({ r
 test('a valid config shows no notice on any tab', async ({ relaunch }) => {
   const { window: page } = await openEnvironment(relaunch);
   await expect(page.locator(`${dlg} [data-testid="config-file-problem"]`)).toHaveCount(0);
-  await page.locator('[data-testid="api-tab-variables"]').click();
+  await page.locator('[data-testid="api-tab-agent"]').click();
   await expect(page.locator(`${dlg} [data-testid="config-file-problem"]`)).toHaveCount(0);
   await page.locator('[data-testid="api-tab-yaml"]').click();
   await expect(page.locator(`${dlg} [data-testid="config-file-problem"]`)).toHaveCount(0);
@@ -125,11 +125,10 @@ test('contract: bad YAML disables the form and names the line', async ({ relaunc
     page.locator('[data-testid="api-variables-text"]'),
     form('bad').text,
   );
-  await page.locator('[data-testid="api-tab-variables"]').click();
-  await expect(page.locator('[data-testid="api-variables-error"]')).toContainText(
+  await page.locator('[data-testid="api-tab-environment"]').click();
+  await expect(page.locator('[data-testid="api-variables-problem"]')).toContainText(
     `Line ${form('bad').problem?.line}`,
   );
-  await expect(page.locator('[data-testid="api-tab-variables-errors"]')).toBeVisible();
   await expect(page.locator('[data-testid="api-variables-save"]')).toBeDisabled();
 });
 
@@ -162,23 +161,7 @@ test('a save over a file changed elsewhere offers Reload and Overwrite', async (
   await expect(page.locator(`${dlg} [data-testid="api-variables-overwrite"]`)).toBeVisible();
 });
 
-test('dotenv text refuses a value typed on a secret line', async ({ relaunch }) => {
-  const { window: page, control } = await openEnvironment(relaunch);
-  await page.locator('[data-testid="api-tab-variables"]').click();
-  const editor = page.locator('[data-testid="variables-bulk-text"]');
-  await replaceCodeEditorText(
-    page,
-    editor,
-    'base_url=https://staging.example.com\ntoken=hunter2\n',
-  );
-  await expect(page.locator('[data-testid="variables-bulk-error"]')).toContainText('Line 2');
-  await expect(page.locator('[data-testid="variables-bulk-error"]')).toContainText('token');
-  expect(control.log().some((e) => e.channel === IPC.apiConfigSetSecret)).toBe(false);
-});
-
-test('a collection file edits its dotenv text from the default column menu', async ({
-  relaunch,
-}) => {
+test('a collection file opens on YAML from the default column menu', async ({ relaunch }) => {
   const { window: page } = await (async () => {
     const app = await relaunch({
       control: [
@@ -216,10 +199,13 @@ test('a collection file edits its dotenv text from the default column menu', asy
     await openHttpMode(app.window);
     await app.window.click('[data-testid="api-environments"]');
     await app.window.click('[data-testid="matrix-col-menu-col-1"]');
-    await app.window.click('[data-testid="menu-item-dotenv"]');
+    await expect(app.window.locator('[data-testid="menu-item-dotenv"]')).toHaveCount(0);
+    await app.window.click('[data-testid="menu-item-yaml"]');
     return app;
   })();
   await expect(page.locator(dlg)).toBeVisible();
   await expect(page.locator('[data-testid="api-tab-environment"]')).toHaveCount(0);
-  await expect(page.locator('[data-testid="api-tab-variables"]')).toBeVisible();
+  await expect(page.locator('[data-testid="api-tab-variables"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="api-tab-yaml"]')).toHaveAttribute('data-state', 'on');
+  await expect(page.locator('[data-testid="api-variables-text"]')).toBeVisible();
 });
