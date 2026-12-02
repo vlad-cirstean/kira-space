@@ -86,7 +86,7 @@ var dockerRenderer = Renderer{
 	Notes:        dockerNotes,
 	OutsideNotes: dockerOutsideNotes,
 	Split:        true,
-	Note:         "--tail 1 to 10000. Worktree paths only. run and exec always ask",
+	Note:         "--tail 1 to 10000. run and exec always ask",
 }
 
 func init() {

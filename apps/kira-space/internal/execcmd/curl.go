@@ -27,7 +27,7 @@ var curlRenderer = Renderer{
 	},
 	Pos:   []string{FieldNone},
 	Notes: curlNotes,
-	Note:  "URL http(s), body JSON unless a non-JSON Content-Type header is given, or form fields, secrets as {{secret.NAME}}. Body and form flags need -X. Redirects are not followed without -L",
+	Note:  "URL http(s), body JSON unless a non-JSON Content-Type header is given, or form fields. Body and form flags need -X. Redirects are not followed without -L",
 }
 
 // HTTPMethods are the methods exec curl accepts and curl rules name.

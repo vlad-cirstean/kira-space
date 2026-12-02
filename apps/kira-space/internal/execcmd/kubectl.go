@@ -69,7 +69,7 @@ var kubectlRenderer = Renderer{
 	},
 	Notes:        kubectlNotes,
 	OutsideNotes: kubectlOutsideNotes,
-	Note:         "Files in the worktree. exec has no -i/-t and always asks. config needs no --context. get secret -o yaml|json returns JSON with values redacted; describe secret is refused",
+	Note:         "exec has no -i/-t and always asks. config takes no --context. get secret -o yaml|json returns JSON with values redacted; describe secret is refused",
 }
 
 func init() {
