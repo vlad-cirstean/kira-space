@@ -26,36 +26,34 @@ test('contract: a docker run card shows the image, command, mounts, endpoint and
   await expect(field('action')).toContainText('run');
   await expect(page.locator(t('exec-approval-headline'))).toContainText('alpine');
   await expect(field('image')).toContainText('alpine');
-  // Mounts: source, an arrow, target and a lock (green read-only, amber read-write), each with its note.
+  // Mounts: source, an arrow, target and a mode badge (green ro, amber rw); only the rw mount carries a note.
   const mounts = field('mounts');
   await expect(mounts.locator('[data-shape="mount"]')).toHaveCount(2);
   await expect(mounts.locator('[data-shape="mount"]').first()).toContainText('./data');
   await expect(
     mounts.locator('[data-shape="mount"]').first().locator('.codicon-arrow-right'),
   ).toHaveCount(1);
-  await expect(mounts.locator('[data-shape="mount"]').first().locator('.codicon-lock')).toHaveClass(
-    /text-ok/,
-  );
-  await expect(
-    mounts.locator('[data-shape="mount"]').nth(1).locator('.codicon-unlock'),
-  ).toHaveClass(/text-warn/);
+  const modes = mounts.locator(t('exec-mount-mode'));
+  await expect(modes).toHaveText(['ro', 'rw']);
+  await expect(modes.first().locator('.codicon-lock')).toHaveCount(1);
+  await expect(modes.nth(1).locator('.codicon-unlock')).toHaveCount(1);
   await expect(mounts.locator('[data-token="path"]').first()).toHaveClass(/text-syntax-function/);
   await expect(mounts.locator(t('exec-approval-field-note'))).toHaveText([
-    'Host path mounted read-only.',
-    'Host path mounted read-write: the container can change these files.',
+    'The container can change these host files.',
   ]);
-  await expect(mounts.locator(`${t('exec-approval-field-note')} .codicon-pass`)).toHaveCount(1);
   // Ports: host, an arrow, container; the environment as a KEY=VALUE pill.
   const ports = field('ports').locator('[data-shape="port"]');
   await expect(ports.locator('[data-token="number"]')).toHaveText(['8080', '80']);
   await expect(ports.locator('.codicon-arrow-right')).toHaveCount(1);
   await expect(field('env').locator('[data-shape="kv"]')).toContainText('LOG=debug');
-  // --rm is an option pill in the caution tone with its hint, not a labelled row.
+  // --rm is an option pill in the caution tone; its hint shares the line and never repeats the label.
   const options = page.locator(t('exec-approval-options'));
   const rm = options.locator(t('exec-approval-field-autoRemove'));
   await expect(rm).toHaveAttribute('data-tone', 'warn');
   await expect(rm).toContainText('Remove on exit');
-  await expect(options.locator(t('exec-approval-field-note'))).toContainText('deleted on exit');
+  const rmHint = options.locator(t('exec-approval-field-note'));
+  await expect(rmHint).toHaveText('Its filesystem is lost when it stops.');
+  await expect(rmHint).not.toContainText('Remove on exit');
   await expect(field('command')).toHaveText('ls /data');
   await expect(field('command').locator('[data-token="cmd"]')).toHaveCount(2);
   await expect(page.locator(t('exec-approval-fields'))).not.toContainText('--rm');
@@ -90,7 +88,7 @@ test('contract: a gh merge card is destructive and names the repository and host
   await expect(page.locator(t('exec-approval-field-mergeMethod'))).toContainText('squash');
   await expect(
     page.locator(t('exec-approval-field-mergeMethod')).locator(t('exec-approval-field-note')),
-  ).toContainText('one commit');
+  ).toContainText('become one commit');
   // --delete-branch is an option pill in the caution tone.
   await expect(page.locator(t('exec-approval-field-deleteBranch'))).toHaveAttribute(
     'data-tone',
@@ -101,8 +99,9 @@ test('contract: a gh merge card is destructive and names the repository and host
   await page.locator(t('exec-approval-raw-toggle')).click();
   await expect(page.locator(t('exec-approval-raw-line'))).toHaveText([
     'gh pr merge 12 \\',
-    '--squash \\',
+    '--auto \\',
     '--delete-branch \\',
+    '--squash \\',
     '-R acme/api',
   ]);
   await expect(page.locator(t('approval-target-name'))).toContainText('acme/api');
@@ -117,8 +116,9 @@ test('contract: a docker rm -f card shows force as an error pill', async ({ rela
   await expect(page.locator(t('exec-approval-headline'))).toContainText('rm');
   const force = page.locator(t('exec-approval-field-force'));
   await expect(force).toHaveAttribute('data-tone', 'error');
-  await expect(page.locator(t('exec-approval-field-note'))).toContainText('without stopping');
-  await expect(page.locator(`${t('exec-approval-field-note')} .codicon-error`)).toHaveCount(1);
+  await expect(page.locator(t('exec-approval-field-note'))).toHaveText(
+    'Removes running containers without stopping them first.',
+  );
 });
 
 type Rule = {

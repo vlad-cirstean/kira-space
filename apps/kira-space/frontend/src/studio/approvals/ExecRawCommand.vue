@@ -25,8 +25,10 @@ const open = ref(false);
       :data-testid="`${prefix}-raw-toggle`"
       @toggle="open = !open"
     />
-    <CollapsibleContent :data-testid="`${prefix}-raw`">
-      <ExecRawLines :tokens="view.tokens" :copy-text="view.raw" :prefix="prefix" />
+    <CollapsibleContent>
+      <div :data-testid="`${prefix}-raw`">
+        <ExecRawLines :tokens="view.tokens" :copy-text="view.raw" :prefix="prefix" />
+      </div>
     </CollapsibleContent>
   </Collapsible>
 </template>

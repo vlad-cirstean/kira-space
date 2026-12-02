@@ -154,9 +154,16 @@ test('contract: an unsupported command shows its raw text and says Kira cannot c
   const it = item('outside');
   const { window: page } = await relaunch({});
   await pushApprovals(page, [liveItem(it)]);
-  // The raw text of an unclassified command is the only information: open, no disclosure, no highlighting.
-  await expect(page.locator(t('exec-approval-raw'))).toContainText('kubectl get pods --bogus');
-  await expect(page.locator(t('exec-approval-raw-line'))).toHaveCount(0);
+  // An unclassified command is open, no disclosure, formatted and highlighted like the others.
+  await expect(page.locator(t('exec-approval-raw-line'))).toHaveText([
+    'kubectl get pods \\',
+    '--bogus \\',
+    '--context kind-dev',
+  ]);
+  await expect(page.locator(t('exec-approval-raw-line')).first()).toContainText('kubectl get pods');
+  await expect(
+    page.locator(`${t('exec-approval-raw-line')} [data-token="flag"]`).first(),
+  ).toBeVisible();
   await expect(page.locator(t('exec-approval-raw-toggle'))).toHaveCount(0);
   await expect(page.locator(t('exec-approval-notes'))).toHaveCount(0);
   await expect(page.locator(t('exec-approval-outside'))).toBeVisible();
@@ -169,8 +176,19 @@ test('contract: an unsupported command lists the notes on its risky flags', asyn
   const it = item('outsideNotes');
   const { window: page } = await relaunch({});
   await pushApprovals(page, [liveItem(it)]);
-  await expect(page.locator(t('exec-approval-raw'))).toContainText('--grace-period=0 --force');
+  await installClipboardSpy(page);
   await expect(page.locator(t('exec-approval-raw-toggle'))).toHaveCount(0);
+  await expect(page.locator(t('exec-approval-raw-line'))).toHaveText([
+    'kubectl delete pod web-1 \\',
+    '--grace-period=0 \\',
+    '--force \\',
+    '--context kind-dev',
+  ]);
+  // Copy writes the agent's verbatim text, not the formatted lines.
+  await page.locator(t('exec-approval-raw-copy')).click();
+  await expect
+    .poll(() => lastClipboardWrite(page))
+    .toBe('kubectl delete pod web-1 --grace-period=0 --force --context kind-dev');
   const notes = page.locator(t('exec-approval-notes'));
   await expect(notes).toContainText('--grace-period');
   await expect(notes).toContainText('--force');

@@ -93,7 +93,7 @@ const chip = computed(() => {
     <CodiconIcon name="arrow-right" :size="12" class="shrink-0 text-muted-foreground" />
     <ExecTokenText :tokens="mount.dst" class="break-all" />
     <span class="sr-only">:</span>
-    <Badge :variant="mount.ro ? 'ok' : 'warn'" data data-testid="exec-mount-mode">
+    <Badge :variant="mount.ro ? 'ok' : 'warn'" data-testid="exec-mount-mode">
       <CodiconIcon :name="mount.ro ? 'lock' : 'unlock'" :size="12" />
       {{ mount.ro ? 'ro' : 'rw' }}
     </Badge>
