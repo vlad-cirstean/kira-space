@@ -2,13 +2,13 @@ package execcmd
 
 import (
 	"fmt"
-	"os"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/clisetup"
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
 var (
@@ -340,7 +340,7 @@ func renderDockerBuild(r Renderer, p Parsed, dir string, rc RenderCtx, res *Resu
 	if err != nil {
 		return err
 	}
-	if st, serr := os.Stat(abs); serr != nil || !st.IsDir() {
+	if st, serr := fileservice.Host().Stat(abs); serr != nil || !st.Dir {
 		return r.deny("build context %q is not a directory in the worktree", dir)
 	}
 	res.Summary = "Build " + dir

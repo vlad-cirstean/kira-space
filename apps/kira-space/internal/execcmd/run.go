@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	iofs "io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
 
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/toolexec"
 )
 
@@ -59,7 +61,7 @@ func Run(ctx context.Context, c Cmd, bin, dir string, env []string) (Output, err
 	for i, r := range c.Redirects {
 		switch r.Op {
 		case "<":
-			b, err := os.ReadFile(r.Path)
+			b, err := fileservice.Host().ReadFile(r.Path)
 			if err != nil {
 				return Output{}, fmt.Errorf("read %s: %w", r.Path, err)
 			}
@@ -79,20 +81,27 @@ func Run(ctx context.Context, c Cmd, bin, dir string, env []string) (Output, err
 		return Output{}, err
 	}
 	if outFile != nil {
-		flag := os.O_WRONLY | os.O_CREATE | os.O_TRUNC
-		if outFile.Op == ">>" {
-			flag = os.O_WRONLY | os.O_CREATE | os.O_APPEND
-		}
-		f, ferr := os.OpenFile(outFile.Path, flag, 0o644)
-		if ferr != nil {
-			return res, fmt.Errorf("write %s: %w", outFile.Path, ferr)
-		}
-		_, werr := f.WriteString(res.Stdout)
-		cerr := f.Close()
-		if werr != nil || cerr != nil {
-			return res, fmt.Errorf("write %s: %w", outFile.Path, errors.Join(werr, cerr))
+		if err := writeRedirect(*outFile, res.Stdout); err != nil {
+			return res, err
 		}
 		res.Stdout = ""
 	}
 	return res, nil
+}
+
+// writeRedirect replaces (`>`) or extends (`>>`) the redirect target with data.
+func writeRedirect(r Redirect, data string) error {
+	fs := fileservice.Host()
+	out := []byte(data)
+	if r.Op == ">>" {
+		old, err := fs.ReadFile(r.Path)
+		if err != nil && !errors.Is(err, iofs.ErrNotExist) {
+			return fmt.Errorf("write %s: %w", r.Path, err)
+		}
+		out = append(old, out...)
+	}
+	if _, err := fs.Write(r.Path, out, fileservice.WriteOptions{Perm: 0o644, KeepPerm: true}); err != nil {
+		return fmt.Errorf("write %s: %w", r.Path, err)
+	}
+	return nil
 }

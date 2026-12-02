@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"mvdan.cc/sh/v3/syntax"
 )
 
@@ -194,7 +195,7 @@ func InsideWorktree(worktree, p string) (string, error) {
 	if worktree == "" {
 		return "", fmt.Errorf("no worktree, file paths are not allowed")
 	}
-	root, err := filepath.EvalSymlinks(worktree)
+	root, err := fileservice.Host().Resolve(worktree)
 	if err != nil {
 		return "", fmt.Errorf("worktree unreadable")
 	}
@@ -216,7 +217,7 @@ func resolveExisting(p string) string {
 	var tail []string
 	cur := p
 	for {
-		if r, err := filepath.EvalSymlinks(cur); err == nil {
+		if r, err := fileservice.Host().Resolve(cur); err == nil {
 			for i := len(tail) - 1; i >= 0; i-- {
 				r = filepath.Join(r, tail[i])
 			}

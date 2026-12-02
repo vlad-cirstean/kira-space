@@ -2,13 +2,13 @@ package execcmd
 
 import (
 	"fmt"
-	"os"
 	"regexp"
 	"strings"
 
 	"sigs.k8s.io/yaml"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/clisetup"
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
 var (
@@ -319,11 +319,11 @@ func fileArg(r Renderer, path string, rc RenderCtx) (string, error) {
 
 // manifestKinds lists "Kind/name" of each document in a small manifest file; empty on any problem.
 func manifestKinds(abs string) string {
-	st, err := os.Stat(abs)
-	if err != nil || !st.Mode().IsRegular() || st.Size() > applyManifestMax {
+	st, err := fileservice.Host().Stat(abs)
+	if err != nil || !st.Mode.IsRegular() || st.Size > applyManifestMax {
 		return ""
 	}
-	b, err := os.ReadFile(abs)
+	b, err := fileservice.Host().ReadFile(abs)
 	if err != nil {
 		return ""
 	}
