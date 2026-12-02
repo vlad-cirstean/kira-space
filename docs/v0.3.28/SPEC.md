@@ -28,7 +28,7 @@ P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow a
 | P784 | Remove `scripts/docshistory`, the legacy history renderer, with its docs references and tests (audit D6); chapter close stays hand-written | Done |
 | P785 | Remove mutation testing tooling and its docs, scripts, config and CI wiring (audit D17) | Done |
 | P786 | CLI discovery: merge the three near-duplicate probe stacks (`gitclient/discovery.go`, `githost/github/discovery.go`, `githost/azure/discovery.go`, plus similar runners) into one generic CLI-probe helper, keeping per-CLI behaviour (Xcode shim gate for git, per-org auth for az) (audit C10, simplify) | Done |
-| P787 | ADE archived tasks: drop the bespoke `AdeArchivedPanel` and render archived tasks in the regular panel in readonly mode; shrink the backend archived read (PR snapshot, stored comment listing) accordingly (audit F13, simplify) | Not started |
+| P787 | ADE archived tasks: drop the bespoke `AdeArchivedPanel` and render archived tasks in the regular panel in readonly mode; shrink the backend archived read (PR snapshot, stored comment listing) accordingly (audit F13, simplify) | Done |
 | P788 | Commit search: one engine instead of JS plus Go RE2 dialect translation; drop `gitsearch` dialect/literal translation, the differential runner and their tests; the plan names the engine and checks its license (audit G11, simplify) | Not started |
 | P789 | Remove the dotenv bulk variables editor: `packages/api-core` `dotenv.ts`, `BulkVariablesEditor`, Go `VariablesRepo.ApplyBulk`, partial `variablesForm.ts` and tests (audit G13) | Not started |
 | P790 | Remove the Docker image registry link: Go `imageregistry.go`, `registry.go`, UI lines and tests (audit G15) | Not started |
@@ -345,6 +345,8 @@ Plan: `plans/P787.md` (Opus).
 Owner mark 2026-12-02 in the feature removal audit. ADE archived tasks: drop the bespoke `AdeArchivedPanel` and render archived tasks in the regular panel in readonly mode; shrink the backend archived read (PR snapshot, stored comment listing) accordingly (audit F13, simplify).
 
 ### Result
+
+`AdeArchivedPanel` deleted: `AdeTaskPanel` renders archived tasks readonly (Details, Sessions, Restore; title prefers task title). Backend `ArchivedTask` shrunk to task, archivedAt and branch rows; `cr_*` and `review_comments` snapshots stay (Details offline PR, Restore). Archived review-comment listing dropped. `check-ui-primitives.sh` panel list and U214 exemption updated. Lint, knip, build, `golangci-lint`, adeflow/mobileflow tests and 12 UI specs (118 tests) pass.
 
 ## P788
 
