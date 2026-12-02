@@ -143,8 +143,24 @@ func TestNotesNameFlags(t *testing.T) {
 		r := e.Renderer
 		keys := verbKeys(r)
 		for _, n := range r.Notes {
-			if _, ok := r.flag(n.Long); !ok && r.Binary != "git" {
+			f, ok := r.flag(n.Long)
+			if !ok && r.Binary != "git" {
 				t.Errorf("%s note names unknown flag %q", r.Binary, n.Long)
+			}
+			if n.Text == "" && n.Tone == "" {
+				t.Errorf("%s note on %q has neither text nor tone", r.Binary, n.Long)
+			}
+			ids := []string{fieldID(f)}
+			if r.Binary == "git" {
+				ids = nil
+				for _, v := range append([]string{""}, n.Verbs...) {
+					ids = append(ids, gitFieldID(v, n.Long))
+				}
+			}
+			for _, id := range ids {
+				if label := fieldLabel(id); strings.Contains(strings.ToLower(n.Text), strings.ToLower(label)) {
+					t.Errorf("%s note on %q repeats its label %q: %q", r.Binary, n.Long, label, n.Text)
+				}
 			}
 			for _, v := range n.Verbs {
 				if !keys[v] {

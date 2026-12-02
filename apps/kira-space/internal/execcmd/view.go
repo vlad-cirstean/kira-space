@@ -721,7 +721,7 @@ func OutsideNotes(argv []string) []Note {
 	var out []Note
 	seen := map[string]bool{}
 	for _, n := range slices.Concat(r.Notes, r.OutsideNotes) {
-		if seen[n.Long] || !verbPresent(n.Verbs, argv) || !noteHits(r, n, argv) {
+		if seen[n.Long] || n.Text == "" || !verbPresent(n.Verbs, argv) || !noteHits(r, n, argv) {
 			continue
 		}
 		seen[n.Long] = true

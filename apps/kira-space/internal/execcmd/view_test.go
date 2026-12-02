@@ -287,21 +287,41 @@ func TestViewNotes(t *testing.T) {
 		return ""
 	}
 	for _, tc := range []struct{ line, id, want string }{
-		{"docker --context c run --rm -v ./data:/data:ro alpine ls", "autoRemove", "deleted on exit"},
-		{"docker --context c run -v ./data:/data:ro alpine ls", "mounts", "read-only"},
-		{"docker --context c run -v ./data:/data alpine ls", "mounts", "read-write"},
+		{"docker --context c run --rm -v ./data:/data:ro alpine ls", "autoRemove", "filesystem is lost"},
+		{"docker --context c run -v ./data:/data:ro alpine ls", "mounts", ""},
+		{"docker --context c run -v ./data:/data alpine ls", "mounts", "change these host files"},
 		{"docker --context c rm -f web", "force", "without stopping"},
 		{"docker --context c ps -f status=exited", "filter", ""},
 		{"gh pr merge 12 --squash -R acme/api", "mergeMethod", "one commit"},
 		{"kubectl --context c scale deployment/a --replicas 0", "replicas", "Scales to zero"},
 		{"kubectl --context c scale deployment/a --replicas 3", "replicas", ""},
 		{"git -C /w worktree remove --force /w/x", "force", "uncommitted"},
-		{"git clean -f -d -x", "ignored", "ignored files"},
+		{"git clean -f -d -x", "ignored", ".gitignore"},
 		{"git branch -D old", "forceDelete", "not merged"},
 	} {
 		if got := note(tc.line, tc.id); !strings.Contains(got, tc.want) || (tc.want == "" && got != "") {
 			t.Errorf("%s %s: note %q, want %q", tc.line, tc.id, got, tc.want)
 		}
+	}
+}
+
+// A fact the value already draws carries tone only; a note repeated by a later value of its field is blanked.
+func TestViewNoteDedupe(t *testing.T) {
+	wt := viewWorktree(t)
+	_, v := viewOfLine(t, wt, "docker --context c run -v ./data:/data:ro -v ./a.go:/a -v ./d.yaml:/d alpine ls")
+	var vals []FieldValue
+	for _, f := range v.Fields {
+		if f.ID == "mounts" {
+			vals = f.Values
+		}
+	}
+	if len(vals) != 3 || vals[0].Note != "" || vals[0].Tone != ToneOK ||
+		vals[1].Note == "" || vals[1].Tone != ToneWarn || vals[2].Note != "" || vals[2].Tone != ToneWarn {
+		t.Errorf("mount notes: %+v", vals)
+	}
+	_, v = viewOfLine(t, wt, "gh api repos/a/b/issues -X DELETE")
+	if m := v.Fields[2]; m.ID != "method" || m.Values[0].Note != "" || m.Values[0].Tone != ToneError {
+		t.Errorf("method: %+v", m)
 	}
 }
 
@@ -418,13 +438,13 @@ func TestViewFields(t *testing.T) {
 			"action=scale resource=deployment/orders-api namespace=default replicas=3"},
 		{"kubectl --context c exec web-1 -- sh -c 'ls /'", "action=exec pod=web-1 command=sh -c 'ls /'"},
 		{"docker --context colima run --rm -v ./data:/data:ro -p 8080:80 -e LOG=debug --network web alpine ls /data",
-			"action=run image=alpine command=ls /data ports=8080:80! env=LOG=debug! network=web mounts=./data:/data:ro! autoRemove!"},
+			"action=run image=alpine command=ls /data ports=8080:80! env=LOG=debug! network=web mounts=./data:/data:ro autoRemove!"},
 		{"docker --context c ps -a -f status=exited", "action=ps filter=status=exited all"},
 		{"docker --context c rm -f web", "action=rm container=web force!"},
 		{"docker --context c run -p 127.0.0.1:8080:80/tcp alpine ls", "action=run image=alpine command=ls ports=127.0.0.1:8080:80/tcp!"},
 		{"kubectl --context c get pods,svc", "action=get kind=pods,svc"},
 		{"gh pr merge 12 --squash --delete-branch -R acme/api", "action=pr merge pullRequest=12 mergeMethod=squash! deleteBranch!"},
-		{"gh api repos/a/b/issues -X DELETE", "action=api endpoint=repos/a/b/issues method=DELETE!"},
+		{"gh api repos/a/b/issues -X DELETE", "action=api endpoint=repos/a/b/issues method=DELETE"},
 		{"git -C /w worktree remove --force /w/x", "action=worktree remove path=/w/x force!"},
 		{"git commit -a -m 'fix: a b'", "action=commit all message=fix: a b"},
 		{"git branch -m old new", "action=branch branch=old|new move"},

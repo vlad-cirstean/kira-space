@@ -209,6 +209,10 @@ func (b *fieldBuilder) add(id string, rank Rank, order int, head bool, shape Sha
 	if f.Shape == "" {
 		f.Shape = shape
 	}
+	// One note per fact: a repeat of an earlier value's note keeps its tone only.
+	if v.Note != "" && slices.ContainsFunc(f.Values, func(o FieldValue) bool { return o.Note == v.Note }) {
+		v.Note = ""
+	}
 	f.Values = append(f.Values, v)
 }
 
