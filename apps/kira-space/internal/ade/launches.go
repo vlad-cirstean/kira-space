@@ -753,6 +753,7 @@ func (b *TaskBoard) startBranch(ctx context.Context, branchID, kind string, prov
 	if err != nil {
 		return adewire.Launch{}, err
 	}
+	b.reconcileTask(ctx, sb.TaskID)
 	mu := b.taskMu(sb.TaskID)
 	mu.Lock()
 	defer mu.Unlock()

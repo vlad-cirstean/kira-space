@@ -105,6 +105,8 @@ type stateRepo struct {
 	Worktree string                     `yaml:"worktree,omitempty"`
 	Setup    *stateSetup                `yaml:"setup,omitempty"`
 	Mismatch *agentmcp.WorktreeMismatch `yaml:"mismatch,omitempty"`
+	// NextWorktree is a fresh folder for git worktree add when the repo has no worktree yet.
+	NextWorktree string `yaml:"nextWorktree,omitempty"`
 }
 
 type stateRegistered struct {
@@ -592,6 +594,11 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 			sr.Base = tc.branches[i].Base
 		}
 		sr.Setup = setupOfInfo(r.Setup)
+		if r.Worktree == "" && i < len(tc.branches) {
+			if rec, err := b.deps.CodeRepos.Get(tc.branches[i].CodeRepoID); err == nil && rec != nil {
+				sr.NextWorktree = b.NextWorktreePath(rec.Name)
+			}
+		}
 		doc.Repos = append(doc.Repos, sr)
 	}
 	for _, r := range info.Registered {

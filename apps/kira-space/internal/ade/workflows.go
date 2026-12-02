@@ -152,6 +152,7 @@ func (b *TaskBoard) NewWorkflow(_ context.Context, args adewire.NewWorkflowArgs)
 // repo folders. Close stops it.
 func (b *TaskBoard) Start() {
 	b.startOnce.Do(func() {
+		b.reconcileAllSoon()
 		if b.deps.Workflows != nil {
 			b.settleNames()
 			if err := b.deps.Workflows.WriteDocs(); err != nil {

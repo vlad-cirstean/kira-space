@@ -374,9 +374,9 @@ func switchedNext(sb model.AdeTaskBranch, at attachment) string {
 		return ""
 	}
 	if at.head == "" {
-		return "The task folder " + at.own + " is on a detached commit, not " + sb.Name + ". Run git switch " + sb.Name + " there, or call state branch.change with from=" + sb.Name + " and a local branch name in to."
+		return "The task folder " + at.own + " is on a detached commit, not " + sb.Name + ". Run git switch " + sb.Name + " there, or git switch -c NEW there: the task row follows the folder."
 	}
-	return "The task folder " + at.own + " holds " + at.head + ", not " + sb.Name + ". Call state branch.change with from=" + sb.Name + " and to=" + at.head + " to make it the task branch, or run git switch " + sb.Name + " there to go back."
+	return "The task folder " + at.own + " holds " + at.head + ", not " + sb.Name + ". Run git switch " + sb.Name + " there to go back; Kira Space moves the task row to " + at.head + " when you leave it."
 }
 
 func (b *TaskBoard) branchInfo(sb model.AdeTaskBranch, nick, worktree string) agentmcp.BranchInfo {
@@ -391,7 +391,7 @@ func (b *TaskBoard) branchInfo(sb model.AdeTaskBranch, nick, worktree string) ag
 		}
 	default:
 		if worktree == "" {
-			info.Next = "No worktree. Call state with action branch.request and existing: true to check it out."
+			info.Next = "No worktree. Add one with git through exec: git worktree add <nextWorktree of state.yaml> " + sb.Name + "."
 		} else {
 			info.Next = "Ready. Work in " + worktree + "."
 		}
@@ -429,7 +429,7 @@ func (b *TaskBoard) taskBranch(taskID, repo, branch string) (br model.AdeTaskBra
 			return br, tc.nick[id], nil
 		}
 	}
-	return br, "", agentmcp.ToolError(fmt.Sprintf("Branch %q is not on this task in that repo. Request it with state branch.request.", branch))
+	return br, "", agentmcp.ToolError(fmt.Sprintf("Branch %q is not on this task in that repo. Add it with git worktree add through exec.", branch))
 }
 
 // taskRow resolves an agent's row selector: worktree when given, else repo and branch. repo and branch

@@ -69,6 +69,18 @@ func (b *TaskBoard) reconcileSoon(codeRepoID string) {
 	})
 }
 
+// reconcileAllSoon schedules a pass for every repo a live task uses (app start).
+func (b *TaskBoard) reconcileAllSoon() {
+	live, err := b.deps.Tasks.BranchesLive()
+	if err != nil {
+		return
+	}
+	repoIDs, _ := branchesByRepo(live)
+	for _, id := range repoIDs {
+		b.reconcileSoon(id)
+	}
+}
+
 func (b *TaskBoard) reconcileRepoID(ctx context.Context, codeRepoID string, h *gitHint) []string {
 	rec, err := b.deps.CodeRepos.Get(codeRepoID)
 	if err != nil || rec == nil {
@@ -124,15 +136,19 @@ func (b *TaskBoard) reconcileRepo(ctx context.Context, rec model.CodeRepo, h *gi
 	return notes
 }
 
+func (b *TaskBoard) setupRunning(rowID string) bool {
+	b.runMu.Lock()
+	defer b.runMu.Unlock()
+	_, ok := b.setupLive[rowID]
+	return ok
+}
+
 // reconcileBusy is true while Kira Space itself writes the row's folder: a rebase or a prepare script.
 func (b *TaskBoard) reconcileBusy(row model.AdeTaskBranch) bool {
 	if r, err := b.deps.Tasks.RunningRebaseOn(row.ID); err != nil || r != nil {
 		return true
 	}
-	b.runMu.Lock()
-	defer b.runMu.Unlock()
-	_, setting := b.setupLive[row.ID]
-	return setting
+	return b.setupRunning(row.ID)
 }
 
 // reconcileRow applies reconcile rules 2, 3 and 5 to one row under its task lock and returns the note.

@@ -71,6 +71,43 @@
       "worktree": "<masked>"
     }
   ],
+  "AdeTaskService.Board#missing": [
+    {
+      "addedAt": 0,
+      "ahead": 0,
+      "base": "<masked>",
+      "baseBranchId": "",
+      "baseMissing": false,
+      "baseOwner": "",
+      "basePendingFrom": "",
+      "behind": 0,
+      "branchMissing": true,
+      "codeRepoId": "<masked>",
+      "conflictCheck": "done",
+      "conflictCheckReason": "",
+      "conflictsIfRebased": [],
+      "deployments": [],
+      "dirty": [],
+      "dirtyToken": "",
+      "id": "<masked>",
+      "integration": [],
+      "kind": "mine",
+      "lastCommitAt": null,
+      "mergedAt": null,
+      "mergedIntoMain": false,
+      "name": "feat/ext-2",
+      "origin": "agent",
+      "owner": "",
+      "rebaseInProgress": false,
+      "setup": {},
+      "taskId": "<masked>",
+      "tip": "<masked>",
+      "upstream": "",
+      "upstreamAhead": 0,
+      "upstreamBehind": 0,
+      "worktree": "<masked>"
+    }
+  ],
   "ApprovalsService.List#worktreeRemove": {
     "agentNote": "flow test",
     "createdAt": 0,

@@ -336,6 +336,7 @@ func (b *TaskBoard) notifySessions() {
 // starts the current step, which must be an automatic one waiting for Run. Later steps follow by
 // themselves or wait for Approve.
 func (b *TaskBoard) StartRun(ctx context.Context, args adewire.StartRunArgs) (adewire.StartRunResult, error) {
+	b.reconcileTask(ctx, args.TaskID)
 	return joinOp(ctx, b, opKey("startRun", args), func(ctx context.Context) (adewire.StartRunResult, error) { return b.doStartRun(ctx, args) })
 }
 

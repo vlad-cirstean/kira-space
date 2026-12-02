@@ -353,6 +353,8 @@ type Branch struct {
 	// Detached is set when the row's own worktree folder is left on a detached commit because its
 	// branch is checked out elsewhere, or nowhere, now.
 	Detached *BranchDetached `json:"detached,omitempty"`
+	// BranchMissing is set when the row's branch and worktree folder were removed outside Kira Space.
+	BranchMissing bool `json:"branchMissing,omitempty"`
 	// Shared lists the other live rows of the same repo and branch name.
 	Shared []BranchPeer `json:"shared,omitempty"`
 }

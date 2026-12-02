@@ -233,6 +233,7 @@ type TaskBoard struct {
 	rebase         map[string]*rebaseCache
 	boardTimer     *time.Timer
 	recon          reconSched   // debounced reconcile per repo
+	nextWT         sync.Map     // worktree parent dir -> the fresh folder offered to agents
 	boardSched     boardChanges // changes the debounced scheduleBoard timer will announce
 	bcache         boardCache
 	artHost        artifactHost // last host kind per repo and running Artifacts confirm jobs (artifacthost.go)
@@ -383,7 +384,13 @@ func (b *TaskBoard) handleEmit(method string, payload any) {
 	if ev, ok := payload.(gitsession.Event); ok {
 		b.repoMoved(ev.RepoID)
 		b.scheduleBoard()
-		b.reconcileSoon(ev.RepoID)
+		b.mu.Lock()
+		codeID := b.byGitRepoID[ev.RepoID]
+		b.mu.Unlock()
+		if codeID != "" {
+			b.repoMoved(codeID)
+			b.reconcileSoon(codeID)
+		}
 	}
 }
 
@@ -959,6 +966,7 @@ func (b *TaskBoard) Refresh(ctx context.Context, codeRepoIDs []string) (adewire.
 	_ = g.Wait() // refreshRepo reports failures per repo
 	for _, id := range codeRepoIDs {
 		b.repoMoved(id)
+		b.reconcileSoon(id)
 	}
 	// Mark the repos before the push so the board it carries shows them updating.
 	started := b.track()

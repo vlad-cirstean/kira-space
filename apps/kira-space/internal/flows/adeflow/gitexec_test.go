@@ -176,3 +176,27 @@ func TestGitExec(t *testing.T) {
 		testx.WaitUntil(t, waitFor, func() bool { return f.row(t).Name == "" })
 	})
 }
+
+// A plain git command outside exec (a terminal, Bash) is followed by the watcher pass; a branch and
+// folder removed outside Kira Space flag the row.
+func TestGitExecExternalChange(t *testing.T) {
+	f := newGitFixture(t)
+	wt := f.newWorktree(t)
+	f.mustGit(t, "git -C "+f.repo.Dir+" worktree add "+wt+" -b feat/ext")
+
+	t.Run("switch in a terminal re-points the row", func(t *testing.T) {
+		before := f.row(t)
+		gitIn(t, wt, "switch", "-c", "feat/ext-2")
+		testx.WaitUntil(t, waitFor, func() bool { return f.row(t).Name == "feat/ext-2" })
+		if row := f.row(t); row.ID != before.ID || row.Worktree != wt {
+			t.Fatalf("row = %q at %q (id %s), want feat/ext-2 at %q (id %s)", row.Name, row.Worktree, row.ID, wt, before.ID)
+		}
+	})
+
+	t.Run("branch deleted outside Kira flags the row", func(t *testing.T) {
+		gitIn(t, f.repo.Dir, "worktree", "remove", "--force", wt)
+		gitIn(t, f.repo.Dir, "branch", "-D", "feat/ext-2")
+		testx.WaitUntil(t, waitFor, func() bool { return f.row(t).BranchMissing })
+		f.app.Contract(t, gitScenario, "AdeTaskService.Board#missing", []adewire.Branch{f.row(t)}, adoptMask)
+	})
+}

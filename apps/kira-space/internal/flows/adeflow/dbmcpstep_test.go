@@ -197,12 +197,13 @@ func TestDbMcpStep(t *testing.T) {
 		t.Fatalf("withdb servers = %v, want kira-space and %s", names, dbSrvName)
 	}
 
-	// 3. A step with db_mcp: false has only kira-space; calling the session server fails.
+	// 3. A step with db_mcp: false gets the session server in git scope (exec for git alone); the
+	// database tools it lacks fail.
 	waitRun(t, app, task.ID, "plain", "failed")
-	mustLack(t, "plain argv", fakeFile(t, app, "api-2.args"), dbAllowRule)
+	mustContain(t, "plain argv", fakeFile(t, app, "api-2.args"), dbAllowRule)
 	mustLack(t, "plain argv", fakeFile(t, app, "api-2.args"), "mcp__kira-studio\n")
-	if names := mcpServerNames(t, fakeFile(t, app, "api-2.mcp0")); len(names) != 1 || names[0] != "kira-space" {
-		t.Fatalf("plain servers = %v, want only kira-space", names)
+	if names := mcpServerNames(t, fakeFile(t, app, "api-2.mcp0")); len(names) != 2 {
+		t.Fatalf("plain servers = %v, want kira-space and %s", names, dbSrvName)
 	}
 	mustContain(t, "plain run log", logText(t, app, "run", latestRunID(t, app, task.ID, "plain")), "mcp:")
 

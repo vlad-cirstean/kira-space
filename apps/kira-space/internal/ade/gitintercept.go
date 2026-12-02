@@ -429,8 +429,20 @@ func (b *TaskBoard) gateDelete(p *gitPlanned, live []model.AdeTaskBranch) error 
 }
 
 // NextWorktreePath is a fresh folder an agent may give git worktree add for the repo.
+// The path stays the same until a folder exists there, so state.yaml does not change on every write.
 func (b *TaskBoard) NextWorktreePath(repoName string) string {
 	parent := filepath.Join(WorktreesBase(b.deps.HomeDir), pathSegment(repoName))
+	if v, ok := b.nextWT.Load(parent); ok {
+		if _, err := os.Lstat(v.(string)); os.IsNotExist(err) {
+			return v.(string)
+		}
+	}
+	path := b.freshWorktreePath(parent)
+	b.nextWT.Store(parent, path)
+	return path
+}
+
+func (b *TaskBoard) freshWorktreePath(parent string) string {
 	for range maxWorktreeDirTry {
 		path := filepath.Join(parent, ids.New(ids.Worktree))
 		if _, err := os.Lstat(path); os.IsNotExist(err) {
