@@ -19,7 +19,7 @@ P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow a
 | P775 | Git through `exec` with audit, reconcile external branch changes, remove the ADE branch tool | Done |
 | P776 | `exec` commands in the ops panel with a working Stop | Done |
 | P777 | Remove the lease tool and its queues | Done |
-| P778 | Exec approval card readability: docker, kubectl and gh cards as plain and structured as the curl card (one sentence of what happens, effect, target, labelled facts, destructive flag consequences) via renderer summary/details and card components; raw bash command collapsed by default behind a disclosure on all exec cards when the structured view is complete (`outsideSubset` raw cards stay expanded); owner screenshots before and after | Not started |
+| P778 | Exec approval card readability: docker, kubectl, gh (git, curl raw text) cards show the command tokenised, syntax-highlighted and wrapped one flag per line (flags grouped target/behaviour/output) like the SQL and API cards, plus labelled facts (effect, target, key parameters) and engineer-level notes on consequential flags (`--force`, `--privileged`, `--rm`, `-v`, `--squash`, `--grace-period=0`); raw command collapsed by default behind a disclosure on every exec card with a complete structured view, curl included (`outsideSubset` raw cards stay expanded); owner screenshots before and after | Not started |
 | P779 | Chapter close | Not started |
 
 ## P769
@@ -216,16 +216,22 @@ Plan: `plans/P777.md` (Opus).
 
 ## P778
 
-Owner request: docker, kubectl and gh approval cards show command parts but the reader must interpret
-them. Make them as plain-language and structured as the curl card: one sentence of what will happen,
-effect, target (context/namespace/repo/host), the parts that matter as labelled facts, consequences
-of destructive flags spelled out. Improve the per-binary renderers' summary/details and the card
-components.
+Owner clarification (2026-12-02): audience is a software engineer, not a layperson. Problem: bash
+commands are hard to follow at a glance. Fix: exec cards for docker, kubectl, gh (and git, curl raw
+text) show the command formatted and syntax-highlighted like the SQL and API (curl) cards.
 
-On the curl card, collapse the actual bash command (Arguments/raw command) by default behind a
-disclosure. Same for all exec cards: raw command collapsed by default when the structured view is
-complete. `outsideSubset` raw cards stay expanded, since the raw text is the only information.
+- Tokenise and highlight: binary, verb/subcommand, flags, values, paths, secrets/placeholders.
+- Break long commands one flag per line with continuation; group flags by role (target/scope,
+  behaviour, output).
+- Keep labelled facts: effect, target (context/namespace/repo/host), key parameters. Add a short
+  engineer-level note where a flag has a consequence (`--force`, `--privileged`, `--rm`, `-v`,
+  `--squash`, `--grace-period=0`).
+- Reuse the highlighting/formatting building blocks the SQL and API cards use. No new highlighter
+  dependency unless none fits; name the requirement if declining the existing one.
+- Raw command stays, collapsed by default behind a disclosure on every exec card whose structured
+  view is complete (curl included). `outsideSubset` raw cards stay expanded: raw text is the only
+  information.
 
-Show owner screenshots before and after.
+Owner reviews before and after screenshots.
 
 ### Result
