@@ -157,7 +157,7 @@ func TestExecTool(t *testing.T) {
 	})
 
 	t.Run("curlWrite", func(t *testing.T) {
-		cmd := "curl -X POST --url " + srv.URL + "/echo -H 'Authorization: Bearer {{secret.tok}}' --json '{\"a\":1}'"
+		cmd := "curl -X POST " + srv.URL + "/echo -H 'Authorization: Bearer {{secret.tok}}' --json '{\"a\":1}'"
 		ch := callToolAsync(sess, "exec", execCall(cmd, "write", false))
 		p := k.pending(t)
 		if p.Item.Kind != approvals.KindExecRun || strings.Contains(string(p.Item.Payload), "tok-exec-secret") {
@@ -185,7 +185,7 @@ func TestExecTool(t *testing.T) {
 	})
 
 	t.Run("curlLiteralKey", func(t *testing.T) {
-		cmd := "curl -X POST --url " + srv.URL + "/literal -H 'X-Api-Key: sk-live123456' --json '{\"a\":1}'"
+		cmd := "curl -X POST " + srv.URL + "/literal -H 'X-Api-Key: sk-live123456' --json '{\"a\":1}'"
 		ch := callToolAsync(sess, "exec", execCall(cmd, "write", false))
 		p := k.pending(t)
 		st := firstStage(t, p.Item.Payload)
@@ -221,7 +221,7 @@ func TestExecTool(t *testing.T) {
 		setRules(t, "curlDenyRule", []execrules.Rule{rule("deny", "curl", anyOf, []string{"127.0.0.1"}, anyOf)})
 		t.Cleanup(func() { setRules(t, "", []execrules.Rule{}) })
 		before := len(srv.Requests())
-		res := callTool(t, sess, "exec", execCall("curl --url "+srv.URL+"/denied", "read", false))
+		res := callTool(t, sess, "exec", execCall("curl "+srv.URL+"/denied", "read", false))
 		if !res.IsError || !strings.Contains(text(res), "is denied by the curl rule") {
 			t.Fatalf("deny rule = error %v %q", res.IsError, text(res))
 		}
@@ -234,7 +234,7 @@ func TestExecTool(t *testing.T) {
 	t.Run("curlAllowRule", func(t *testing.T) {
 		setRules(t, "curlAllowRule", []execrules.Rule{rule("allow", "curl", []string{"POST"}, []string{"127.0.0.1"}, anyOf)})
 		t.Cleanup(func() { setRules(t, "", []execrules.Rule{}) })
-		res := callTool(t, sess, "exec", execCall("curl -X POST --url "+srv.URL+"/allowed --json '{\"a\":1}'", "write", false))
+		res := callTool(t, sess, "exec", execCall("curl -X POST "+srv.URL+"/allowed --json '{\"a\":1}'", "write", false))
 		if res.IsError {
 			t.Fatalf("allowed write failed: %s", text(res))
 		}
@@ -255,7 +255,7 @@ func TestExecTool(t *testing.T) {
 		t.Cleanup(func() { setRules(t, "", []execrules.Rule{}) })
 		k.setDefault(t, "allow")
 		t.Cleanup(func() { k.setDefault(t, "ask") })
-		ch := callToolAsync(sess, "exec", execCall("curl --url "+srv.URL+"/asked", "read", false))
+		ch := callToolAsync(sess, "exec", execCall("curl "+srv.URL+"/asked", "read", false))
 		p := k.pending(t)
 		if p.Item.Kind != approvals.KindExecRun {
 			t.Fatalf("item = %s, want an exec.run card despite apiApproval never", p.Item.Kind)
@@ -270,7 +270,7 @@ func TestExecTool(t *testing.T) {
 	t.Run("curlEnv", func(t *testing.T) {
 		k.base = srv.URL
 		envID := k.apiEnv(t, "127.0.0.1", false)
-		cmd := "curl -X POST --url " + srv.URL + "/envcheck -H 'Authorization: Bearer {{token}}' --json '{\"a\":1}'"
+		cmd := "curl -X POST " + srv.URL + "/envcheck -H 'Authorization: Bearer {{token}}' --json '{\"a\":1}'"
 		args := execCall(cmd, "write", false)
 		args["environmentId"] = envID
 		ch := callToolAsync(sess, "exec", args)
@@ -293,7 +293,7 @@ func TestExecTool(t *testing.T) {
 		if seen != "Bearer "+apiSecret {
 			t.Fatalf("server saw Authorization %q, want the environment secret", seen)
 		}
-		bad := execCall("curl --url "+srv.URL+"/x", "read", false)
+		bad := execCall("curl "+srv.URL+"/x", "read", false)
 		bad["environmentId"] = "nope"
 		if res := callTool(t, sess, "exec", bad); !res.IsError || !strings.Contains(text(res), `no environment "nope"`) {
 			t.Fatalf("unknown environment = error %v %q", res.IsError, text(res))
@@ -348,7 +348,7 @@ func TestExecTool(t *testing.T) {
 
 	t.Run("selectText", func(t *testing.T) {
 		body := hex.EncodeToString([]byte("started\nERROR disk full\nok\nERROR again\n"))
-		args := execCall("curl -X POST --url '"+srv.URL+"/raw?hex="+body+"&ct=text/plain'", "write", false)
+		args := execCall("curl -X POST '"+srv.URL+"/raw?hex="+body+"&ct=text/plain'", "write", false)
 		args["select"] = `split("\n") | map(select(test("ERROR")))`
 		res := selectCard(t, args, "selectText")
 		if res.IsError {
@@ -363,7 +363,7 @@ func TestExecTool(t *testing.T) {
 	})
 
 	t.Run("selectTail", func(t *testing.T) {
-		args := execCall("curl -X POST --url '"+srv.URL+"/lines?n=300000'", "write", false)
+		args := execCall("curl -X POST '"+srv.URL+"/lines?n=300000'", "write", false)
 		args["select"] = `split("\n") | map(select(. != "")) | [first, last]`
 		res := selectCard(t, args, "selectTail")
 		if res.IsError {
@@ -380,7 +380,7 @@ func TestExecTool(t *testing.T) {
 	})
 
 	t.Run("selectHint", func(t *testing.T) {
-		args := execCall("curl -X POST --url '"+srv.URL+"/lines?n=3'", "write", false)
+		args := execCall("curl -X POST '"+srv.URL+"/lines?n=3'", "write", false)
 		args["select"] = ".foo"
 		res := selectCard(t, args, "selectHint")
 		if !res.IsError || !strings.Contains(text(res), `response is text, not JSON; use split("\n") to work with lines`) {
@@ -390,7 +390,7 @@ func TestExecTool(t *testing.T) {
 
 	t.Run("keepLogin", func(t *testing.T) {
 		const token = "t-123"
-		args := execCall("curl -X POST --url "+srv.URL+"/login --json '{\"user\":\"kira\"}'", "write", false)
+		args := execCall("curl -X POST "+srv.URL+"/login --json '{\"user\":\"kira\"}'", "write", false)
 		args["keep"] = map[string]string{"login": ".token"}
 		ch := callToolAsync(sess, "exec", args)
 		p := k.pending(t)
@@ -407,7 +407,7 @@ func TestExecTool(t *testing.T) {
 			t.Fatalf("kept login = %+v, %v, want a secret", m, ok)
 		}
 
-		use := execCall("curl -X POST --url "+srv.URL+"/echo -H 'Authorization: Bearer {{secret.login}}' --json '{\"a\":1}'", "write", false)
+		use := execCall("curl -X POST "+srv.URL+"/echo -H 'Authorization: Bearer {{secret.login}}' --json '{\"a\":1}'", "write", false)
 		ch = callToolAsync(sess, "exec", use)
 		p = k.pending(t)
 		if strings.Contains(string(p.Item.Payload), token) {
@@ -434,7 +434,7 @@ func TestExecTool(t *testing.T) {
 	})
 
 	t.Run("keepNull", func(t *testing.T) {
-		args := execCall("curl -X POST --url "+srv.URL+"/login --json '{\"user\":\"kira\"}'", "write", false)
+		args := execCall("curl -X POST "+srv.URL+"/login --json '{\"user\":\"kira\"}'", "write", false)
 		args["keep"] = map[string]string{"gone": ".missing"}
 		ch := callToolAsync(sess, "exec", args)
 		k.answerItems(t, true, k.pending(t).Item.ID)

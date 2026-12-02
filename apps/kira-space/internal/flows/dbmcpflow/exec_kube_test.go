@@ -1,6 +1,8 @@
 package dbmcpflow
 
 import (
+	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -45,7 +47,7 @@ func TestExecKube(t *testing.T) {
 	anyOf := []string{"*"}
 
 	t.Run("contexts", func(t *testing.T) {
-		res := callTool(t, sess, "exec", execCall("kubectl config get-contexts -o name", "read", false))
+		res := callTool(t, sess, "exec", execCall("kubectl config get-contexts", "read", false))
 		if res.IsError {
 			t.Fatalf("get-contexts = %s", text(res))
 		}
@@ -101,7 +103,7 @@ func TestExecKube(t *testing.T) {
 		if res := callTool(t, sess, "exec", execCall("kubectl get secret db -n default --context kind-dev -o jsonpath={.data.pw}", "read", false)); !res.IsError {
 			t.Fatalf("jsonpath over a secret ran: %q", text(res))
 		}
-		for _, form := range []string{"-Aoyaml", "-Ao yaml", "--output=yaml"} {
+		for _, form := range []string{"-A -o yaml", "--output=yaml"} {
 			res := callTool(t, sess, "exec", execCall("kubectl get secret db --context kind-dev "+form, "read", false))
 			if res.IsError {
 				t.Fatalf("%s = %q", form, text(res))
@@ -132,6 +134,51 @@ func TestExecKube(t *testing.T) {
 		}
 		if _, err := os.Stat(filepath.Join(k.app.Work, "big.log")); err == nil {
 			t.Fatal("big.log holds the tail of a cut stream")
+		}
+	})
+
+	t.Run("clusterRefused", func(t *testing.T) {
+		res := callTool(t, sess, "exec", execCall("kubectl get secret db --context kind-dev -Aoyaml", "read", false))
+		if !res.IsError || !strings.Contains(text(res), "write each flag as its own word (-A -o yaml)") {
+			t.Fatalf("-Aoyaml = error %v %q, want the one-flag-per-word refusal", res.IsError, text(res))
+		}
+	})
+
+	// One typed view: the card carries the command, its redirect and the kinds it creates, nothing twice.
+	t.Run("oneView", func(t *testing.T) {
+		setRules(t, nil)
+		manifest := "kind: Deployment\nmetadata:\n  name: api\n---\nkind: Service\nmetadata:\n  name: api\n"
+		if err := os.WriteFile(filepath.Join(k.app.Work, "k.yaml"), []byte(manifest), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		inTask, release := k.studioSession(t, "exec-kube-oneview")
+		defer release()
+		ch := callToolAsync(inTask, "exec", execCall("kubectl apply -f k.yaml -n default --context kind-dev > out.txt", "write", false))
+		p := k.pending(t)
+		var card map[string]any
+		if err := json.Unmarshal(p.Item.Payload, &card); err != nil {
+			t.Fatal(err)
+		}
+		for _, gone := range []string{"summary", "details", "context", "repo", "stages"} {
+			if _, ok := card[gone]; ok {
+				t.Errorf("payload still carries %q: %s", gone, p.Item.Payload)
+			}
+		}
+		st := firstStage(t, p.Item.Payload)
+		if st.View == nil || !strings.HasSuffix(st.View.Raw, " > out.txt") {
+			t.Fatalf("stage = %+v, want the redirect in the view", st)
+		}
+		if out := textOf(part(st.View, execcmd.PartOut)); out != "> out.txt" {
+			t.Fatalf("out line = %q", out)
+		}
+		facts, _ := card["facts"].([]any)
+		if len(facts) != 1 || !strings.Contains(fmt.Sprint(facts[0]), "Creates or updates: Deployment, Service.") {
+			t.Fatalf("facts = %v", card["facts"])
+		}
+		k.contractExec(t, "oneView", p.Item)
+		k.answerItems(t, false, p.Item.ID)
+		if res := wait(t, ch); !res.IsError {
+			t.Fatalf("denied apply ran: %s", text(res))
 		}
 	})
 

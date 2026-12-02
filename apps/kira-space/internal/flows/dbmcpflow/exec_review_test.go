@@ -277,7 +277,7 @@ func TestExecReviewKube(t *testing.T) {
 	t.Run("kubectlRead", func(t *testing.T) {
 		h := k.startExecHeld(t, sess, read)
 		p := k.execReviewItem(t, h.req.Item)
-		if p.Tool != "kubectl" || p.Context != "kind-dev" || p.Reason != "setting" || p.ExitCode == nil || *p.ExitCode != 0 || p.Response != nil || p.View == nil || p.View.Raw == "" {
+		if p.Tool != "kubectl" || p.Reason != "setting" || p.ExitCode == nil || *p.ExitCode != 0 || p.Response != nil || p.View == nil || p.View.Raw == "" {
 			t.Fatalf("payload = %s, want a kubectl read held by setting", h.req.Item.Payload)
 		}
 		if !strings.Contains(h.held.Text, "web-1") || p.Bytes != len(h.held.Text) {

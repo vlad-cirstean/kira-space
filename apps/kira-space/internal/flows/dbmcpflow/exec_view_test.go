@@ -14,22 +14,22 @@ type viewStage struct {
 }
 
 type viewPayload struct {
-	Raw    string         `json:"raw"`
-	Notes  []execcmd.Note `json:"notes"`
-	Stages [][]viewStage  `json:"stages"`
+	Raw   string         `json:"raw"`
+	Notes []execcmd.Note `json:"notes"`
+	Stage *viewStage     `json:"stage"`
 }
 
-// firstStage decodes the first stage of an exec.run card payload; the payload must carry a view.
+// firstStage decodes the stage of an exec.run card payload; the payload must carry a view.
 func firstStage(t *testing.T, payload []byte) viewStage {
 	t.Helper()
 	var p viewPayload
-	if err := json.Unmarshal(payload, &p); err != nil || len(p.Stages) == 0 || len(p.Stages[0]) == 0 {
+	if err := json.Unmarshal(payload, &p); err != nil || p.Stage == nil {
 		t.Fatalf("payload has no stage: %v %s", err, payload)
 	}
 	if bytesHasKey(payload, `"argv"`) {
 		t.Fatalf("payload still carries argv: %s", payload)
 	}
-	return p.Stages[0][0]
+	return *p.Stage
 }
 
 func bytesHasKey(b []byte, key string) bool { return strings.Contains(string(b), key) }

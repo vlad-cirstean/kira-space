@@ -22,10 +22,6 @@ test('contract: a docker run card shows the image, command, mounts, endpoint and
   const { window: page } = await relaunch({});
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('approval-operation'))).toContainText('Write');
-  await expect(page.locator(t('exec-approval-summary'))).toContainText('Run alpine ls /data');
-  const details = page.locator(t('exec-approval-detail'));
-  await expect(details.filter({ hasText: /^alpine$/ })).toHaveCount(1);
-  await expect(details.filter({ hasText: './data -> /data (ro)' })).toHaveCount(1);
   // The mount splits into path, separator, path, separator, mode; --rm and -v each carry a note.
   const mount = page.locator(`${t('exec-approval-command-flag')}[data-flag="volume"]`);
   await expect(mount).toContainText('-v ./data:/data:ro');
@@ -49,7 +45,7 @@ test('contract: a docker run card shows the image, command, mounts, endpoint and
     'docker --context colima run --rm -v ./data:/data:ro alpine ls /data',
   );
   await expect(part(page, 'server')).toContainText('unix:///tmp/colima.sock');
-  await expect(part(page, 'context')).toContainText('colima');
+  await expect(page.locator(t('approval-target-name'))).toContainText('colima');
 });
 
 test('contract: a gh merge card is destructive and names the repository and host', async ({
@@ -59,9 +55,6 @@ test('contract: a gh merge card is destructive and names the repository and host
   const { window: page } = await relaunch({});
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('approval-operation'))).toContainText('Destructive');
-  await expect(page.locator(t('exec-approval-summary'))).toContainText(
-    'Merge pull request 12 (squash)',
-  );
   await expect(page.locator(t('exec-approval-command-head'))).toHaveText(/^gh pr merge 12 \\$/);
   await expect(
     page.locator(`${t('exec-approval-command-flag')}[data-flag="repo"]`),
@@ -77,7 +70,6 @@ test('contract: a gh merge card is destructive and names the repository and host
   );
   await expect(page.locator(t('approval-target-name'))).toContainText('acme/api');
   await expect(part(page, 'server')).toContainText('github.com');
-  await expect(part(page, 'repo')).toContainText('acme/api');
 });
 
 type Rule = {

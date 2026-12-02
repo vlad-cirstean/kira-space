@@ -34,7 +34,7 @@ test('contract: a destructive kubectl command shows its facts and Run answers by
   });
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('approval-operation'))).toContainText('Destructive');
-  await expect(page.locator(t('exec-approval-summary'))).toContainText('Delete pod web-1');
+  await expect(page.locator(t('exec-approval-box-command'))).toBeVisible();
   // Head line, then one line per flag, grouped by role; every line but the last continues.
   await expect(page.locator(t('exec-approval-command-head'))).toHaveText(
     /^kubectl delete pod web-1 \\$/,
@@ -58,6 +58,29 @@ test('contract: a destructive kubectl command shows its facts and Run answers by
   await expect
     .poll(() => control.log().find((e) => e.channel === IPC.approvalsAnswer)?.args)
     .toEqual({ ids: [it.id], approve: true, options: null });
+});
+
+// Backend half: dbmcpflow TestExecKube/oneView, the same command.
+test('contract: an apply with a redirect is one typed view: command, out line and derived facts', async ({
+  relaunch,
+}) => {
+  const it = item('oneView');
+  const { window: page } = await relaunch({});
+  await pushApprovals(page, [liveItem(it)]);
+  await expect(page.locator(t('exec-approval-box-command'))).toHaveCount(1);
+  await expect(page.locator(t('exec-approval-command-head'))).toHaveText(/^kubectl apply \\$/);
+  const out = page.locator(`${t('exec-approval-command-flag')}[data-role="output"]`).last();
+  await expect(out).toContainText('> out.txt');
+  await expect(out.locator(t('exec-approval-command-note'))).toContainText(
+    'Writes stdout to this worktree file.',
+  );
+  await expect(page.locator(t('exec-approval-fact'))).toContainText(
+    'Creates or updates: Deployment, Service.',
+  );
+  // Nothing twice: no headline, detail rows or command label.
+  await expect(page.locator(t('exec-approval-summary'))).toHaveCount(0);
+  await expect(page.locator(t('exec-approval-detail'))).toHaveCount(0);
+  await expect(page.locator(t('exec-approval-command-row'))).toHaveCount(0);
 });
 
 test('contract: a kubectl scale shows its flags by role and no note on a plain count', async ({

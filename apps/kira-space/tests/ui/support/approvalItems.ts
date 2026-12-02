@@ -43,24 +43,12 @@ export function execRequestItem(id: string, lines: number): ApprovalItem {
   );
   return base(id, 'exec.run', 'api.staging.acme.dev', 'http', {
     effect: 'write',
-    summary: 'POST api.staging.acme.dev',
     declared: 'write',
     outside: false,
     raw: '',
-    context: '',
-    repo: '',
+    facts: [],
     server: '',
-    stages: [
-      [
-        {
-          binary: 'curl',
-          effect: 'write',
-          summary: 'POST api.staging.acme.dev',
-          details: [],
-          raw: 'curl -X POST https://api.staging.acme.dev/x',
-        },
-      ],
-    ],
+    stage: { binary: 'curl', raw: 'curl -X POST https://api.staging.acme.dev/x' },
     request: {
       method: 'POST',
       url: 'https://api.staging.acme.dev/v1/orders',

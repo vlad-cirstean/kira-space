@@ -98,7 +98,6 @@ test('contract: a git worktree remove card is destructive and names the reposito
   const { window: page } = await relaunch({});
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('approval-operation'))).toContainText('Destructive');
-  await expect(page.locator(t('exec-approval-summary'))).toContainText('Remove worktree');
   // git -C DIR stays ahead of the verb in the head line; the worktree is a path.
   await expect(page.locator(t('exec-approval-command-head'))).toContainText('git -C');
   await expect(page.locator(t('exec-approval-command-head'))).toContainText('worktree remove');

@@ -122,15 +122,15 @@ func (f *gitFixture) ask(t *testing.T, command, key string, approve bool) (strin
 func checkRemoveView(t *testing.T, payload []byte, command string) {
 	t.Helper()
 	var p struct {
-		Stages [][]struct {
+		Stage *struct {
 			Raw  string        `json:"raw"`
 			View *execcmd.View `json:"view"`
-		} `json:"stages"`
+		} `json:"stage"`
 	}
-	if err := json.Unmarshal(payload, &p); err != nil || len(p.Stages) == 0 || p.Stages[0][0].View == nil {
+	if err := json.Unmarshal(payload, &p); err != nil || p.Stage == nil || p.Stage.View == nil {
 		t.Fatalf("payload has no view: %v %s", err, payload)
 	}
-	v := p.Stages[0][0].View
+	v := p.Stage.View
 	words := strings.Fields(command)
 	var head []string
 	var path string

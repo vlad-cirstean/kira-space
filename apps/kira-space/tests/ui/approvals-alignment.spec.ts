@@ -185,19 +185,8 @@ function studioItems(): ApprovalItem[] {
       {
         ...EXEC_RUN,
         effect: 'write',
-        summary: 'POST api.staging.acme.dev',
         declared: 'write',
-        stages: [
-          [
-            {
-              binary: 'curl',
-              effect: 'write',
-              summary: 'POST api.staging.acme.dev',
-              details: [],
-              raw: 'curl -X POST https://api.staging.acme.dev/x',
-            },
-          ],
-        ],
+        stage: { binary: 'curl', raw: 'curl -X POST https://api.staging.acme.dev/x' },
         request: {
           method: 'POST',
           url: 'https://api.staging.acme.dev/v1/orders?dryRun=true',
@@ -238,60 +227,51 @@ function studioItems(): ApprovalItem[] {
       {
         ...EXEC_RUN,
         effect: 'read',
-        summary: 'kubectl get pods',
         declared: 'read',
-        context: 'prod-eu',
-        stages: [
-          [
-            {
-              binary: 'kubectl',
-              effect: 'read',
-              summary: 'get pods',
-              details: [],
-              raw: 'kubectl get pods -n payments -l app=checkout',
-              view: {
-                raw: 'kubectl get pods -n payments -l app=checkout',
-                tokens: [
-                  { text: 'kubectl', kind: 'bin', part: 'head' },
-                  { text: 'get', kind: 'verb', part: 'head' },
-                  { text: 'pods', kind: 'arg', part: 'head' },
-                  {
-                    text: '-n',
-                    kind: 'flag',
-                    part: 'flag',
-                    group: 1,
-                    role: 'target',
-                    flag: 'namespace',
-                  },
-                  {
-                    text: 'payments',
-                    kind: 'value',
-                    part: 'flag',
-                    group: 1,
-                    role: 'target',
-                    flag: 'namespace',
-                  },
-                  {
-                    text: '-l',
-                    kind: 'flag',
-                    part: 'flag',
-                    group: 2,
-                    role: 'target',
-                    flag: 'selector',
-                  },
-                  {
-                    text: 'app=checkout',
-                    kind: 'value',
-                    part: 'flag',
-                    group: 2,
-                    role: 'target',
-                    flag: 'selector',
-                  },
-                ],
+        stage: {
+          binary: 'kubectl',
+          raw: 'kubectl get pods -n payments -l app=checkout',
+          view: {
+            raw: 'kubectl get pods -n payments -l app=checkout',
+            tokens: [
+              { text: 'kubectl', kind: 'bin', part: 'head' },
+              { text: 'get', kind: 'verb', part: 'head' },
+              { text: 'pods', kind: 'arg', part: 'head' },
+              {
+                text: '-n',
+                kind: 'flag',
+                part: 'flag',
+                group: 1,
+                role: 'target',
+                flag: 'namespace',
               },
-            },
-          ],
-        ],
+              {
+                text: 'payments',
+                kind: 'value',
+                part: 'flag',
+                group: 1,
+                role: 'target',
+                flag: 'namespace',
+              },
+              {
+                text: '-l',
+                kind: 'flag',
+                part: 'flag',
+                group: 2,
+                role: 'target',
+                flag: 'selector',
+              },
+              {
+                text: 'app=checkout',
+                kind: 'value',
+                part: 'flag',
+                group: 2,
+                role: 'target',
+                flag: 'selector',
+              },
+            ],
+          },
+        },
         reviewOffered: true,
       },
       0,
@@ -345,8 +325,7 @@ const KUBE_RESULT = 'NAME READY STATUS\ncheckout-1 1/1 Running\ncheckout-2 1/1 R
 const EXEC_RUN = {
   raw: '',
   outside: false,
-  context: '',
-  repo: '',
+  facts: [],
   server: '',
   reviewOffered: false,
   reviewResult: false,
@@ -354,9 +333,7 @@ const EXEC_RUN = {
 
 const EXEC_RESPONSE = {
   tool: 'curl',
-  summary: 'GET api.staging.acme.dev',
   effect: 'read',
-  context: '',
   server: '',
   command: [],
   isError: false,
@@ -405,8 +382,6 @@ function kubectlResponse(id: string): ApprovalItem {
     {
       ...EXEC_RESPONSE,
       tool: 'kubectl',
-      summary: 'kubectl get pods',
-      context: 'prod-eu',
       command: ['kubectl', 'get', 'pods', '-n', 'payments'],
       bytes: KUBE_RESULT.length,
       exitCode: 0,
@@ -609,11 +584,7 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
 
     await show(page, byId('exec.run:6'));
     const kube = item('exec.run:6');
-    near(
-      await left(kube.locator(t('exec-approval-command'))),
-      await left(kube.locator(t('exec-approval-summary'))),
-      'kubectl argv x (details column)',
-    );
+    near(await left(kube.locator(t('exec-approval-command'))), indent, 'kubectl argv x');
     await show(page, byId('script.run:7'));
     near(
       await left(item('script.run:7').locator(t('db-mcp-approval-script-command'))),

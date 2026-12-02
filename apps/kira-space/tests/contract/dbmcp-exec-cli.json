@@ -351,82 +351,64 @@
       "task": ""
     },
     "payload": {
-      "context": "prod",
       "declared": "destructive",
       "effect": "destructive",
+      "facts": [],
       "notes": [],
       "outside": false,
       "raw": "",
-      "repo": "",
       "request": null,
       "reviewOffered": true,
       "reviewResult": false,
       "server": "tcp://10.0.0.5:2376",
-      "stages": [
-        [
-          {
-            "binary": "docker",
-            "details": [
-              {
-                "label": "Context",
-                "value": "prod"
-              },
-              {
-                "label": "Force",
-                "value": "removes running containers"
-              }
-            ],
-            "effect": "destructive",
-            "raw": "docker --context prod rm -f web",
-            "summary": "Force-remove containers web",
-            "view": {
-              "raw": "docker --context prod rm -f web",
-              "tokens": [
-                {
-                  "kind": "bin",
-                  "part": "head",
-                  "text": "docker"
-                },
-                {
-                  "flag": "context",
-                  "group": 1,
-                  "kind": "flag",
-                  "part": "flag",
-                  "role": "target",
-                  "text": "--context"
-                },
-                {
-                  "group": 1,
-                  "kind": "value",
-                  "part": "flag",
-                  "role": "target",
-                  "text": "prod"
-                },
-                {
-                  "kind": "verb",
-                  "part": "head",
-                  "text": "rm"
-                },
-                {
-                  "flag": "force",
-                  "group": 2,
-                  "kind": "flag",
-                  "note": "Removes running containers without stopping them first.",
-                  "part": "flag",
-                  "role": "behaviour",
-                  "text": "-f"
-                },
-                {
-                  "kind": "arg",
-                  "part": "head",
-                  "text": "web"
-                }
-              ]
+      "stage": {
+        "binary": "docker",
+        "raw": "docker --context prod rm -f web",
+        "view": {
+          "raw": "docker --context prod rm -f web",
+          "tokens": [
+            {
+              "kind": "bin",
+              "part": "head",
+              "text": "docker"
+            },
+            {
+              "flag": "context",
+              "group": 1,
+              "kind": "flag",
+              "part": "flag",
+              "role": "target",
+              "text": "--context"
+            },
+            {
+              "group": 1,
+              "kind": "value",
+              "part": "flag",
+              "role": "target",
+              "text": "prod"
+            },
+            {
+              "kind": "verb",
+              "part": "head",
+              "text": "rm"
+            },
+            {
+              "flag": "force",
+              "group": 2,
+              "kind": "flag",
+              "note": "Removes running containers without stopping them first.",
+              "part": "flag",
+              "role": "behaviour",
+              "text": "-f"
+            },
+            {
+              "kind": "arg",
+              "part": "head",
+              "text": "web"
             }
-          }
-        ]
-      ],
-      "summary": "Force-remove containers web"
+          ]
+        }
+      }
     },
     "reason": "permission",
     "target": {
@@ -456,148 +438,122 @@
       "task": ""
     },
     "payload": {
-      "context": "colima",
       "declared": "write",
       "effect": "write",
+      "facts": [],
       "notes": [],
       "outside": false,
       "raw": "",
-      "repo": "",
       "request": null,
       "reviewOffered": true,
       "reviewResult": false,
       "server": "unix:///tmp/colima.sock",
-      "stages": [
-        [
-          {
-            "binary": "docker",
-            "details": [
-              {
-                "label": "Context",
-                "value": "colima"
-              },
-              {
-                "label": "Image",
-                "value": "alpine"
-              },
-              {
-                "label": "Runs",
-                "value": "ls /data"
-              },
-              {
-                "label": "Mounts",
-                "value": "./data -> /data (ro)"
-              }
-            ],
-            "effect": "write",
-            "raw": "docker --context colima run --rm -v ./data:/data:ro alpine ls /data",
-            "summary": "Run alpine ls /data",
-            "view": {
-              "raw": "docker --context colima run --rm -v ./data:/data:ro alpine ls /data",
-              "tokens": [
-                {
-                  "kind": "bin",
-                  "part": "head",
-                  "text": "docker"
-                },
-                {
-                  "flag": "context",
-                  "group": 1,
-                  "kind": "flag",
-                  "part": "flag",
-                  "role": "target",
-                  "text": "--context"
-                },
-                {
-                  "group": 1,
-                  "kind": "value",
-                  "part": "flag",
-                  "role": "target",
-                  "text": "colima"
-                },
-                {
-                  "kind": "verb",
-                  "part": "head",
-                  "text": "run"
-                },
-                {
-                  "flag": "rm",
-                  "group": 2,
-                  "kind": "flag",
-                  "note": "Container is deleted on exit; its filesystem is lost.",
-                  "part": "flag",
-                  "role": "behaviour",
-                  "text": "--rm"
-                },
-                {
-                  "flag": "volume",
-                  "group": 3,
-                  "kind": "flag",
-                  "note": "Host path mounted read-only.",
-                  "part": "flag",
-                  "role": "behaviour",
-                  "text": "-v"
-                },
-                {
-                  "group": 3,
-                  "kind": "path",
-                  "part": "flag",
-                  "role": "behaviour",
-                  "text": "./data"
-                },
-                {
-                  "group": 3,
-                  "join": true,
-                  "kind": "sep",
-                  "part": "flag",
-                  "role": "behaviour",
-                  "text": ":"
-                },
-                {
-                  "group": 3,
-                  "join": true,
-                  "kind": "path",
-                  "part": "flag",
-                  "role": "behaviour",
-                  "text": "/data"
-                },
-                {
-                  "group": 3,
-                  "join": true,
-                  "kind": "sep",
-                  "part": "flag",
-                  "role": "behaviour",
-                  "text": ":"
-                },
-                {
-                  "group": 3,
-                  "join": true,
-                  "kind": "value",
-                  "part": "flag",
-                  "role": "behaviour",
-                  "text": "ro"
-                },
-                {
-                  "kind": "arg",
-                  "part": "tail",
-                  "text": "alpine"
-                },
-                {
-                  "kind": "cmd",
-                  "part": "tail",
-                  "text": "ls"
-                },
-                {
-                  "kind": "cmd",
-                  "part": "tail",
-                  "text": "/data"
-                }
-              ]
+      "stage": {
+        "binary": "docker",
+        "raw": "docker --context colima run --rm -v ./data:/data:ro alpine ls /data",
+        "view": {
+          "raw": "docker --context colima run --rm -v ./data:/data:ro alpine ls /data",
+          "tokens": [
+            {
+              "kind": "bin",
+              "part": "head",
+              "text": "docker"
+            },
+            {
+              "flag": "context",
+              "group": 1,
+              "kind": "flag",
+              "part": "flag",
+              "role": "target",
+              "text": "--context"
+            },
+            {
+              "group": 1,
+              "kind": "value",
+              "part": "flag",
+              "role": "target",
+              "text": "colima"
+            },
+            {
+              "kind": "verb",
+              "part": "head",
+              "text": "run"
+            },
+            {
+              "flag": "rm",
+              "group": 2,
+              "kind": "flag",
+              "note": "Container is deleted on exit; its filesystem is lost.",
+              "part": "flag",
+              "role": "behaviour",
+              "text": "--rm"
+            },
+            {
+              "flag": "volume",
+              "group": 3,
+              "kind": "flag",
+              "note": "Host path mounted read-only.",
+              "part": "flag",
+              "role": "behaviour",
+              "text": "-v"
+            },
+            {
+              "group": 3,
+              "kind": "path",
+              "part": "flag",
+              "role": "behaviour",
+              "text": "./data"
+            },
+            {
+              "group": 3,
+              "join": true,
+              "kind": "sep",
+              "part": "flag",
+              "role": "behaviour",
+              "text": ":"
+            },
+            {
+              "group": 3,
+              "join": true,
+              "kind": "path",
+              "part": "flag",
+              "role": "behaviour",
+              "text": "/data"
+            },
+            {
+              "group": 3,
+              "join": true,
+              "kind": "sep",
+              "part": "flag",
+              "role": "behaviour",
+              "text": ":"
+            },
+            {
+              "group": 3,
+              "join": true,
+              "kind": "value",
+              "part": "flag",
+              "role": "behaviour",
+              "text": "ro"
+            },
+            {
+              "kind": "arg",
+              "part": "tail",
+              "text": "alpine"
+            },
+            {
+              "kind": "cmd",
+              "part": "tail",
+              "text": "ls"
+            },
+            {
+              "kind": "cmd",
+              "part": "tail",
+              "text": "/data"
             }
-          }
-        ]
-      ],
-      "summary": "Run alpine ls /data"
+          ]
+        }
+      }
     },
     "reason": "permission",
     "target": {
@@ -630,82 +586,56 @@
       "task": ""
     },
     "payload": {
-      "context": "",
       "declared": "destructive",
       "effect": "destructive",
+      "facts": [],
       "notes": [],
       "outside": false,
       "raw": "",
-      "repo": "acme/api",
       "request": null,
       "reviewOffered": true,
       "reviewResult": false,
       "server": "github.com",
-      "stages": [
-        [
-          {
-            "binary": "gh",
-            "details": [
-              {
-                "label": "Method",
-                "value": "DELETE"
-              },
-              {
-                "label": "Endpoint",
-                "value": "repos/acme/api/git/refs/heads/x"
-              },
-              {
-                "label": "Host",
-                "value": "github.com"
-              },
-              {
-                "label": "Repository",
-                "value": "acme/api"
-              }
-            ],
-            "effect": "destructive",
-            "raw": "gh api -X DELETE repos/acme/api/git/refs/heads/x",
-            "summary": "API DELETE repos/acme/api/git/refs/heads/x",
-            "view": {
-              "raw": "gh api -X DELETE repos/acme/api/git/refs/heads/x",
-              "tokens": [
-                {
-                  "kind": "bin",
-                  "part": "head",
-                  "text": "gh"
-                },
-                {
-                  "kind": "verb",
-                  "part": "head",
-                  "text": "api"
-                },
-                {
-                  "flag": "method",
-                  "group": 1,
-                  "kind": "flag",
-                  "note": "Sends a DELETE.",
-                  "part": "flag",
-                  "role": "behaviour",
-                  "text": "-X"
-                },
-                {
-                  "group": 1,
-                  "kind": "value",
-                  "part": "flag",
-                  "role": "behaviour",
-                  "text": "DELETE"
-                },
-                {
-                  "kind": "arg",
-                  "part": "head",
-                  "text": "repos/acme/api/git/refs/heads/x"
-                }
-              ]
+      "stage": {
+        "binary": "gh",
+        "raw": "gh api -X DELETE repos/acme/api/git/refs/heads/x",
+        "view": {
+          "raw": "gh api -X DELETE repos/acme/api/git/refs/heads/x",
+          "tokens": [
+            {
+              "kind": "bin",
+              "part": "head",
+              "text": "gh"
+            },
+            {
+              "kind": "verb",
+              "part": "head",
+              "text": "api"
+            },
+            {
+              "flag": "method",
+              "group": 1,
+              "kind": "flag",
+              "note": "Sends a DELETE.",
+              "part": "flag",
+              "role": "behaviour",
+              "text": "-X"
+            },
+            {
+              "group": 1,
+              "kind": "value",
+              "part": "flag",
+              "role": "behaviour",
+              "text": "DELETE"
+            },
+            {
+              "kind": "arg",
+              "part": "head",
+              "text": "repos/acme/api/git/refs/heads/x"
             }
-          }
-        ]
-      ],
-      "summary": "API DELETE repos/acme/api/git/refs/heads/x"
+          ]
+        }
+      }
     },
     "reason": "permission",
     "target": {
@@ -735,91 +665,69 @@
       "task": ""
     },
     "payload": {
-      "context": "",
       "declared": "destructive",
       "effect": "destructive",
+      "facts": [],
       "notes": [],
       "outside": false,
       "raw": "",
-      "repo": "acme/api",
       "request": null,
       "reviewOffered": true,
       "reviewResult": false,
       "server": "github.com",
-      "stages": [
-        [
-          {
-            "binary": "gh",
-            "details": [
-              {
-                "label": "Repository",
-                "value": "acme/api"
-              },
-              {
-                "label": "Host",
-                "value": "github.com"
-              },
-              {
-                "label": "Method",
-                "value": "squash"
-              }
-            ],
-            "effect": "destructive",
-            "raw": "gh pr merge 12 --squash -R acme/api",
-            "summary": "Merge pull request 12 (squash)",
-            "view": {
-              "raw": "gh pr merge 12 --squash -R acme/api",
-              "tokens": [
-                {
-                  "kind": "bin",
-                  "part": "head",
-                  "text": "gh"
-                },
-                {
-                  "kind": "verb",
-                  "part": "head",
-                  "text": "pr"
-                },
-                {
-                  "kind": "verb",
-                  "part": "head",
-                  "text": "merge"
-                },
-                {
-                  "kind": "arg",
-                  "part": "head",
-                  "text": "12"
-                },
-                {
-                  "flag": "squash",
-                  "group": 1,
-                  "kind": "flag",
-                  "note": "All commits become one commit on the base branch.",
-                  "part": "flag",
-                  "role": "behaviour",
-                  "text": "--squash"
-                },
-                {
-                  "flag": "repo",
-                  "group": 2,
-                  "kind": "flag",
-                  "part": "flag",
-                  "role": "target",
-                  "text": "-R"
-                },
-                {
-                  "group": 2,
-                  "kind": "value",
-                  "part": "flag",
-                  "role": "target",
-                  "text": "acme/api"
-                }
-              ]
+      "stage": {
+        "binary": "gh",
+        "raw": "gh pr merge 12 --squash -R acme/api",
+        "view": {
+          "raw": "gh pr merge 12 --squash -R acme/api",
+          "tokens": [
+            {
+              "kind": "bin",
+              "part": "head",
+              "text": "gh"
+            },
+            {
+              "kind": "verb",
+              "part": "head",
+              "text": "pr"
+            },
+            {
+              "kind": "verb",
+              "part": "head",
+              "text": "merge"
+            },
+            {
+              "kind": "arg",
+              "part": "head",
+              "text": "12"
+            },
+            {
+              "flag": "squash",
+              "group": 1,
+              "kind": "flag",
+              "note": "All commits become one commit on the base branch.",
+              "part": "flag",
+              "role": "behaviour",
+              "text": "--squash"
+            },
+            {
+              "flag": "repo",
+              "group": 2,
+              "kind": "flag",
+              "part": "flag",
+              "role": "target",
+              "text": "-R"
+            },
+            {
+              "group": 2,
+              "kind": "value",
+              "part": "flag",
+              "role": "target",
+              "text": "acme/api"
             }
-          }
-        ]
-      ],
-      "summary": "Merge pull request 12 (squash)"
+          ]
+        }
+      }
     },
     "reason": "permission",
     "target": {

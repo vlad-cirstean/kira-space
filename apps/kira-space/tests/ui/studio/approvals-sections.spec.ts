@@ -106,9 +106,7 @@ test('an opened stored row puts its field in the same column', async ({ relaunch
   near(await right(storedField), await right(needField), 'stored field right');
 });
 
-test('curl card: stage, kept, request, values, select boxes in order, 8px apart', async ({
-  relaunch,
-}) => {
+test('curl card: kept, request, values, select boxes in order, 8px apart', async ({ relaunch }) => {
   const base = userValue('needed');
   const payload = structuredClone(base.payload) as {
     select: string;
@@ -124,7 +122,6 @@ test('curl card: stage, kept, request, values, select boxes in order, 8px apart'
   const c = card(page, it);
   await expect(c.locator(t('exec-approval-box-select'))).toBeVisible();
   expect(await boxIds(c)).toEqual([
-    'exec-approval-box-stage',
     'exec-approval-box-kept',
     'exec-approval-box-request',
     'exec-approval-box-inputs',
@@ -150,9 +147,7 @@ test('curl card: stage, kept, request, values, select boxes in order, 8px apart'
   }
 });
 
-test('curl card with no kept or values has the stage and request boxes only', async ({
-  relaunch,
-}) => {
+test('curl card with no kept or values has the request box only', async ({ relaunch }) => {
   const it = liveItem(userValue('needed'));
   const payload = structuredClone(it.payload) as {
     request: { kept: unknown[]; inputs: unknown[] };
@@ -163,10 +158,7 @@ test('curl card with no kept or values has the stage and request boxes only', as
   const { window: page } = await relaunch({ control: [] });
   await pushApprovals(page, [plain]);
   await expect(card(page, plain).locator(t('exec-approval-box-request'))).toBeVisible();
-  expect(await boxIds(card(page, plain))).toEqual([
-    'exec-approval-box-stage',
-    'exec-approval-box-request',
-  ]);
+  expect(await boxIds(card(page, plain))).toEqual(['exec-approval-box-request']);
 });
 
 test('DB query: kept, statement with parameters, result script boxes', async ({ relaunch }) => {
@@ -192,7 +184,7 @@ test('DB query: kept, statement with parameters, result script boxes', async ({ 
   ).toBeVisible();
 });
 
-test('kubectl read: stage and select boxes', async ({ relaunch }) => {
+test('kubectl read: command and select boxes', async ({ relaunch }) => {
   const it = liveItem(
     contract<ApprovalItem[]>(KUBE, 'ApprovalsService.List#list')[0] as ApprovalItem,
   );
@@ -200,7 +192,7 @@ test('kubectl read: stage and select boxes', async ({ relaunch }) => {
   await pushApprovals(page, [it]);
   const c = card(page, it);
   await expect(c.locator(t('exec-approval-box-select'))).toBeVisible();
-  expect(await boxIds(c)).toEqual(['exec-approval-box-stage', 'exec-approval-box-select']);
+  expect(await boxIds(c)).toEqual(['exec-approval-box-command', 'exec-approval-box-select']);
 });
 
 test('exec review: result box first, request box last', async ({ relaunch }) => {

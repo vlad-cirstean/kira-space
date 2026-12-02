@@ -18,13 +18,12 @@
         "task": ""
       },
       "payload": {
-        "context": "",
         "declared": "read",
         "effect": "read",
+        "facts": [],
         "notes": [],
         "outside": false,
         "raw": "",
-        "repo": "",
         "request": {
           "auth": null,
           "body": null,
@@ -58,67 +57,40 @@
         "reviewOffered": true,
         "reviewResult": false,
         "server": "",
-        "stages": [
-          [
-            {
-              "binary": "curl",
-              "details": [
-                {
-                  "label": "Method",
-                  "value": "GET"
-                },
-                {
-                  "label": "Host",
-                  "value": "127.0.0.1:<port>"
-                }
-              ],
-              "effect": "read",
-              "raw": "curl -X GET --url 'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'",
-              "summary": "GET 127.0.0.1:<port>",
-              "view": {
-                "raw": "curl -X GET --url 'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'",
-                "tokens": [
-                  {
-                    "kind": "bin",
-                    "part": "head",
-                    "text": "curl"
-                  },
-                  {
-                    "flag": "request",
-                    "group": 1,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "-X"
-                  },
-                  {
-                    "group": 1,
-                    "kind": "value",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "GET"
-                  },
-                  {
-                    "flag": "url",
-                    "group": 2,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "--url"
-                  },
-                  {
-                    "group": 2,
-                    "kind": "value",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'"
-                  }
-                ]
+        "stage": {
+          "binary": "curl",
+          "raw": "curl -X GET 'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'",
+          "view": {
+            "raw": "curl -X GET 'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'",
+            "tokens": [
+              {
+                "kind": "bin",
+                "part": "head",
+                "text": "curl"
+              },
+              {
+                "flag": "request",
+                "group": 1,
+                "kind": "flag",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "-X"
+              },
+              {
+                "group": 1,
+                "kind": "value",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "GET"
+              },
+              {
+                "kind": "arg",
+                "part": "head",
+                "text": "'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'"
               }
-            }
-          ]
-        ],
-        "summary": "GET 127.0.0.1:<port>"
+            ]
+          }
+        }
       },
       "reason": "permission",
       "target": {
@@ -149,13 +121,12 @@
         "task": ""
       },
       "payload": {
-        "context": "",
         "declared": "read",
         "effect": "read",
+        "facts": [],
         "notes": [],
         "outside": false,
         "raw": "",
-        "repo": "",
         "request": {
           "auth": null,
           "body": null,
@@ -189,67 +160,40 @@
         "reviewOffered": true,
         "reviewResult": true,
         "server": "",
-        "stages": [
-          [
-            {
-              "binary": "curl",
-              "details": [
-                {
-                  "label": "Method",
-                  "value": "GET"
-                },
-                {
-                  "label": "Host",
-                  "value": "127.0.0.1:<port>"
-                }
-              ],
-              "effect": "read",
-              "raw": "curl -X GET --url 'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'",
-              "summary": "GET 127.0.0.1:<port>",
-              "view": {
-                "raw": "curl -X GET --url 'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'",
-                "tokens": [
-                  {
-                    "kind": "bin",
-                    "part": "head",
-                    "text": "curl"
-                  },
-                  {
-                    "flag": "request",
-                    "group": 1,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "-X"
-                  },
-                  {
-                    "group": 1,
-                    "kind": "value",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "GET"
-                  },
-                  {
-                    "flag": "url",
-                    "group": 2,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "--url"
-                  },
-                  {
-                    "group": 2,
-                    "kind": "value",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'"
-                  }
-                ]
+        "stage": {
+          "binary": "curl",
+          "raw": "curl -X GET 'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'",
+          "view": {
+            "raw": "curl -X GET 'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'",
+            "tokens": [
+              {
+                "kind": "bin",
+                "part": "head",
+                "text": "curl"
+              },
+              {
+                "flag": "request",
+                "group": 1,
+                "kind": "flag",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "-X"
+              },
+              {
+                "group": 1,
+                "kind": "value",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "GET"
+              },
+              {
+                "kind": "arg",
+                "part": "head",
+                "text": "'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'"
               }
-            }
-          ]
-        ],
-        "summary": "GET 127.0.0.1:<port>"
+            ]
+          }
+        }
       },
       "reason": "permission",
       "target": {
@@ -280,13 +224,12 @@
         "task": ""
       },
       "payload": {
-        "context": "",
         "declared": "write",
         "effect": "write",
+        "facts": [],
         "notes": [],
         "outside": false,
         "raw": "",
-        "repo": "",
         "request": {
           "auth": null,
           "body": {
@@ -316,82 +259,55 @@
         "reviewOffered": true,
         "reviewResult": false,
         "server": "",
-        "stages": [
-          [
-            {
-              "binary": "curl",
-              "details": [
-                {
-                  "label": "Method",
-                  "value": "POST"
-                },
-                {
-                  "label": "Host",
-                  "value": "127.0.0.1:<port>"
-                }
-              ],
-              "effect": "write",
-              "raw": "curl -X POST --url http://127.0.0.1:<port>/echo --data '{\"a\":1}'",
-              "summary": "POST 127.0.0.1:<port>",
-              "view": {
-                "raw": "curl -X POST --url http://127.0.0.1:<port>/echo --data '{\"a\":1}'",
-                "tokens": [
-                  {
-                    "kind": "bin",
-                    "part": "head",
-                    "text": "curl"
-                  },
-                  {
-                    "flag": "request",
-                    "group": 1,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "-X"
-                  },
-                  {
-                    "group": 1,
-                    "kind": "value",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "POST"
-                  },
-                  {
-                    "flag": "url",
-                    "group": 2,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "--url"
-                  },
-                  {
-                    "group": 2,
-                    "kind": "value",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "http://127.0.0.1:<port>/echo"
-                  },
-                  {
-                    "flag": "data",
-                    "group": 3,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "--data"
-                  },
-                  {
-                    "group": 3,
-                    "kind": "body",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "'{\"a\":1}'"
-                  }
-                ]
+        "stage": {
+          "binary": "curl",
+          "raw": "curl -X POST http://127.0.0.1:<port>/echo --data '{\"a\":1}'",
+          "view": {
+            "raw": "curl -X POST http://127.0.0.1:<port>/echo --data '{\"a\":1}'",
+            "tokens": [
+              {
+                "kind": "bin",
+                "part": "head",
+                "text": "curl"
+              },
+              {
+                "flag": "request",
+                "group": 1,
+                "kind": "flag",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "-X"
+              },
+              {
+                "group": 1,
+                "kind": "value",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "POST"
+              },
+              {
+                "kind": "arg",
+                "part": "head",
+                "text": "http://127.0.0.1:<port>/echo"
+              },
+              {
+                "flag": "data",
+                "group": 2,
+                "kind": "flag",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "--data"
+              },
+              {
+                "group": 2,
+                "kind": "body",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "'{\"a\":1}'"
               }
-            }
-          ]
-        ],
-        "summary": "POST 127.0.0.1:<port>"
+            ]
+          }
+        }
       },
       "reason": "permission",
       "target": {
@@ -422,7 +338,6 @@
       },
       "payload": {
         "bytes": 725,
-        "context": "",
         "effect": "write",
         "exitCode": null,
         "isError": false,
@@ -458,7 +373,6 @@
           "url": "http://127.0.0.1:<port>/echo"
         },
         "server": "",
-        "summary": "POST 127.0.0.1:<port>",
         "tool": "curl",
         "view": null
       },
@@ -491,13 +405,12 @@
         "task": ""
       },
       "payload": {
-        "context": "",
         "declared": "write",
         "effect": "write",
+        "facts": [],
         "notes": [],
         "outside": false,
         "raw": "",
-        "repo": "",
         "request": {
           "auth": null,
           "body": {
@@ -527,82 +440,55 @@
         "reviewOffered": true,
         "reviewResult": true,
         "server": "",
-        "stages": [
-          [
-            {
-              "binary": "curl",
-              "details": [
-                {
-                  "label": "Method",
-                  "value": "POST"
-                },
-                {
-                  "label": "Host",
-                  "value": "127.0.0.1:<port>"
-                }
-              ],
-              "effect": "write",
-              "raw": "curl -X POST --url http://127.0.0.1:<port>/echo --data '{\"a\":1}'",
-              "summary": "POST 127.0.0.1:<port>",
-              "view": {
-                "raw": "curl -X POST --url http://127.0.0.1:<port>/echo --data '{\"a\":1}'",
-                "tokens": [
-                  {
-                    "kind": "bin",
-                    "part": "head",
-                    "text": "curl"
-                  },
-                  {
-                    "flag": "request",
-                    "group": 1,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "-X"
-                  },
-                  {
-                    "group": 1,
-                    "kind": "value",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "POST"
-                  },
-                  {
-                    "flag": "url",
-                    "group": 2,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "--url"
-                  },
-                  {
-                    "group": 2,
-                    "kind": "value",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "http://127.0.0.1:<port>/echo"
-                  },
-                  {
-                    "flag": "data",
-                    "group": 3,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "--data"
-                  },
-                  {
-                    "group": 3,
-                    "kind": "body",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "'{\"a\":1}'"
-                  }
-                ]
+        "stage": {
+          "binary": "curl",
+          "raw": "curl -X POST http://127.0.0.1:<port>/echo --data '{\"a\":1}'",
+          "view": {
+            "raw": "curl -X POST http://127.0.0.1:<port>/echo --data '{\"a\":1}'",
+            "tokens": [
+              {
+                "kind": "bin",
+                "part": "head",
+                "text": "curl"
+              },
+              {
+                "flag": "request",
+                "group": 1,
+                "kind": "flag",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "-X"
+              },
+              {
+                "group": 1,
+                "kind": "value",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "POST"
+              },
+              {
+                "kind": "arg",
+                "part": "head",
+                "text": "http://127.0.0.1:<port>/echo"
+              },
+              {
+                "flag": "data",
+                "group": 2,
+                "kind": "flag",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "--data"
+              },
+              {
+                "group": 2,
+                "kind": "body",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "'{\"a\":1}'"
               }
-            }
-          ]
-        ],
-        "summary": "POST 127.0.0.1:<port>"
+            ]
+          }
+        }
       },
       "reason": "permission",
       "target": {

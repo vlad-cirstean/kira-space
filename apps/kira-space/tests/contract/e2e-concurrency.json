@@ -18,13 +18,12 @@
         "task": ""
       },
       "payload": {
-        "context": "",
         "declared": "write",
         "effect": "write",
+        "facts": [],
         "notes": [],
         "outside": false,
         "raw": "",
-        "repo": "",
         "request": {
           "auth": null,
           "body": {
@@ -90,132 +89,101 @@
         "reviewOffered": true,
         "reviewResult": false,
         "server": "",
-        "stages": [
-          [
-            {
-              "binary": "curl",
-              "details": [
-                {
-                  "label": "Method",
-                  "value": "POST"
-                },
-                {
-                  "label": "Host",
-                  "value": "127.0.0.1:<port>"
-                },
-                {
-                  "label": "Headers",
-                  "value": "Content-Type"
-                }
-              ],
-              "effect": "write",
-              "raw": "curl -X POST --url http://127.0.0.1:<port>/echo -H 'Content-Type: application/json' --data '{\"m\": \"m1\", \"ids\": {{plain.ids}}}'",
-              "summary": "POST 127.0.0.1:<port>",
-              "view": {
-                "raw": "curl -X POST --url http://127.0.0.1:<port>/echo -H 'Content-Type: application/json' --data '{\"m\": \"m1\", \"ids\": {{plain.ids}}}'",
-                "tokens": [
-                  {
-                    "kind": "bin",
-                    "part": "head",
-                    "text": "curl"
-                  },
-                  {
-                    "flag": "request",
-                    "group": 1,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "-X"
-                  },
-                  {
-                    "group": 1,
-                    "kind": "value",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "POST"
-                  },
-                  {
-                    "flag": "url",
-                    "group": 2,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "--url"
-                  },
-                  {
-                    "group": 2,
-                    "kind": "value",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "http://127.0.0.1:<port>/echo"
-                  },
-                  {
-                    "flag": "header",
-                    "group": 3,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "-H"
-                  },
-                  {
-                    "group": 3,
-                    "kind": "sep",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "'"
-                  },
-                  {
-                    "group": 3,
-                    "join": true,
-                    "kind": "arg",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "Content-Type"
-                  },
-                  {
-                    "group": 3,
-                    "join": true,
-                    "kind": "sep",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": ":"
-                  },
-                  {
-                    "group": 3,
-                    "kind": "value",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "application/json"
-                  },
-                  {
-                    "group": 3,
-                    "join": true,
-                    "kind": "sep",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "'"
-                  },
-                  {
-                    "flag": "data",
-                    "group": 4,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "--data"
-                  },
-                  {
-                    "group": 4,
-                    "kind": "body",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "'{\"m\": \"m1\", \"ids\": {{plain.ids}}}'"
-                  }
-                ]
+        "stage": {
+          "binary": "curl",
+          "raw": "curl -X POST http://127.0.0.1:<port>/echo -H 'Content-Type: application/json' --data '{\"m\": \"m1\", \"ids\": {{plain.ids}}}'",
+          "view": {
+            "raw": "curl -X POST http://127.0.0.1:<port>/echo -H 'Content-Type: application/json' --data '{\"m\": \"m1\", \"ids\": {{plain.ids}}}'",
+            "tokens": [
+              {
+                "kind": "bin",
+                "part": "head",
+                "text": "curl"
+              },
+              {
+                "flag": "request",
+                "group": 1,
+                "kind": "flag",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "-X"
+              },
+              {
+                "group": 1,
+                "kind": "value",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "POST"
+              },
+              {
+                "kind": "arg",
+                "part": "head",
+                "text": "http://127.0.0.1:<port>/echo"
+              },
+              {
+                "flag": "header",
+                "group": 2,
+                "kind": "flag",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "-H"
+              },
+              {
+                "group": 2,
+                "kind": "sep",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "'"
+              },
+              {
+                "group": 2,
+                "join": true,
+                "kind": "arg",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "Content-Type"
+              },
+              {
+                "group": 2,
+                "join": true,
+                "kind": "sep",
+                "part": "flag",
+                "role": "behaviour",
+                "text": ":"
+              },
+              {
+                "group": 2,
+                "kind": "value",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "application/json"
+              },
+              {
+                "group": 2,
+                "join": true,
+                "kind": "sep",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "'"
+              },
+              {
+                "flag": "data",
+                "group": 3,
+                "kind": "flag",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "--data"
+              },
+              {
+                "group": 3,
+                "kind": "body",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "'{\"m\": \"m1\", \"ids\": {{plain.ids}}}'"
               }
-            }
-          ]
-        ],
-        "summary": "POST 127.0.0.1:<port>"
+            ]
+          }
+        }
       },
       "reason": "permission",
       "target": {
@@ -364,13 +332,12 @@
         "task": ""
       },
       "payload": {
-        "context": "",
         "declared": "read",
         "effect": "read",
+        "facts": [],
         "notes": [],
         "outside": false,
         "raw": "",
-        "repo": "",
         "request": {
           "auth": null,
           "body": null,
@@ -455,99 +422,64 @@
         "reviewOffered": true,
         "reviewResult": false,
         "server": "",
-        "stages": [
-          [
-            {
-              "binary": "curl",
-              "details": [
-                {
-                  "label": "Method",
-                  "value": "GET"
-                },
-                {
-                  "label": "Host",
-                  "value": "{{base_url}}"
-                }
-              ],
-              "effect": "read",
-              "raw": "curl -X GET --url '{{base_url}}/echo?m=m4&k={{secret.apikey}}'",
-              "summary": "GET {{base_url}}",
-              "view": {
-                "raw": "curl -X GET --url '{{base_url}}/echo?m=m4&k={{secret.apikey}}'",
-                "tokens": [
-                  {
-                    "kind": "bin",
-                    "part": "head",
-                    "text": "curl"
-                  },
-                  {
-                    "flag": "request",
-                    "group": 1,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "-X"
-                  },
-                  {
-                    "group": 1,
-                    "kind": "value",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "GET"
-                  },
-                  {
-                    "flag": "url",
-                    "group": 2,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "--url"
-                  },
-                  {
-                    "group": 2,
-                    "kind": "sep",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "'"
-                  },
-                  {
-                    "group": 2,
-                    "join": true,
-                    "kind": "var",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "{{base_url}}"
-                  },
-                  {
-                    "group": 2,
-                    "join": true,
-                    "kind": "value",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "/echo?m=m4&k="
-                  },
-                  {
-                    "group": 2,
-                    "join": true,
-                    "kind": "var",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "{{secret.apikey}}"
-                  },
-                  {
-                    "group": 2,
-                    "join": true,
-                    "kind": "sep",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "'"
-                  }
-                ]
+        "stage": {
+          "binary": "curl",
+          "raw": "curl -X GET '{{base_url}}/echo?m=m4&k={{secret.apikey}}'",
+          "view": {
+            "raw": "curl -X GET '{{base_url}}/echo?m=m4&k={{secret.apikey}}'",
+            "tokens": [
+              {
+                "kind": "bin",
+                "part": "head",
+                "text": "curl"
+              },
+              {
+                "flag": "request",
+                "group": 1,
+                "kind": "flag",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "-X"
+              },
+              {
+                "group": 1,
+                "kind": "value",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "GET"
+              },
+              {
+                "kind": "sep",
+                "part": "head",
+                "text": "'"
+              },
+              {
+                "join": true,
+                "kind": "var",
+                "part": "head",
+                "text": "{{base_url}}"
+              },
+              {
+                "join": true,
+                "kind": "arg",
+                "part": "head",
+                "text": "/echo?m=m4&k="
+              },
+              {
+                "join": true,
+                "kind": "var",
+                "part": "head",
+                "text": "{{secret.apikey}}"
+              },
+              {
+                "join": true,
+                "kind": "sep",
+                "part": "head",
+                "text": "'"
               }
-            }
-          ]
-        ],
-        "summary": "GET {{base_url}}"
+            ]
+          }
+        }
       },
       "reason": "permission",
       "target": {
@@ -621,13 +553,12 @@
         "task": ""
       },
       "payload": {
-        "context": "",
         "declared": "write",
         "effect": "write",
+        "facts": [],
         "notes": [],
         "outside": false,
         "raw": "",
-        "repo": "",
         "request": {
           "auth": null,
           "body": {
@@ -693,132 +624,101 @@
         "reviewOffered": true,
         "reviewResult": false,
         "server": "",
-        "stages": [
-          [
-            {
-              "binary": "curl",
-              "details": [
-                {
-                  "label": "Method",
-                  "value": "POST"
-                },
-                {
-                  "label": "Host",
-                  "value": "127.0.0.1:<port>"
-                },
-                {
-                  "label": "Headers",
-                  "value": "Content-Type"
-                }
-              ],
-              "effect": "write",
-              "raw": "curl -X POST --url http://127.0.0.1:<port>/echo -H 'Content-Type: application/json' --data '{\"m\": \"m1\", \"ids\": {{plain.ids}}}'",
-              "summary": "POST 127.0.0.1:<port>",
-              "view": {
-                "raw": "curl -X POST --url http://127.0.0.1:<port>/echo -H 'Content-Type: application/json' --data '{\"m\": \"m1\", \"ids\": {{plain.ids}}}'",
-                "tokens": [
-                  {
-                    "kind": "bin",
-                    "part": "head",
-                    "text": "curl"
-                  },
-                  {
-                    "flag": "request",
-                    "group": 1,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "-X"
-                  },
-                  {
-                    "group": 1,
-                    "kind": "value",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "POST"
-                  },
-                  {
-                    "flag": "url",
-                    "group": 2,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "--url"
-                  },
-                  {
-                    "group": 2,
-                    "kind": "value",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "http://127.0.0.1:<port>/echo"
-                  },
-                  {
-                    "flag": "header",
-                    "group": 3,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "-H"
-                  },
-                  {
-                    "group": 3,
-                    "kind": "sep",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "'"
-                  },
-                  {
-                    "group": 3,
-                    "join": true,
-                    "kind": "arg",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "Content-Type"
-                  },
-                  {
-                    "group": 3,
-                    "join": true,
-                    "kind": "sep",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": ":"
-                  },
-                  {
-                    "group": 3,
-                    "kind": "value",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "application/json"
-                  },
-                  {
-                    "group": 3,
-                    "join": true,
-                    "kind": "sep",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "'"
-                  },
-                  {
-                    "flag": "data",
-                    "group": 4,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "--data"
-                  },
-                  {
-                    "group": 4,
-                    "kind": "body",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "'{\"m\": \"m1\", \"ids\": {{plain.ids}}}'"
-                  }
-                ]
+        "stage": {
+          "binary": "curl",
+          "raw": "curl -X POST http://127.0.0.1:<port>/echo -H 'Content-Type: application/json' --data '{\"m\": \"m1\", \"ids\": {{plain.ids}}}'",
+          "view": {
+            "raw": "curl -X POST http://127.0.0.1:<port>/echo -H 'Content-Type: application/json' --data '{\"m\": \"m1\", \"ids\": {{plain.ids}}}'",
+            "tokens": [
+              {
+                "kind": "bin",
+                "part": "head",
+                "text": "curl"
+              },
+              {
+                "flag": "request",
+                "group": 1,
+                "kind": "flag",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "-X"
+              },
+              {
+                "group": 1,
+                "kind": "value",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "POST"
+              },
+              {
+                "kind": "arg",
+                "part": "head",
+                "text": "http://127.0.0.1:<port>/echo"
+              },
+              {
+                "flag": "header",
+                "group": 2,
+                "kind": "flag",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "-H"
+              },
+              {
+                "group": 2,
+                "kind": "sep",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "'"
+              },
+              {
+                "group": 2,
+                "join": true,
+                "kind": "arg",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "Content-Type"
+              },
+              {
+                "group": 2,
+                "join": true,
+                "kind": "sep",
+                "part": "flag",
+                "role": "behaviour",
+                "text": ":"
+              },
+              {
+                "group": 2,
+                "kind": "value",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "application/json"
+              },
+              {
+                "group": 2,
+                "join": true,
+                "kind": "sep",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "'"
+              },
+              {
+                "flag": "data",
+                "group": 3,
+                "kind": "flag",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "--data"
+              },
+              {
+                "group": 3,
+                "kind": "body",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "'{\"m\": \"m1\", \"ids\": {{plain.ids}}}'"
               }
-            }
-          ]
-        ],
-        "summary": "POST 127.0.0.1:<port>"
+            ]
+          }
+        }
       },
       "reason": "permission",
       "target": {
@@ -967,13 +867,12 @@
         "task": ""
       },
       "payload": {
-        "context": "",
         "declared": "read",
         "effect": "read",
+        "facts": [],
         "notes": [],
         "outside": false,
         "raw": "",
-        "repo": "",
         "request": {
           "auth": null,
           "body": null,
@@ -1058,99 +957,64 @@
         "reviewOffered": true,
         "reviewResult": false,
         "server": "",
-        "stages": [
-          [
-            {
-              "binary": "curl",
-              "details": [
-                {
-                  "label": "Method",
-                  "value": "GET"
-                },
-                {
-                  "label": "Host",
-                  "value": "{{base_url}}"
-                }
-              ],
-              "effect": "read",
-              "raw": "curl -X GET --url '{{base_url}}/echo?m=m4&k={{secret.apikey}}'",
-              "summary": "GET {{base_url}}",
-              "view": {
-                "raw": "curl -X GET --url '{{base_url}}/echo?m=m4&k={{secret.apikey}}'",
-                "tokens": [
-                  {
-                    "kind": "bin",
-                    "part": "head",
-                    "text": "curl"
-                  },
-                  {
-                    "flag": "request",
-                    "group": 1,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "-X"
-                  },
-                  {
-                    "group": 1,
-                    "kind": "value",
-                    "part": "flag",
-                    "role": "behaviour",
-                    "text": "GET"
-                  },
-                  {
-                    "flag": "url",
-                    "group": 2,
-                    "kind": "flag",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "--url"
-                  },
-                  {
-                    "group": 2,
-                    "kind": "sep",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "'"
-                  },
-                  {
-                    "group": 2,
-                    "join": true,
-                    "kind": "var",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "{{base_url}}"
-                  },
-                  {
-                    "group": 2,
-                    "join": true,
-                    "kind": "value",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "/echo?m=m4&k="
-                  },
-                  {
-                    "group": 2,
-                    "join": true,
-                    "kind": "var",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "{{secret.apikey}}"
-                  },
-                  {
-                    "group": 2,
-                    "join": true,
-                    "kind": "sep",
-                    "part": "flag",
-                    "role": "target",
-                    "text": "'"
-                  }
-                ]
+        "stage": {
+          "binary": "curl",
+          "raw": "curl -X GET '{{base_url}}/echo?m=m4&k={{secret.apikey}}'",
+          "view": {
+            "raw": "curl -X GET '{{base_url}}/echo?m=m4&k={{secret.apikey}}'",
+            "tokens": [
+              {
+                "kind": "bin",
+                "part": "head",
+                "text": "curl"
+              },
+              {
+                "flag": "request",
+                "group": 1,
+                "kind": "flag",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "-X"
+              },
+              {
+                "group": 1,
+                "kind": "value",
+                "part": "flag",
+                "role": "behaviour",
+                "text": "GET"
+              },
+              {
+                "kind": "sep",
+                "part": "head",
+                "text": "'"
+              },
+              {
+                "join": true,
+                "kind": "var",
+                "part": "head",
+                "text": "{{base_url}}"
+              },
+              {
+                "join": true,
+                "kind": "arg",
+                "part": "head",
+                "text": "/echo?m=m4&k="
+              },
+              {
+                "join": true,
+                "kind": "var",
+                "part": "head",
+                "text": "{{secret.apikey}}"
+              },
+              {
+                "join": true,
+                "kind": "sep",
+                "part": "head",
+                "text": "'"
               }
-            }
-          ]
-        ],
-        "summary": "GET {{base_url}}"
+            ]
+          }
+        }
       },
       "reason": "permission",
       "target": {

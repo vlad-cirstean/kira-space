@@ -132,12 +132,12 @@ func TestE2EReviewRequestKubectl(t *testing.T) {
 	h := k.startExecHeldFromQueue(t)
 
 	var cardRaw string
-	var cp struct{ Stages [][]struct{ Raw string } }
+	var cp struct{ Stage *struct{ Raw string } }
 	var hp struct{ View *struct{ Raw string } }
-	if err := json.Unmarshal(card.Item.Payload, &cp); err != nil || len(cp.Stages) == 0 || len(cp.Stages[0]) == 0 {
+	if err := json.Unmarshal(card.Item.Payload, &cp); err != nil || cp.Stage == nil {
 		t.Fatalf("card payload = %s (%v)", card.Item.Payload, err)
 	}
-	cardRaw = cp.Stages[0][0].Raw
+	cardRaw = cp.Stage.Raw
 	if err := json.Unmarshal(h.req.Item.Payload, &hp); err != nil || hp.View == nil {
 		t.Fatalf("held payload = %s (%v)", h.req.Item.Payload, err)
 	}

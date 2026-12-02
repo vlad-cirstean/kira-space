@@ -27,7 +27,7 @@ func sq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 
 // curlCmd is a curl command line: flags are raw fragments (-L, -H 'X: y', --data '{}').
 func curlCmd(method, url string, flags ...string) string {
-	parts := append([]string{"curl", "-X", method, "--url", sq(url)}, flags...)
+	parts := append([]string{"curl", "-X", method, sq(url)}, flags...)
 	return strings.Join(parts, " ")
 }
 
@@ -129,9 +129,7 @@ func execUsersURL(base string) string {
 // execReviewItem is the exec.response payload facts the flow tests read.
 type execReviewItem struct {
 	Tool      string
-	Summary   string
 	Effect    string
-	Context   string
 	View      *struct{ Raw string }
 	IsError   bool
 	Bytes     int
