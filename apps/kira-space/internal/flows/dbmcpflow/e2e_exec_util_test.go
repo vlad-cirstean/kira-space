@@ -51,6 +51,18 @@ func execCurlArgs(envID, command string) map[string]any {
 	return a
 }
 
+// execJSONPost is an exec call that POSTs a JSON body.
+func execJSONPost(envID, url, body string) map[string]any {
+	return execCurlArgs(envID, curlCmd("POST", url, hdr("Content-Type", "application/json"), "--data "+sq(body)))
+}
+
+// execInputGet is an exec call whose URL reads the typed value apikey.
+func execInputGet(envID, url string) map[string]any {
+	args := execCurlArgs(envID, curlCmd("GET", url))
+	args["inputs"] = []string{"apikey"}
+	return args
+}
+
 // setExecTool switches the exec tool on or off as the Settings pane does.
 func (f *fixture) setExecTool(t *testing.T, on bool) {
 	t.Helper()

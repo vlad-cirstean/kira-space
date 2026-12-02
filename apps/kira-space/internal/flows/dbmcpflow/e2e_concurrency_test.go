@@ -34,29 +34,28 @@ type e13Rig struct {
 	promptConn string
 }
 
-// raiseFive starts one call of each kind and waits until all five cards are queued, oldest first: an API card
-// that reads a kept list (A), a write that binds it (B), a held scripted result (A), an API card that asks for a
+// raiseFive starts one call of each kind and waits until all five cards are queued, oldest first: an exec card
+// that reads a kept list (A), a write that binds it (B), a held scripted result (A), an exec card that asks for a
 // typed value (S) and a scripted read on a prompting connection (S).
 func (r e13Rig) raiseFive(t *testing.T) ([]chan callOutcome, []approvals.Item) {
 	t.Helper()
 	f := r.f
 	f.app.W.Kept.ClearAll()
 	f.keep(t, externalScope, "ids", "[1,2]")
-	input := apiArgs(r.envID, "GET", "{{base_url}}/echo?m=m4&k={{secret.apikey}}")
-	input["inputs"] = []string{"apikey"}
+	input := execInputGet(r.envID, "{{base_url}}/echo?m=m4&k={{secret.apikey}}")
 	prompted := withMode(r.promptConn, scriptStmt, "read")
 	prompted["script"] = `return "m5";`
-	calls := []chan callOutcome{callToolAsync(r.a, "api_request", jsonPost(r.envID, r.echo, `{"m": "m1", "ids": {{plain.ids}}}`))}
+	calls := []chan callOutcome{callToolAsync(r.a, "exec", execJSONPost(r.envID, r.echo, `{"m": "m1", "ids": {{plain.ids}}}`))}
 	f.items(t, 1)
 	calls = append(calls, callToolAsync(r.b, "run_query", f.paramsArgs(e13Insert, "write", "ids")))
 	f.items(t, 2)
 	calls = append(calls, callToolAsync(r.a, "run_query", f.queryScriptArgs(scriptStmt, "read", `return "m3";`)))
 	f.items(t, 3)
-	calls = append(calls, callToolAsync(r.s, "api_request", input))
+	calls = append(calls, callToolAsync(r.s, "exec", input))
 	f.items(t, 4)
 	calls = append(calls, callToolAsync(r.s, "run_query", prompted))
 	items := f.items(t, 5)
-	want := []string{approvals.KindAPIRequest, approvals.KindDbQuery, approvals.KindDbResponse, approvals.KindAPIRequest, approvals.KindDbQuery}
+	want := []string{approvals.KindExecRun, approvals.KindDbQuery, approvals.KindDbResponse, approvals.KindExecRun, approvals.KindDbQuery}
 	var got []string
 	for _, it := range items {
 		got = append(got, it.Kind)
@@ -70,11 +69,11 @@ func (r e13Rig) raiseFive(t *testing.T) ([]chan callOutcome, []approvals.Item) {
 func TestE2EConcurrency(t *testing.T) {
 	captureLog(t)
 	f := newFixture(t, flowharness.WithDbMcpLimits(fakeRowsLimit{}, fakeTimeLimit{}))
-	srv, a, envID := f.apiSetup(t, "127.0.0.1", false)
+	srv, a, envID := f.execSetup(t, "127.0.0.1", false)
 	s, _ := f.studioSession(t, "e13-s")
 	r := e13Rig{f: f, a: a, b: f.externalSession(t), s: s, envID: envID, echo: srv.URL + "/echo",
 		promptConn: f.addConn(t, "prompt db", "sqlite", "prompt", "prompt", "deny", false)}
-	opts := f.e2eOpts(srv.URL)
+	opts := append(f.e2eOpts(srv.URL), urlMasks(srv.URL)...)
 	f.mcpSet(t, map[string]string{"review.read": "review"})
 	idle := func(t *testing.T) {
 		t.Helper()
@@ -230,16 +229,15 @@ func TestE2EConcurrency(t *testing.T) {
 		exempt := f.queryScriptArgs(e12Exempt, "read", `return result.rows.length;`, "ids")
 		id := exemptionID(t, callTool(t, r.a, "run_query", exempt))
 		exempt["exemption"] = map[string]any{"id": id, "reason": "needs the full run"}
-		input := apiArgs(envID, "GET", "{{base_url}}/echo?m=m9&k={{secret.apikey}}")
-		input["inputs"] = []string{"apikey"}
+		input := execInputGet(envID, "{{base_url}}/echo?m=m9&k={{secret.apikey}}")
 		notes := f.notesBodies(t)
-		calls := []chan callOutcome{callToolAsync(r.a, "api_request", jsonPost(envID, r.echo, `{"m": "m6", "ids": {{plain.ids}}}`))}
+		calls := []chan callOutcome{callToolAsync(r.a, "exec", execJSONPost(envID, r.echo, `{"m": "m6", "ids": {{plain.ids}}}`))}
 		f.items(t, 1)
 		calls = append(calls, callToolAsync(r.b, "run_query", f.paramsArgs(e13Insert, "write", "ids")))
 		f.items(t, 2)
 		calls = append(calls, callToolAsync(r.a, "run_query", exempt))
 		f.items(t, 3)
-		blocked := callToolAsync(r.s, "api_request", input)
+		blocked := callToolAsync(r.s, "exec", input)
 		items := f.items(t, 4)
 		ids := make([]string, len(items))
 		for i, it := range items {

@@ -1,12 +1,13 @@
 {
   "ApprovalsService.List": [
     {
+      "agentNote": "flow test",
       "createdAt": 0,
       "expiresAt": 0,
-      "id": "api.request:<id:1>",
-      "kind": "api.request",
+      "id": "exec.run:<id:1>",
+      "kind": "exec.run",
       "operation": {
-        "class": "request",
+        "class": "read",
         "tone": "neutral"
       },
       "origin": {
@@ -18,31 +19,63 @@
         "task": "task-a"
       },
       "payload": {
-        "auth": null,
-        "body": null,
-        "credentials": [],
-        "environment": {
-          "color": "green",
-          "id": "<id:2>",
-          "name": "Dev"
+        "context": "",
+        "declared": "read",
+        "effect": "read",
+        "outside": false,
+        "raw": "",
+        "repo": "",
+        "request": {
+          "auth": null,
+          "body": null,
+          "credentials": [],
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "followRedirects": false,
+          "headers": [],
+          "host": "127.0.0.1",
+          "inputs": [],
+          "method": "GET",
+          "query": [
+            {
+              "name": "n",
+              "value": "a1"
+            }
+          ],
+          "reviewOffered": false,
+          "reviewResult": false,
+          "script": null,
+          "timeoutSeconds": 30,
+          "url": "http://127.0.0.1:<port>/echo?n=a1",
+          "variables": []
         },
-        "followRedirects": true,
-        "headers": [],
-        "host": "127.0.0.1",
-        "inputs": [],
-        "method": "GET",
-        "query": [
-          {
-            "name": "n",
-            "value": "a1"
-          }
-        ],
         "reviewOffered": true,
         "reviewResult": false,
-        "script": null,
-        "timeoutSeconds": 30,
-        "url": "http://127.0.0.1:<port>/echo?n=a1",
-        "variables": []
+        "server": "",
+        "stages": [
+          [
+            {
+              "argv": null,
+              "binary": "curl",
+              "details": [
+                {
+                  "label": "Method",
+                  "value": "GET"
+                },
+                {
+                  "label": "Host",
+                  "value": "127.0.0.1:<port>"
+                }
+              ],
+              "effect": "read",
+              "summary": "GET 127.0.0.1:<port>"
+            }
+          ]
+        ],
+        "summary": "GET 127.0.0.1:<port>"
       },
       "reason": "permission",
       "target": {
@@ -54,12 +87,13 @@
       }
     },
     {
+      "agentNote": "flow test",
       "createdAt": 0,
       "expiresAt": 0,
-      "id": "api.request:<id:3>",
-      "kind": "api.request",
+      "id": "exec.run:<id:3>",
+      "kind": "exec.run",
       "operation": {
-        "class": "request",
+        "class": "read",
         "tone": "neutral"
       },
       "origin": {
@@ -71,31 +105,63 @@
         "task": "task-a"
       },
       "payload": {
-        "auth": null,
-        "body": null,
-        "credentials": [],
-        "environment": {
-          "color": "green",
-          "id": "<id:2>",
-          "name": "Dev"
+        "context": "",
+        "declared": "read",
+        "effect": "read",
+        "outside": false,
+        "raw": "",
+        "repo": "",
+        "request": {
+          "auth": null,
+          "body": null,
+          "credentials": [],
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "followRedirects": false,
+          "headers": [],
+          "host": "127.0.0.1",
+          "inputs": [],
+          "method": "GET",
+          "query": [
+            {
+              "name": "n",
+              "value": "a2"
+            }
+          ],
+          "reviewOffered": false,
+          "reviewResult": false,
+          "script": null,
+          "timeoutSeconds": 30,
+          "url": "http://127.0.0.1:<port>/echo?n=a2",
+          "variables": []
         },
-        "followRedirects": true,
-        "headers": [],
-        "host": "127.0.0.1",
-        "inputs": [],
-        "method": "GET",
-        "query": [
-          {
-            "name": "n",
-            "value": "a2"
-          }
-        ],
         "reviewOffered": true,
         "reviewResult": false,
-        "script": null,
-        "timeoutSeconds": 30,
-        "url": "http://127.0.0.1:<port>/echo?n=a2",
-        "variables": []
+        "server": "",
+        "stages": [
+          [
+            {
+              "argv": null,
+              "binary": "curl",
+              "details": [
+                {
+                  "label": "Method",
+                  "value": "GET"
+                },
+                {
+                  "label": "Host",
+                  "value": "127.0.0.1:<port>"
+                }
+              ],
+              "effect": "read",
+              "summary": "GET 127.0.0.1:<port>"
+            }
+          ]
+        ],
+        "summary": "GET 127.0.0.1:<port>"
       },
       "reason": "permission",
       "target": {
@@ -107,12 +173,13 @@
       }
     },
     {
+      "agentNote": "flow test",
       "createdAt": 0,
       "expiresAt": 0,
-      "id": "api.request:<id:4>",
-      "kind": "api.request",
+      "id": "exec.run:<id:4>",
+      "kind": "exec.run",
       "operation": {
-        "class": "request",
+        "class": "read",
         "tone": "neutral"
       },
       "origin": {
@@ -124,31 +191,63 @@
         "task": "task-b"
       },
       "payload": {
-        "auth": null,
-        "body": null,
-        "credentials": [],
-        "environment": {
-          "color": "green",
-          "id": "<id:2>",
-          "name": "Dev"
+        "context": "",
+        "declared": "read",
+        "effect": "read",
+        "outside": false,
+        "raw": "",
+        "repo": "",
+        "request": {
+          "auth": null,
+          "body": null,
+          "credentials": [],
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "followRedirects": false,
+          "headers": [],
+          "host": "127.0.0.1",
+          "inputs": [],
+          "method": "GET",
+          "query": [
+            {
+              "name": "n",
+              "value": "b1"
+            }
+          ],
+          "reviewOffered": false,
+          "reviewResult": false,
+          "script": null,
+          "timeoutSeconds": 30,
+          "url": "http://127.0.0.1:<port>/echo?n=b1",
+          "variables": []
         },
-        "followRedirects": true,
-        "headers": [],
-        "host": "127.0.0.1",
-        "inputs": [],
-        "method": "GET",
-        "query": [
-          {
-            "name": "n",
-            "value": "b1"
-          }
-        ],
         "reviewOffered": true,
         "reviewResult": false,
-        "script": null,
-        "timeoutSeconds": 30,
-        "url": "http://127.0.0.1:<port>/echo?n=b1",
-        "variables": []
+        "server": "",
+        "stages": [
+          [
+            {
+              "argv": null,
+              "binary": "curl",
+              "details": [
+                {
+                  "label": "Method",
+                  "value": "GET"
+                },
+                {
+                  "label": "Host",
+                  "value": "127.0.0.1:<port>"
+                }
+              ],
+              "effect": "read",
+              "summary": "GET 127.0.0.1:<port>"
+            }
+          ]
+        ],
+        "summary": "GET 127.0.0.1:<port>"
       },
       "reason": "permission",
       "target": {
@@ -160,12 +259,13 @@
       }
     },
     {
+      "agentNote": "flow test",
       "createdAt": 0,
       "expiresAt": 0,
-      "id": "api.request:<id:5>",
-      "kind": "api.request",
+      "id": "exec.run:<id:5>",
+      "kind": "exec.run",
       "operation": {
-        "class": "request",
+        "class": "read",
         "tone": "neutral"
       },
       "origin": {
@@ -177,31 +277,63 @@
         "task": "task-b"
       },
       "payload": {
-        "auth": null,
-        "body": null,
-        "credentials": [],
-        "environment": {
-          "color": "green",
-          "id": "<id:2>",
-          "name": "Dev"
+        "context": "",
+        "declared": "read",
+        "effect": "read",
+        "outside": false,
+        "raw": "",
+        "repo": "",
+        "request": {
+          "auth": null,
+          "body": null,
+          "credentials": [],
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "followRedirects": false,
+          "headers": [],
+          "host": "127.0.0.1",
+          "inputs": [],
+          "method": "GET",
+          "query": [
+            {
+              "name": "n",
+              "value": "b2"
+            }
+          ],
+          "reviewOffered": false,
+          "reviewResult": false,
+          "script": null,
+          "timeoutSeconds": 30,
+          "url": "http://127.0.0.1:<port>/echo?n=b2",
+          "variables": []
         },
-        "followRedirects": true,
-        "headers": [],
-        "host": "127.0.0.1",
-        "inputs": [],
-        "method": "GET",
-        "query": [
-          {
-            "name": "n",
-            "value": "b2"
-          }
-        ],
         "reviewOffered": true,
         "reviewResult": false,
-        "script": null,
-        "timeoutSeconds": 30,
-        "url": "http://127.0.0.1:<port>/echo?n=b2",
-        "variables": []
+        "server": "",
+        "stages": [
+          [
+            {
+              "argv": null,
+              "binary": "curl",
+              "details": [
+                {
+                  "label": "Method",
+                  "value": "GET"
+                },
+                {
+                  "label": "Host",
+                  "value": "127.0.0.1:<port>"
+                }
+              ],
+              "effect": "read",
+              "summary": "GET 127.0.0.1:<port>"
+            }
+          ]
+        ],
+        "summary": "GET 127.0.0.1:<port>"
       },
       "reason": "permission",
       "target": {
@@ -216,8 +348,8 @@
   "args:ApprovalsService.Answer": {
     "approve": false,
     "ids": [
-      "api.request:<id:1>",
-      "api.request:<id:3>"
+      "exec.run:<id:1>",
+      "exec.run:<id:3>"
     ],
     "options": null
   }

@@ -20,11 +20,11 @@ const sessionsKey = "e2e-approvals-sessions"
 func TestE2EApprovalsSessions(t *testing.T) {
 	captureLog(t)
 	f := newFixture(t)
-	srv, _, envID := f.apiSetup(t, "127.0.0.1", false)
+	srv, _, envID := f.execSetup(t, "127.0.0.1", false)
 	a, _ := f.studioSessionAs(t, dbmcp.SessionIdentity{SessionID: "sess-a", TaskID: "task-a", StepID: "step-a", Cwd: f.app.Work})
 	b, _ := f.studioSessionAs(t, dbmcp.SessionIdentity{SessionID: "sess-b", TaskID: "task-b", StepID: "step-b", Cwd: f.app.Work})
-	opts := f.e2eOpts(srv.URL)
-	req := func(n string) map[string]any { return apiArgs(envID, "GET", srv.URL+"/echo?n="+n) }
+	opts := append(f.e2eOpts(srv.URL), urlMasks(srv.URL)...)
+	req := func(n string) map[string]any { return execCurlArgs(envID, curlCmd("GET", srv.URL+"/echo?n="+n)) }
 
 	calls := map[string]chan callOutcome{}
 	for i, key := range []string{"a1", "a2", "b1", "b2"} {
@@ -32,7 +32,7 @@ func TestE2EApprovalsSessions(t *testing.T) {
 		if strings.HasPrefix(key, "b") {
 			sess = b
 		}
-		calls[key] = callToolAsync(sess, "api_request", req(key))
+		calls[key] = callToolAsync(sess, "exec", req(key))
 		f.items(t, i+1)
 	}
 	items := f.items(t, 4)
