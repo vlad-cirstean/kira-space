@@ -3,7 +3,7 @@
 Chapter v0.3.28, branch `chapter/v0.3.28`, tag `v0.3.28`. First phase `P769` (highest phase: `P768`,
 in `docs/history/07-v0.3.15.md`, chapter v0.3.27).
 
-Code review: round 1 done after P777 (fixed; it covered only the middle of the chapter). Owner decision 2026-12-02: no more review before the end. After the last implementation phase (P799): one non-UI full run, then show the owner the exec tool screenshots (P795, P798) and wait for approval before starting any review. Then 2 new review rounds, each over the entire chapter: the full diff since base `4a9850e9f` (`origin/main`, v0.3.27; 322 commits), earlier rounds' fixes included, then close (P800).
+Code review: round 1 done after P777 (fixed; it covered only the middle of the chapter). Owner decision 2026-12-02: no more review before the end. After the last implementation phase (P798): one non-UI full run, then show the owner the exec tool screenshots (P795, P798) and wait for approval before starting any review. Then 2 new review rounds, each over the entire chapter: the full diff since base `4a9850e9f` (`origin/main`, v0.3.27; 322 commits), earlier rounds' fixes included, then close (P799).
 
 Batch (owner request): up to 3 phases run as concurrent streams, see `plans/batch.md`. Batch A: P770,
 P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow as streams free up.
@@ -41,8 +41,7 @@ P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow a
 | P796 | Inline blame in review diffs and the ADE Files window: the cursor-line git blame (today only in the repo file view) also shows on the modified side of the diff views (`RepoDiffView`, `RepoMultiDiffView`) and in the ADE task Files window; revision-pinned file tabs blame at their revision; `LocalFileView` stays without blame (files in an imported repo already open as repo-file tabs) (owner request 2026-12-02) | Done |
 | P797 | Replace the hand-rolled JSON/XML beautifier (`studio/beautify.ts`, 495 lines, about 20 importers) with a library: the plan measured `js-beautify` and declined it for JSON (corrupts U+2028 in strings, inline arrays, no compact, no validation) and XML; JSON moves to `jsonc-parser` (MIT), the XML scanner stays unless the owner picks `xml-formatter`; big integers and number literals stay byte-identical; JSON detection for the cell editor keeps a strict validator (owner request 2026-12-02, from the feature removal audit, item "Hand-rolled JSON/XML beautifier") | Not started |
 | P798 | Exec tool text round 3: sharpen the exec tool description, argument texts, grammar block and error and refusal messages so an agent picks the strict subset first, writes valid commands on the first try, declares effect and intent correctly and recovers from a refusal in one step; measured against the P792 baseline with the existing real `claude` exec tests (`bun run test:claude*`), budget tests stay green (owner request 2026-12-02) | Not started |
-| P799 | Cross-cutting: remove changelog-style comment bloat in code (comments that narrate phase history, fixes or what was moved: `P115 H9:`, `P75 §2.3:`, `Real-interaction fix:`, `moved to ... re-exported so`, `no longer`, `was`, review-round and chapter references); keep only comments that say a non-obvious why, constraint or workaround; no code or functionality change (owner request 2026-12-02, from the feature removal audit, item "Cross-cutting: changelog-style comment bloat (no functionality lost)") | Not started |
-| P800 | Chapter close | Not started |
+| P799 | Chapter close | Not started |
 
 ## P769
 
@@ -469,13 +468,5 @@ Owner request 2026-12-02: do the audit item "Hand-rolled JSON/XML beautifier". S
 Plan: `plans/P798.md` (Opus).
 
 Owner request 2026-12-02: another round on the exec tool prompts. Round 1 and 2 landed in P792 and earlier chapters. Plan reads the current text (`internal/llmprompts/registry.go` `DbmcpToolExec`, `execcmd.Grammar()`, refusal strings in `dbmcp/exec_tools.go` and `execcmd`), runs the real `claude` exec tests to find where agents stumble (wrong flags, falling to outside-subset, wrong effect, retry loops after a refusal), fixes text only, keeps `TestGrammarBudget` and `toollist_budget_test.go` green, and records before and after pass counts. Runs after P795 because that phase changes `execcmd` view code and not the text. Owner constraint 2026-12-02: every description stays efficient and concise: no repetition between description, argument texts, grammar block and error strings, nothing confusing or contradictory, yet enough detail that the agent never has to guess (units, defaults, formats, when to use which argument, what a refusal means and the next step). Each string says a fact once, in the place the agent reads first; bytes saved are kept, not spent.
-
-### Result
-
-## P799
-
-Plan: `plans/P799.md` (Opus).
-
-Owner request 2026-12-02. Source: feature removal audit (private artifact https://claude.ai/artifact/UZak3BgNsrA8xchMWK1oka), item "Cross-cutting: changelog-style comment bloat (no functionality lost)". Audit measure: pure comment lines in studio 10,281 of 77,928 (13%), 924 citing plan ids; worst files `SlickGridHost.vue` (930 of 2,793), `kiraSlickGrid.ts` (302), `ConsoleSlickGrid.vue` (218), `console/state.ts` (204), `scrollTrace.ts` (130); estimate 4,000 to 6,000 lines, start with those five. Comment-only change: strip comments that are changelog, phase or review history and restate what code shows; rewrite one that hides a real constraint into a short why; delete the rest. Plan defines the detection patterns (phase ids `P\d+`, `§`, `H\d`, `round`, `chapter`, `moved`, `no longer`, `used to`, `previously`, `Real-interaction`, `re-exported`), counts per area, how to prove no functionality changed (stripped-comment AST or compiled output equality for Go and TS where feasible, full lint, typecheck and build, zero non-comment hunks in `git diff`), split into streams by directory with a file-ownership table (Go internal, frontend, packages, tests, scripts), and a guard (lint rule or script check) only if cheap and not noisy. Doc-comment text consumed by tooling (Go doc comments feeding `go doc`, i18n, prompts and anything embedded or read at runtime) is out of scope.
 
 ### Result
