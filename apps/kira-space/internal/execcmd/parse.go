@@ -18,6 +18,7 @@ type Refusal struct {
 	Code      string
 	Msg       string
 	Binary    string
+	Form      string // what an escapable refusal quotes: the refused verb's grammar or the binary's verbs
 	Escapable bool
 }
 
@@ -70,7 +71,7 @@ func Parse(src, worktree string) (Script, error) {
 	return Script{Stages: [][]Cmd{{cmd}}}, nil
 }
 
-const errShell = "exec refused: pipes, && and ; are not part of the grammar: run one command"
+const errShell = "exec refused: no pipes, && or ;: run one command and filter its output with select"
 
 type walker struct {
 	worktree string

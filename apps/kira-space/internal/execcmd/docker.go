@@ -129,6 +129,13 @@ func renderDocker(argv []string, rc RenderCtx) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
+	res, err := renderDockerCall(r, sp, argv, rc)
+	return res, r.withForm(sp.Verb, err)
+}
+
+// renderDockerCall renders the call after its verb matched, so every refusal can quote that verb.
+func renderDockerCall(r Renderer, sp verbSplit, argv []string, rc RenderCtx) (Result, error) {
+	var err error
 	vr := r.forVerb(sp.Verb)
 	var p Parsed
 	var cmd []string

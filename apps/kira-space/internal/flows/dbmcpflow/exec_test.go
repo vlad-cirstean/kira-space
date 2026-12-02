@@ -512,7 +512,7 @@ func TestExecTool(t *testing.T) {
 			name, cmd, effect, want string
 			outside                 bool
 		}{
-			{"grammar", "kubectl get pods --bogus -n default --context kind-dev", "read", "Supported:", false},
+			{"grammar", "kubectl get pods --bogus -n default --context kind-dev", "read", "Form: kubectl --context CTX [-n NS] get KIND", false},
 			{"effect", "kubectl delete pod web-1 -n default --context kind-dev", "read", "effect", false},
 			{"reduction", "kubectl get pods $(id) --context kind-dev", "read", "command substitution", true},
 			{"pipe", "kubectl get pods --context kind-dev | head", "read", "", false},

@@ -24,15 +24,7 @@ func GrammarLine(binary string) string {
 	}
 	r := e.Renderer
 	var b strings.Builder
-	b.WriteString(r.Binary)
-	for _, g := range r.Global {
-		f, _ := r.flag(g)
-		if g == "context" || g == "repo" {
-			b.WriteString(" " + f.display())
-			continue
-		}
-		b.WriteString(" [" + f.display() + "]")
-	}
+	b.WriteString(grammarHead(r))
 	if len(r.Verbs) == 0 {
 		for _, f := range r.Flags {
 			b.WriteString(" " + optional(f))
@@ -50,6 +42,54 @@ func GrammarLine(binary string) string {
 	return b.String()
 }
 
+// grammarHead is the binary name and its global flags.
+func grammarHead(r Renderer) string {
+	var b strings.Builder
+	b.WriteString(r.Binary)
+	for _, g := range r.Global {
+		f, _ := r.flag(g)
+		if g == "context" || g == "repo" {
+			b.WriteString(" " + f.display())
+			continue
+		}
+		b.WriteString(" [" + f.display() + "]")
+	}
+	return b.String()
+}
+
+// verbForm is one verb's grammar with its binary's global flags: what a refusal quotes.
+func verbForm(r Renderer, v Verb) string {
+	return grammarHead(r) + " " + grammarVerb(r, v, map[string]bool{})
+}
+
+// verbNames lists a binary's verbs, for a refusal before any verb matched. A table with no verbs (curl)
+// quotes its whole line.
+func verbNames(r Renderer) string {
+	if len(r.Verbs) == 0 {
+		return GrammarLine(r.Binary)
+	}
+	var order []string
+	subs := map[string][]string{}
+	for _, v := range r.Verbs {
+		name := strings.Join(v.Names, "|")
+		if _, seen := subs[name]; !seen {
+			order = append(order, name)
+			subs[name] = nil
+		}
+		for _, s := range v.Subs {
+			if !slices.Contains(subs[name], s) {
+				subs[name] = append(subs[name], s)
+			}
+		}
+	}
+	for i, name := range order {
+		if len(subs[name]) > 0 {
+			order[i] = name + " " + strings.Join(subs[name], "|")
+		}
+	}
+	return r.Binary + " verbs: " + strings.Join(order, ", ")
+}
+
 // optional renders an optional flag: `[-l K=V]...` when it repeats.
 func optional(f Flag) string {
 	s := "[" + f.display() + "]"
@@ -63,29 +103,33 @@ func optional(f Flag) string {
 func grammarVerbs(r Renderer, eff Effect, gitSeen map[string]bool) []string {
 	var parts []string
 	for _, v := range r.Verbs {
-		if v.Effect != eff {
-			continue
+		if v.Effect == eff {
+			parts = append(parts, grammarVerb(r, v, gitSeen))
 		}
-		p := strings.Join(v.Names, "|")
-		if len(v.Subs) > 0 {
-			p += " " + strings.Join(v.Subs, "|")
-		}
-		if v.Args != "" {
-			p += " " + v.Args
-		}
-		needText, needed := grammarNeed(r, v)
-		p += needText
-		if r.Binary == "git" {
-			p += gitFlagText(v, p, gitSeen)
-		}
-		for _, fl := range v.Flags {
-			if f, ok := r.flag(fl); ok && !needed[fl] && !slices.Contains(r.Global, fl) {
-				p += " " + optional(f)
-			}
-		}
-		parts = append(parts, p)
 	}
 	return parts
+}
+
+// grammarVerb renders one verb.
+func grammarVerb(r Renderer, v Verb, gitSeen map[string]bool) string {
+	p := strings.Join(v.Names, "|")
+	if len(v.Subs) > 0 {
+		p += " " + strings.Join(v.Subs, "|")
+	}
+	if v.Args != "" {
+		p += " " + v.Args
+	}
+	needText, needed := grammarNeed(r, v)
+	p += needText
+	if r.Binary == "git" {
+		p += gitFlagText(v, p, gitSeen)
+	}
+	for _, fl := range v.Flags {
+		if f, ok := r.flag(fl); ok && !needed[fl] && !slices.Contains(r.Global, fl) {
+			p += " " + optional(f)
+		}
+	}
+	return p
 }
 
 // grammarNeed renders a verb's required flag groups and names the flags they cover.
@@ -126,15 +170,15 @@ func gitFlagText(v Verb, have string, seen map[string]bool) string {
 	return b.String()
 }
 
-// Error is the one refusal text agents see: grammar refusals add the binary's grammar and the
-// outsideSubset hint; reduction refusals state only the reason.
+// Error is the one refusal text agents see. A grammar refusal names the cause, the form of the refused verb
+// (or the binary's verbs) and the next step; a reduction refusal states only the reason.
 func (r *Refusal) Error() string {
 	if !r.Escapable {
 		return r.Msg
 	}
-	supported := GrammarLine(r.Binary)
-	if supported == "" {
-		supported = strings.ReplaceAll(Grammar(), "\n", " | ")
+	s := "exec refused: " + r.Msg + "."
+	if r.Form != "" {
+		s += " Form: " + strings.TrimSuffix(r.Form, ".") + "."
 	}
-	return "exec refused: " + r.Msg + ". Supported: " + supported + " Rewrite it in this grammar; only if no form can do the job, pass outsideSubset:true and say why in intent."
+	return s + " Next: rewrite it in the grammar; set outsideSubset only if no form can do the job."
 }

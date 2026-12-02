@@ -1,6 +1,7 @@
 package execcmd
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -51,13 +52,27 @@ func Classify(s Script, rc RenderCtx) (Plan, error) {
 	return plan, nil
 }
 
+// binaryNames lists the binaries exec runs.
+func binaryNames() string {
+	es := Entries()
+	names := make([]string, len(es))
+	for i, e := range es {
+		names[i] = e.Binary
+	}
+	return strings.Join(names, ", ")
+}
+
 func renderCmd(c Cmd, rc RenderCtx) (Result, error) {
 	ent, ok := Lookup(c.Argv[0])
 	if !ok {
-		return Result{}, &Refusal{Code: "unknown_binary", Msg: fmt.Sprintf("binary %q is not supported", c.Argv[0]), Escapable: true}
+		return Result{}, &Refusal{Code: "unknown_binary", Msg: fmt.Sprintf("binary %q is not supported; exec runs %s", c.Argv[0], binaryNames()), Escapable: true}
 	}
 	res, err := ent.Render(c.Argv, rc)
 	if err != nil {
+		var ref *Refusal
+		if errors.As(err, &ref) && ref.Escapable && ref.Form == "" {
+			ref.Form = verbNames(ent.Renderer) // refused before a verb matched
+		}
 		return Result{}, err
 	}
 	for _, rd := range c.Redirects {
@@ -99,7 +114,11 @@ func CheckDeclared(p Plan, declared Effect) error {
 		return &Refusal{Code: "effect_invalid", Msg: fmt.Sprintf("exec refused: effect must be read, write or destructive, got %q", declared)}
 	}
 	if declared.rank() < p.Effect.rank() {
-		return &Refusal{Code: "effect_mismatch", Msg: fmt.Sprintf("exec refused: declared effect %s but this command is %s (%s). Declare the real effect.", declared, p.Effect, p.Title())}
+		what := p.Title()
+		if p.Outside {
+			what = "an outsideSubset command"
+		}
+		return &Refusal{Code: "effect_mismatch", Msg: fmt.Sprintf("exec refused: %s is %s, not %s. Resend with effect %s.", what, p.Effect, declared, p.Effect)}
 	}
 	return nil
 }

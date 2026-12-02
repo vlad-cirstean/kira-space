@@ -1,6 +1,7 @@
 package execcmd
 
 import (
+	"errors"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -251,6 +252,22 @@ func TestVerbPos(t *testing.T) {
 				t.Errorf("%s --%s: Choice needs a boolean flag with a Field", e.Binary, f.Long)
 			}
 		}
+	}
+}
+
+// A refusal that knows its verb quotes that verb's grammar part, which stays a piece of the binary's line.
+func TestRefusalQuotesVerbForm(t *testing.T) {
+	_, err := classify(t, "kubectl --context dev scale deployment/api", t.TempDir())
+	var r *Refusal
+	if !errors.As(err, &r) {
+		t.Fatalf("want a refusal, got %v", err)
+	}
+	const want = "kubectl --context CTX [-n NS] scale KIND/NAME --replicas N [--dry-run client|server]"
+	if r.Form != want {
+		t.Fatalf("Form = %q, want %q", r.Form, want)
+	}
+	if !strings.Contains(GrammarLine("kubectl"), strings.TrimPrefix(want, "kubectl --context CTX [-n NS] ")) {
+		t.Fatalf("the verb part drifted from the grammar line")
 	}
 }
 

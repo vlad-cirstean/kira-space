@@ -120,6 +120,27 @@ func kubectlGuards(r Renderer, p Parsed, v Verb, remote []string) (ctxName strin
 	return ctxName, nil
 }
 
+// guessVerb finds the verb in args that failed flag parsing: the first words that name one, so the refusal can
+// quote its form.
+func guessVerb(r Renderer, args []string) (Verb, bool) {
+	var words []string
+	for _, a := range args {
+		if !strings.HasPrefix(a, "-") {
+			words = append(words, a)
+		}
+	}
+	for i, w := range words {
+		sub := ""
+		if i+1 < len(words) {
+			sub = words[i+1]
+		}
+		if v, ok := r.lookup(w, sub); ok {
+			return v, true
+		}
+	}
+	return Verb{}, false
+}
+
 // kubectlKey is the verb as written: `rollout undo`, `get`.
 func kubectlKey(pos []string, v Verb) string {
 	if len(v.Subs) > 0 && len(pos) > 1 {
@@ -133,12 +154,21 @@ func renderKubectl(argv []string, rc RenderCtx) (Result, error) {
 	args, remote := splitRemote(argv[1:])
 	p, err := r.parseFlags(args)
 	if err != nil {
+		if v, ok := guessVerb(r, args); ok {
+			err = r.withForm(v, err)
+		}
 		return Result{}, err
 	}
 	v, rest, err := r.match(p.Pos)
 	if err != nil {
 		return Result{}, err
 	}
+	res, err := renderKubectlCall(r, p, v, rest, remote, argv, rc)
+	return res, r.withForm(v, err)
+}
+
+// renderKubectlCall renders the call after its verb matched, so every refusal can quote that verb.
+func renderKubectlCall(r Renderer, p Parsed, v Verb, rest, remote, argv []string, rc RenderCtx) (Result, error) {
 	if err := r.checkFlags(p, v, kubectlKey(p.Pos, v)); err != nil {
 		return Result{}, err
 	}

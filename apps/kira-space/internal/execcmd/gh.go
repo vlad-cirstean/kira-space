@@ -148,6 +148,12 @@ func renderGh(argv []string, rc RenderCtx) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
+	res, err := renderGhCall(r, sp, argv, rc)
+	return res, r.withForm(sp.Verb, err)
+}
+
+// renderGhCall renders the call after its verb matched, so every refusal can quote that verb.
+func renderGhCall(r Renderer, sp verbSplit, argv []string, rc RenderCtx) (Result, error) {
 	p, err := r.forVerb(sp.Verb).parseFlags(sp.Rest)
 	if err != nil {
 		return Result{}, err

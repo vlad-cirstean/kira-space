@@ -91,12 +91,12 @@ func TestClassifyRefusals(t *testing.T) {
 			t.Errorf("%q: want escapable refusal, got %v", c.src, err)
 			continue
 		}
-		if !strings.Contains(err.Error(), c.want) || !strings.Contains(err.Error(), "outsideSubset:true") {
+		if !strings.Contains(err.Error(), c.want) || !strings.Contains(err.Error(), "Next: rewrite it in the grammar; set outsideSubset") {
 			t.Errorf("%q: %q lacks %q", c.src, err, c.want)
 		}
 	}
 	_, err := classify(t, "kubectl --context dev port-forward pod/x 80", wt)
-	if !strings.Contains(err.Error(), "Supported: kubectl --context CTX") || strings.Contains(err.Error(), "curl [") {
+	if !strings.Contains(err.Error(), "Form: kubectl verbs: get, describe") || strings.Contains(err.Error(), "curl [") {
 		t.Errorf("refusal carries wrong grammar: %v", err)
 	}
 }
@@ -203,7 +203,7 @@ func TestClassifyRedirectAndChains(t *testing.T) {
 		"kubectl --context dev get pods && kubectl --context dev delete pod x",
 		"curl https://a.test | kubectl --context dev get pods",
 	} {
-		if _, err := Parse(src, wt); err == nil || !strings.Contains(err.Error(), "pipes, && and ; are not part of the grammar") {
+		if _, err := Parse(src, wt); err == nil || !strings.Contains(err.Error(), "no pipes, && or ;: run one command and filter its output with select") {
 			t.Errorf("%q: %v", src, err)
 		}
 	}
@@ -215,7 +215,7 @@ func TestClassifyRedirectAndChains(t *testing.T) {
 
 func TestCheckDeclared(t *testing.T) {
 	p := Plan{Effect: Destructive, Outside: true}
-	if err := CheckDeclared(p, Read); err == nil || !strings.Contains(err.Error(), "declared effect read but this command is destructive") {
+	if err := CheckDeclared(p, Read); err == nil || !strings.Contains(err.Error(), "an outsideSubset command is destructive, not read. Resend with effect destructive.") {
 		t.Fatalf("lower declaration: %v", err)
 	}
 	if err := CheckDeclared(p, Write); err == nil {

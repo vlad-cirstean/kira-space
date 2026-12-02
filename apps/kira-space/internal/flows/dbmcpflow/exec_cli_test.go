@@ -154,7 +154,7 @@ func TestExecCLI(t *testing.T) {
 
 	t.Run("dockerNoContext", func(t *testing.T) {
 		got := c.refused(t, "docker ps", "read", false, "--context is required")
-		if !strings.Contains(got, "Supported: docker --context CTX") {
+		if !strings.Contains(got, "Form: docker --context CTX") {
 			t.Fatalf("refusal lacks the grammar: %s", got)
 		}
 	})
@@ -333,7 +333,7 @@ func TestExecCLI(t *testing.T) {
 
 	t.Run("ghNoRepo", func(t *testing.T) {
 		got := c.refused(t, "gh pr list", "read", false, "-R is required")
-		if !strings.Contains(got, "Supported: gh -R") {
+		if !strings.Contains(got, "Form: gh -R") {
 			t.Fatalf("refusal lacks the grammar: %s", got)
 		}
 	})

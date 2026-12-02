@@ -1,6 +1,7 @@
 package execcmd
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -420,6 +421,22 @@ func (r Renderer) deny(format string, a ...any) *Refusal {
 	return &Refusal{Code: "grammar", Msg: fmt.Sprintf(format, a...), Binary: r.Binary, Escapable: true}
 }
 
+// denyVerb is deny for a refusal that knows the verb: it quotes that verb's grammar.
+func (r Renderer) denyVerb(v Verb, format string, a ...any) *Refusal {
+	ref := r.deny(format, a...)
+	ref.Form = verbForm(r, v)
+	return ref
+}
+
+// withForm adds v's grammar to an escapable refusal that quotes none yet.
+func (r Renderer) withForm(v Verb, err error) error {
+	var ref *Refusal
+	if errors.As(err, &ref) && ref.Escapable && ref.Form == "" {
+		ref.Form = verbForm(r, v)
+	}
+	return err
+}
+
 // withFlags returns r limited to the flags whose Long is in longs.
 func (r Renderer) withFlags(longs ...string) Renderer {
 	rr := r
@@ -502,7 +519,7 @@ func (r Renderer) finish(sp verbSplit, p Parsed) (Parsed, []string, error) {
 	p.Flags = append(slices.Clone(sp.Global.Flags), p.Flags...)
 	for _, f := range r.Flags {
 		if !f.Repeat && len(p.All(f.Long)) > 1 {
-			return p, nil, r.deny("--%s given twice", f.Long)
+			return p, nil, r.denyVerb(sp.Verb, "--%s given twice", f.Long)
 		}
 	}
 	pos := []string{sp.Word}
@@ -553,7 +570,7 @@ func credential(binary, what string) *Refusal {
 func (r Renderer) checkFlags(p Parsed, v Verb, key string) error {
 	for _, f := range p.Flags {
 		if !slices.Contains(r.Global, f.Flag.Long) && !slices.Contains(v.Flags, f.Flag.Long) {
-			return r.deny("flag %s is not allowed for %s", f.Flag.name(), key)
+			return r.denyVerb(v, "flag %s is not allowed for %s", f.Flag.name(), key)
 		}
 	}
 	for _, group := range v.Need {
@@ -568,11 +585,11 @@ func (r Renderer) checkFlags(p Parsed, v Verb, key string) error {
 		}
 		switch {
 		case given == 0 && len(group) == 1:
-			return r.deny("%s needs %s", key, names[0])
+			return r.denyVerb(v, "%s needs %s", key, names[0])
 		case given == 0:
-			return r.deny("%s needs one of %s", key, strings.Join(names, ", "))
+			return r.denyVerb(v, "%s needs one of %s", key, strings.Join(names, ", "))
 		case given > 1:
-			return r.deny("%s takes only one of %s", key, strings.Join(names, ", "))
+			return r.denyVerb(v, "%s takes only one of %s", key, strings.Join(names, ", "))
 		}
 	}
 	return nil
@@ -595,7 +612,7 @@ func (r Renderer) match(pos []string) (Verb, []string, error) {
 			rest = rest[1:]
 		}
 		if len(rest) < v.Min || (v.Max >= 0 && len(rest) > v.Max) {
-			return Verb{}, nil, r.deny("wrong number of arguments for %s", pos[0])
+			return Verb{}, nil, r.denyVerb(v, "wrong number of arguments for %s", pos[0])
 		}
 		return v, rest, nil
 	}
