@@ -30,8 +30,8 @@ P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow a
 | P786 | CLI discovery: merge the three near-duplicate probe stacks (`gitclient/discovery.go`, `githost/github/discovery.go`, `githost/azure/discovery.go`, plus similar runners) into one generic CLI-probe helper, keeping per-CLI behaviour (Xcode shim gate for git, per-org auth for az) (audit C10, simplify) | Done |
 | P787 | ADE archived tasks: drop the bespoke `AdeArchivedPanel` and render archived tasks in the regular panel in readonly mode; shrink the backend archived read (PR snapshot, stored comment listing) accordingly (audit F13, simplify) | Done |
 | P788 | Commit search: one engine instead of JS plus Go RE2 dialect translation; drop `gitsearch` dialect/literal translation, the differential runner and their tests; the plan names the engine and checks its license (audit G11, simplify) | Done |
-| P789 | Remove the dotenv bulk variables editor: `packages/api-core` `dotenv.ts`, `BulkVariablesEditor`, Go `VariablesRepo.ApplyBulk`, partial `variablesForm.ts` and tests (audit G13) | Not started |
-| P790 | Remove the Docker image registry link: Go `imageregistry.go`, `registry.go`, UI lines and tests (audit G15) | Not started |
+| P789 | Remove the dotenv bulk variables editor: `packages/api-core` `dotenv.ts`, `BulkVariablesEditor`, Go `VariablesRepo.ApplyBulk`, partial `variablesForm.ts` and tests (audit G13) | Done |
+| P790 | Remove the Docker image registry link: Go `imageregistry.go`, `registry.go`, UI lines and tests (audit G15) | Done |
 | P791 | Two-app seam leftovers in `packages/workbench` and `packages/shared`: collapse factory indirection kept for a second app (optional context fields, `createCoreControl`, `createTerminalsStore`, `createCustomScriptsStore`); keep `createTabsStore` (two instances). The plan measures first and names every collapse (audit G18, simplify) | Not started |
 | P792 | Exec subset and one-view cards: the command string stays, but the accepted grammar is a strict registry subset (verbs, flags, value shapes) and the card is one structured view with no duplicated info (summary headline and detail rows merge into the typed view); only a one-line agent reason stays; outside-subset keeps its raw card, and the tool text tells the agent to prefer the subset and use raw only when really necessary (owner decision 2026-12-02) | Not started |
 | P793 | Chapter close | Not started |
@@ -368,6 +368,8 @@ Owner mark 2026-12-02 in the feature removal audit. Remove the dotenv bulk varia
 
 ### Result
 
+Dotenv bulk variables editor removed (`dotenv.ts`, `BulkVariablesEditor.vue`, spec, dead Go `VariableBulk*` types, menu item and Variables section; collection file keeps its one-tab YAML strip). typecheck, lint, knip, build, 1346 unit tests, apiflow variables tests, golangci-lint and 22 UI specs pass (earlier 7 failures were a `build` instead of `build:test` run, rerun green).
+
 ## P790
 
 Plan: `plans/P790.md` (Opus).
@@ -375,6 +377,8 @@ Plan: `plans/P790.md` (Opus).
 Owner mark 2026-12-02 in the feature removal audit. Remove the Docker image registry link: Go `imageregistry.go`, `registry.go`, UI lines and tests (audit G15).
 
 ### Result
+
+Docker image registry link removed: both buttons, `imageregistry.go`/`registry.go`, docs; consistency test retargeted to the exec docs link (same `LinkService.OpenExternal` rejection assertion). Go, lint, knip, typecheck, 101 Go tests and 22 UI specs pass.
 
 ## P791
 
