@@ -326,6 +326,7 @@ type Wired struct {
 
 	proofShell *registryShell
 	dbAudit    *dbaudit.Recorder
+	execGit    *dbmcp.LateGit // bound to the task board once it exists
 	dbTeardown func()
 
 	reopen           func()
@@ -553,6 +554,7 @@ func Build(opts Options) (*Wired, error) {
 			return w.Windows.Close(key)
 		}, credentialRelay, w.KeepAwake, w.AgentNotify, w.AgentUsage, opts.RebaseTimeout, opts.BranchRequestWait, opts.CallWait, opts.LeaseTTL, opts.LeaseNow, opts.LeaseElapsed, opts.TrackedUpdates, runs, w.Agents, w.Prompts, w.Approvals, w.RepoConfig, proofSvc, dbMcpSessions, func() { w.ConfigSync.RefreshAsync() })
 	runs.ADE = w.AdeBoard
+	w.execGit.Bind(w.AdeBoard.GitExec())
 	// A native close never unmounts the Files window, so the board releases its file sessions.
 	w.OnWindowClosing = append(w.OnWindowClosing, w.AdeBoard.ForgetFilesWindow)
 	// P722: a closed window drops the tabs and terminal holds waiting for it.

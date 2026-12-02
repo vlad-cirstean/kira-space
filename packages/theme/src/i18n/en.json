@@ -16577,6 +16577,10 @@
             "example": "github.com/acme/*",
             "hint": "An entry is a host, an owner and a repository joined by slashes, or a host alone for API calls outside a repository. * matches any run of characters."
           },
+          "gitTargets": {
+            "example": "kira-space, web-*",
+            "hint": "An entry is the nickname of a registered repository. * matches any run of characters."
+          },
           "kubectlTargets": {
             "example": "prod-*, minikube",
             "hint": "An entry is a kubeconfig context name. * matches any run of characters.",

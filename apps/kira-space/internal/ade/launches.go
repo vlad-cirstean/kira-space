@@ -456,7 +456,7 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 	if grant.Orchestrator {
 		tools = append(tools, agentmcp.OrchestratorToolIDs...)
 	}
-	pa.MCPConfig, pa.AllowedTools = cfg, withDbMcpTool(sdef, harness.ToolNames(agent, tools...))
+	pa.MCPConfig, pa.AllowedTools = cfg, withDbMcpTool(sdef, true, harness.ToolNames(agent, tools...))
 	if dir, derr := b.filesDir(tc.task.ID); derr == nil && dir != "" {
 		pa.AllowedTools = appendMissing(pa.AllowedTools, taskFolderAllows(dir)...)
 	}

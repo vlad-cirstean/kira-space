@@ -232,6 +232,7 @@ type TaskBoard struct {
 	caches         map[string]*repoCaches
 	rebase         map[string]*rebaseCache
 	boardTimer     *time.Timer
+	recon          reconSched   // debounced reconcile per repo
 	boardSched     boardChanges // changes the debounced scheduleBoard timer will announce
 	bcache         boardCache
 	artHost        artifactHost // last host kind per repo and running Artifacts confirm jobs (artifacthost.go)
@@ -364,6 +365,7 @@ func (b *TaskBoard) Close() {
 		b.wfTimer.Stop()
 	}
 	b.mu.Unlock()
+	b.recon.stop()
 	b.stopBoardPush()
 	b.stopWatchers()
 	b.stopTaskWatches()
@@ -381,6 +383,7 @@ func (b *TaskBoard) handleEmit(method string, payload any) {
 	if ev, ok := payload.(gitsession.Event); ok {
 		b.repoMoved(ev.RepoID)
 		b.scheduleBoard()
+		b.reconcileSoon(ev.RepoID)
 	}
 }
 

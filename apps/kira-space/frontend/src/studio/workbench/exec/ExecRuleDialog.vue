@@ -50,6 +50,12 @@ function targetText(): { label: string; example: string; hint: string } {
         example: t('studio.settings.exec.rule.ghTargets.example'),
         hint: t('studio.settings.exec.rule.ghTargets.hint'),
       };
+    case 'git':
+      return {
+        label: t('common.module.repositories.label'),
+        example: t('studio.settings.exec.rule.gitTargets.example'),
+        hint: t('studio.settings.exec.rule.gitTargets.hint'),
+      };
     case 'curl':
       return {
         label: t('studio.settings.exec.rule.curlTargets.label'),

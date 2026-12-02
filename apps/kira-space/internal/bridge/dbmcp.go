@@ -47,6 +47,8 @@ type DbMcpService struct {
 	// ExecDockerContexts lists the docker contexts exec may name (the docker module's own); nil skips the check.
 	// Read lazily: the docker service is built after the server starts.
 	ExecDockerContexts func() ([]docker.ContextInfo, error)
+	// ExecGit runs git for task sessions; the task board binds it after the board is built.
+	ExecGit *dbmcp.LateGit
 	// Runs backs the script-run half of the operations tools.
 	Runs dbmcp.ScriptRunControl
 	// Scripts backs the script tools.
@@ -351,11 +353,15 @@ func (s *DbMcpService) execConfig() *dbmcp.ExecConfig {
 		return nil
 	}
 	host := s.Deps.Router.Host()
-	return &dbmcp.ExecConfig{
+	cfg := &dbmcp.ExecConfig{
 		Enabled: s.execTool, Unknown: s.execUnknown, KubeEnv: s.ExecKubeEnv, DockerContexts: s.execDockerContexts,
 		Rules:   func() (execrules.Set, error) { return ExecRuleSet(s.Deps.Repos.Settings) },
 		Kubectl: KubeRecorder{Host: host}, Other: KubeRecorder{Host: host, Kind: "exec"},
 	}
+	if s.ExecGit != nil {
+		cfg.Git = s.ExecGit
+	}
+	return cfg
 }
 
 // startIfEnabled is main.go's own boot-time call: a failure (a bind conflict) is logged, never
