@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Computed-style probe for CSS conversions (P801).
+ * Computed-style probe for CSS conversions (P800).
  *   bun scripts/style-probe.ts diff <beforeDir> <afterDir> [<beforeRerunDir>]   exit 1 on any difference;
  *     the optional rerun of the before build masks run-to-run noise
  *   bun scripts/style-probe.ts site <outDir>                 dumps a running `astro preview` (port 4329)

@@ -344,7 +344,7 @@ func TestDbMcpSessionStep(t *testing.T) {
 	}
 }
 
-// TestDbMcpKeptChainThroughClaude (P686, P716, P804): Claude Code accepts the generated run_query schema with
+// TestDbMcpKeptChainThroughClaude (P686, P716, P803): Claude Code accepts the generated run_query schema with
 // `select`, `keep` (nullable object of jq filters) and `params`. The prompt names the task only: the model
 // learns kept variables from the tool descriptions alone, keeps the ids with a keep filter and binds them by
 // name in a second call. The

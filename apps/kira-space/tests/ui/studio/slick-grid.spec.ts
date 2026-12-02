@@ -2070,7 +2070,7 @@ test('P16 D3/D4 — a column min-width knows what its header renders, and oversc
 
 // slickgrid 6 renders horizontally only after 0.8 viewport widths; KiraSlickGrid renders from 20 px
 // because its column overscan is clamped to OVERSCAN_PX (kiraSlickGrid.ts `_handleScroll`).
-test('P802 — a horizontal scroll past the column overscan leaves no visible header column without body cells', async ({
+test('P801 — a horizontal scroll past the column overscan leaves no visible header column without body cells', async ({
   relaunch,
 }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });

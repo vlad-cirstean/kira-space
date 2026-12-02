@@ -38,7 +38,7 @@
  * `registerCommand`) displays it in its directory or is mapped in `SHORTCUT_SHOWN_ELSEWHERE`.
  * Heuristic: it cannot prove the shown control runs the same handler; the UI spec does.
  *
- * N20 no unexplained hand-written CSS (P801): a `<style>` block in a `.vue`/`.astro` file starts with
+ * N20 no unexplained hand-written CSS (P800): a `<style>` block in a `.vue`/`.astro` file starts with
  * a `Kept CSS: <reason>` comment, a template carries no static `style` attribute (a bound `:style` is
  * fine), and a tracked `.css` outside `docs/` is listed in `CSS_FILES_OK` with its reason.
  *
@@ -112,7 +112,7 @@ const SPEC_ROOTS = [
 ];
 const SUPPORT_ROOTS = ['apps/kira-space/tests/ui/support', 'packages/workbench/src/testing/ui'];
 const STYLE_ROOTS = [...SOURCE_ROOTS, 'site/src'];
-// Every hand-written CSS file kept after the P801 sweep. A new one needs a reason here.
+// Every hand-written CSS file kept after the P800 sweep. A new one needs a reason here.
 const CSS_FILES_OK: Readonly<Record<string, string>> = {
   'apps/kira-space/frontend/src/styles.css': 'Tailwind root: imports and @source',
   'apps/kira-space/frontend/mobile/styles.css': 'Tailwind root of the phone app',

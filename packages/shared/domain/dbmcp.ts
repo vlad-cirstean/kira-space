@@ -122,7 +122,7 @@ export function accessSummaryOf(c: DbMcpAccessInput): string {
   return parts.length > 0 ? parts.join(', ') : 'none';
 }
 
-// The jq filters a run_query or exec call carries (P804): the select the agent gets back and the names the
+// The jq filters a run_query or exec call carries (P803): the select the agent gets back and the names the
 // keep stores. Both are absent when the call has none.
 const filterFields = {
   select: z.string().optional(),
