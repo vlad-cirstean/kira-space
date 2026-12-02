@@ -41,6 +41,8 @@ type Token struct {
 	Text string    `json:"text"`
 	Kind TokenKind `json:"kind"`
 	Join bool      `json:"join,omitempty"`
+	// Wrap: the raw view starts a new line before this token (set on the first token of an element).
+	Wrap bool `json:"wrap,omitempty"`
 }
 
 // View is a command as the card shows it. Raw is one line, shell-quoted, masked like Tokens.
@@ -48,6 +50,8 @@ type View struct {
 	Tokens []Token `json:"tokens"`
 	Raw    string  `json:"raw"`
 	Fields []Field `json:"fields"`
+	// flagLine: the last element sits on a flag line, so a redirect starts a new one.
+	flagLine bool
 }
 
 // Note is one consequence note found on a command.
@@ -93,7 +97,8 @@ func ViewOf(res Result) (View, bool) {
 // withRedirects adds the tokens and field of each redirect.
 func withRedirects(v View, rds []Redirect) View {
 	for _, rd := range rds {
-		v.Tokens = append(v.Tokens, Token{Text: rd.Op, Kind: KindSep}, Token{Text: ShellQuote(rd.As), Kind: KindPath})
+		v.Tokens = append(v.Tokens, Token{Text: rd.Op, Kind: KindSep, Wrap: v.flagLine}, Token{Text: ShellQuote(rd.As), Kind: KindPath})
+		v.flagLine = false
 		v.Raw += " " + rd.Op + " " + ShellQuote(rd.As)
 		id, val := redirectField(rd)
 		if i := slices.IndexFunc(v.Fields, func(f Field) bool { return f.ID == id }); i >= 0 {
@@ -141,18 +146,37 @@ func partsText(parts []Token) string {
 
 // --- building blocks ---
 
-type builder struct{ toks []Token }
+// elemRole says what an argv element is, for the raw view's line breaks.
+type elemRole int
+
+const (
+	elemBin   elemRole = iota // the binary
+	elemVerb                  // a verb word
+	elemFlag                  // a flag element, with an attached value or none
+	elemValue                 // a flag's separate value element
+	elemOther                 // a positional, `--`, an inner command word, a redirect operand
+)
+
+type elemRec struct {
+	at   int // index of the element's first token
+	role elemRole
+}
+
+type builder struct {
+	toks  []Token
+	elems []elemRec
+}
 
 // elem adds the tokens of one argv element. masked is the element text; parts are its tokens (Join inside the
 // element already set). An element that needs shell quotes is wrapped in quote tokens, or, as one plain token,
 // carries them in its text.
-func (b *builder) elem(masked string, parts []Token, join bool) {
-	parts[0].Join = join
+func (b *builder) elem(masked string, parts []Token, role elemRole) {
+	b.elems = append(b.elems, elemRec{at: len(b.toks), role: role})
 	if q := ShellQuote(masked); q != masked {
 		if len(parts) == 1 && parts[0].Kind != KindVar && parts[0].Kind != KindMasked {
 			parts[0].Text = q
 		} else {
-			open := Token{Text: "'", Kind: KindSep, Join: join}
+			open := Token{Text: "'", Kind: KindSep}
 			closing := open
 			closing.Join = true
 			parts[0].Join = true
@@ -166,6 +190,34 @@ func (b *builder) elem(masked string, parts []Token, join bool) {
 		}
 	}
 	b.toks = append(b.toks, parts...)
+}
+
+// markWraps sets Token.Wrap by the raw view's rule and reports whether the last element is on a flag line.
+// Argv order never changes. The head line holds the binary, the global flags before the first verb word, the
+// verb words and the positionals right after them (a binary without verb words has the binary alone). After
+// the head each flag element starts a line, its separate value stays on it, and a positional starts a line
+// only when the current one is a flag line.
+func (b *builder) markWraps() (flagLine bool) {
+	hasVerb := slices.ContainsFunc(b.elems, func(e elemRec) bool { return e.role == elemVerb })
+	verbSeen := false
+	for _, e := range b.elems {
+		wrap := false
+		switch e.role {
+		case elemVerb:
+			verbSeen = true
+		case elemFlag:
+			if hasVerb && !verbSeen {
+				break // global flag before the verb: head line
+			}
+			wrap, flagLine = true, true
+		case elemOther:
+			wrap, flagLine = flagLine, false
+		}
+		if wrap {
+			b.toks[e.at].Wrap = true
+		}
+	}
+	return flagLine
 }
 
 var reVar = regexp.MustCompile(`\{\{[^{}]*\}\}`)
@@ -458,32 +510,32 @@ func viewTable(ent Entry, argv []string) (View, bool) {
 	for i, e := range masked {
 		switch {
 		case i == 0:
-			b.elem(e, []Token{{Text: e, Kind: KindBin}}, false)
+			b.elem(e, []Token{{Text: e, Kind: KindBin}}, elemBin)
 		case isVal[i]:
 			// emitted with its flag
 		case len(flagAt[i]) > 0:
 			emitTableFlags(b, fb, r, sc, flagAt[i][0], e, masked)
 		case i == sc.ddAt:
-			b.elem(e, []Token{{Text: e, Kind: KindSep}}, false)
+			b.elem(e, []Token{{Text: e, Kind: KindSep}}, elemOther)
 		case sc.ddAt >= 0 && i > sc.ddAt:
-			b.elem(e, textParts(e, KindCmd), false)
+			b.elem(e, textParts(e, KindCmd), elemOther)
 			fb.cmd(e)
 		case e == "--" && !afterDD && !(sc.verb.Inner && innerSeen):
 			afterDD = true
-			b.elem(e, []Token{{Text: e, Kind: KindSep}}, false)
+			b.elem(e, []Token{{Text: e, Kind: KindSep}}, elemOther)
 		case sc.verb.Inner && innerSeen:
-			b.elem(e, textParts(e, KindCmd), false)
+			b.elem(e, textParts(e, KindCmd), elemOther)
 			fb.cmd(e)
 		case posN < sc.nWords:
 			posN++
-			b.elem(e, []Token{{Text: e, Kind: KindVerb}}, false)
+			b.elem(e, []Token{{Text: e, Kind: KindVerb}}, elemVerb)
 			fb.action(e)
 		case sc.verb.Inner:
 			innerSeen = true
-			b.elem(e, textParts(e, KindArg), false)
+			b.elem(e, textParts(e, KindArg), elemOther)
 			fb.positional(e, KindArg, false)
 		default:
-			b.elem(e, textParts(e, positionalKind(sc.verb)), false)
+			b.elem(e, textParts(e, positionalKind(sc.verb)), elemOther)
 			fb.positional(e, positionalKind(sc.verb), true)
 		}
 	}
@@ -544,9 +596,9 @@ func emitTableFlags(b *builder, fb *fieldBuilder, r Renderer, sc scanResult, ev 
 	if ev.valAt == ev.at {
 		parts = concat(parts, []Token{sepTok("=")}, shapeParts(ev.f.Shape, ev.val))
 	}
-	b.elem(e, parts, false)
+	b.elem(e, parts, elemFlag)
 	if ev.valAt > ev.at {
-		b.elem(masked[ev.valAt], shapeParts(ev.f.Shape, ev.val), false)
+		b.elem(masked[ev.valAt], shapeParts(ev.f.Shape, ev.val), elemValue)
 	}
 	fb.flag(r, ev.f, ev.val, sc.key)
 }
@@ -556,7 +608,8 @@ func finishView(b *builder, fb *fieldBuilder, masked []string) (View, bool) {
 	for i, m := range masked {
 		q[i] = ShellQuote(m)
 	}
-	return View{Tokens: b.toks, Raw: strings.Join(q, " "), Fields: fb.fields()}, true
+	flagLine := b.markWraps()
+	return View{Tokens: b.toks, Raw: strings.Join(q, " "), Fields: fb.fields(), flagLine: flagLine}, true
 }
 
 // --- git ---
@@ -574,30 +627,30 @@ func viewGit(ent Entry, argv []string) (View, bool) {
 	verb, _ := r.lookup(g.Verb, g.Sub)
 	b := &builder{}
 	fb := newFieldBuilder(verb.Pos)
-	b.elem("git", []Token{{Text: "git", Kind: KindBin}}, false)
+	b.elem("git", []Token{{Text: "git", Kind: KindBin}}, elemBin)
 	for i := 1; i < g.preVerb && i < len(argv); i++ {
 		e := argv[i]
 		switch {
 		case e == "-C" && i+1 < g.preVerb:
-			b.elem(e, []Token{{Text: e, Kind: KindFlag}}, false)
+			b.elem(e, []Token{{Text: e, Kind: KindFlag}}, elemFlag)
 			i++
-			b.elem(argv[i], textParts(argv[i], KindPath), false)
+			b.elem(argv[i], textParts(argv[i], KindPath), elemValue)
 			if f, ok := r.flag("dir"); ok {
 				fb.add(fieldID(f), roleBucket(f.Role), false, ShapePath, FieldValue{Parts: textParts(argv[i], KindPath)})
 			}
 		default:
-			b.elem(e, []Token{{Text: e, Kind: KindFlag}}, false)
+			b.elem(e, []Token{{Text: e, Kind: KindFlag}}, elemFlag)
 		}
 	}
 	i := g.preVerb
 	if i >= len(argv) {
 		return View{}, false
 	}
-	b.elem(argv[i], []Token{{Text: argv[i], Kind: KindVerb}}, false)
+	b.elem(argv[i], []Token{{Text: argv[i], Kind: KindVerb}}, elemVerb)
 	fb.action(argv[i])
 	i++
 	if g.Sub != "" && i < len(argv) && argv[i] == g.Sub {
-		b.elem(argv[i], []Token{{Text: argv[i], Kind: KindVerb}}, false)
+		b.elem(argv[i], []Token{{Text: argv[i], Kind: KindVerb}}, elemVerb)
 		fb.action(argv[i])
 		i++
 	}
@@ -606,11 +659,11 @@ func viewGit(ent Entry, argv []string) (View, bool) {
 		e := argv[i]
 		switch {
 		case afterDD:
-			b.elem(e, textParts(e, KindPath), false)
+			b.elem(e, textParts(e, KindPath), elemOther)
 			fb.path(e)
 		case e == "--":
 			afterDD = true
-			b.elem(e, []Token{{Text: e, Kind: KindSep}}, false)
+			b.elem(e, []Token{{Text: e, Kind: KindSep}}, elemOther)
 		case len(e) > 1 && e[0] == '-':
 			i = emitGitFlag(b, fb, r, &g, key, argv, i)
 		default:
@@ -618,7 +671,7 @@ func viewGit(ent Entry, argv []string) (View, bool) {
 			if verb.PathArgs && (g.Sub != "add" || e == g.Path) {
 				kind = KindPath
 			}
-			b.elem(e, textParts(e, kind), false)
+			b.elem(e, textParts(e, kind), elemOther)
 			fb.positional(e, kind, true)
 		}
 	}
@@ -640,7 +693,7 @@ func emitGitFlag(b *builder, fb *fieldBuilder, r Renderer, g *GitCmd, key string
 		fb.gitFlag(r, key, canon, val, true)
 	case known && rec.Next && i+1 < len(argv):
 		emitGitOne(b, e, "", nil)
-		b.elem(argv[i+1], textParts(argv[i+1], KindValue), false)
+		b.elem(argv[i+1], textParts(argv[i+1], KindValue), elemValue)
 		fb.gitFlag(r, key, canon, argv[i+1], true)
 		return i + 1
 	default:
@@ -660,7 +713,7 @@ func emitGitOne(b *builder, text, val string, valParts []Token) {
 		parts = concat(parts, []Token{sepTok("=")}, valParts)
 		whole = text + "=" + val
 	}
-	b.elem(whole, parts, false)
+	b.elem(whole, parts, elemFlag)
 }
 
 // --- outside notes ---

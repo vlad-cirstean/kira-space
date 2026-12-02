@@ -3,6 +3,7 @@ package execcmd
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -137,13 +138,16 @@ func joined(v View) string {
 	return sb.String()
 }
 
-// sum is a compact token list: `kind:text`, `+` before a joined token.
+// sum is a compact token list: `kind:text`, `+` before a joined token, `⏎` before a wrapped one.
 func sum(v View) string {
 	var out []string
 	for _, tk := range v.Tokens {
 		s := string(tk.Kind) + ":" + tk.Text
 		if tk.Join {
 			s = "+" + s
+		}
+		if tk.Wrap {
+			s = "⏎" + s
 		}
 		out = append(out, s)
 	}
@@ -190,24 +194,24 @@ func TestViewTokens(t *testing.T) {
 	wt := viewWorktree(t)
 	tests := []struct{ line, want string }{
 		{"kubectl --context acme-staging scale deployment/orders-api --replicas 3 -n orders",
-			"bin:kubectl flag:--context value:acme-staging verb:scale arg:deployment/orders-api flag:--replicas value:3 flag:-n value:orders"},
+			"bin:kubectl flag:--context value:acme-staging verb:scale arg:deployment/orders-api ⏎flag:--replicas value:3 ⏎flag:-n value:orders"},
 		{"kubectl --context c exec web-1 -c app -- sh -c 'ls /'",
-			"bin:kubectl flag:--context value:c verb:exec arg:web-1 flag:-c value:app sep:-- cmd:sh cmd:-c cmd:'ls /'"},
+			"bin:kubectl flag:--context value:c verb:exec arg:web-1 ⏎flag:-c value:app ⏎sep:-- cmd:sh cmd:-c cmd:'ls /'"},
 		{"docker --context colima run --rm -v ./data:/data:ro alpine ls /data",
-			"bin:docker flag:--context value:colima verb:run flag:--rm flag:-v path:./data +sep:: +path:/data +sep:: +value:ro arg:alpine cmd:ls cmd:/data"},
+			"bin:docker flag:--context value:colima verb:run ⏎flag:--rm ⏎flag:-v path:./data +sep:: +path:/data +sep:: +value:ro ⏎arg:alpine cmd:ls cmd:/data"},
 		{"docker --context c ps -a -f status=exited",
-			"bin:docker flag:--context value:c verb:ps flag:-a flag:-f value:status=exited"},
+			"bin:docker flag:--context value:c verb:ps ⏎flag:-a ⏎flag:-f value:status=exited"},
 		{"docker --context c rm -f web",
-			"bin:docker flag:--context value:c verb:rm flag:-f arg:web"},
+			"bin:docker flag:--context value:c verb:rm ⏎flag:-f ⏎arg:web"},
 		{"gh pr merge 12 --squash -R acme/api",
-			"bin:gh verb:pr verb:merge arg:12 flag:--squash flag:-R value:acme/api"},
+			"bin:gh verb:pr verb:merge arg:12 ⏎flag:--squash ⏎flag:-R value:acme/api"},
 		{"gh api repos/a/b/issues -X DELETE",
-			"bin:gh verb:api arg:repos/a/b/issues flag:-X value:DELETE"},
+			"bin:gh verb:api arg:repos/a/b/issues ⏎flag:-X value:DELETE"},
 		{"git -C /w worktree remove --force /w/x",
-			"bin:git flag:-C path:/w verb:worktree verb:remove flag:--force path:/w/x"},
-		{"git commit -m 'fix: a b'", "bin:git verb:commit flag:-m value:'fix: a b'"},
-		{"git branch -m old new", "bin:git verb:branch flag:-m arg:old arg:new"},
-		{"git clean -f -d -x", "bin:git verb:clean flag:-f flag:-d flag:-x"},
+			"bin:git flag:-C path:/w verb:worktree verb:remove ⏎flag:--force ⏎path:/w/x"},
+		{"git commit -m 'fix: a b'", "bin:git verb:commit ⏎flag:-m value:'fix: a b'"},
+		{"git branch -m old new", "bin:git verb:branch ⏎flag:-m ⏎arg:old arg:new"},
+		{"git clean -f -d -x", "bin:git verb:clean ⏎flag:-f ⏎flag:-d ⏎flag:-x"},
 	}
 	for _, tc := range tests {
 		_, v := viewOfLine(t, wt, tc.line)
@@ -216,6 +220,57 @@ func TestViewTokens(t *testing.T) {
 		if got != tc.want {
 			t.Errorf("%s\n got: %s\nwant: %s", tc.line, got, tc.want)
 		}
+	}
+}
+
+// lines is the raw view's lines: tokens joined, a break before each wrapped token.
+func lines(v View) []string {
+	var out []string
+	var cur strings.Builder
+	for i, tk := range v.Tokens {
+		if tk.Wrap {
+			out = append(out, cur.String())
+			cur.Reset()
+		} else if i > 0 && !tk.Join {
+			cur.WriteByte(' ')
+		}
+		cur.WriteString(tk.Text)
+	}
+	return append(out, cur.String())
+}
+
+func TestViewRawLines(t *testing.T) {
+	wt := viewWorktree(t)
+	tests := []struct {
+		line string
+		want []string
+	}{
+		{"kubectl --context acme-staging scale deployment/orders-api -n default --replicas 3",
+			[]string{"kubectl --context acme-staging scale deployment/orders-api", "-n default", "--replicas 3"}},
+		{"docker --context colima run --rm -v ./data:/data:ro -p 8080:80 alpine ls /data",
+			[]string{"docker --context colima run", "--rm", "-v ./data:/data:ro", "-p 8080:80", "alpine ls /data"}},
+		{"git -C /w worktree remove --force /w/x", []string{"git -C /w worktree remove", "--force", "/w/x"}},
+		{"git commit -a -m 'fix: a b'", []string{"git commit", "-a", "-m 'fix: a b'"}},
+		{"kubectl --context c exec web-1 -c app -- sh -c 'ls /'",
+			[]string{"kubectl --context c exec web-1", "-c app", "-- sh -c 'ls /'"}},
+		{"kubectl --context c get pods -n x web-1", []string{"kubectl --context c get pods", "-n x", "web-1"}},
+		{"gh pr merge 12 --squash -R acme/api", []string{"gh pr merge 12", "--squash", "-R acme/api"}},
+		{"kubectl --context c get pods", []string{"kubectl --context c get pods"}},
+	}
+	for _, tc := range tests {
+		_, v := viewOfLine(t, wt, tc.line)
+		if got := lines(v); !slices.Equal(got, tc.want) {
+			t.Errorf("%s\n got: %q\nwant: %q", tc.line, got, tc.want)
+		}
+	}
+	p, err := classify(t, "kubectl --context c apply -f k.yaml -n default > out.txt", wt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, _ := ViewOf(p.Stages[0][0])
+	want := []string{"kubectl --context c apply", "-f k.yaml", "-n default", "> out.txt"}
+	if got := lines(v); !slices.Equal(got, want) {
+		t.Errorf("redirect lines: got %q want %q", got, want)
 	}
 }
 
