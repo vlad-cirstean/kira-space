@@ -148,7 +148,7 @@ whatever sandbox a session happens to be in),
 - The HTTP client uses one package-level *http.Client with a 30s timeout via context.WithTimeout rather than Client.Timeout, so Stop and timeout abort an in-flight body read the same way; it follows redirects (every hop recorded, up to 10), always verifies TLS, and uses http.ProxyFromEnvironment.
 - The outbound HTTP client is reachable only from Go; the webview's own fetch is never used (the 'Go owns the network' invariant).
 - The request builder supports body modes none/raw/code/urlencoded/formdata/file (internal/httpclient/body.go); a two-pass mime/multipart writer computes an exact Content-Length from a fixed boundary before streaming, so form-data or binary sends are never chunked.
-- One httptrace.ClientTrace per send records only each hop's written Cookie header (WroteHeaderField), bucketed by checkRedirect in internal/httpclient/hops.go; no timing beyond total elapsed (P781).
+- Redirect hops are recorded by checkRedirect in internal/httpclient/hops.go; Send installs no httptrace and records no timing beyond total elapsed (P781, P782).
 - The outbound gRPC client lives in apps/kira-space/internal/grpcclient/ and uses google.golang.org/grpc, google.golang.org/protobuf (dynamicpb/protojson/protodesc/protoregistry, grpc-go's reflection client) and bufbuild/protocompile, with no generated .pb.go code and no protoc/buf build step.
 - The gRPC client is dynamic: a method is discovered via server reflection or a supplied .proto compiled by protocompile (no codegen), then called through dynamicpb/protojson.
 - The gRPC client supports only unary and server-streaming calls; client- and bidi-streaming are out of scope.
@@ -741,11 +741,10 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - `draftMerge.ts` keeps an unsaved edit in the active window from being clobbered by the invalidation refetch.
 - The default `gcTime` is 5 minutes, so a query nobody observes for 5 minutes is dropped and its next mount reads again. `KEEP_WHILE_OPEN` (`gcTime: Infinity`, in `queryClient.ts`) is only for keys with bounded cardinality: a singleton, an app-wide list, or a per-open-tab key removed when that tab closes (gRPC schema, API history lists, mask rules). Input-keyed transient keys (completion, filter editors, previews, docker per id) keep the default, since `Infinity` would grow without bound.
 - Kira-owned data is `staleTime: Infinity` and invalidated by the write that changes it. `staleTime: 0` or a short `staleTime` stays only for data Kira does not own and cannot observe: CLI tool and agent usage polls, docker polls, git branch and rebase previews, and the stream partition list.
-- P175 moved jar cookies (`['httpJarCookies', url]`, fed by a debounced resolved URL), history lists/snapshots (`[domain, itemId, scratchTabId]`, `[domain+'Snapshot', id]`) and gRPC schema (`['grpcSchema', 'proto'|'reflection', ...]`, mirroring Go's descriptor cacheKey) onto TanStack Query.
+- P175 moved history lists/snapshots (`[domain, itemId, scratchTabId]`, `[domain+'Snapshot', id]`) and gRPC schema (`['grpcSchema', 'proto'|'reflection', ...]`, mirroring Go's descriptor cacheKey) onto TanStack Query.
 - Hidden panes refresh lazily via each query's `enabled` flag (P8 D11), and Pinia stores keep UI state only.
 - Mutations must call `cancelQueries` after the bridge call and before `setQueryData`, so an in-flight list fetch cannot resurrect a deleted row.
-- `internal/httpclient/cookiejar` is a fork of Go 1.27.3's `net/http/cookiejar` (BSD-3 LICENSE kept) because the stdlib jar lists and deletes nothing; it adds `Entries`/`Delete` in `entries.go`, and `Delete` removes by exact domain, path and name.
-- On a Go upgrade, re-copy the cookiejar's `jar.go`, `punycode.go` and their tests, then reapply the `ascii` import path change, the only difference from upstream.
+- The shared cookie jar is stdlib `net/http/cookiejar` with `golang.org/x/net/publicsuffix.List`; in-memory, process-wide, never persisted. Clear swaps in a fresh jar (stdlib has no Clear); incognito sends use a throwaway jar. Kira never lists or deletes single cookies.
 - Dotenv parsing (`BulkVariablesEditor`, `dotenv.ts`): an inline comment starts at whitespace plus `#`; a quoted value counts only when the closing quote is followed by nothing or a comment; an unmatched quote yields an unquoted value, never an error.
 
 ## UI architecture
@@ -1060,14 +1059,13 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - The raw view's request body is composed separately in internal/httpclient/wire.go, capped at 128 KiB and elided for file/formdata payloads; the header's Content-Length is always the real count, never the elided text's length.
 - The response half of the raw view has no exact stdlib equivalent: httputil.DumpResponse reconstructs from the canonicalised *http.Response, alphabetised, and for HTTP/2 writes a status line over HTTP/1.1-style header lines that never existed on the wire.
 - Every raw rendering carries a fidelity value: exact (HTTP/1.1, no proxy), http2, or proxied (a proxied plain-HTTP request's absolute-form request line differs from the dump). It is computed from resp.ProtoMajor and the same http.ProxyFromEnvironment call the transport makes.
-- The hop log's httptrace.ClientTrace is installed on the send's context only after httputil.DumpRequestOut has run and right before sharedClient.Do, because the dump issues its own throwaway RoundTrip on a fake in-memory connection that would fire the hooks as if real.
-- Hops are bucketed by checkRedirect, not GetConn (a pooled connection found dead mid-hop retries with a second GetConn and no redirect); Response.Redirects and per-hop cookies derive from the log.
+- Hops are bucketed by checkRedirect; Response.Redirects derives from the log.
 - httpclient.Response.Wire (*WireExchange, json wire,omitempty) is live-only: ResponseHistoryRepo.Record sets resp.Wire = nil before marshalling, so stored snapshot_json has no "wire" key.
 - Selecting a past response and switching to Raw shows an empty state naming that the rendering is live-only, because the wire rendering would double a snapshot's size for a pane that cannot be opened from a stored entry.
 - bridge/http.go builds a strings.Replacer from the secret names and values internal/apivars.ResolveRequest returns, and applies it to Wire.Request and Wire.ResponseHead, since a response header such as a redirect's Location can echo a secret.
 - The raw pane's masking follows the same posture as the Copy as curl dialog (secrets masked by construction, no separate reveal gate); users needing real values are pointed to Copy as curl.
 - Before P10, Response.Redirects[].URL and Response.FinalURL were persisted to kira.db unmasked, so a secret in a query string (?api_key={{token}}) reached the database in plaintext; P10 closed this.
-- maskWireSecrets in bridge/http.go was widened to maskSecrets(resp, usedSecrets), applying the replacer to Wire.Request, Wire.ResponseHead, response headers, Redirects[].URL/FinalURL and cookie values.
+- maskWireSecrets in bridge/http.go was widened to maskSecrets(resp, usedSecrets), applying the replacer to Wire.Request, Wire.ResponseHead, response headers, Redirects[].URL/FinalURL.
 - Secret masking via strings.Replacer can only over-mask (a secret's literal value elsewhere is masked too), never under-mask.
 - A failed send's error message is masked by maskSendErr inside the closure that still has usedSecrets, because mapHttpError downstream does not have them.
 - ipcerr.Error has an optional Details json.RawMessage field (omitempty) for structured failure context; control.ts unwrap() reads it.
@@ -4274,18 +4272,18 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
   `render.go`'s matching logic, a materially larger structural change than the finding itself.
   Closing this needs that provenance wiring.
 
-- **Response bodies, gRPC response messages and jar cookies reach `kira.db` history unmasked**
+- **Response bodies and gRPC response messages reach `kira.db` history unmasked**
   (F16, P108 Part 8). `apps/kira-space/internal/bridge/http.go`'s `maskSecrets` masks headers, redirect/final URLs and the
   rendered `Wire` exchange, but never `resp.Body` — `apps/kira-space/internal/httpclient/options.go`'s own
   `WireMask`/`wire.go`'s `capWireText` (P108 F12) mask the *request* body's wire text earlier, before
   truncation, but that is a different pass over a different field, and the response body stays
-  untouched by either; `bridge/grpc.go`'s `maskGrpcResult` never masks `Messages[].JSON`; the
-  jar-cookie bridge (`http.go`'s `Cookies`) returns `JarCookies` unmasked.
+  untouched by either; `bridge/grpc.go`'s `maskGrpcResult` never masks `Messages[].JSON`.
   Accepted by design (P8 OQ-6, P11) — a request secret is masked because it's substituted from a
   known name/value pair; a response body is opaque server output with no such pairing to mask
-  against. A server that echoes a secret back in its response body, a gRPC reply message, or a
-  `Set-Cookie` therefore stores that secret in plaintext in history. Closing this needs the same
-  substituted-secret value set applied as a body/message/cookie scan, not just a header/URL one.
+  against. A server that echoes a secret back in its response body or a gRPC reply message
+  therefore stores that secret in plaintext in history. Response headers, `Set-Cookie` included, are
+  masked by `maskSecrets`. Closing this needs the same substituted-secret value set applied as a
+  body/message scan.
 
 - **`apps/kira-space/internal/dbmcp/http.go`'s HTTP server leaves `WriteTimeout`/`ReadTimeout` unset** (M7 finding
   #7 gave it `ReadHeaderTimeout`/`IdleTimeout` plus the cross-origin wrapper). Deliberate: the
