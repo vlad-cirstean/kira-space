@@ -99,14 +99,14 @@ func heapObjects() uint64 {
 	return sample[0].Value.Uint64()
 }
 
-func heapOver(base uint64) bool {
+func heapOver(base, limit uint64) bool {
 	h := heapObjects()
-	return h > base && h-base > selectHeapMax
+	return h > base && h-base > limit
 }
 
 // watchHeap cancels a run whose allocations grow the heap past selectHeapMax above base, read before the run starts. A single huge allocation is
 // already refused at compile time; this catches loops that build one gradually.
-func watchHeap(ctx context.Context, cancel context.CancelCauseFunc, base uint64) {
+func watchHeap(ctx context.Context, cancel context.CancelCauseFunc, base, limit uint64) {
 	t := time.NewTicker(10 * time.Millisecond)
 	defer t.Stop()
 	for {
@@ -114,7 +114,7 @@ func watchHeap(ctx context.Context, cancel context.CancelCauseFunc, base uint64)
 		case <-ctx.Done():
 			return
 		case <-t.C:
-			if h := heapObjects(); h > base && h-base > selectHeapMax {
+			if heapOver(base, limit) {
 				cancel(errSelectHeap)
 				return
 			}
@@ -151,12 +151,16 @@ func spend(v any, left *int) bool {
 // RunValues runs code on input under a 2 s timeout and returns every output. Output over SelectOutputMax JSON
 // bytes is an error.
 func RunValues(ctx context.Context, code *gojq.Code, input any) ([]any, error) {
+	return runValues(ctx, code, input, selectHeapMax)
+}
+
+func runValues(ctx context.Context, code *gojq.Code, input any, heapMax uint64) ([]any, error) {
 	ctx, cancelT := context.WithTimeout(ctx, selectTimeout)
 	defer cancelT()
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	base := heapObjects()
-	go watchHeap(ctx, cancel, base)
+	go watchHeap(ctx, cancel, base, heapMax)
 	var outs []any
 	size, left := 0, SelectOutputMax
 	over := fmt.Errorf("select output over %d KiB; narrow the filter", SelectOutputMax>>10)
@@ -171,7 +175,8 @@ func RunValues(ctx context.Context, code *gojq.Code, input any) ([]any, error) {
 			switch {
 			case errors.As(err, &halt):
 				return nil, errors.New("select ran halt, which is not allowed")
-			case errors.Is(context.Cause(ctx), errSelectHeap):
+			// gojq refuses a huge value itself; the heap check keeps that error from racing the watchdog tick.
+			case errors.Is(context.Cause(ctx), errSelectHeap), heapOver(base, heapMax):
 				return nil, errSelectHeap
 			case errors.Is(err, context.DeadlineExceeded):
 				return nil, fmt.Errorf("select ran over %s", selectTimeout)

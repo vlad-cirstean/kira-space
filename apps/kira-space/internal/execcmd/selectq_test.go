@@ -2,6 +2,7 @@ package execcmd
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 )
@@ -27,9 +28,6 @@ func TestSelectRestrictions(t *testing.T) {
 		{"repeat by value", `"x" * (2000000000 | tonumber)`, "number literal", ""},
 		{"repeat update", `. as $s | "x" |= . * 2000000000`, "number literal", ""},
 		{"small repeat", `"ab" * 3 | length | . - 6 | {}`, "", ""},
-		// Doubling a string passes the heap limit in tens of milliseconds, far inside the 2 s timeout;
-		// a slow per-element loop would race the timeout under load.
-		{"memory", `reduce range(40) as $i ("xxx"; . * 2)`, "", "too much memory"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -57,5 +55,16 @@ func TestSelectRestrictions(t *testing.T) {
 				t.Fatalf("%s leaked %v, want an empty object", c.expr, out)
 			}
 		})
+	}
+}
+
+// A low limit makes the run pass it within milliseconds, so the 2 s timeout cannot win under load.
+func TestSelectHeapLimit(t *testing.T) {
+	code, err := CompileSelect(`reduce range(40) as $i ("xxx"; . * 2)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runValues(context.Background(), code, map[string]any{}, 4<<20); !errors.Is(err, errSelectHeap) {
+		t.Fatalf("run = %v, want %v", err, errSelectHeap)
 	}
 }
