@@ -21,8 +21,7 @@ export interface AgentSessionsControl {
 // The running-agent-sessions widget's own store — state/cacheStats.ts's pushed-from-Go
 // shape (a reactive store, one subscription, nothing else): the only writer here is Go, pushing
 // over the host's own agent-sessions/agent-event channels, so nothing needs arbitrating between two
-// same-window writers. createAppMetricsStore's own shape: no `extend` seam — nothing app-specific
-// to add.
+// same-window writers. No `extend` seam — nothing app-specific to add.
 export function createAgentSessionsStore(control: AgentSessionsControl) {
   return defineStore('agentSessions', () => {
     const state = reactive({
