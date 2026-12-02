@@ -1862,7 +1862,7 @@ Conn (internal/gitsession): one per native window key (bridge.GitWindows, shared
 | `gitstore` | The column-wise commit store, sha table, string interner and `PackedCommitChunk` builder. It only ever appends and packs — a parent's sha is stored directly and never resolved to a row, because resolving is a renderer concern |
 | `gitpreflight` | Hazard classification for checkout, push, pull, stash-branch and worktree add/remove, plus the protected-branch glob matcher. Computed server-side and crossed as data — never duplicated client-side, so the two can't disagree |
 | `gitops` | The write side: branch, checkout, tag, stash, fetch, push, pull, worktree, conflict handling, and stderr progress parsing |
-| `gitsearch` | The cancellable, time-boxed tail scan and the Go matcher, plus the RE2/`RegExp` dialect reconciliation (below) |
+| `gitsearch` | The cancellable, time-boxed tail scan and the Go matcher (regexp2, ECMAScript mode) |
 | `gitreview` | `review.db`'s whole surface: compressed content snapshots, fast/slow-path diff selection, partial-review ranges, the flat AI-comment list, and the TTL reaper (Storage, above) |
 | `gitsession` | `Registry`, `RepoEntry`, `Conn`, `Walk` — the session model above. Imports `gitclient`, `gitpreflight`, `gitreview`, `githost` and stdlib only |
 | `gitrpc` | The method table (`app.init` through `preflight.worktreeRemove`, plus the one `graph.stream` stream method), and the wire types |
@@ -1893,13 +1893,9 @@ Conn (internal/gitsession): one per native window key (bridge.GitWindows, shared
 - Failures are shown in an inline banner (FailureBanner.vue, shadcn Alert, role=region) under ConnectionBanner in App.vue, not a toast, because a toast needs a host, covers grid rows and vanishes before being read; the banner stays until dismissed or superseded.
 - Graph failures add Retry (graph.refresh) and "Show in Operations" to the banner; a corrupted graph stream is reported with graph.reportFailure, where {reason: 'corrupted'} is the only reason and Go composes the message and records it in the op log.
 - The op log records every git spawn from every module (background reads hidden by default); failures before an op starts, and anything while the transport is down, are banner-only.
-- Search must make Go's RE2 and JavaScript RegExp agree exactly, because the server-side tail scan and client-side scan of loaded rows must match; the module never runs a second, different engine on the same query text.
-- Literal-mode search runs no regex engine: it enumerates occurrences of an escaped fixed needle and does a byte-level word-boundary post-check, byte-exact to JavaScript by construction.
-- Regex-mode search translates rewritable JS constructs into RE2 and applies whole-word as a consuming rewrite, not a post-check, because a post-check disagrees with JavaScript backtracking on patterns like foo|foobar.
-- Lookahead, lookbehind and numbered or named backreferences, which RE2 cannot express, are refused as data ({kind: "unsupportedPattern"}), never dropped or approximated.
-- Never edit only one side of the search matcher: the Go matcher and packages/git-core/src/search/ are twins pinned by packages/git-core/testdata/searchConformance.json, so add a row there first for any semantic change.
-- Two search divergences are accepted: regex-mode case folding uses RE2's (?i) rather than ECMA-262 Canonicalize (Kelvin-sign class), and \S inside an open character class falls back to RE2's ASCII-only \S.
-- The remaining RE2-versus-RegExp gap is accepted as is, with no in-UI note and no Go-side shim (user decision, P173).
+- The tail scan matches with regexp2 in ECMAScript mode without Unicode, compiling the same pattern source compileQuery builds, so loaded and tail halves share one dialect with no translation; lookaround and backreferences run in both.
+- Known gap, accepted: regexp2 matches runes, JavaScript without the u flag matches UTF-16 code units, so astral characters (emoji) can differ in regex mode.
+- regexp2 backtracks: each match carries MatchTimeout equal to the scan budget, and a timed-out match ends the scan incomplete (`N+`), never an error.
 - internal/gitpath is the single canonicalisation point for Unicode path normalization, because five unrelated packages need it and share no common import that wouldn't invert the layering.
 - Always normalize absolute and directory paths (RepoID, root, git dir, common dir, worktree dirs, filesystem-event paths, client-supplied directory parameters) to NFC at ingestion; they are only keys, comparands, chdir targets or stat operands.
 - Never normalize repository-relative file paths from porcelain output (status, diff-tree, diff, stash show), because they are passed back to git as pathspecs or <rev>:<path> where git compares bytes; NFC of an NFD entry gives fatal 'path does not exist' or a silently empty diff.
@@ -3899,7 +3895,6 @@ repo's CI runs.
 - Kira Space has its own visual tests in apps/kira-space/tests/visual/ (bun run test:visual): settings (3 panes: Advanced, Appearance, Git) and git-module (3: graph, graph detail, stash dialog).
 - The git module's Go tests (internal/git* packages) build real repositories under t.TempDir() against the git on PATH, need no container, and self-skip without git; the 2.38 git floor applies to tests too, so older git skips more.
 - gitclient/porcelain is guarded by a committed golden-byte corpus of recorded real git output, because a porcelain parser has several interacting rules.
-- gitsearch is guarded by packages/git-core/testdata/searchConformance.json, read by both its Go suite and the TypeScript twin's suite.
 - The git perf probes TestGraphStreamPerf and TestG8PerfBaseline (internal/flows/gitflow/) run only with KIRA_GIT_PERF=1 and assert nothing, printing one key=value line each, because a hard threshold would be flaky on real macOS hardware; numbers are in docs/PERF.md §2.13.
 - internal/mask/parity_test.go and tests/unit/mask-parity.spec.ts both read 66 shared masking fixture pairs under tests/fixtures/studio/mask/.
 - apps/kira-space/playwright.config.ts runs ten projects: ui, ui-clipboard, ui-heap, ui-timing, ipc-frontend, mobile-ios, mobile-insecure, e2e-real, visual and screenshots. All but ui-timing are fullyParallel. perf lives in its own apps/kira-space/playwright.perf.config.ts, opt-in and in no suite script.

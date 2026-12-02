@@ -96,10 +96,8 @@ external editor or terminal.
   **AI review comments** exports as plain text to paste into a chat — deliberately a copy-paste
   workflow, not a live integration.
 - **Search** — a cancellable server-side `git log` tail scan paired with a client-side scan of
-  already-loaded rows. Go's RE2 and JavaScript's `RegExp` are reconciled explicitly rather than
-  approximated: a literal query runs no regex engine at all, a regex query is translated construct
-  by construct, and what RE2 genuinely cannot express (lookaround, backreferences) is refused as a
-  named result rather than silently mismatched.
+  already-loaded rows. Both use JavaScript regex syntax (the Go side runs regexp2 in ECMAScript
+  mode), lookaround and backreferences included.
 - **Worktrees** — `git worktree` create/list/switch/remove with an optional
   per-repository prepare script you approve once. **Create worktree** is also offered from the row context menu on a branch, a remote
   branch and a commit row, seeded from that row — the same create machinery the worktree list
