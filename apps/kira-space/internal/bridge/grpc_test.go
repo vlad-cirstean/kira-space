@@ -18,11 +18,11 @@ import (
 )
 
 // TestMaskGrpcError_MasksMessageAndPartial is the unit-level assertion, mirroring
-// bridge/http_test.go's TestMaskSendErrTimeline_MasksFailedSendHopURL: a *grpcclient.Error's own
+// bridge/http_test.go's TestMaskSendErr_MasksMessageForTransportAndBadURLErrors: a *grpcclient.Error's own
 // Message — and, for a partial stream result, its StatusMessage/Header/Trailer values — must be
 // masked back to {{name}} form before mapGrpcError ever turns it into ipcerr.Error.Details, a
 // copyable surface. The full persistence-round-trip case (through a real migrated SQLite
-// database, mirroring TestMaskSecrets_RedirectURLsFinalURLAndTimelineHopsBeforePersisting) is
+// database, mirroring TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting) is
 // grpc_history_test.go, once api_grpc_history exists to persist into.
 func TestMaskGrpcError_MasksMessageAndPartial(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
@@ -178,7 +178,7 @@ func newGrpcServiceForTest(t *testing.T) (svc *GrpcService, db *storage.DB, seed
 
 // TestRecordGrpcHistory_NeverPersistsResolvedSecrets is the masking checklist's own
 // persistence-round-trip case, mirroring bridge/http_test.go's
-// TestMaskSecrets_RedirectURLsFinalURLAndTimelineHopsBeforePersisting: a call's target, metadata
+// TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting: a call's target, metadata
 // and message JSON can each carry a resolved secret at the point grpcclient.Unary/ServerStream
 // use them (the "the reflection call... and the descriptor cache key" checklist rows apply the
 // identical discipline one call earlier, in-memory only, with nothing to persist to round-trip

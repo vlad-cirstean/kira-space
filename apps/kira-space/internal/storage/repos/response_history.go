@@ -120,12 +120,6 @@ func (r *ResponseHistoryRepo) Record(rec model.ResponseHistoryRecord) error {
 			snap.Response.Headers = nil
 			snap.Response.SentCookies = nil
 			snap.Response.ReceivedCookies = nil
-			hops := make([]httpclient.TimelineHop, len(snap.Response.Timeline.Hops))
-			copy(hops, snap.Response.Timeline.Hops)
-			for i := range hops {
-				hops[i].Headers = nil
-			}
-			snap.Response.Timeline.Hops = hops
 			return json.Marshal(snap)
 		},
 		func(tx *sql.Tx, id string, itemID *string, sentAt int64, environment string, storedBytes int, snapshotJSON []byte) error {

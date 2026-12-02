@@ -22,7 +22,7 @@ type Cookie struct {
 	Secure   bool   `json:"secure"`
 	HttpOnly bool   `json:"httpOnly"`
 	SameSite string `json:"sameSite"`
-	// Hop is the timeline hop index this cookie was sent on or received from (0 for the first).
+	// Hop is the hop index this cookie was sent on or received from: 0 the original request, n the n-th redirect.
 	Hop int `json:"hop"`
 }
 
@@ -129,7 +129,7 @@ func ClearJar() {
 	sharedJar = mustJar()
 }
 
-// sentCookiesFromHeaderValue parses one Cookie header's value as WroteHeaderField (timeline.go)
+// sentCookiesFromHeaderValue parses one Cookie header's value as WroteHeaderField (hops.go)
 // captured it — the jar injects Cookie inside net/http, after CheckRedirect, so there is nowhere
 // else to read what actually went out.
 func sentCookiesFromHeaderValue(value string, hop int) []Cookie {

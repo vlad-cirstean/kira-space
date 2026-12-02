@@ -4,13 +4,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
-	"errors"
 	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -349,11 +349,12 @@ func TestSend_HostHeaderReachesServer(t *testing.T) {
 func ptr[T any](v T) *T { return &v }
 
 // TestSend_FollowRedirectsOff: FollowRedirects: ptr(false) must return the 3xx itself
-// as the response, with Redirects empty, FinalURL the original URL, and exactly one Timeline hop
-// — this is the assertion that catches the ErrUseLastResponse-before-closeHop ordering if
-// it is ever written the other way round (closing the hop twice, or not at all).
+// as the response, with Redirects empty, FinalURL the original URL, and the 301's Set-Cookie
+// recorded once — catches the ErrUseLastResponse-before-closeHop ordering if it is ever written
+// the other way round (recording the final hop's cookies twice).
 func TestSend_FollowRedirectsOff(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.SetCookie(w, &http.Cookie{Name: "a", Value: "1"})
 		http.Redirect(w, r, "/final", http.StatusMovedPermanently)
 	}))
 	defer srv.Close()
@@ -371,8 +372,8 @@ func TestSend_FollowRedirectsOff(t *testing.T) {
 	if resp.FinalURL != srv.URL+"/start" {
 		t.Fatalf("FinalURL = %q, want %q", resp.FinalURL, srv.URL+"/start")
 	}
-	if len(resp.Timeline.Hops) != 1 {
-		t.Fatalf("len(Timeline.Hops) = %d, want 1: %+v", len(resp.Timeline.Hops), resp.Timeline.Hops)
+	if len(resp.ReceivedCookies) != 1 {
+		t.Fatalf("len(ReceivedCookies) = %d, want 1: %+v", len(resp.ReceivedCookies), resp.ReceivedCookies)
 	}
 }
 
@@ -575,17 +576,71 @@ func TestSend_TransportErrorOmitsQuotedURL(t *testing.T) {
 			t.Fatal("Send: want transport error")
 		}
 		msg := err.Error()
-		var e *Error
-		if errors.As(err, &e) && e.Timeline != nil {
-			for _, h := range e.Timeline.Hops {
-				msg += " " + h.Error
-			}
-		}
 		if strings.Contains(msg, "p\\\"w") || strings.Contains(msg, "127.0.0.1:1/p") {
 			t.Errorf("error text echoes the request URL: %q", msg)
 		}
 	}
 	if _, err := resolveURL("http://h/\x01" + secret); err == nil || strings.Contains(err.Error(), "p\\\"w") {
 		t.Errorf("resolveURL error = %v, want no URL echo", err)
+	}
+}
+
+// threeHopChain serves a same-host 301->302->307->200 chain.
+func threeHopChain(t *testing.T) (base string) {
+	t.Helper()
+	var serverURL string
+	mux := http.NewServeMux()
+	mux.HandleFunc("/h0", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, serverURL+"/h1", http.StatusMovedPermanently)
+	})
+	mux.HandleFunc("/h1", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, serverURL+"/h2", http.StatusFound)
+	})
+	mux.HandleFunc("/h2", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, serverURL+"/final", http.StatusTemporaryRedirect)
+	})
+	mux.HandleFunc("/final", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("final-body"))
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	serverURL = srv.URL
+	return serverURL
+}
+
+// 16 concurrent sends of the same 3-redirect chain: the hop log's mutex guards WroteHeaderField
+// (transport goroutine) against checkRedirect and Send (caller goroutine). Run with -race.
+func TestSend_ConcurrentRedirectChainsDoNotRace(t *testing.T) {
+	base := threeHopChain(t)
+
+	const n = 16
+	var wg sync.WaitGroup
+	errs := make(chan error, n)
+	for i := 0; i < n; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			resp, err := Send(context.Background(), Request{Method: "GET", URL: base + "/h0"}, Options{})
+			if err != nil {
+				errs <- fmt.Errorf("Send: %w", err)
+				return
+			}
+			wantStatus := []int{http.StatusMovedPermanently, http.StatusFound, http.StatusTemporaryRedirect}
+			if len(resp.Redirects) != len(wantStatus) {
+				errs <- fmt.Errorf("len(Redirects) = %d, want 3: %+v", len(resp.Redirects), resp.Redirects)
+				return
+			}
+			for i, h := range resp.Redirects {
+				if h.Status != wantStatus[i] {
+					errs <- fmt.Errorf("redirects[%d].Status = %d, want %d", i, h.Status, wantStatus[i])
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Error(err)
 	}
 }

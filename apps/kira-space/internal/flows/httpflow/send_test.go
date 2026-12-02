@@ -49,7 +49,7 @@ func TestSendResolvesSecretsOnlyOnTheWire(t *testing.T) {
 	app.Contract(t, sc, "VariablesService.List", vars)
 	app.Contract(t, sc, "args:HttpService.Send", args, flowharness.Mask("opId", "tabId"), opts)
 	res := send(t, app, args)
-	app.Contract(t, sc, "HttpService.Send", res, opts, flowharness.Mask("elapsedMs", "bodyBytes"), flowharness.Omit("body", "headers", "timeline", "wire"))
+	app.Contract(t, sc, "HttpService.Send", res, opts, flowharness.Mask("elapsedMs", "bodyBytes"), flowharness.Omit("body", "headers", "wire"))
 
 	reqs := srv.Requests()
 	if len(reqs) != 1 {
@@ -70,9 +70,6 @@ func TestSendResolvesSecretsOnlyOnTheWire(t *testing.T) {
 	}
 	mustNotContain(t, "wire request", res.Wire.Request, secretToken)
 	mustNotContain(t, "final url", res.FinalURL, secretToken)
-	for _, h := range res.Timeline.Hops {
-		mustNotContain(t, "timeline hop url", h.URL, secretToken)
-	}
 
 	entries, err := app.W.ResponseHistory.List(bridge.ResponseHistoryScopeArgs{TabID: "tab-1"})
 	if err != nil || len(entries) != 1 {
@@ -141,8 +138,8 @@ func TestRedirects(t *testing.T) {
 			if got := final.BodyLen == len(payload); got != tc.wantBody {
 				t.Errorf("final body length %d, body kept = %v, want %v", final.BodyLen, got, tc.wantBody)
 			}
-			if len(res.Redirects) != 2 || len(res.Timeline.Hops) != 3 {
-				t.Errorf("redirects = %d, hops = %d; want 2 and 3", len(res.Redirects), len(res.Timeline.Hops))
+			if len(res.Redirects) != 2 {
+				t.Errorf("redirects = %d, want 2", len(res.Redirects))
 			}
 			if res.Redirects[0].Status != mustAtoi(t, tc.code) {
 				t.Errorf("first redirect status = %d, want %s", res.Redirects[0].Status, tc.code)
@@ -202,9 +199,6 @@ func TestRedirects(t *testing.T) {
 		if e.Code != string(httpclient.CodeTransport) || !strings.Contains(e.Message, "redirect") {
 			t.Errorf("error = %s %q, want E_TRANSPORT naming redirects", e.Code, e.Message)
 		}
-		if tl := errTimeline(t, e); len(tl.Hops) < 2 {
-			t.Errorf("failed timeline hops = %d, want the chain walked so far (>= 2)", len(tl.Hops))
-		}
 	})
 }
 
@@ -223,7 +217,7 @@ func TestCookieJar(t *testing.T) {
 	// Contract api-cookie-jar; UI half: tests/ui/studio/http-request.spec.ts "cookie jar is opt-in".
 	cookieContract := func(key string, res httpclient.Response) {
 		app.Contract(t, "api-cookie-jar", key, res, flowharness.Replace(srv.URL, "<http>"), flowharness.Mask("elapsedMs", "bodyBytes", "domain"),
-			flowharness.Omit("body", "headers", "timeline", "wire", "finalUrl", "redirects"))
+			flowharness.Omit("body", "headers", "wire", "finalUrl", "redirects"))
 	}
 
 	cookieEcho := func(base string) map[string]string {

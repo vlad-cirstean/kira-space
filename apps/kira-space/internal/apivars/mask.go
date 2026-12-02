@@ -67,7 +67,7 @@ func ReplacerPairs(used []UsedSecret) []string {
 		// https://api.example.com/{{secret}}/orders) is percent-encoded via url.PathEscape /
 		// EscapedPath(), which differs from QueryEscape for several characters (a space becomes
 		// %20 via PathEscape but + via QueryEscape) — that form isn't covered by the QueryEscape
-		// pair above and leaked in FinalURL, Timeline.Hops[].URL and Wire.Request's request line.
+		// pair above and leaked in FinalURL and Wire.Request's request line.
 		if encoded := url.PathEscape(u.Rendered); encoded != u.Rendered {
 			pairs = append(pairs, encoded, u.Placeholder)
 		}

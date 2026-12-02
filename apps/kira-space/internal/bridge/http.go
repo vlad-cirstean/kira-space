@@ -2,7 +2,6 @@ package bridge
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -114,17 +113,14 @@ func (s *HttpService) Send(ctx context.Context, args HttpSendArgs) (httpclient.R
 				Body:    body,
 			}, sendOpts)
 			if sendErr != nil {
-				// A failed send's own Timeline (classifySendErr always attaches one) carries the
-				// same resolved hop URLs a successful send's does, and mapHttpError
-				// — outside this closure, past where usedSecrets goes out of scope — is what turns
-				// it into ipcerr.Error.Details, a copyable surface. Masked here, the one place that
-				// still has usedSecrets, rather than never masked at all.
-				maskSendErrTimeline(sendErr, usedSecrets)
+				// The message can embed the resolved URL; mapHttpError runs outside this closure, past
+				// where usedSecrets goes out of scope, so mask here.
+				maskSendErr(sendErr, usedSecrets)
 				return nil, sendErr
 			}
 			op.SetCommand(fmt.Sprintf("%s %s → %d %s", args.Method, args.URL, resp.Status, resp.StatusText))
 
-			// The rendered exchange, the timeline's hop URLs and hop headers, and
+			// The rendered exchange and
 			// Redirects/FinalURL are all built from the *resolved* request or a resolved redirect
 			// chain, so every one of them carries a secret's plaintext — the exact situation
 			// already ruled on for a generated curl command (a copyable text surface), and
@@ -226,11 +222,9 @@ func (s *HttpService) ClearCookies() error {
 	return nil
 }
 
-// maskSecrets is widened to four fields instead of one. resp.Redirects[].URL and resp.FinalURL are
-// resolved URLs already reaching kira.sqlite unmasked today, and the per-hop URL/header list would
-// widen the same gap rather than open a new one. All four are masked here, at the point the values
-// are already known, rather than inventing a second reveal gate. A no-op when there is no rendered
-// exchange (a dump error) or no secret was substituted.
+// maskSecrets masks the wire exchange, response headers, redirect and final URLs and cookies:
+// resolved URLs reach kira.sqlite, so masking happens here, at the point the values are already
+// known, rather than inventing a second reveal gate. A no-op when no secret was substituted.
 func maskSecrets(resp *httpclient.Response, used []apivars.UsedSecret) {
 	replacer := apivars.Replacer(used)
 	if replacer == nil {
@@ -245,22 +239,13 @@ func maskSecrets(resp *httpclient.Response, used []apivars.UsedSecret) {
 		resp.Wire.Request = replacer.Replace(resp.Wire.Request)
 		// The reasoning ("a Location header is a URL too — the most likely place for a
 		// secret-bearing query string to reappear on a redirect") applies identically here:
-		// ResponseHead renders the final hop's own header list, the same bytes the Timeline pane
-		// already masks per-hop. Leaving it unmasked let RawExchangePane.vue's "N secret values
+		// ResponseHead renders the final hop's own header list. Leaving it unmasked let RawExchangePane.vue's "N secret values
 		// are shown as {{name}}" note claim more than the code did.
 		resp.Wire.ResponseHead = replacer.Replace(resp.Wire.ResponseHead)
 		resp.Wire.MaskedSecrets = apivars.DistinctNames(used)
 	}
 	for i := range resp.Headers {
 		resp.Headers[i].Value = replacer.Replace(resp.Headers[i].Value)
-	}
-	for i := range resp.Timeline.Hops {
-		resp.Timeline.Hops[i].URL = replacer.Replace(resp.Timeline.Hops[i].URL)
-		for j := range resp.Timeline.Hops[i].Headers {
-			// F16: a Location header is a URL too — the most likely place for a secret-bearing
-			// query string to reappear on a redirect.
-			resp.Timeline.Hops[i].Headers[j].Value = replacer.Replace(resp.Timeline.Hops[i].Headers[j].Value)
-		}
 	}
 	for i := range resp.Redirects {
 		resp.Redirects[i].URL = replacer.Replace(resp.Redirects[i].URL)
@@ -277,25 +262,12 @@ func maskSecrets(resp *httpclient.Response, used []apivars.UsedSecret) {
 	}
 }
 
-// maskSendErrTimeline is D14's reach into D15's own new failure channel: a failed send's Timeline
-// (herr.Timeline, attached by classifySendErr for a transport failure) carries the same resolved
-// hop URLs a successful send's Response.Timeline does, and mapHttpError below — called outside
-// this function's caller's closure, past where usedSecrets is in scope — is what turns it into
-// ipcerr.Error.Details, a copyable surface. herr.Message itself is masked too: both
-// classifySendErr's transport-error path (client.go's err.Error() wraps the dialed, i.e. resolved,
-// URL) and resolveURL's bad-URL-parse-error path (client.go:159, raised before a Timeline even
-// exists) can embed the resolved URL straight into the message net/http or url.Parse produced —
-// exactly the message RunOp's own err.Error() persists verbatim to op_log.error (host.go). A
-// no-op when err is not an *httpclient.Error or no secret was actually substituted.
-//
-// Round-2 review finding 3: this used to mask only Hops[i].URL, unlike maskSecrets' success path
-// which additionally masks Hops[i].Headers[j].Value (e.g. a Location header carrying a
-// secret-bearing redirect URL) — those two fields need the exact same treatment here. Separately,
-// httpclient/timeline.go's finishFailed writes a *second*, independent copy of the resolved URL
-// into Hops[i].Error via err.Error(), a field masking herr.Message alone never reaches since it is
-// a wholly different field. Both are rendered by TimelinePane.vue for a failed send (the
-// failed-hop chip and the "Response headers" disclosure), so both are masked here too.
-func maskSendErrTimeline(err error, used []apivars.UsedSecret) {
+// maskSendErr masks herr.Message: classifySendErr's transport-error path (err.Error() wraps the
+// dialed, i.e. resolved, URL) and resolveURL's bad-URL-parse-error path can embed the resolved URL
+// straight into the message net/http or url.Parse produced — exactly the message RunOp's own
+// err.Error() persists verbatim to op_log.error (host.go). A no-op when err is not an
+// *httpclient.Error or no secret was actually substituted.
+func maskSendErr(err error, used []apivars.UsedSecret) {
 	var herr *httpclient.Error
 	if !errors.As(err, &herr) {
 		return
@@ -305,36 +277,16 @@ func maskSendErrTimeline(err error, used []apivars.UsedSecret) {
 		return
 	}
 	herr.Message = replacer.Replace(herr.Message)
-	if herr.Timeline == nil {
-		return
-	}
-	for i := range herr.Timeline.Hops {
-		herr.Timeline.Hops[i].URL = replacer.Replace(herr.Timeline.Hops[i].URL)
-		herr.Timeline.Hops[i].Error = replacer.Replace(herr.Timeline.Hops[i].Error)
-		for j := range herr.Timeline.Hops[i].Headers {
-			herr.Timeline.Hops[i].Headers[j].Value = replacer.Replace(herr.Timeline.Hops[i].Headers[j].Value)
-		}
-	}
 }
 
 // mapHttpError joins httpclient's own four-code vocabulary into the ipcerr family — not
 // adapters.ErrorCode, whose CodeConnect/CodeEngineDown views/shared/viewOp.ts's
 // DISCONNECTED_CODES would misread as "the database connection is gone" and pop a Reconnect gate
-// over a tab that has no connection to reconnect. When the failure carries a Timeline —
-// already masked by maskSendErrTimeline above, before the error ever left the RunOp closure — it
-// is marshalled into Details for a renderer that knows how to read it (control.ts/state.ts).
+// over a tab that has no connection to reconnect.
 func mapHttpError(err error) error {
 	var herr *httpclient.Error
 	if errors.As(err, &herr) {
-		e := ipcerr.New(string(herr.Code), herr.Message)
-		if herr.Timeline != nil {
-			if b, mErr := json.Marshal(herr.Timeline); mErr == nil {
-				e.Details = b
-			} else {
-				slog.Warn("marshalling failed-send timeline failed", "scope", "bridge/http", "err", mErr)
-			}
-		}
-		return e
+		return ipcerr.New(string(herr.Code), herr.Message)
 	}
 	return ipcerr.Wrap(err)
 }
