@@ -37,8 +37,9 @@ type ExecConfig struct {
 	DockerContexts func() (map[string]string, error)
 	// Recorder records every run as an op row of kind exec.
 	Recorder execcmd.Recorder
-	// TimeCapScale multiplies every time cap when above zero; flow tests shrink the minutes to milliseconds.
-	TimeCapScale float64
+	// TimeCapScale, when set and above zero, multiplies every time cap, read fresh per call; flow tests
+	// shrink the minutes to milliseconds.
+	TimeCapScale func() float64
 	// Git runs git for task sessions; nil leaves git out of exec. It is on for every task session
 	// whatever Enabled says: the session server lists git alone to a session without db_mcp.
 	Git GitExec
@@ -310,16 +311,20 @@ func (r execRun) note() execcmd.OpNote {
 	if !r.plan.Outside {
 		res := r.plan.Stages[0][0]
 		n.Binary, n.Target, argv = res.Binary, res.RuleTarget(), res.Argv
+	} else if _, ok := execcmd.Lookup(argv[0]); ok {
+		n.Binary = argv[0]
 	}
-	n.Cap = r.s.execCap(argv, r.plan.Outside)
+	n.Cap = r.s.execCap(argv)
 	return n
 }
 
 // execCap is the time cap of a run, scaled for tests.
-func (s *Server) execCap(argv []string, outside bool) execcmd.Cap {
-	c := execcmd.CapFor(argv, outside)
-	if e := s.cfg.Exec; e != nil && e.TimeCapScale > 0 {
-		c.Limit = time.Duration(float64(c.Limit) * e.TimeCapScale)
+func (s *Server) execCap(argv []string) execcmd.Cap {
+	c := execcmd.CapFor(argv)
+	if e := s.cfg.Exec; e != nil && e.TimeCapScale != nil {
+		if k := e.TimeCapScale(); k > 0 {
+			c.Limit = time.Duration(float64(c.Limit) * k)
+		}
 	}
 	return c
 }

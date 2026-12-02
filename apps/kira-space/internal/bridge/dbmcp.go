@@ -44,6 +44,8 @@ type DbMcpService struct {
 	// ExecDockerContexts lists the docker contexts exec may name (the docker module's own); nil skips the check.
 	// Read lazily: the docker service is built after the server starts.
 	ExecDockerContexts func() ([]docker.ContextInfo, error)
+	// ExecTimeCapScale multiplies exec's time caps when above zero (flow tests); read per call.
+	ExecTimeCapScale float64
 	// OpLog lists exec runs in the Operations panel; nil leaves exec unregistered.
 	OpLog *oplog.Log
 	// ExecGit runs git for task sessions; the task board binds it after the board is built.
@@ -363,8 +365,9 @@ func (s *DbMcpService) execConfig() *dbmcp.ExecConfig {
 	}
 	cfg := &dbmcp.ExecConfig{
 		Enabled: s.execTool, Unknown: s.execUnknown, Review: s.execReview, Env: s.ExecEnv, DockerContexts: s.execDockerContexts,
-		Rules:    func() (execrules.Set, error) { return ExecRuleSet(s.Deps.Repos.Settings) },
-		Recorder: ExecRecorder{Log: s.OpLog},
+		TimeCapScale: func() float64 { return s.ExecTimeCapScale },
+		Rules:        func() (execrules.Set, error) { return ExecRuleSet(s.Deps.Repos.Settings) },
+		Recorder:     ExecRecorder{Log: s.OpLog},
 	}
 	if s.ExecGit != nil {
 		cfg.Git = s.ExecGit

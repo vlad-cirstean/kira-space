@@ -28,6 +28,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -35,6 +36,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/google/renameio/v2"
@@ -166,6 +168,14 @@ type KubectlRule struct {
 	Stdout string `json:"stdout,omitempty"`
 	Stderr string `json:"stderr,omitempty"`
 	Exit   int    `json:"exit,omitempty"`
+	// Follow prints a line every 50 ms until killed, as `logs -f` does.
+	Follow bool `json:"follow,omitempty"`
+	// SpawnChild forks `sleep 600` into the same process group.
+	SpawnChild bool `json:"spawnChild,omitempty"`
+	// PidFile receives "<own pid>\n<child pid>" (child 0 without SpawnChild) before output starts.
+	PidFile string `json:"pidFile,omitempty"`
+	// IgnoreTerm ignores SIGTERM, so only the SIGKILL escalation ends the process.
+	IgnoreTerm bool `json:"ignoreTerm,omitempty"`
 }
 
 // Persona is the name of the generic agent CLI that interactive sessions of a test-only provider
@@ -300,9 +310,26 @@ func runRuled(tool string, rules []KubectlRule, dir string, args []string) int {
 		if !strings.Contains(joined, r.Match) {
 			continue
 		}
+		if r.IgnoreTerm {
+			signal.Ignore(syscall.SIGTERM)
+		}
+		if r.PidFile != "" {
+			child := 0
+			if r.SpawnChild {
+				c := exec.Command("sleep", "600")
+				if err := c.Start(); err == nil {
+					child = c.Process.Pid
+				}
+			}
+			writeFile(r.PidFile, []byte(fmt.Sprintf("%d\n%d", os.Getpid(), child)))
+		}
 		_, _ = os.Stdout.WriteString(r.Stdout)
 		if r.Stderr != "" {
 			fmt.Fprintln(os.Stderr, r.Stderr)
+		}
+		for i := 0; r.Follow; i++ {
+			fmt.Fprintf(os.Stdout, "line %d\n", i)
+			time.Sleep(50 * time.Millisecond)
 		}
 		return r.Exit
 	}

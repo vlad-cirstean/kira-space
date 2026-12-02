@@ -117,7 +117,7 @@ func (r execRun) git() (*mcp.CallToolResult, any, error) {
 		}
 	}
 	var out GitOutcome
-	note := execcmd.OpNote{Binary: "git", Target: gp.Repo, Command: argvText(argv), Source: "MCP exec", TaskID: r.origin.TaskID, Cap: s.execCap(argv, false)}
+	note := execcmd.OpNote{Binary: "git", Target: gp.Repo, Command: argvText(argv), Source: "MCP exec", TaskID: r.origin.TaskID, Cap: s.execCap(argv)}
 	started := time.Now()
 	err = e.Recorder.Record(r.ctx, note, func(ctx context.Context) error {
 		var rerr error

@@ -605,9 +605,11 @@ func TestExecTool(t *testing.T) {
 
 	kinds := map[string]int{}
 	for _, r := range k.opsRecent(t) {
-		kinds[r.Kind]++
+		if r.Category == "exec" {
+			kinds[r.Kind]++
+		}
 	}
-	if kinds["exec"] < 2 {
+	if kinds["kubectl"] < 2 {
 		t.Errorf("op kinds = %v, want exec rows for the kubectl runs", kinds)
 	}
 }

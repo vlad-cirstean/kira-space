@@ -129,7 +129,7 @@ func (r execRun) curl() (*mcp.CallToolResult, any, error) {
 	in.Recorded = true
 	note := execcmd.OpNote{
 		Binary: "curl", Target: ap.Host, Command: ap.Method + " " + ap.URL, Source: "MCP exec", TaskID: r.origin.TaskID,
-		Cap: s.execCap(r.cmd.Argv, false),
+		Cap: s.execCap(r.cmd.Argv),
 	}
 	var raw agentapi.Result
 	started := time.Now()

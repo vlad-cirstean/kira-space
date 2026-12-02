@@ -93,9 +93,10 @@ type Cap struct {
 func (c Cap) String() string { return fmt.Sprintf("%s (time cap for %s)", c.Limit, c.Name) }
 
 // CapFor returns the time cap of one run: the entry's follow cap for a follow form, its timeout
-// otherwise, DefaultTimeout for a command with no entry.
-func CapFor(argv []string, outside bool) Cap {
-	if len(argv) == 0 || outside {
+// otherwise, DefaultTimeout for a command with no entry. An outside-subset run of a registered
+// binary (`kubectl logs -f`) keeps its binary's caps.
+func CapFor(argv []string) Cap {
+	if len(argv) == 0 {
 		return Cap{DefaultTimeout, "outside command"}
 	}
 	e, ok := Lookup(strings.TrimSpace(argv[0]))

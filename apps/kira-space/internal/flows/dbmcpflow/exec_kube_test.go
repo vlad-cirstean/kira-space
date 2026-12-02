@@ -122,7 +122,7 @@ func TestExecKube(t *testing.T) {
 			t.Fatalf("a run wrote %d op rows, want 1", len(after)-len(before))
 		}
 		row := after[0]
-		if row.Kind != "exec" || row.Command == nil || !strings.HasPrefix(*row.Command, "kubectl get pods") {
+		if row.Category != "exec" || row.Kind != "kubectl" || row.Command == nil || !strings.HasPrefix(*row.Command, "kubectl get pods") {
 			t.Fatalf("op row = kind %q command %v, want an exec row for the kubectl command", row.Kind, row.Command)
 		}
 	})
