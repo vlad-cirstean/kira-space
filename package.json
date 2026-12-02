@@ -91,7 +91,7 @@
     "@testcontainers/kafka": "12.2.1",
     "@testcontainers/mariadb": "12.2.1",
     "@testcontainers/postgresql": "12.2.1",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.11",
     "@types/pg": "8.23.1",
     "@typescript/native-preview": "7.0.0-dev.20260707.2",
     "@vue/compiler-core": "3.5.46",
