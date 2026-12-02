@@ -109,7 +109,7 @@
             "finishedAt": null,
             "id": "<masked>",
             "loops": 0,
-            "note": "waiting for task approval",
+            "note": "",
             "outcome": null,
             "purpose": "",
             "resumable": false,

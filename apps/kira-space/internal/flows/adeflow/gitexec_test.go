@@ -131,8 +131,14 @@ func checkRemoveView(t *testing.T, payload []byte, command string) {
 		t.Fatalf("payload has no view: %v %s", err, payload)
 	}
 	words := strings.Fields(command)
+	if lines := rawLines(p.Stage.View); len(lines) != 1 || lines[0] != command {
+		t.Fatalf("raw lines = %q, want the whole command on its head line", lines)
+	}
 	got := map[string]string{}
 	for _, f := range p.Stage.View.Fields {
+		if f.ID == "path" && f.Group != "subject" {
+			t.Fatalf("path group = %q, want subject", f.Group)
+		}
 		var vals []string
 		for _, v := range f.Values {
 			var sb strings.Builder
@@ -320,4 +326,20 @@ func TestGitExecBase(t *testing.T) {
 			t.Fatalf("task has %d rows, want 2", n)
 		}
 	})
+}
+
+// rawLines is the raw view's lines: tokens joined, a break before each wrapped token.
+func rawLines(v *execcmd.View) []string {
+	var out []string
+	var cur strings.Builder
+	for i, tk := range v.Tokens {
+		if tk.Wrap {
+			out = append(out, cur.String())
+			cur.Reset()
+		} else if i > 0 && !tk.Join {
+			cur.WriteByte(' ')
+		}
+		cur.WriteString(tk.Text)
+	}
+	return append(out, cur.String())
 }

@@ -67,7 +67,8 @@
               },
               {
                 "kind": "flag",
-                "text": "-X"
+                "text": "-X",
+                "wrap": true
               },
               {
                 "kind": "value",
@@ -75,7 +76,8 @@
               },
               {
                 "kind": "arg",
-                "text": "'http://127.0.0.1:<port>/echo?n=a1'"
+                "text": "'http://127.0.0.1:<port>/echo?n=a1'",
+                "wrap": true
               }
             ]
           }
@@ -157,7 +159,8 @@
               },
               {
                 "kind": "flag",
-                "text": "-X"
+                "text": "-X",
+                "wrap": true
               },
               {
                 "kind": "value",
@@ -165,7 +168,8 @@
               },
               {
                 "kind": "arg",
-                "text": "'http://127.0.0.1:<port>/echo?n=a2'"
+                "text": "'http://127.0.0.1:<port>/echo?n=a2'",
+                "wrap": true
               }
             ]
           }
@@ -247,7 +251,8 @@
               },
               {
                 "kind": "flag",
-                "text": "-X"
+                "text": "-X",
+                "wrap": true
               },
               {
                 "kind": "value",
@@ -255,7 +260,8 @@
               },
               {
                 "kind": "arg",
-                "text": "'http://127.0.0.1:<port>/echo?n=b1'"
+                "text": "'http://127.0.0.1:<port>/echo?n=b1'",
+                "wrap": true
               }
             ]
           }
@@ -337,7 +343,8 @@
               },
               {
                 "kind": "flag",
-                "text": "-X"
+                "text": "-X",
+                "wrap": true
               },
               {
                 "kind": "value",
@@ -345,7 +352,8 @@
               },
               {
                 "kind": "arg",
-                "text": "'http://127.0.0.1:<port>/echo?n=b2'"
+                "text": "'http://127.0.0.1:<port>/echo?n=b2'",
+                "wrap": true
               }
             ]
           }

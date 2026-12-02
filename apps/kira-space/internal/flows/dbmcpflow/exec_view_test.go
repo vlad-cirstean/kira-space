@@ -86,6 +86,37 @@ func fieldText(f execcmd.Field) string {
 	return strings.Join(vals, "|")
 }
 
+// rawLines is the raw view's lines: tokens joined, a break before each wrapped token.
+func rawLines(v *execcmd.View) []string {
+	var out []string
+	var cur strings.Builder
+	for i, tk := range v.Tokens {
+		if tk.Wrap {
+			out = append(out, cur.String())
+			cur.Reset()
+		} else if i > 0 && !tk.Join {
+			cur.WriteByte(' ')
+		}
+		cur.WriteString(tk.Text)
+	}
+	return append(out, cur.String())
+}
+
+// fieldGroup is the field's layout group and value shape, `group/shape`.
+func fieldGroup(f execcmd.Field) string { return f.Group + "/" + string(f.Shape) }
+
+// valueTone is the tone of the field's i-th value; empty is neutral.
+func valueTone(f execcmd.Field, i int) execcmd.Tone { return f.Values[i].Tone }
+
+// partKinds lists the kinds of the value's parts.
+func partKinds(v execcmd.FieldValue) string {
+	kinds := make([]string, len(v.Parts))
+	for i, p := range v.Parts {
+		kinds[i] = string(p.Kind)
+	}
+	return strings.Join(kinds, " ")
+}
+
 // fieldNote is the note of the field's first value.
 func fieldNote(f execcmd.Field) string { return f.Values[0].Note }
 

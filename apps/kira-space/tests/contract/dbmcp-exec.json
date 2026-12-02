@@ -532,7 +532,8 @@
             },
             {
               "kind": "flag",
-              "text": "-X"
+              "text": "-X",
+              "wrap": true
             },
             {
               "kind": "value",
@@ -540,11 +541,13 @@
             },
             {
               "kind": "arg",
-              "text": "<http>/envcheck"
+              "text": "<http>/envcheck",
+              "wrap": true
             },
             {
               "kind": "flag",
-              "text": "-H"
+              "text": "-H",
+              "wrap": true
             },
             {
               "kind": "sep",
@@ -575,7 +578,8 @@
             },
             {
               "kind": "flag",
-              "text": "--json"
+              "text": "--json",
+              "wrap": true
             },
             {
               "kind": "body",
@@ -662,7 +666,8 @@
             },
             {
               "kind": "flag",
-              "text": "-X"
+              "text": "-X",
+              "wrap": true
             },
             {
               "kind": "value",
@@ -670,11 +675,13 @@
             },
             {
               "kind": "arg",
-              "text": "<http>/literal"
+              "text": "<http>/literal",
+              "wrap": true
             },
             {
               "kind": "flag",
-              "text": "-H"
+              "text": "-H",
+              "wrap": true
             },
             {
               "kind": "sep",
@@ -701,7 +708,8 @@
             },
             {
               "kind": "flag",
-              "text": "--json"
+              "text": "--json",
+              "wrap": true
             },
             {
               "kind": "body",
@@ -821,7 +829,8 @@
             },
             {
               "kind": "flag",
-              "text": "-X"
+              "text": "-X",
+              "wrap": true
             },
             {
               "kind": "value",
@@ -829,11 +838,13 @@
             },
             {
               "kind": "arg",
-              "text": "<http>/echo"
+              "text": "<http>/echo",
+              "wrap": true
             },
             {
               "kind": "flag",
-              "text": "-H"
+              "text": "-H",
+              "wrap": true
             },
             {
               "kind": "sep",
@@ -864,7 +875,8 @@
             },
             {
               "kind": "flag",
-              "text": "--json"
+              "text": "--json",
+              "wrap": true
             },
             {
               "kind": "body",
@@ -921,6 +933,7 @@
           "fields": [
             {
               "field": "action",
+              "group": "action",
               "label": "Action",
               "values": [
                 {
@@ -935,12 +948,14 @@
             },
             {
               "field": "kind",
+              "group": "subject",
               "label": "Kind",
+              "shape": "kind",
               "values": [
                 {
                   "parts": [
                     {
-                      "kind": "arg",
+                      "kind": "value",
                       "text": "pod"
                     }
                   ]
@@ -949,6 +964,7 @@
             },
             {
               "field": "name",
+              "group": "subject",
               "label": "Name",
               "values": [
                 {
@@ -963,6 +979,7 @@
             },
             {
               "field": "namespace",
+              "group": "target",
               "label": "Namespace",
               "values": [
                 {
@@ -996,7 +1013,8 @@
             },
             {
               "kind": "flag",
-              "text": "-n"
+              "text": "-n",
+              "wrap": true
             },
             {
               "kind": "value",
@@ -1004,7 +1022,8 @@
             },
             {
               "kind": "flag",
-              "text": "--context"
+              "text": "--context",
+              "wrap": true
             },
             {
               "kind": "value",
@@ -1088,7 +1107,8 @@
             },
             {
               "kind": "flag",
-              "text": "-X"
+              "text": "-X",
+              "wrap": true
             },
             {
               "kind": "value",
@@ -1096,11 +1116,13 @@
             },
             {
               "kind": "arg",
-              "text": "<http>/login"
+              "text": "<http>/login",
+              "wrap": true
             },
             {
               "kind": "flag",
-              "text": "--json"
+              "text": "--json",
+              "wrap": true
             },
             {
               "kind": "body",
@@ -1160,6 +1182,7 @@
           "fields": [
             {
               "field": "action",
+              "group": "action",
               "label": "Action",
               "values": [
                 {
@@ -1174,6 +1197,7 @@
             },
             {
               "field": "namespace",
+              "group": "target",
               "label": "Namespace",
               "values": [
                 {
@@ -1188,7 +1212,9 @@
             },
             {
               "field": "file",
+              "group": "behaviour",
               "label": "File",
+              "shape": "path",
               "values": [
                 {
                   "parts": [
@@ -1202,7 +1228,9 @@
             },
             {
               "field": "writesTo",
+              "group": "redirect",
               "label": "Writes output to",
+              "shape": "path",
               "values": [
                 {
                   "parts": [
@@ -1227,7 +1255,8 @@
             },
             {
               "kind": "flag",
-              "text": "-f"
+              "text": "-f",
+              "wrap": true
             },
             {
               "kind": "path",
@@ -1235,7 +1264,8 @@
             },
             {
               "kind": "flag",
-              "text": "-n"
+              "text": "-n",
+              "wrap": true
             },
             {
               "kind": "value",
@@ -1243,7 +1273,8 @@
             },
             {
               "kind": "flag",
-              "text": "--context"
+              "text": "--context",
+              "wrap": true
             },
             {
               "kind": "value",
@@ -1251,7 +1282,8 @@
             },
             {
               "kind": "sep",
-              "text": ">"
+              "text": ">",
+              "wrap": true
             },
             {
               "kind": "path",
@@ -1333,11 +1365,13 @@
       "notes": [
         {
           "flag": "--grace-period",
-          "text": "Pods are killed at once: no graceful shutdown."
+          "text": "Pods are killed at once: no graceful shutdown.",
+          "tone": "error"
         },
         {
           "flag": "--force",
-          "text": "Does not wait for the kubelet; the pod may keep running on its node."
+          "text": "Does not wait for the kubelet; the pod may keep running on its node.",
+          "tone": "error"
         }
       ],
       "outside": true,
@@ -1396,6 +1430,7 @@
           "fields": [
             {
               "field": "action",
+              "group": "action",
               "label": "Action",
               "values": [
                 {
@@ -1410,12 +1445,14 @@
             },
             {
               "field": "kind",
+              "group": "subject",
               "label": "Kind",
+              "shape": "kind",
               "values": [
                 {
                   "parts": [
                     {
-                      "kind": "arg",
+                      "kind": "value",
                       "text": "pods"
                     }
                   ]
@@ -1424,6 +1461,7 @@
             },
             {
               "field": "namespace",
+              "group": "target",
               "label": "Namespace",
               "values": [
                 {
@@ -1453,7 +1491,8 @@
             },
             {
               "kind": "flag",
-              "text": "-n"
+              "text": "-n",
+              "wrap": true
             },
             {
               "kind": "value",
@@ -1461,7 +1500,8 @@
             },
             {
               "kind": "flag",
-              "text": "--context"
+              "text": "--context",
+              "wrap": true
             },
             {
               "kind": "value",
@@ -1525,6 +1565,7 @@
           "fields": [
             {
               "field": "action",
+              "group": "action",
               "label": "Action",
               "values": [
                 {
@@ -1539,13 +1580,25 @@
             },
             {
               "field": "resource",
+              "group": "subject",
               "label": "Resource",
+              "shape": "kind",
               "values": [
                 {
                   "parts": [
                     {
+                      "kind": "value",
+                      "text": "deployment"
+                    },
+                    {
+                      "join": true,
+                      "kind": "sep",
+                      "text": "/"
+                    },
+                    {
+                      "join": true,
                       "kind": "arg",
-                      "text": "deployment/orders-api"
+                      "text": "orders-api"
                     }
                   ]
                 }
@@ -1553,6 +1606,7 @@
             },
             {
               "field": "namespace",
+              "group": "target",
               "label": "Namespace",
               "values": [
                 {
@@ -1567,6 +1621,7 @@
             },
             {
               "field": "replicas",
+              "group": "behaviour",
               "label": "Replicas",
               "values": [
                 {
@@ -1596,7 +1651,8 @@
             },
             {
               "kind": "flag",
-              "text": "--replicas"
+              "text": "--replicas",
+              "wrap": true
             },
             {
               "kind": "value",
@@ -1604,7 +1660,8 @@
             },
             {
               "kind": "flag",
-              "text": "-n"
+              "text": "-n",
+              "wrap": true
             },
             {
               "kind": "value",
@@ -1612,7 +1669,8 @@
             },
             {
               "kind": "flag",
-              "text": "--context"
+              "text": "--context",
+              "wrap": true
             },
             {
               "kind": "value",
@@ -1694,7 +1752,8 @@
             },
             {
               "kind": "flag",
-              "text": "-X"
+              "text": "-X",
+              "wrap": true
             },
             {
               "kind": "value",
@@ -1702,7 +1761,8 @@
             },
             {
               "kind": "arg",
-              "text": "'<http>/lines?n=3'"
+              "text": "'<http>/lines?n=3'",
+              "wrap": true
             }
           ]
         }
@@ -1793,7 +1853,8 @@
             },
             {
               "kind": "flag",
-              "text": "-X"
+              "text": "-X",
+              "wrap": true
             },
             {
               "kind": "value",
@@ -1801,7 +1862,8 @@
             },
             {
               "kind": "arg",
-              "text": "'<http>/lines?n=300000'"
+              "text": "'<http>/lines?n=300000'",
+              "wrap": true
             }
           ]
         }
@@ -1883,7 +1945,8 @@
             },
             {
               "kind": "flag",
-              "text": "-X"
+              "text": "-X",
+              "wrap": true
             },
             {
               "kind": "value",
@@ -1891,7 +1954,8 @@
             },
             {
               "kind": "arg",
-              "text": "'<http>/raw?hex=737461727465640a4552524f52206469736b2066756c6c0a6f6b0a4552524f5220616761696e0a&ct=text/plain'"
+              "text": "'<http>/raw?hex=737461727465640a4552524f52206469736b2066756c6c0a6f6b0a4552524f5220616761696e0a&ct=text/plain'",
+              "wrap": true
             }
           ]
         }

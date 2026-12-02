@@ -130,7 +130,8 @@
               },
               {
                 "kind": "flag",
-                "text": "-X"
+                "text": "-X",
+                "wrap": true
               },
               {
                 "kind": "value",
@@ -138,7 +139,8 @@
               },
               {
                 "kind": "sep",
-                "text": "'"
+                "text": "'",
+                "wrap": true
               },
               {
                 "join": true,
@@ -162,7 +164,8 @@
               },
               {
                 "kind": "flag",
-                "text": "-H"
+                "text": "-H",
+                "wrap": true
               },
               {
                 "kind": "sep",
@@ -332,7 +335,8 @@
               },
               {
                 "kind": "flag",
-                "text": "-X"
+                "text": "-X",
+                "wrap": true
               },
               {
                 "kind": "value",
@@ -340,7 +344,8 @@
               },
               {
                 "kind": "sep",
-                "text": "'"
+                "text": "'",
+                "wrap": true
               },
               {
                 "join": true,
@@ -364,7 +369,8 @@
               },
               {
                 "kind": "flag",
-                "text": "-H"
+                "text": "-H",
+                "wrap": true
               },
               {
                 "kind": "sep",
@@ -534,7 +540,8 @@
               },
               {
                 "kind": "flag",
-                "text": "-X"
+                "text": "-X",
+                "wrap": true
               },
               {
                 "kind": "value",
@@ -542,7 +549,8 @@
               },
               {
                 "kind": "sep",
-                "text": "'"
+                "text": "'",
+                "wrap": true
               },
               {
                 "join": true,
@@ -566,7 +574,8 @@
               },
               {
                 "kind": "flag",
-                "text": "-H"
+                "text": "-H",
+                "wrap": true
               },
               {
                 "kind": "sep",
@@ -736,7 +745,8 @@
               },
               {
                 "kind": "flag",
-                "text": "-X"
+                "text": "-X",
+                "wrap": true
               },
               {
                 "kind": "value",
@@ -744,7 +754,8 @@
               },
               {
                 "kind": "sep",
-                "text": "'"
+                "text": "'",
+                "wrap": true
               },
               {
                 "join": true,
@@ -768,7 +779,8 @@
               },
               {
                 "kind": "flag",
-                "text": "-H"
+                "text": "-H",
+                "wrap": true
               },
               {
                 "kind": "sep",

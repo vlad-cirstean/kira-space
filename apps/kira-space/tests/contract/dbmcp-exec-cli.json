@@ -368,6 +368,7 @@
           "fields": [
             {
               "field": "action",
+              "group": "action",
               "label": "Action",
               "values": [
                 {
@@ -382,6 +383,7 @@
             },
             {
               "field": "container",
+              "group": "subject",
               "label": "Container",
               "values": [
                 {
@@ -396,11 +398,13 @@
             },
             {
               "field": "force",
+              "group": "behaviour",
               "label": "Force",
               "values": [
                 {
                   "note": "Removes running containers without stopping them first.",
-                  "parts": []
+                  "parts": [],
+                  "tone": "error"
                 }
               ]
             }
@@ -425,11 +429,13 @@
             },
             {
               "kind": "flag",
-              "text": "-f"
+              "text": "-f",
+              "wrap": true
             },
             {
               "kind": "arg",
-              "text": "web"
+              "text": "web",
+              "wrap": true
             }
           ]
         }
@@ -475,11 +481,12 @@
       "server": "unix:///tmp/colima.sock",
       "stage": {
         "binary": "docker",
-        "raw": "docker --context colima run --rm -v ./data:/data:ro alpine ls /data",
+        "raw": "docker --context colima run --rm -v ./data:/data:ro -v cache:/cache -p 8080:80 -e LOG=debug alpine ls /data",
         "view": {
           "fields": [
             {
               "field": "action",
+              "group": "action",
               "label": "Action",
               "values": [
                 {
@@ -494,6 +501,7 @@
             },
             {
               "field": "image",
+              "group": "subject",
               "label": "Image",
               "values": [
                 {
@@ -508,17 +516,21 @@
             },
             {
               "field": "autoRemove",
+              "group": "behaviour",
               "label": "Remove on exit",
               "values": [
                 {
                   "note": "Container is deleted on exit; its filesystem is lost.",
-                  "parts": []
+                  "parts": [],
+                  "tone": "warn"
                 }
               ]
             },
             {
               "field": "mounts",
+              "group": "behaviour",
               "label": "Mounts",
+              "shape": "mount",
               "values": [
                 {
                   "note": "Host path mounted read-only.",
@@ -547,12 +559,89 @@
                       "kind": "value",
                       "text": "ro"
                     }
+                  ],
+                  "tone": "ok"
+                },
+                {
+                  "note": "Host path mounted read-write: the container can change these files.",
+                  "parts": [
+                    {
+                      "kind": "path",
+                      "text": "cache"
+                    },
+                    {
+                      "join": true,
+                      "kind": "sep",
+                      "text": ":"
+                    },
+                    {
+                      "join": true,
+                      "kind": "path",
+                      "text": "/cache"
+                    }
+                  ],
+                  "tone": "warn"
+                }
+              ]
+            },
+            {
+              "field": "ports",
+              "group": "behaviour",
+              "label": "Ports",
+              "shape": "port",
+              "values": [
+                {
+                  "note": "Opens a host port to the host's network.",
+                  "parts": [
+                    {
+                      "kind": "number",
+                      "text": "8080"
+                    },
+                    {
+                      "join": true,
+                      "kind": "sep",
+                      "text": ":"
+                    },
+                    {
+                      "join": true,
+                      "kind": "number",
+                      "text": "80"
+                    }
+                  ],
+                  "tone": "warn"
+                }
+              ]
+            },
+            {
+              "field": "env",
+              "group": "behaviour",
+              "label": "Environment",
+              "shape": "kv",
+              "values": [
+                {
+                  "note": "Visible to anyone who can `docker inspect` it.",
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "LOG"
+                    },
+                    {
+                      "join": true,
+                      "kind": "sep",
+                      "text": "="
+                    },
+                    {
+                      "join": true,
+                      "kind": "value",
+                      "text": "debug"
+                    }
                   ]
                 }
               ]
             },
             {
               "field": "command",
+              "group": "tail",
               "label": "Command",
               "values": [
                 {
@@ -570,7 +659,7 @@
               ]
             }
           ],
-          "raw": "docker --context colima run --rm -v ./data:/data:ro alpine ls /data",
+          "raw": "docker --context colima run --rm -v ./data:/data:ro -v cache:/cache -p 8080:80 -e LOG=debug alpine ls /data",
           "tokens": [
             {
               "kind": "bin",
@@ -590,11 +679,13 @@
             },
             {
               "kind": "flag",
-              "text": "--rm"
+              "text": "--rm",
+              "wrap": true
             },
             {
               "kind": "flag",
-              "text": "-v"
+              "text": "-v",
+              "wrap": true
             },
             {
               "kind": "path",
@@ -621,8 +712,66 @@
               "text": "ro"
             },
             {
+              "kind": "flag",
+              "text": "-v",
+              "wrap": true
+            },
+            {
+              "kind": "path",
+              "text": "cache"
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": ":"
+            },
+            {
+              "join": true,
+              "kind": "path",
+              "text": "/cache"
+            },
+            {
+              "kind": "flag",
+              "text": "-p",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "8080"
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": ":"
+            },
+            {
+              "join": true,
+              "kind": "number",
+              "text": "80"
+            },
+            {
+              "kind": "flag",
+              "text": "-e",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "LOG"
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": "="
+            },
+            {
+              "join": true,
+              "kind": "value",
+              "text": "debug"
+            },
+            {
               "kind": "arg",
-              "text": "alpine"
+              "text": "alpine",
+              "wrap": true
             },
             {
               "kind": "cmd",
@@ -684,6 +833,7 @@
           "fields": [
             {
               "field": "action",
+              "group": "action",
               "label": "Action",
               "values": [
                 {
@@ -698,6 +848,7 @@
             },
             {
               "field": "endpoint",
+              "group": "subject",
               "label": "Endpoint",
               "values": [
                 {
@@ -712,6 +863,7 @@
             },
             {
               "field": "method",
+              "group": "behaviour",
               "label": "Method",
               "values": [
                 {
@@ -721,7 +873,8 @@
                       "kind": "value",
                       "text": "DELETE"
                     }
-                  ]
+                  ],
+                  "tone": "error"
                 }
               ]
             }
@@ -738,7 +891,8 @@
             },
             {
               "kind": "flag",
-              "text": "-X"
+              "text": "-X",
+              "wrap": true
             },
             {
               "kind": "value",
@@ -746,7 +900,8 @@
             },
             {
               "kind": "arg",
-              "text": "repos/acme/api/git/refs/heads/x"
+              "text": "repos/acme/api/git/refs/heads/x",
+              "wrap": true
             }
           ]
         }
@@ -792,11 +947,12 @@
       "server": "github.com",
       "stage": {
         "binary": "gh",
-        "raw": "gh pr merge 12 --squash -R acme/api",
+        "raw": "gh pr merge 12 --squash --delete-branch -R acme/api",
         "view": {
           "fields": [
             {
               "field": "action",
+              "group": "action",
               "label": "Action",
               "values": [
                 {
@@ -815,6 +971,7 @@
             },
             {
               "field": "pullRequest",
+              "group": "subject",
               "label": "Pull request",
               "values": [
                 {
@@ -829,6 +986,7 @@
             },
             {
               "field": "mergeMethod",
+              "group": "behaviour",
               "label": "Merge method",
               "values": [
                 {
@@ -841,9 +999,21 @@
                   ]
                 }
               ]
+            },
+            {
+              "field": "deleteBranch",
+              "group": "behaviour",
+              "label": "Delete branch",
+              "values": [
+                {
+                  "note": "Deletes the head branch after the merge.",
+                  "parts": [],
+                  "tone": "warn"
+                }
+              ]
             }
           ],
-          "raw": "gh pr merge 12 --squash -R acme/api",
+          "raw": "gh pr merge 12 --squash --delete-branch -R acme/api",
           "tokens": [
             {
               "kind": "bin",
@@ -863,11 +1033,18 @@
             },
             {
               "kind": "flag",
-              "text": "--squash"
+              "text": "--squash",
+              "wrap": true
             },
             {
               "kind": "flag",
-              "text": "-R"
+              "text": "--delete-branch",
+              "wrap": true
+            },
+            {
+              "kind": "flag",
+              "text": "-R",
+              "wrap": true
             },
             {
               "kind": "value",

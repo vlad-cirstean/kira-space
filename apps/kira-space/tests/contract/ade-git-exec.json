@@ -190,6 +190,7 @@
           "fields": [
             {
               "field": "action",
+              "group": "action",
               "label": "Action",
               "values": [
                 {
@@ -208,7 +209,9 @@
             },
             {
               "field": "path",
+              "group": "subject",
               "label": "Path",
+              "shape": "path",
               "values": [
                 {
                   "parts": [
@@ -222,7 +225,9 @@
             },
             {
               "field": "directory",
+              "group": "target",
               "label": "Directory",
+              "shape": "path",
               "values": [
                 {
                   "parts": [

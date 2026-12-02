@@ -97,7 +97,8 @@
               },
               {
                 "kind": "flag",
-                "text": "-X"
+                "text": "-X",
+                "wrap": true
               },
               {
                 "kind": "value",
@@ -105,11 +106,13 @@
               },
               {
                 "kind": "arg",
-                "text": "http://127.0.0.1:<port>/echo"
+                "text": "http://127.0.0.1:<port>/echo",
+                "wrap": true
               },
               {
                 "kind": "flag",
-                "text": "-H"
+                "text": "-H",
+                "wrap": true
               },
               {
                 "kind": "sep",
@@ -188,6 +191,7 @@
             "fields": [
               {
                 "field": "action",
+                "group": "action",
                 "label": "Action",
                 "values": [
                   {
@@ -202,12 +206,14 @@
               },
               {
                 "field": "kind",
+                "group": "subject",
                 "label": "Kind",
+                "shape": "kind",
                 "values": [
                   {
                     "parts": [
                       {
-                        "kind": "arg",
+                        "kind": "value",
                         "text": "pods"
                       }
                     ]
@@ -216,6 +222,7 @@
               },
               {
                 "field": "namespace",
+                "group": "target",
                 "label": "Namespace",
                 "values": [
                   {
@@ -230,6 +237,7 @@
               },
               {
                 "field": "output",
+                "group": "output",
                 "label": "Output",
                 "values": [
                   {
@@ -259,7 +267,8 @@
               },
               {
                 "kind": "flag",
-                "text": "-n"
+                "text": "-n",
+                "wrap": true
               },
               {
                 "kind": "value",
@@ -267,7 +276,8 @@
               },
               {
                 "kind": "flag",
-                "text": "--context"
+                "text": "--context",
+                "wrap": true
               },
               {
                 "kind": "value",
@@ -275,7 +285,8 @@
               },
               {
                 "kind": "flag",
-                "text": "-o"
+                "text": "-o",
+                "wrap": true
               },
               {
                 "kind": "value",

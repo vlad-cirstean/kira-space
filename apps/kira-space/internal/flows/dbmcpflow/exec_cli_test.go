@@ -160,7 +160,7 @@ func TestExecCLI(t *testing.T) {
 	})
 
 	t.Run("dockerRunMount", func(t *testing.T) {
-		ch := callToolAsync(c.sess, "exec", execCall("docker --context colima run --rm -v ./data:/data:ro alpine ls /data", "write", false))
+		ch := callToolAsync(c.sess, "exec", execCall("docker --context colima run --rm -v ./data:/data:ro -v cache:/cache -p 8080:80 -e LOG=debug alpine ls /data", "write", false))
 		p := c.pending(t)
 		pl := string(p.Item.Payload)
 		if p.Item.Kind != approvals.KindExecRun || p.Class != "write" || p.Item.Target.Name != "colima" || p.Item.Target.Kind != "docker" ||
@@ -175,12 +175,21 @@ func TestExecCLI(t *testing.T) {
 		if !strings.Contains(fieldNote(mounts), "read-only") || !strings.Contains(fieldNote(field(t, st.View, "autoRemove")), "deleted on exit") {
 			t.Fatalf("mounts %+v, want a read-only note and an --rm note", mounts)
 		}
-		var mount []string
-		for _, p := range mounts.Values[0].Parts {
-			mount = append(mount, string(p.Kind))
+		if got := partKinds(mounts.Values[0]); got != "path sep path sep value" {
+			t.Fatalf("mount parts = %v", got)
 		}
-		if strings.Join(mount, " ") != "path sep path sep value" {
-			t.Fatalf("mount parts = %v", mount)
+		if len(mounts.Values) != 2 || valueTone(mounts, 0) != execcmd.ToneOK || valueTone(mounts, 1) != execcmd.ToneWarn {
+			t.Fatalf("mount tones = %+v, want ok (read-only) then warn (read-write)", mounts.Values)
+		}
+		ports := field(t, st.View, "ports")
+		if ports.Shape != execcmd.ShapePort || partKinds(ports.Values[0]) != "number sep number" {
+			t.Fatalf("ports = %+v, want a port shape of host and container numbers", ports)
+		}
+		if got := fieldGroup(mounts) + " " + fieldGroup(field(t, st.View, "env")) + " " + fieldGroup(field(t, st.View, "image")); got != "behaviour/mount behaviour/kv subject/" {
+			t.Fatalf("groups = %q", got)
+		}
+		if valueTone(field(t, st.View, "autoRemove"), 0) != execcmd.ToneWarn {
+			t.Fatalf("--rm tone = %q, want warn", valueTone(field(t, st.View, "autoRemove"), 0))
 		}
 		if fieldText(field(t, st.View, "image")) != "alpine" || fieldText(field(t, st.View, "command")) != "ls /data" {
 			t.Fatalf("fields = %+v, want the image and the inner command", st.View.Fields)
@@ -233,6 +242,9 @@ func TestExecCLI(t *testing.T) {
 		if st.View == nil || !strings.Contains(fieldNote(field(t, st.View, "force")), "without stopping") {
 			t.Fatalf("-f stage = %+v, want the force note (-f is force on rm, not filter)", st)
 		}
+		if valueTone(field(t, st.View, "force"), 0) != execcmd.ToneError {
+			t.Fatalf("-f tone = %q, want error", valueTone(field(t, st.View, "force"), 0))
+		}
 		c.contract(t, "dockerRmForce", p.Item)
 		before := c.ran("docker")
 		c.answerItems(t, false, p.Item.ID)
@@ -283,7 +295,7 @@ func TestExecCLI(t *testing.T) {
 	})
 
 	t.Run("ghMerge", func(t *testing.T) {
-		ch := callToolAsync(c.sess, "exec", execCall("gh pr merge 12 --squash -R acme/api", "destructive", false))
+		ch := callToolAsync(c.sess, "exec", execCall("gh pr merge 12 --squash --delete-branch -R acme/api", "destructive", false))
 		p := c.pending(t)
 		if p.Item.Kind != approvals.KindExecRun || p.Class != "destructive" || p.Item.Target.Name != "acme/api" || p.Item.Target.Kind != "github" || p.Item.Target.Location != "github.com" {
 			t.Fatalf("item = %+v", p.Item)
@@ -292,6 +304,9 @@ func TestExecCLI(t *testing.T) {
 		if st.View == nil || fieldText(field(t, st.View, "action")) != "pr merge" || fieldText(field(t, st.View, "pullRequest")) != "12" ||
 			hasField(st.View, "repo") || fieldText(field(t, st.View, "mergeMethod")) != "squash" || !strings.Contains(fieldNote(field(t, st.View, "mergeMethod")), "one commit") {
 			t.Fatalf("gh merge stage = %+v", st)
+		}
+		if valueTone(field(t, st.View, "deleteBranch"), 0) != execcmd.ToneWarn || valueTone(field(t, st.View, "mergeMethod"), 0) != "" {
+			t.Fatalf("tones = delete-branch %q, squash %q, want warn and neutral", valueTone(field(t, st.View, "deleteBranch"), 0), valueTone(field(t, st.View, "mergeMethod"), 0))
 		}
 		c.contract(t, "ghMerge", p.Item)
 		before := c.ran("gh")

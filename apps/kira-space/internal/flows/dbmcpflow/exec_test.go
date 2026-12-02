@@ -138,6 +138,12 @@ func TestExecTool(t *testing.T) {
 		if f := field(t, st.View, "replicas"); fieldText(f) != "3" || fieldNote(f) != "" {
 			t.Fatalf("--replicas 3 = %+v, want the value 3 without a note", f)
 		}
+		if got := strings.Join(rawLines(st.View), "\n"); got != "kubectl scale deployment/orders-api\n--replicas 3\n-n default\n--context kind-dev" {
+			t.Fatalf("raw lines = %q", got)
+		}
+		if got := fieldGroup(field(t, st.View, "resource")) + " " + fieldGroup(field(t, st.View, "namespace")); got != "subject/kind target/" {
+			t.Fatalf("groups = %q, want the resource a kind subject and the namespace a target", got)
+		}
 		k.contractExec(t, "scale", p.Item)
 		k.answerItems(t, false, p.Item.ID)
 		if res := wait(t, ch); !res.IsError {
@@ -147,6 +153,8 @@ func TestExecTool(t *testing.T) {
 		p = k.pending(t)
 		if f := field(t, firstStage(t, p.Item.Payload).View, "replicas"); !strings.Contains(fieldNote(f), "Scales to zero") {
 			t.Fatalf("--replicas 0 note = %q", fieldNote(f))
+		} else if valueTone(f, 0) != execcmd.ToneError {
+			t.Fatalf("--replicas 0 tone = %q, want error", valueTone(f, 0))
 		}
 		k.answerItems(t, false, p.Item.ID)
 		if res := wait(t, ch); !res.IsError {
@@ -500,6 +508,9 @@ func TestExecTool(t *testing.T) {
 		var flags []string
 		for _, n := range cardNotes(t, p.Item.Payload) {
 			flags = append(flags, n.Flag)
+			if n.Tone != execcmd.ToneError {
+				t.Fatalf("note %s tone = %q, want error", n.Flag, n.Tone)
+			}
 		}
 		if strings.Join(flags, ",") != "--grace-period,--force" {
 			t.Fatalf("notes = %v, want --grace-period and --force", flags)

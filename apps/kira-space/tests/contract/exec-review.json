@@ -92,6 +92,7 @@
           "fields": [
             {
               "field": "action",
+              "group": "action",
               "label": "Action",
               "values": [
                 {
@@ -106,12 +107,14 @@
             },
             {
               "field": "kind",
+              "group": "subject",
               "label": "Kind",
+              "shape": "kind",
               "values": [
                 {
                   "parts": [
                     {
-                      "kind": "arg",
+                      "kind": "value",
                       "text": "pods"
                     }
                   ]
@@ -120,6 +123,7 @@
             },
             {
               "field": "namespace",
+              "group": "target",
               "label": "Namespace",
               "values": [
                 {
@@ -149,7 +153,8 @@
             },
             {
               "kind": "flag",
-              "text": "-n"
+              "text": "-n",
+              "wrap": true
             },
             {
               "kind": "value",
@@ -157,7 +162,8 @@
             },
             {
               "kind": "flag",
-              "text": "--context"
+              "text": "--context",
+              "wrap": true
             },
             {
               "kind": "value",
@@ -247,7 +253,8 @@
               },
               {
                 "kind": "flag",
-                "text": "-X"
+                "text": "-X",
+                "wrap": true
               },
               {
                 "kind": "value",
@@ -255,7 +262,8 @@
               },
               {
                 "kind": "arg",
-                "text": "'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'"
+                "text": "'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'",
+                "wrap": true
               }
             ]
           }

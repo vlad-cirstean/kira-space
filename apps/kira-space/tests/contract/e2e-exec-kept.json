@@ -102,7 +102,8 @@
               },
               {
                 "kind": "flag",
-                "text": "-X"
+                "text": "-X",
+                "wrap": true
               },
               {
                 "kind": "value",
@@ -110,11 +111,13 @@
               },
               {
                 "kind": "arg",
-                "text": "http://127.0.0.1:<port>/echo"
+                "text": "http://127.0.0.1:<port>/echo",
+                "wrap": true
               },
               {
                 "kind": "flag",
-                "text": "-H"
+                "text": "-H",
+                "wrap": true
               },
               {
                 "kind": "sep",
@@ -141,7 +144,8 @@
               },
               {
                 "kind": "flag",
-                "text": "--data"
+                "text": "--data",
+                "wrap": true
               },
               {
                 "kind": "body",
