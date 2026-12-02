@@ -35,6 +35,52 @@
       "worktree": "<masked>"
     }
   ],
+  "AdeTaskService.Board#detached": [
+    {
+      "addedAt": 0,
+      "ahead": 0,
+      "base": "<masked>",
+      "baseBranchId": "",
+      "baseMissing": false,
+      "baseOwner": "",
+      "basePendingFrom": "",
+      "behind": 0,
+      "codeRepoId": "<masked>",
+      "conflictCheck": "done",
+      "conflictCheckReason": "",
+      "conflictsIfRebased": [],
+      "deployments": [],
+      "detached": {
+        "head": "",
+        "holder": {
+          "branchId": "<masked>",
+          "kind": "none",
+          "taskId": "<masked>",
+          "worktree": "<masked>"
+        },
+        "worktree": "<masked>"
+      },
+      "dirty": [],
+      "dirtyToken": "",
+      "id": "<masked>",
+      "integration": [],
+      "kind": "mine",
+      "lastCommitAt": 1700000060000,
+      "mergedAt": null,
+      "mergedIntoMain": false,
+      "name": "feat/ext-2",
+      "origin": "agent",
+      "owner": "",
+      "rebaseInProgress": false,
+      "setup": null,
+      "taskId": "<masked>",
+      "tip": "<masked>",
+      "upstream": "",
+      "upstreamAhead": 0,
+      "upstreamBehind": 0,
+      "worktree": "<masked>"
+    }
+  ],
   "AdeTaskService.Board#followed": [
     {
       "addedAt": 0,

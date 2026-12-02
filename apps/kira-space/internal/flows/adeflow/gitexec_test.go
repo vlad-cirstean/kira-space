@@ -193,6 +193,16 @@ func TestGitExecExternalChange(t *testing.T) {
 		}
 	})
 
+	t.Run("a detached folder keeps the row and shows the mismatch", func(t *testing.T) {
+		gitIn(t, wt, "switch", "--detach")
+		testx.WaitUntil(t, waitFor, func() bool { return f.row(t).Detached != nil })
+		row := f.row(t)
+		if row.Name != "feat/ext-2" || row.Detached.Head != "" {
+			t.Fatalf("row = %q detached %+v, want feat/ext-2 on a detached commit", row.Name, row.Detached)
+		}
+		f.app.Contract(t, gitScenario, "AdeTaskService.Board#detached", []adewire.Branch{row}, adoptMask)
+	})
+
 	t.Run("branch deleted outside Kira flags the row", func(t *testing.T) {
 		gitIn(t, f.repo.Dir, "worktree", "remove", "--force", wt)
 		gitIn(t, f.repo.Dir, "branch", "-D", "feat/ext-2")
