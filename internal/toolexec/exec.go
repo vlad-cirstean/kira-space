@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -126,12 +127,64 @@ func RunIOTracked(ctx context.Context, path string, args []string, dir string, e
 	return spawn(ctx, spec{path: path, args: args, dir: dir, env: env, stdin: stdin, capture: true, onStart: onStart})
 }
 
+// Tail is RunIOTail's capture: the last bytes of stdout and whether earlier bytes were dropped.
+type Tail struct {
+	Stdout    []byte
+	Truncated bool
+}
+
+// RunIOTail is RunIO for output that can be long or endless: it keeps the last tail bytes of stdout
+// instead of failing past a cap, and returns what it captured even when ctx ends the run or the child
+// exits non-zero (alongside the error).
+func RunIOTail(ctx context.Context, path string, args []string, dir string, env []string, stdin []byte, tail int) (Tail, error) {
+	var t Tail
+	sp := spec{path: path, args: args, dir: dir, env: env, stdin: stdin, capture: true, tail: &tailBuffer{max: tail}}
+	_, err := spawn(ctx, sp)
+	t.Stdout, t.Truncated = sp.tail.bytes()
+	return t, err
+}
+
 type spec struct {
 	path, dir string
 	args, env []string
 	stdin     []byte
 	capture   bool
 	onStart   func(pid int) (done func())
+	// tail, when set, replaces the bounded stdout capture.
+	tail *tailBuffer
+}
+
+// tailBuffer keeps the last max bytes written. It compacts only when twice full, so a long stream copies
+// each byte a bounded number of times.
+type tailBuffer struct {
+	max     int
+	buf     []byte
+	dropped bool
+	mu      sync.Mutex
+}
+
+func (b *tailBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.buf = append(b.buf, p...)
+	if len(b.buf) > 2*b.max {
+		b.cut()
+	}
+	return len(p), nil
+}
+
+func (b *tailBuffer) cut() {
+	if len(b.buf) > b.max {
+		b.buf = append(b.buf[:0], b.buf[len(b.buf)-b.max:]...)
+		b.dropped = true
+	}
+}
+
+func (b *tailBuffer) bytes() ([]byte, bool) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.cut()
+	return b.buf, b.dropped
 }
 
 type boundedBuffer struct {
@@ -162,6 +215,9 @@ func spawn(ctx context.Context, sp spec) ([]byte, error) {
 	var stdout boundedBuffer
 	if sp.capture {
 		cmd.Stdout = &stdout
+		if sp.tail != nil {
+			cmd.Stdout = sp.tail
+		}
 		cmd.Stdin = bytes.NewReader(sp.stdin)
 	}
 	var err error
