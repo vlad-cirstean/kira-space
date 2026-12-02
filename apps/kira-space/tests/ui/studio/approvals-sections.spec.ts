@@ -24,7 +24,8 @@ async function allNear(ls: Locator, measure: (l: Locator) => Promise<number>, wh
 }
 
 const USER_VALUE = 'e2e-user-value';
-const KUBE = 'e2e-kube-script';
+const KUBE = 'e2e-exec-kube-select';
+const REVIEW = 'e2e-review-request';
 const userValue = (key: string) =>
   contract<ApprovalItem[]>(USER_VALUE, `ApprovalsService.List#${key}`)[0] as ApprovalItem;
 
@@ -48,8 +49,8 @@ function inputsOf(count: number, state = 'needed'): Input[] {
   }));
 }
 function withInputs(it: ApprovalItem, inputs: Input[]): ApprovalItem {
-  const payload = structuredClone(it.payload) as { inputs: Input[] };
-  payload.inputs = inputs;
+  const payload = structuredClone(it.payload) as { request: { inputs: Input[] } };
+  payload.request.inputs = inputs;
   return liveItem({ ...it, payload });
 }
 const card = (page: Page, it: ApprovalItem) => page.locator(t(`approval-item-${it.id}`));
@@ -105,26 +106,29 @@ test('an opened stored row puts its field in the same column', async ({ relaunch
   near(await right(storedField), await right(needField), 'stored field right');
 });
 
-test('API card: kept, request, values, prepare, transform boxes in order, 8px apart', async ({
+test('curl card: stage, kept, request, values, select boxes in order, 8px apart', async ({
   relaunch,
 }) => {
-  const base = withTimes(
-    contract<ApprovalItem[]>(
-      'approvals-api-kept-script',
-      'ApprovalsService.List',
-    )[0] as ApprovalItem,
-  );
-  const it = withInputs(base, inputsOf(2));
+  const base = userValue('needed');
+  const payload = structuredClone(base.payload) as {
+    select: string;
+    keeps: string[];
+    request: { kept: { pending: boolean }[] };
+  };
+  payload.select = '.items | map(.name)';
+  payload.keeps = ['first'];
+  for (const k of payload.request.kept) k.pending = false;
+  const it = withInputs(withTimes({ ...base, payload } as ApprovalItem), inputsOf(2));
   const { window: page } = await relaunch({ control: [] });
   await pushApprovals(page, [it]);
   const c = card(page, it);
-  await expect(c.locator(t('api-approval-box-transform'))).toBeVisible();
+  await expect(c.locator(t('exec-approval-box-select'))).toBeVisible();
   expect(await boxIds(c)).toEqual([
-    'api-approval-box-kept',
-    'api-approval-box-request',
-    'api-approval-box-inputs',
-    'api-approval-box-prepare',
-    'api-approval-box-transform',
+    'exec-approval-box-stage',
+    'exec-approval-box-kept',
+    'exec-approval-box-request',
+    'exec-approval-box-inputs',
+    'exec-approval-box-select',
   ]);
   const dialog = page.locator(t('approvals-dialog'));
   const titleX = await left(dialog.locator('[data-slot="dialog-title"]'));
@@ -146,16 +150,21 @@ test('API card: kept, request, values, prepare, transform boxes in order, 8px ap
   }
 });
 
-test('API card with no kept, values or script has the request box only', async ({ relaunch }) => {
+test('curl card with no kept or values has the stage and request boxes only', async ({
+  relaunch,
+}) => {
   const it = liveItem(userValue('needed'));
-  const payload = structuredClone(it.payload) as { kept: unknown[]; inputs: unknown[] };
-  payload.kept = [];
-  payload.inputs = [];
+  const payload = structuredClone(it.payload) as { request: { kept: unknown[]; inputs: unknown[] } };
+  payload.request.kept = [];
+  payload.request.inputs = [];
   const plain = liveItem({ ...it, payload });
   const { window: page } = await relaunch({ control: [] });
   await pushApprovals(page, [plain]);
-  await expect(card(page, plain).locator(t('api-approval-box-request'))).toBeVisible();
-  expect(await boxIds(card(page, plain))).toEqual(['api-approval-box-request']);
+  await expect(card(page, plain).locator(t('exec-approval-box-request'))).toBeVisible();
+  expect(await boxIds(card(page, plain))).toEqual([
+    'exec-approval-box-stage',
+    'exec-approval-box-request',
+  ]);
 });
 
 test('DB query: kept, statement with parameters, result script boxes', async ({ relaunch }) => {
@@ -181,42 +190,32 @@ test('DB query: kept, statement with parameters, result script boxes', async ({ 
   ).toBeVisible();
 });
 
-test('kube read: kept, request, prepare, transform boxes', async ({ relaunch }) => {
-  const it = withTimes(
-    contract<ApprovalItem[]>(KUBE, 'ApprovalsService.List#logs')[0] as ApprovalItem,
+test('kubectl read: stage and select boxes', async ({ relaunch }) => {
+  const it = liveItem(
+    contract<ApprovalItem[]>(KUBE, 'ApprovalsService.List#list')[0] as ApprovalItem,
   );
   const { window: page } = await relaunch({ control: [] });
   await pushApprovals(page, [it]);
   const c = card(page, it);
-  await expect(c.locator(t('kube-approval-box-transform'))).toBeVisible();
-  expect(await boxIds(c)).toEqual([
-    'kube-approval-box-kept',
-    'kube-approval-box-request',
-    'kube-approval-box-prepare',
-    'kube-approval-box-transform',
-  ]);
+  await expect(c.locator(t('exec-approval-box-select'))).toBeVisible();
+  expect(await boxIds(c)).toEqual(['exec-approval-box-stage', 'exec-approval-box-select']);
 });
 
-test('scripted kube review: request, result, script and Will set boxes', async ({ relaunch }) => {
+test('exec review: result box first, request box last', async ({ relaunch }) => {
   const it = liveItem(
-    contract<ApprovalItem[]>(KUBE, 'ApprovalsService.List#review')[0] as ApprovalItem,
+    contract<ApprovalItem[]>(REVIEW, 'ApprovalsService.List#kubectl')[0] as ApprovalItem,
   );
-  const held = contract<Record<string, unknown>>(KUBE, 'DbMcpService.PendingResponse#review');
+  const held = contract<Record<string, unknown>>(REVIEW, 'DbMcpService.PendingResponse#kubectl');
   const { window: page } = await relaunch({
     control: [{ channel: IPC.dbMcpPendingResponse, response: held }],
   });
   await pushApprovals(page, [it]);
   const c = card(page, it);
-  await expect(c.locator(t('kube-review-box-keep'))).toBeVisible();
-  expect(await boxIds(c)).toEqual([
-    'kube-review-box-result',
-    'kube-review-box-script',
-    'kube-review-box-keep',
-    'kube-review-box-request',
-  ]);
-  await expect(
-    c.locator(`${t('kube-review-box-result')} [data-slot="secondary-tabs"]`),
-  ).toBeVisible();
+  await expect(c.locator(t('exec-review-box-request'))).toBeVisible();
+  expect(await boxIds(c)).toEqual(['exec-review-box-result', 'exec-review-box-request']);
+  await expect(c.locator(`${t('exec-review-box-result')} [data-slot="secondary-tabs"]`)).toHaveCount(
+    0,
+  );
 });
 
 test('script runs and proof reviews keep the single approval-body box', async ({ relaunch }) => {
