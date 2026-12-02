@@ -60,11 +60,11 @@ func TestStateToolInvalidInputAndAfterFinish(t *testing.T) {
 	calls := []fakeagent.MCPCall{
 		stateCall("repo.declare", map[string]any{"repos": []any{"no-such-repo"}}),      // 1 invalid: unknown repo
 		stateCall("worktree.remove", map[string]any{"repo": "api"}),                    // 1 invalid: no branch
-		stateCall("lease.acquire", map[string]any{"queue": ""}),                        // 1 invalid
-		stateCall("lease.release", map[string]any{"queue": ""}),                        // 1 done: leaves every queue
+		stateCall("operation.cancel", map[string]any{}),                                // 1 invalid: no opId
+		stateCall("repo.declare", map[string]any{"repos": []any{"api"}}),               // 2 done: the task's own repo
 		stateCall("step.finish", map[string]any{"status": "bogus"}),                    // 1 invalid
 		stateCall("step.finish", map[string]any{"status": "done"}),                     // 2 done
-		stateCall("lease.release", map[string]any{"queue": ""}),                        // 2 refused: finished
+		stateCall("repo.declare", map[string]any{"repos": []any{"api"}}),               // 3 refused: finished
 		stateCall("step.finish", map[string]any{"status": "failed", "reason": "late"}), // 3 refused
 	}
 	f := newRunFixtureWith(t, []fakeagent.Action{{MCP: calls, Name: ""}}, agentStep("one", ""))
@@ -76,7 +76,7 @@ func TestStateToolInvalidInputAndAfterFinish(t *testing.T) {
 		t.Fatalf("outcome = %+v, want done by the agent: a late failed must not change it", o)
 	}
 
-	for _, name := range []string{"mcp-repo.declare-1.json", "mcp-worktree.remove-1.json", "mcp-lease.acquire-1.json", "mcp-step.finish-1.json"} {
+	for _, name := range []string{"mcp-repo.declare-1.json", "mcp-worktree.remove-1.json", "mcp-operation.cancel-1.json", "mcp-step.finish-1.json"} {
 		reply, errText := stateReply(t, app, name)
 		if errText != "" {
 			t.Errorf("%s: MCP error %q, want an invalid item: a bad call is never an error", name, errText)
@@ -90,13 +90,13 @@ func TestStateToolInvalidInputAndAfterFinish(t *testing.T) {
 	if reply, _ := stateReply(t, app, "mcp-step.finish-1.json"); !strings.Contains(fmt.Sprint(replyItem(t, reply)["message"]), "must be one of") {
 		t.Errorf("bogus status message = %v, want the allowed values", reply)
 	}
-	for _, name := range []string{"mcp-lease.release-2.json", "mcp-step.finish-3.json"} {
+	for _, name := range []string{"mcp-repo.declare-3.json", "mcp-step.finish-3.json"} {
 		if _, errText := stateReply(t, app, name); !strings.Contains(errText, "step already finished") {
 			t.Errorf("%s = %q, want step already finished", name, errText)
 		}
 	}
-	if reply, errText := stateReply(t, app, "mcp-lease.release-1.json"); errText != "" || replyItem(t, reply)["status"] != "done" {
-		t.Errorf("lease.release-1 = %v %q, want done", reply, errText)
+	if reply, errText := stateReply(t, app, "mcp-repo.declare-2.json"); errText != "" || replyItem(t, reply)["status"] != "done" {
+		t.Errorf("repo.declare-2 = %v %q, want done", reply, errText)
 	}
 	// The accepted finish keeps the reply text and the artifacts block as two content blocks.
 	if raw, _ := os.ReadFile(filepath.Join(app.FakeDir, "mcp-step.finish-2.json")); !strings.Contains(string(raw), "step done") || !strings.Contains(string(raw), `\"artifacts\"`) {

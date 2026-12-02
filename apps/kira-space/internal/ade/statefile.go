@@ -70,13 +70,6 @@ type stateRegistered struct {
 	Path     string `yaml:"path"`
 }
 
-type stateLease struct {
-	Queue    string `yaml:"queue"`
-	Status   string `yaml:"status"`
-	Position int    `yaml:"position,omitempty"`
-	Holder   string `yaml:"holder,omitempty"`
-}
-
 type stateOp struct {
 	OpID      string `yaml:"opId"`
 	Kind      string `yaml:"kind"`
@@ -136,7 +129,6 @@ type stateDoc struct {
 	FileErrors []stateFileError  `yaml:"fileErrors"`
 	Repos      []stateRepo       `yaml:"repos"`
 	Registered []stateRegistered `yaml:"registered"`
-	Leases     []stateLease      `yaml:"leases"`
 	Operations []stateOp         `yaml:"operations"`
 	Runs       []stateRun        `yaml:"runs"`
 	Chain      *stateChain       `yaml:"chain,omitempty"`
@@ -395,7 +387,7 @@ func (b *TaskBoard) writeArchivedState(taskID string) {
 	delete(b.files.fileErrs, taskID)
 	b.files.mu.Unlock()
 	doc := stateDoc{Rev: rev + 1, Task: stateTaskInfo{ID: t.ID, Kind: t.Kind, Status: "archived", Step: stateStep{ID: t.EntryStepID}}, FileErrors: []stateFileError{},
-		Repos: []stateRepo{}, Registered: []stateRegistered{}, Leases: []stateLease{}, Operations: []stateOp{}, Runs: []stateRun{},
+		Repos: []stateRepo{}, Registered: []stateRegistered{}, Operations: []stateOp{}, Runs: []stateRun{},
 		Pending: []statePending{}}
 	full, err := yaml.Marshal(doc)
 	if err != nil {
@@ -501,7 +493,7 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 	doc := stateDoc{
 		Task:  stateTaskInfo{ID: tc.task.ID, Kind: tc.task.Kind, Status: cmpNonEmpty(statusName[tc.task.StatusID], tc.task.StatusID), Workflow: info.Workflow},
 		Repos: make([]stateRepo, 0, len(info.Repos)), Registered: make([]stateRegistered, 0, len(info.Registered)),
-		Leases: []stateLease{}, Operations: []stateOp{}, Runs: []stateRun{},
+		Operations: []stateOp{}, Runs: []stateRun{},
 	}
 	doc.Task.Step = b.stateStepOf(tc)
 	for i, r := range info.Repos {
@@ -523,7 +515,6 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 	for _, r := range info.Registered {
 		doc.Registered = append(doc.Registered, stateRegistered{Name: r.Name, Nickname: r.Nickname, Path: r.Path})
 	}
-	doc.Leases = b.stateLeases(taskID)
 	ops, _ := b.ListOperations(ctx, taskID)
 	for _, o := range ops {
 		doc.Operations = append(doc.Operations, stateOp{OpID: o.OpID, Kind: o.Kind, Subject: o.Subject, Status: "waiting", StartedAt: o.StartedAt})
@@ -595,28 +586,6 @@ func outcomeText(o any) string {
 		return ""
 	}
 	return capBytes(string(raw), maxRunOutcome)
-}
-
-// stateLeases lists the queues the task holds or waits in.
-func (b *TaskBoard) stateLeases(taskID string) []stateLease {
-	out := []stateLease{}
-	for _, q := range b.LeaseSnapshot().Queues {
-		holder := ""
-		if q.Holder != nil {
-			holder = q.Holder.TaskTitle
-			if q.Holder.TaskID == taskID {
-				out = append(out, stateLease{Queue: q.Name, Status: agentmcp.StatusDone, Holder: holder})
-				continue
-			}
-		}
-		for _, w := range q.Waiters {
-			if w.TaskID == taskID {
-				out = append(out, stateLease{Queue: q.Name, Status: agentmcp.StatusWaiting, Position: w.Position, Holder: holder})
-				break
-			}
-		}
-	}
-	return out
 }
 
 // stateChain is the task's parent and children; nil for a task with neither.

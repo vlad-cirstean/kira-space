@@ -1014,9 +1014,7 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 		fail(err)
 		return
 	}
-	leaseKey := leaseKeyOf(l.sessionID, run.ID)
-	b.beginLeaseRun(leaseKey)
-	release = joinRelease(joinRelease(release, releaseDb), func() { b.endLeases(leaseKey) })
+	release = joinRelease(release, releaseDb)
 	prep, err := b.headlessApp(ctx, l, run.ID)
 	if err != nil {
 		release()

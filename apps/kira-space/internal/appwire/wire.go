@@ -89,12 +89,12 @@ func (g gitWired) Registry() *gitsession.Registry { return g.registry }
 // Rows a previous process life left running are stopped by the task board's Recover.
 func wireTracker(
 	repositories *repos.Repos, registry *terminal.Registry, emitter appevent.Emitter, events *bridge.Events,
-	grace time.Duration, leaseElapsed func() time.Duration, notifier *agentnotify.Notifier, usage *agentusage.Service, agents harness.Selector,
+	grace time.Duration, notifier *agentnotify.Notifier, usage *agentusage.Service, agents harness.Selector,
 	contextFile func() (string, error),
 ) (*ade.Tracker, *harness.Hooks) {
 	tracker := ade.NewTracker(ade.TrackerDeps{
 		Agent: agents, ContextFile: contextFile, Store: repositories.AdeSessions, LiveAgents: registry.AgentSessions,
-		WriteTerminal: registry.Inject, HasDraft: registry.Draft, Now: time.Now, Elapsed: leaseElapsed, Grace: grace,
+		WriteTerminal: registry.Inject, HasDraft: registry.Draft, Now: time.Now, Grace: grace,
 		OnChange: func() { bridge.AdeTaskSessionsChanged(events) },
 	})
 
@@ -162,7 +162,7 @@ func liveWork(repositories *repos.Repos, registry *terminal.Registry, scriptsLiv
 func wireAdeTask(
 	repositories *repos.Repos, events *bridge.Events, git gitWired, tracker *ade.Tracker, closeTerminal func(string) error,
 	closeWindow func(key string) bool, credentials *gitcred.Relay, keepAwake *bridge.KeepAwakeService,
-	notifier *agentnotify.Notifier, usage *agentusage.Service, rebaseTimeout, taskRequestWait, callWait, leaseTTL time.Duration, leaseNow func() time.Time, leaseElapsed func() time.Duration, updates ade.UpdatesConfig, runs *scriptruns.Service,
+	notifier *agentnotify.Notifier, usage *agentusage.Service, rebaseTimeout, taskRequestWait, callWait time.Duration, updates ade.UpdatesConfig, runs *scriptruns.Service,
 	agents harness.Selector, promptSink prompts.Sink, approvalQueue *approvals.Queue, repoFiles *repocfg.Store,
 	proofs ade.ProofLinks, dbMcp ade.DbMcpSessions, onReposChanged func(),
 ) *ade.TaskBoard {
@@ -186,19 +186,10 @@ func wireAdeTask(
 		Workflows: &adeflow.Reader{Dir: configfs.ModuleDir(config.KiraSpaceHome(), adeflow.WorkflowsFolder), Store: configfs.TableProjection{DB: repositories.CustomScripts.DB, Folder: adeflow.WorkflowsFolder},
 			Journal: filepath.Join(config.KiraSpaceHome(), "ade", "rename.json"),
 			Steps:   &adeflow.StepLibrary{Dir: configfs.ModuleDir(config.KiraSpaceHome(), adeflow.StepsFolder), DB: repositories.CustomScripts.DB}},
-		NamesMarker: filepath.Join(config.KiraSpaceHome(), "ade", "names-v1.done"),
-		BackupDir:   filepath.Join(config.KiraSpaceHome(), "backups", "readable-names"),
-		KeepStem:    func(module, file string) bool { return configsync.HasBase(config.KiraSpaceHome(), module, file) },
-		OnBoard:     func(ch adewire.BoardChangedEvent) { bridge.AdeTaskBoardChanged(events, ch) },
-		OnLeases:    func() { bridge.AdeLeasesChanged(events) },
-		LeaseQueues: repositories.AdeLeaseQueues,
-		AdeSettings: func() model.AdeSettings {
-			settings, err := repositories.Settings.GetAll()
-			if err != nil {
-				return model.DefaultAdeSettings()
-			}
-			return settings.Ade
-		},
+		NamesMarker:  filepath.Join(config.KiraSpaceHome(), "ade", "names-v1.done"),
+		BackupDir:    filepath.Join(config.KiraSpaceHome(), "backups", "readable-names"),
+		KeepStem:     func(module, file string) bool { return configsync.HasBase(config.KiraSpaceHome(), module, file) },
+		OnBoard:      func(ch adewire.BoardChangedEvent) { bridge.AdeTaskBoardChanged(events, ch) },
 		OnUpdates:    func() { bridge.AdeTaskUpdatesChanged(events) },
 		TrackedItems: repositories.AdeTrackedItems, Updates: updates,
 		OnWorkflows: func() { bridge.AdeTaskWorkflowsChanged(events) },
@@ -257,9 +248,6 @@ func wireAdeTask(
 		CallWait:         callWait,
 		TaskRequestWait:  taskRequestWait,
 		Now:              time.Now,
-		LeaseTTL:         leaseTTL,
-		LeaseNow:         leaseNow,
-		LeaseElapsed:     leaseElapsed,
 	})
 	tracker.SetStoppedHandler(board.OnTUIStopped)
 	tracker.SetAgentStartedHandler(board.OnTUIAgentStarted)

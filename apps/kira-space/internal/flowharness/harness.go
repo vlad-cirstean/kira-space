@@ -86,11 +86,8 @@ type options struct {
 	trackerGrace    time.Duration
 	restoreWindow   time.Duration
 	rebaseTimeout   time.Duration
-	taskWait      time.Duration
+	taskWait        time.Duration
 	callWait        time.Duration
-	leaseTTL        time.Duration
-	leaseNow        func() time.Time
-	leaseElapsed    func() time.Duration
 	mobilePoll      time.Duration
 	providers       []harness.Provider
 	crSync          gitsession.CRSyncConfig
@@ -178,17 +175,6 @@ func WithClock(c scriptruns.Clock) Opt { return func(o *options) { o.clock = c }
 
 // WithMobilePoll sets how often the phone server's network supervisor re-checks (10s by default).
 func WithMobilePoll(d time.Duration) Opt { return func(o *options) { o.mobilePoll = d } }
-
-// WithLeaseClock gives resource leases a silence limit of ttl, measured on c; the sweep still ticks in real time.
-func WithLeaseClock(ttl time.Duration, c scriptruns.Clock) Opt {
-	return func(o *options) {
-		o.leaseTTL, o.leaseNow = ttl, c.Now
-		// A clock that can sleep (fakeclock.Suspend) separates wall time from time the app ran.
-		if e, ok := c.(interface{ Elapsed() time.Duration }); ok {
-			o.leaseElapsed = e.Elapsed
-		}
-	}
-}
 
 // WithTaskRequestWait bounds how long an agent's create_task waits for the user.
 func WithTaskRequestWait(d time.Duration) Opt { return func(o *options) { o.taskWait = d } }
@@ -508,7 +494,7 @@ func (a *App) build() {
 		McpInstaller: a.McpInstaller, WindowFocus: focus, DockerHubAPI: a.opts.dockerHubAPI, DockerExtra: a.opts.dockerExtra,
 		KubernetesExtra: append([]kubernetes.Option{kubernetes.WithEnv(kubeEnv)}, a.opts.kubeExtra...),
 		Providers:       registry,
-		GitHosts:        githostproviders.New(ghOptions, append([]githost.Provider{azure.New(az)}, a.opts.gitHosts...)...), TrackerGrace: a.opts.trackerGrace, SessionRestoreWindow: a.opts.restoreWindow, RebaseTimeout: a.opts.rebaseTimeout, TaskRequestWait: a.opts.taskWait, CallWait: a.opts.callWait, LeaseTTL: a.opts.leaseTTL, LeaseNow: a.opts.leaseNow, LeaseElapsed: a.opts.leaseElapsed, SmartTimeout: a.opts.smartTimeout, Sandbox: a.opts.sandbox, ScheduleTimeout: a.opts.scheduleTimeout, Clock: a.opts.clock, MobilePoll: a.opts.mobilePoll, MobileNow: a.opts.mobileNow, ChangeRequestSync: a.opts.crSync, TrackedUpdates: *a.opts.updates,
+		GitHosts:        githostproviders.New(ghOptions, append([]githost.Provider{azure.New(az)}, a.opts.gitHosts...)...), TrackerGrace: a.opts.trackerGrace, SessionRestoreWindow: a.opts.restoreWindow, RebaseTimeout: a.opts.rebaseTimeout, TaskRequestWait: a.opts.taskWait, CallWait: a.opts.callWait, SmartTimeout: a.opts.smartTimeout, Sandbox: a.opts.sandbox, ScheduleTimeout: a.opts.scheduleTimeout, Clock: a.opts.clock, MobilePoll: a.opts.mobilePoll, MobileNow: a.opts.mobileNow, ChangeRequestSync: a.opts.crSync, TrackedUpdates: *a.opts.updates,
 		Repos: r, DB: db, Emitter: a.Events, Browser: a.Browser, FileOpener: a.FileOpener, TaskRevealer: a.FileOpener, Editor: a.Editor, ImageClipboard: a.ImageClipboard, Dialogs: a.Dialogs,
 		Locator: gitclient.NewHostLocator(), KeepAwakeDriver: a.KeepAwake, FileHandlers: a.opts.fileHandlers,
 		MobileAssets: fstest.MapFS{"index.html": {Data: []byte("<!doctype html><title>phone</title>")}},

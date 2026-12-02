@@ -99,7 +99,6 @@ func taskChanged(ids ...string) adewire.BoardChangedEvent {
 // invalidateBoard makes every snapshot and in-flight build older than now unusable.
 func (b *TaskBoard) invalidateBoard() {
 	b.bcache.gen.Add(1)
-	b.dropLeaseOrder()
 }
 
 // Board returns the shared snapshot while it is current and fresh, else joins or starts the one

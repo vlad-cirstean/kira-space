@@ -147,7 +147,7 @@ type TaskBoardDeps struct {
 	SessionSandbox *repos.AdeSessionSandboxRepo
 	// ArtifactSources append to the built-in task artifact sources.
 	ArtifactSources []ArtifactSource
-	// CallWait is how long a state call that waits (a branch, a rename, a lease) blocks before it
+	// CallWait is how long a state call that waits (a branch, a rename) blocks before it
 	// answers pending or waiting; 0 = defaultCallWait. Nothing is cancelled when it ends.
 	CallWait time.Duration
 	// TaskRequestWait is how long an orchestrator's create_task waits for the user; 0 = prompts.AnswerWait.
@@ -172,19 +172,6 @@ type TaskBoardDeps struct {
 	// HomeDir is the user home; worktrees go under WorktreesBase(HomeDir).
 	HomeDir string
 	Now     func() time.Time
-	// LeaseQueues stores the lease queue names; nil keeps them in memory only.
-	LeaseQueues LeaseQueueStore
-	// OnLeases pushes a change of the lease queues, holders or waiters on kira:ade:leases.
-	OnLeases func()
-	// AdeSettings reads the ade settings the task list order depends on (workday hours, off days);
-	// nil means the defaults.
-	AdeSettings func() model.AdeSettings
-	// LeaseTTL is how long a holder may stay silent; 0 = leases.DefaultTTL.
-	LeaseTTL time.Duration
-	// LeaseNow replaces Now for lease heartbeats (a flow-test seam); nil = Now.
-	LeaseNow func() time.Time
-	// LeaseElapsed counts only time the app ran (OQ-ADE-3); nil derives it from LeaseNow or Now.
-	LeaseElapsed func() time.Duration
 }
 
 // TaskBoard is the v2 engine: one gitsession.Conn holding every repo a live task touches, a per-repo
@@ -264,7 +251,6 @@ type TaskBoard struct {
 	recoveredRebases []model.AdeRun             // rebase runs Recover interrupted; Start re-reads git for them
 	stepMsgs         map[string]string          // task|step -> the Run dialog's edited message
 	agent            *agentmcp.Server
-	lease            *leaseState    // resource leases (leases.go)
 	taskReqs         taskRequests   // open orchestrator create_task requests (P571)
 	stateFiles       stateFiles     // state.yaml writers (P643)
 	runNotes         runNotes       // run notes held while an MCP call waits on the user
@@ -308,7 +294,6 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 	})
 	b.checker = newRebaseChecker(ctx, deps.GitStatus, b.checkDone)
 	b.updates = newUpdateWatcher(b, deps.Updates)
-	b.initLeases()
 	b.initDetails()
 	return b
 }
