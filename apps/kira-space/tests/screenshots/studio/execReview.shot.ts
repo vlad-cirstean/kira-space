@@ -57,7 +57,7 @@ function kubectlItem(id: string, scenario: string): ApprovalItem {
 
 // The curl stage's view from the contract, with the story method, URL and body swapped in.
 function curlStage(method: 'GET' | 'POST') {
-  const stage = (execCurl().payload as { stages: { view: { tokens: Rec[] } }[][] }).stages[0][0];
+  const stage = (execCurl().payload as { stage: { view: { tokens: Rec[] } } }).stage;
   const url = method === 'GET' ? `${ORIGIN}/v1/exports/exp-2026-09` : `${ORIGIN}/v1/exports`;
   const tokens = stage.view.tokens
     .filter((tk) => method === 'POST' || tk.group !== 4)
@@ -106,23 +106,7 @@ function curlItem(id: string, method: 'GET' | 'POST'): ApprovalItem {
         ...(base.payload as Rec),
         effect,
         declared: effect,
-        summary: `${method} ${API_HOST}`,
-        stages: [
-          [
-            {
-              binary: 'curl',
-              effect,
-              summary: `${method} ${API_HOST}`,
-              raw: curlRaw,
-              view: curlView,
-              details: [
-                { label: 'Method', value: method },
-                { label: 'Host', value: API_HOST },
-                { label: 'Headers', value: 'Authorization' },
-              ],
-            },
-          ],
-        ],
+        stage: { binary: 'curl', raw: curlRaw, view: curlView },
         request: {
           ...req,
           method,
@@ -172,8 +156,8 @@ const curlKeep = (): ApprovalItem => {
 };
 
 const CARDS: { id: string; item: () => ApprovalItem; contains: string; raw?: boolean }[] = [
-  { id: 'exec-review-kubectl-read-exec', item: kubectlRead, contains: 'Get pods' },
-  { id: 'exec-review-kubectl-write-exec', item: kubectlWrite, contains: 'Scale deployment' },
+  { id: 'exec-review-kubectl-read-exec', item: kubectlRead, contains: 'kubectl get pods' },
+  { id: 'exec-review-kubectl-write-exec', item: kubectlWrite, contains: 'kubectl scale' },
   { id: 'exec-review-curl-read-exec', item: () => curlItem('story-get', 'GET'), contains: 'GET' },
   {
     id: 'exec-review-curl-write-exec',
@@ -182,19 +166,19 @@ const CARDS: { id: string; item: () => ApprovalItem; contains: string; raw?: boo
   },
   { id: 'exec-review-select', item: curlSelect, contains: 'Return' },
   { id: 'exec-review-keep', item: curlKeep, contains: 'Keeps' },
-  { id: 'exec-review-docker-run', item: dockerRun, contains: 'Run alpine' },
-  { id: 'exec-review-gh-merge', item: ghMerge, contains: 'Merge pull request' },
-  { id: 'exec-review-git-remove', item: gitRemove, contains: 'Remove worktree' },
+  { id: 'exec-review-docker-run', item: dockerRun, contains: 'docker run' },
+  { id: 'exec-review-gh-merge', item: ghMerge, contains: 'gh pr merge' },
+  { id: 'exec-review-git-remove', item: gitRemove, contains: 'worktree remove' },
   {
     id: 'exec-review-kubectl-outside-notes',
     item: kubectlOutsideNotes,
     contains: 'Unclassified',
   },
   // P778: the raw command opened, for every card that folds it away.
-  { id: 'exec-review-kubectl-write-raw', item: kubectlWrite, contains: 'Scale', raw: true },
-  { id: 'exec-review-docker-run-raw', item: dockerRun, contains: 'Run alpine', raw: true },
-  { id: 'exec-review-gh-merge-raw', item: ghMerge, contains: 'Merge pull request', raw: true },
-  { id: 'exec-review-git-remove-raw', item: gitRemove, contains: 'Remove worktree', raw: true },
+  { id: 'exec-review-kubectl-write-raw', item: kubectlWrite, contains: 'kubectl scale', raw: true },
+  { id: 'exec-review-docker-run-raw', item: dockerRun, contains: 'docker run', raw: true },
+  { id: 'exec-review-gh-merge-raw', item: ghMerge, contains: 'gh pr merge', raw: true },
+  { id: 'exec-review-git-remove-raw', item: gitRemove, contains: 'worktree remove', raw: true },
   {
     id: 'exec-review-curl-write-raw',
     item: () => curlItem('story-post', 'POST'),
