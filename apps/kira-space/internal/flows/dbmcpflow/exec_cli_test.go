@@ -171,21 +171,19 @@ func TestExecCLI(t *testing.T) {
 		if st.View == nil {
 			t.Fatalf("no view: %s", pl)
 		}
-		vol := flagTok(t, st.View, "volume")
-		if vol.Role != execcmd.RoleBehaviour || !strings.Contains(vol.Note, "read-only") || !strings.Contains(flagTok(t, st.View, "rm").Note, "deleted on exit") {
-			t.Fatalf("-v %+v, want a read-only note and an --rm note", vol)
+		mounts := field(t, st.View, "mounts")
+		if !strings.Contains(fieldNote(mounts), "read-only") || !strings.Contains(fieldNote(field(t, st.View, "autoRemove")), "deleted on exit") {
+			t.Fatalf("mounts %+v, want a read-only note and an --rm note", mounts)
 		}
 		var mount []string
-		for _, tk := range st.View.Tokens {
-			if tk.Group == vol.Group && tk.Kind != execcmd.KindFlag {
-				mount = append(mount, string(tk.Kind))
-			}
+		for _, p := range mounts.Values[0].Parts {
+			mount = append(mount, string(p.Kind))
 		}
 		if strings.Join(mount, " ") != "path sep path sep value" {
 			t.Fatalf("mount parts = %v", mount)
 		}
-		if tail := textOf(part(st.View, execcmd.PartTail)); tail != "alpine ls /data" || st.View.Tokens[len(st.View.Tokens)-1].Kind != execcmd.KindCmd {
-			t.Fatalf("tail = %q, want the image and the inner command", tail)
+		if fieldText(field(t, st.View, "image")) != "alpine" || fieldText(field(t, st.View, "command")) != "ls /data" {
+			t.Fatalf("fields = %+v, want the image and the inner command", st.View.Fields)
 		}
 		c.contract(t, "dockerRunMount", p.Item, flowharness.Replace(c.app.Work, "<work>"))
 		before := c.ran("docker")
@@ -232,7 +230,7 @@ func TestExecCLI(t *testing.T) {
 			t.Fatalf("item = %+v payload %s", p.Item, p.Item.Payload)
 		}
 		st := firstStage(t, p.Item.Payload)
-		if st.View == nil || !strings.Contains(flagTok(t, st.View, "force").Note, "without stopping") {
+		if st.View == nil || !strings.Contains(fieldNote(field(t, st.View, "force")), "without stopping") {
 			t.Fatalf("-f stage = %+v, want the force note (-f is force on rm, not filter)", st)
 		}
 		c.contract(t, "dockerRmForce", p.Item)
@@ -291,8 +289,8 @@ func TestExecCLI(t *testing.T) {
 			t.Fatalf("item = %+v", p.Item)
 		}
 		st := firstStage(t, p.Item.Payload)
-		if st.View == nil || textOf(part(st.View, execcmd.PartHead)) != "gh pr merge 12" ||
-			flagTok(t, st.View, "repo").Role != execcmd.RoleTarget || !strings.Contains(flagTok(t, st.View, "squash").Note, "one commit") {
+		if st.View == nil || fieldText(field(t, st.View, "action")) != "pr merge" || fieldText(field(t, st.View, "pullRequest")) != "12" ||
+			hasField(st.View, "repo") || fieldText(field(t, st.View, "mergeMethod")) != "squash" || !strings.Contains(fieldNote(field(t, st.View, "mergeMethod")), "one commit") {
 			t.Fatalf("gh merge stage = %+v", st)
 		}
 		c.contract(t, "ghMerge", p.Item)

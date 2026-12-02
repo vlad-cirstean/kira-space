@@ -55,31 +55,51 @@ func textOf(toks []execcmd.Token) string {
 	return sb.String()
 }
 
-// part returns the tokens of one part.
-func part(v *execcmd.View, p execcmd.Part) []execcmd.Token {
-	var out []execcmd.Token
-	for _, tk := range v.Tokens {
-		if tk.Part == p {
-			out = append(out, tk)
-		}
-	}
-	return out
-}
-
-// flagTok returns the flag token with canonical name flag (the first one).
-func flagTok(t *testing.T, v *execcmd.View, flag string) execcmd.Token {
+// field returns the view's field with id.
+func field(t *testing.T, v *execcmd.View, id string) execcmd.Field {
 	t.Helper()
-	for _, tk := range v.Tokens {
-		if tk.Kind == execcmd.KindFlag && tk.Flag == flag {
-			return tk
+	for _, f := range v.Fields {
+		if f.ID == id {
+			return f
 		}
 	}
-	t.Fatalf("no flag token %q in %q", flag, v.Raw)
-	return execcmd.Token{}
+	t.Fatalf("no field %q in %q", id, v.Raw)
+	return execcmd.Field{}
 }
 
-// hasTok reports whether the view holds a token of kind with exactly text.
-func hasTok(v *execcmd.View, kind execcmd.TokenKind, text string) bool {
+// hasField reports whether the view holds a field with id.
+func hasField(v *execcmd.View, id string) bool {
+	for _, f := range v.Fields {
+		if f.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+// fieldText is the field's values as the card writes them, joined by `|`.
+func fieldText(f execcmd.Field) string {
+	vals := make([]string, len(f.Values))
+	for i, v := range f.Values {
+		vals[i] = textOf(v.Parts)
+	}
+	return strings.Join(vals, "|")
+}
+
+// fieldNote is the note of the field's first value.
+func fieldNote(f execcmd.Field) string { return f.Values[0].Note }
+
+// hasPart reports whether the view holds a field part or token of kind with exactly text.
+func hasPart(v *execcmd.View, kind execcmd.TokenKind, text string) bool {
+	for _, f := range v.Fields {
+		for _, val := range f.Values {
+			for _, p := range val.Parts {
+				if p.Kind == kind && p.Text == text {
+					return true
+				}
+			}
+		}
+	}
 	for _, tk := range v.Tokens {
 		if tk.Kind == kind && tk.Text == text {
 			return true

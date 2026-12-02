@@ -1,7 +1,6 @@
 package execcmd
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -138,16 +137,13 @@ func joined(v View) string {
 	return sb.String()
 }
 
-// sum is a compact token list: `kind:text`, `+` before a joined token, `@role/group` after a flag token.
+// sum is a compact token list: `kind:text`, `+` before a joined token.
 func sum(v View) string {
 	var out []string
 	for _, tk := range v.Tokens {
 		s := string(tk.Kind) + ":" + tk.Text
 		if tk.Join {
 			s = "+" + s
-		}
-		if tk.Kind == KindFlag && tk.Group > 0 {
-			s += fmt.Sprintf("@%s/%d", tk.Role, tk.Group)
 		}
 		out = append(out, s)
 	}
@@ -169,13 +165,6 @@ func TestViewEveryVerb(t *testing.T) {
 			}
 			if f.ID == "action" && i != 0 {
 				t.Errorf("%s: action is not the first field", line)
-			}
-		}
-		for _, tk := range v.Tokens {
-			if tk.Kind == KindFlag && tk.Flag != "" && res.Binary != "git" {
-				if _, ok := ent.flag(tk.Flag); !ok {
-					t.Errorf("%s: flag token %q names no flag of the table", line, tk.Flag)
-				}
 			}
 		}
 		words := strings.Fields(line)
@@ -201,24 +190,24 @@ func TestViewTokens(t *testing.T) {
 	wt := viewWorktree(t)
 	tests := []struct{ line, want string }{
 		{"kubectl --context acme-staging scale deployment/orders-api --replicas 3 -n orders",
-			"bin:kubectl flag:--context@target/1 value:acme-staging verb:scale arg:deployment/orders-api flag:--replicas@behaviour/2 value:3 flag:-n@target/3 value:orders"},
+			"bin:kubectl flag:--context value:acme-staging verb:scale arg:deployment/orders-api flag:--replicas value:3 flag:-n value:orders"},
 		{"kubectl --context c exec web-1 -c app -- sh -c 'ls /'",
-			"bin:kubectl flag:--context@target/1 value:c verb:exec arg:web-1 flag:-c@target/2 value:app sep:-- cmd:sh cmd:-c cmd:'ls /'"},
+			"bin:kubectl flag:--context value:c verb:exec arg:web-1 flag:-c value:app sep:-- cmd:sh cmd:-c cmd:'ls /'"},
 		{"docker --context colima run --rm -v ./data:/data:ro alpine ls /data",
-			"bin:docker flag:--context@target/1 value:colima verb:run flag:--rm@behaviour/2 flag:-v@behaviour/3 path:./data +sep:: +path:/data +sep:: +value:ro arg:alpine cmd:ls cmd:/data"},
+			"bin:docker flag:--context value:colima verb:run flag:--rm flag:-v path:./data +sep:: +path:/data +sep:: +value:ro arg:alpine cmd:ls cmd:/data"},
 		{"docker --context c ps -a -f status=exited",
-			"bin:docker flag:--context@target/1 value:c verb:ps flag:-a@behaviour/2 flag:-f@target/3 value:status=exited"},
+			"bin:docker flag:--context value:c verb:ps flag:-a flag:-f value:status=exited"},
 		{"docker --context c rm -f web",
-			"bin:docker flag:--context@target/1 value:c verb:rm flag:-f@behaviour/2 arg:web"},
+			"bin:docker flag:--context value:c verb:rm flag:-f arg:web"},
 		{"gh pr merge 12 --squash -R acme/api",
-			"bin:gh verb:pr verb:merge arg:12 flag:--squash@behaviour/1 flag:-R@target/2 value:acme/api"},
+			"bin:gh verb:pr verb:merge arg:12 flag:--squash flag:-R value:acme/api"},
 		{"gh api repos/a/b/issues -X DELETE",
-			"bin:gh verb:api arg:repos/a/b/issues flag:-X@behaviour/1 value:DELETE"},
+			"bin:gh verb:api arg:repos/a/b/issues flag:-X value:DELETE"},
 		{"git -C /w worktree remove --force /w/x",
-			"bin:git flag:-C path:/w verb:worktree verb:remove flag:--force@behaviour/1 path:/w/x"},
-		{"git commit -m 'fix: a b'", "bin:git verb:commit flag:-m@behaviour/1 value:'fix: a b'"},
-		{"git branch -m old new", "bin:git verb:branch flag:-m@behaviour/1 arg:old arg:new"},
-		{"git clean -f -d -x", "bin:git verb:clean flag:-f@behaviour/1 flag:-d@behaviour/2 flag:-x@behaviour/3"},
+			"bin:git flag:-C path:/w verb:worktree verb:remove flag:--force path:/w/x"},
+		{"git commit -m 'fix: a b'", "bin:git verb:commit flag:-m value:'fix: a b'"},
+		{"git branch -m old new", "bin:git verb:branch flag:-m arg:old arg:new"},
+		{"git clean -f -d -x", "bin:git verb:clean flag:-f flag:-d flag:-x"},
 	}
 	for _, tc := range tests {
 		_, v := viewOfLine(t, wt, tc.line)
@@ -232,31 +221,31 @@ func TestViewTokens(t *testing.T) {
 
 func TestViewNotes(t *testing.T) {
 	wt := viewWorktree(t)
-	note := func(line, flag string) string {
+	note := func(line, id string) string {
 		_, v := viewOfLine(t, wt, line)
-		for _, tk := range v.Tokens {
-			if tk.Kind == KindFlag && (tk.Text == flag || tk.Flag == flag) {
-				return tk.Note
+		for _, f := range v.Fields {
+			if f.ID == id {
+				return f.Values[0].Note
 			}
 		}
-		t.Fatalf("%s: no flag %s", line, flag)
+		t.Fatalf("%s: no field %s", line, id)
 		return ""
 	}
-	for _, tc := range []struct{ line, flag, want string }{
-		{"docker --context c run --rm -v ./data:/data:ro alpine ls", "--rm", "deleted on exit"},
-		{"docker --context c run -v ./data:/data:ro alpine ls", "-v", "read-only"},
-		{"docker --context c run -v ./data:/data alpine ls", "-v", "read-write"},
-		{"docker --context c rm -f web", "-f", "without stopping"},
-		{"docker --context c ps -f status=exited", "-f", ""},
-		{"gh pr merge 12 --squash -R acme/api", "--squash", "one commit"},
-		{"kubectl --context c scale deployment/a --replicas 0", "--replicas", "Scales to zero"},
-		{"kubectl --context c scale deployment/a --replicas 3", "--replicas", ""},
-		{"git -C /w worktree remove --force /w/x", "--force", "uncommitted"},
-		{"git clean -f -d -x", "-x", "ignored files"},
-		{"git branch -D old", "-D", "not merged"},
+	for _, tc := range []struct{ line, id, want string }{
+		{"docker --context c run --rm -v ./data:/data:ro alpine ls", "autoRemove", "deleted on exit"},
+		{"docker --context c run -v ./data:/data:ro alpine ls", "mounts", "read-only"},
+		{"docker --context c run -v ./data:/data alpine ls", "mounts", "read-write"},
+		{"docker --context c rm -f web", "force", "without stopping"},
+		{"docker --context c ps -f status=exited", "filter", ""},
+		{"gh pr merge 12 --squash -R acme/api", "mergeMethod", "one commit"},
+		{"kubectl --context c scale deployment/a --replicas 0", "replicas", "Scales to zero"},
+		{"kubectl --context c scale deployment/a --replicas 3", "replicas", ""},
+		{"git -C /w worktree remove --force /w/x", "force", "uncommitted"},
+		{"git clean -f -d -x", "ignored", "ignored files"},
+		{"git branch -D old", "forceDelete", "not merged"},
 	} {
-		if got := note(tc.line, tc.flag); !strings.Contains(got, tc.want) || (tc.want == "" && got != "") {
-			t.Errorf("%s %s: note %q, want %q", tc.line, tc.flag, got, tc.want)
+		if got := note(tc.line, tc.id); !strings.Contains(got, tc.want) || (tc.want == "" && got != "") {
+			t.Errorf("%s %s: note %q, want %q", tc.line, tc.id, got, tc.want)
 		}
 	}
 }
@@ -272,7 +261,7 @@ func TestViewCurlMasks(t *testing.T) {
 	}
 	for _, tc := range cases {
 		_, v := viewOfLine(t, wt, tc.line)
-		if strings.Contains(v.Raw, tc.secret) || strings.Contains(joined(v), tc.secret) {
+		if strings.Contains(v.Raw, tc.secret) || strings.Contains(joined(v), tc.secret) || strings.Contains(fieldSum(v), tc.secret) {
 			t.Errorf("%s leaks %q: %s", tc.line, tc.secret, v.Raw)
 		}
 		if !strings.Contains(v.Raw, maskText) {
@@ -403,14 +392,8 @@ func TestViewOutAndTitle(t *testing.T) {
 	if !ok || !strings.HasSuffix(v.Raw, " > out.txt") {
 		t.Fatalf("%+v %v", v, ok)
 	}
-	var out []Token
-	for _, tk := range v.Tokens {
-		if tk.Part == PartOut {
-			out = append(out, tk)
-		}
-	}
-	if len(out) != 2 || out[0].Text != ">" || out[0].Note == "" || out[1].Text != "out.txt" || out[0].Group != out[1].Group {
-		t.Fatalf("out tokens %+v", out)
+	if got := fieldSum(v); !strings.HasSuffix(got, " writesTo=out.txt") {
+		t.Fatalf("fields %s", got)
 	}
 	if got := p.Title(); got != "kubectl get pods" {
 		t.Fatalf("title %q", got)

@@ -118,7 +118,7 @@ func (f *gitFixture) ask(t *testing.T, command, key string, approve bool) (strin
 	return resultText(res), res.IsError
 }
 
-// checkRemoveView asserts the card keeps `git -C DIR` ahead of the verb and marks the worktree as a path.
+// checkRemoveView asserts the card names the worktree as the path, the directory it runs in, and the action.
 func checkRemoveView(t *testing.T, payload []byte, command string) {
 	t.Helper()
 	var p struct {
@@ -130,23 +130,24 @@ func checkRemoveView(t *testing.T, payload []byte, command string) {
 	if err := json.Unmarshal(payload, &p); err != nil || p.Stage == nil || p.Stage.View == nil {
 		t.Fatalf("payload has no view: %v %s", err, payload)
 	}
-	v := p.Stage.View
 	words := strings.Fields(command)
-	var head []string
-	var path string
-	for _, tk := range v.Tokens {
-		if tk.Part == execcmd.PartHead {
-			head = append(head, tk.Text)
+	got := map[string]string{}
+	for _, f := range p.Stage.View.Fields {
+		var vals []string
+		for _, v := range f.Values {
+			var sb strings.Builder
+			for _, part := range v.Parts {
+				if sb.Len() > 0 && !part.Join {
+					sb.WriteByte(' ')
+				}
+				sb.WriteString(part.Text)
+			}
+			vals = append(vals, sb.String())
 		}
-		if tk.Kind == execcmd.KindPath && tk.Text == words[len(words)-1] {
-			path = tk.Text
-		}
+		got[f.ID] = strings.Join(vals, "|")
 	}
-	if got := strings.Join(head[:5], " "); got != "git -C "+words[2]+" worktree remove" {
-		t.Fatalf("head = %q, want git -C DIR worktree remove", head)
-	}
-	if path == "" {
-		t.Fatalf("no path token for the worktree in %q", v.Raw)
+	if got["action"] != "worktree remove" || got["directory"] != words[2] || got["path"] != words[len(words)-1] {
+		t.Fatalf("fields = %v, want action worktree remove, directory %s, path %s", got, words[2], words[len(words)-1])
 	}
 }
 

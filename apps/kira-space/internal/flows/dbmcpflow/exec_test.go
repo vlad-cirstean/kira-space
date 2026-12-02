@@ -114,13 +114,11 @@ func TestExecTool(t *testing.T) {
 		if st.View == nil || st.Raw != "kubectl delete pod web-1 -n default --context kind-dev" {
 			t.Fatalf("stage raw %q view %v", st.Raw, st.View)
 		}
-		if head := textOf(part(st.View, execcmd.PartHead)); head != "kubectl delete pod web-1" {
-			t.Fatalf("head = %q", head)
+		if got := fieldText(field(t, st.View, "action")) + " " + fieldText(field(t, st.View, "kind")) + " " + fieldText(field(t, st.View, "name")); got != "delete pod web-1" {
+			t.Fatalf("head fields = %q", got)
 		}
-		for _, f := range []string{"context", "namespace"} {
-			if tk := flagTok(t, st.View, f); tk.Role != execcmd.RoleTarget || tk.Group == 0 {
-				t.Fatalf("flag %s = %+v, want a target group", f, tk)
-			}
+		if ns := field(t, st.View, "namespace"); fieldText(ns) != "default" || hasField(st.View, "context") {
+			t.Fatalf("namespace %+v, context field %v: the context belongs to the header", ns, hasField(st.View, "context"))
 		}
 		k.contractExec(t, "destructive", p.Item)
 		k.answerItems(t, true, p.Item.ID)
@@ -137,8 +135,8 @@ func TestExecTool(t *testing.T) {
 		if st.View == nil {
 			t.Fatalf("no view: %s", p.Item.Payload)
 		}
-		if tk := flagTok(t, st.View, "replicas"); tk.Role != execcmd.RoleBehaviour || tk.Note != "" {
-			t.Fatalf("--replicas 3 = %+v, want a behaviour flag without a note", tk)
+		if f := field(t, st.View, "replicas"); fieldText(f) != "3" || fieldNote(f) != "" {
+			t.Fatalf("--replicas 3 = %+v, want the value 3 without a note", f)
 		}
 		k.contractExec(t, "scale", p.Item)
 		k.answerItems(t, false, p.Item.ID)
@@ -147,8 +145,8 @@ func TestExecTool(t *testing.T) {
 		}
 		ch = callToolAsync(sess, "exec", execCall("kubectl scale deployment/orders-api --replicas 0 -n default --context kind-dev", "write", false))
 		p = k.pending(t)
-		if tk := flagTok(t, firstStage(t, p.Item.Payload).View, "replicas"); !strings.Contains(tk.Note, "Scales to zero") {
-			t.Fatalf("--replicas 0 note = %q", tk.Note)
+		if f := field(t, firstStage(t, p.Item.Payload).View, "replicas"); !strings.Contains(fieldNote(f), "Scales to zero") {
+			t.Fatalf("--replicas 0 note = %q", fieldNote(f))
 		}
 		k.answerItems(t, false, p.Item.ID)
 		if res := wait(t, ch); !res.IsError {
@@ -164,7 +162,7 @@ func TestExecTool(t *testing.T) {
 			t.Fatalf("item = %s %s", p.Item.Kind, p.Item.Payload)
 		}
 		st := firstStage(t, p.Item.Payload)
-		if st.View == nil || !hasTok(st.View, execcmd.KindVar, "{{secret.tok}}") || !strings.Contains(st.Raw, "{{secret.tok}}") {
+		if st.View == nil || !hasPart(st.View, execcmd.KindVar, "{{secret.tok}}") || !strings.Contains(st.Raw, "{{secret.tok}}") {
 			t.Fatalf("curl stage raw %q view %v, want the secret reference kept as a name", st.Raw, st.View)
 		}
 		k.contractExec(t, "curlWrite", p.Item, flowharness.Replace(srv.URL, "<http>"), flowharness.Replace(srv.Addr, "<addr>"))
@@ -191,7 +189,7 @@ func TestExecTool(t *testing.T) {
 		st := firstStage(t, p.Item.Payload)
 		// The request box lists the header as the agent sent it; the command view masks it.
 		viewJSON, _ := json.Marshal(st)
-		if st.View == nil || strings.Contains(string(viewJSON), "sk-live123456") || !hasTok(st.View, execcmd.KindMasked, "••••") || !strings.Contains(st.Raw, "••••") {
+		if st.View == nil || strings.Contains(string(viewJSON), "sk-live123456") || !hasPart(st.View, execcmd.KindMasked, "••••") || !strings.Contains(st.Raw, "••••") {
 			t.Fatalf("literal key stage: raw %q view %s", st.Raw, viewJSON)
 		}
 		k.contractExec(t, "curlLiteralKey", p.Item, flowharness.Replace(srv.URL, "<http>"), flowharness.Replace(srv.Addr, "<addr>"))

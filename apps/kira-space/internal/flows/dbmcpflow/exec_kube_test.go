@@ -168,8 +168,8 @@ func TestExecKube(t *testing.T) {
 		if st.View == nil || !strings.HasSuffix(st.View.Raw, " > out.txt") {
 			t.Fatalf("stage = %+v, want the redirect in the view", st)
 		}
-		if out := textOf(part(st.View, execcmd.PartOut)); out != "> out.txt" {
-			t.Fatalf("out line = %q", out)
+		if out := fieldText(field(t, st.View, "writesTo")); out != "out.txt" {
+			t.Fatalf("writesTo = %q", out)
 		}
 		facts, _ := card["facts"].([]any)
 		if len(facts) != 1 || !strings.Contains(fmt.Sprint(facts[0]), "Creates or updates: Deployment, Service.") {
