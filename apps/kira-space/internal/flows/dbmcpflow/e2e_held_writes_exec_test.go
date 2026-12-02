@@ -148,7 +148,7 @@ func TestE2EHeldWritesExec(t *testing.T) {
 		if !ok || now.ID != user.ID || string(now.Value) != `"mine"` {
 			t.Fatalf("w = %+v ok=%v, want the user's entry untouched", now.Meta, ok)
 		}
-		f.app.Contract(t, heldWritesExecKey, "result#userEntry", text(res))
+		f.app.Contract(t, heldWritesExecKey, "result#userEntry", stable(text(res)))
 	})
 
 	t.Run("scope full", func(t *testing.T) {
@@ -165,6 +165,6 @@ func TestE2EHeldWritesExec(t *testing.T) {
 		if after := f.keptNames(externalScope); strings.Join(after, ",") != strings.Join(before, ",") {
 			t.Fatalf("kept changed from %d to %d names: something was evicted", len(before), len(after))
 		}
-		f.app.Contract(t, heldWritesExecKey, "result#scopeFull", text(res))
+		f.app.Contract(t, heldWritesExecKey, "result#scopeFull", stable(text(res)))
 	})
 }

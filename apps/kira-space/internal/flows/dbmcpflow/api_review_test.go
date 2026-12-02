@@ -25,13 +25,17 @@ import (
 
 const reviewKey = "approvals-api-response"
 
-var volatile = regexp.MustCompile(`"elapsedMs":\d+|"value":"[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4}[^"]*GMT"`)
+var volatile = regexp.MustCompile(`"elapsedMs":\d+|"value":"[A-Z][a-z]{2}, [^"]*GMT"|"finalUrl":"[^"]*"`)
 
-// stable pins what changes between runs inside a response text: timing and the Date header.
+// stable pins what changes between runs inside a response text: timing, the Date header and the final URL's port.
+// The patterns allow masked characters, since a kept secret masks digits inside the held text first.
 func stable(s string) string {
 	return volatile.ReplaceAllStringFunc(s, func(m string) string {
-		if strings.HasPrefix(m, `"elapsedMs"`) {
+		switch {
+		case strings.HasPrefix(m, `"elapsedMs"`):
 			return `"elapsedMs":0`
+		case strings.HasPrefix(m, `"finalUrl"`):
+			return `"finalUrl":"<url>"`
 		}
 		return `"value":"<date>"`
 	})
