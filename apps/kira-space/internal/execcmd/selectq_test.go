@@ -27,7 +27,9 @@ func TestSelectRestrictions(t *testing.T) {
 		{"repeat by value", `"x" * (2000000000 | tonumber)`, "number literal", ""},
 		{"repeat update", `. as $s | "x" |= . * 2000000000`, "number literal", ""},
 		{"small repeat", `"ab" * 3 | length | . - 6 | {}`, "", ""},
-		{"memory", "[range(1e9)]", "", "too much memory"},
+		// Doubling a string passes the heap limit in tens of milliseconds, far inside the 2 s timeout;
+		// a slow per-element loop would race the timeout under load.
+		{"memory", `reduce range(40) as $i ("xxx"; . * 2)`, "", "too much memory"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

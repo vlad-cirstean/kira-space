@@ -90,18 +90,23 @@ func smallFactor(q *gojq.Query) bool {
 
 var errSelectHeap = errors.New("select used too much memory")
 
-// watchHeap cancels a run whose allocations grow the heap past selectHeapMax. A single huge allocation is
-// already refused at compile time; this catches loops that build one gradually.
-func watchHeap(ctx context.Context, cancel context.CancelCauseFunc) {
+func heapObjects() uint64 {
 	sample := []metrics.Sample{{Name: "/memory/classes/heap/objects:bytes"}}
-	read := func() uint64 {
-		metrics.Read(sample)
-		if sample[0].Value.Kind() != metrics.KindUint64 {
-			return 0
-		}
-		return sample[0].Value.Uint64()
+	metrics.Read(sample)
+	if sample[0].Value.Kind() != metrics.KindUint64 {
+		return 0
 	}
-	base := read()
+	return sample[0].Value.Uint64()
+}
+
+func heapOver(base uint64) bool {
+	h := heapObjects()
+	return h > base && h-base > selectHeapMax
+}
+
+// watchHeap cancels a run whose allocations grow the heap past selectHeapMax above base, read before the run starts. A single huge allocation is
+// already refused at compile time; this catches loops that build one gradually.
+func watchHeap(ctx context.Context, cancel context.CancelCauseFunc, base uint64) {
 	t := time.NewTicker(10 * time.Millisecond)
 	defer t.Stop()
 	for {
@@ -109,7 +114,7 @@ func watchHeap(ctx context.Context, cancel context.CancelCauseFunc) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
-			if h := read(); h > base && h-base > selectHeapMax {
+			if h := heapObjects(); h > base && h-base > selectHeapMax {
 				cancel(errSelectHeap)
 				return
 			}
@@ -150,7 +155,8 @@ func RunValues(ctx context.Context, code *gojq.Code, input any) ([]any, error) {
 	defer cancelT()
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
-	go watchHeap(ctx, cancel)
+	base := heapObjects()
+	go watchHeap(ctx, cancel, base)
 	var outs []any
 	size, left := 0, SelectOutputMax
 	over := fmt.Errorf("select output over %d KiB; narrow the filter", SelectOutputMax>>10)
