@@ -31,6 +31,8 @@ type LimitVars struct {
 // ExecVars fills the exec command argument with the grammar generated from the renderer tables.
 type ExecVars struct {
 	Grammar string `json:"grammar" prompt:"required"`
+	// Caps is the time cap of each CLI, from the registry.
+	Caps string `json:"caps" prompt:"required"`
 }
 
 // SandboxNoteVars fills the sandbox note appended to a sandboxed run's prompt. Tools is true when
@@ -848,7 +850,7 @@ var (
 // DbmcpToolOperations describes the operations tool.
 var DbmcpToolOperations = define(Entry{
 	ID: "dbmcp.tool.operations", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "operations",
-	Default: "List running work. cancel stops one; a cancelled write rolls back.",
+	Default: "List running work, exec too. cancel stops one; a cancelled write rolls back.",
 }, NoVars{})
 
 var _ = arg(DbmcpToolOperations.id, "cancel", studioApp, NextCall, `Operation id. Omit to list.`, NoVars{})
@@ -877,7 +879,7 @@ var DbmcpToolExec = define(Entry{
 }, NoVars{})
 
 var (
-	_ = arg(DbmcpToolExec.id, "command", studioApp, NextCall, `One command; no pipes, variables or substitution. {{.Grammar}}`, ExecVars{Grammar: "tool [-x]"})
+	_ = arg(DbmcpToolExec.id, "command", studioApp, NextCall, `One command; no pipes, variables or substitution. The user can stop a run in Operations. Time caps: {{.Caps}}. {{.Grammar}}`, ExecVars{Grammar: "tool [-x]", Caps: "tool 10m"})
 	_ = arg(DbmcpToolExec.id, "intent", studioApp, NextCall, `One sentence for the user: why.`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "effect", studioApp, NextCall, `What it does: read, write or destructive. Lower than Kira finds is refused.`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "environmentId", studioApp, NextCall, `curl only. From list. Omit for none.`, NoVars{})

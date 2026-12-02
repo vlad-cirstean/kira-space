@@ -105,7 +105,7 @@ func (s *Server) addExecTools(srv *mcp.Server, src llmprompts.Source, scope Scop
 	if gitOnly {
 		grammar = execcmd.GrammarLine("git")
 	}
-	vars := map[string]any{"command": llmprompts.ExecVars{Grammar: grammar}}
+	vars := map[string]any{"command": llmprompts.ExecVars{Grammar: grammar, Caps: execcmd.CapsText()}}
 	sch := llmprompts.RequireNonEmpty(llmprompts.InputSchema[execArgs](src, llmprompts.DbmcpToolExec.ID(), vars), "command", "intent", "effect")
 	if gitOnly {
 		for _, k := range []string{"environmentId", "select", "keep", "outsideSubset"} {

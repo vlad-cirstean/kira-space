@@ -83,7 +83,7 @@ dbmcp.tool.run_query.arg.confirm	40
 dbmcp.tool.run_query.arg.exemption	49
 dbmcp.tool.run_query.arg.exemption.id	17
 dbmcp.tool.run_query.arg.exemption.reason	26
-dbmcp.tool.operations	66
+dbmcp.tool.operations	76
 dbmcp.tool.operations.arg.cancel	27
 dbmcp.tool.run_script	187
 dbmcp.tool.run_script.arg.scriptId	10
@@ -95,7 +95,7 @@ dbmcp.tool.run_script.arg.contains	32
 dbmcp.tool.run_script.arg.from	27
 dbmcp.tool.run_script.arg.confirm	40
 dbmcp.tool.exec	127
-dbmcp.tool.exec.arg.command	59
+dbmcp.tool.exec.arg.command	119
 dbmcp.tool.exec.arg.intent	31
 dbmcp.tool.exec.arg.effect	75
 dbmcp.tool.exec.arg.environmentId	40

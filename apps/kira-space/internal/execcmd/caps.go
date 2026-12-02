@@ -111,3 +111,24 @@ func CapFor(argv []string) Cap {
 	}
 	return Cap{DefaultTimeout, e.Binary}
 }
+
+// CapsText lists every CLI's time cap for the exec tool text: "curl 5m, docker 10m; follow forms 30m; other 30m".
+func CapsText() string {
+	var parts []string
+	var follow []string
+	for _, e := range Entries() {
+		if e.Timeout > 0 {
+			parts = append(parts, e.Binary+" "+capMinutes(e.Timeout))
+		}
+		if e.Follow != nil && e.FollowTimeout > 0 {
+			follow = append(follow, e.Binary)
+		}
+	}
+	text := strings.Join(parts, ", ")
+	if len(follow) > 0 {
+		text += fmt.Sprintf("; follow forms (%s) %s", strings.Join(follow, ", "), capMinutes(FollowTimeoutDefault))
+	}
+	return text + "; other " + capMinutes(DefaultTimeout)
+}
+
+func capMinutes(d time.Duration) string { return fmt.Sprintf("%dm", int(d.Minutes())) }
