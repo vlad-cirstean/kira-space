@@ -3,7 +3,7 @@
 Chapter v0.3.28, branch `chapter/v0.3.28`, tag `v0.3.28`. First phase `P769` (highest phase: `P768`,
 in `docs/history/07-v0.3.15.md`, chapter v0.3.27).
 
-Code review: round 1 done after P777 (fixed). Owner decision 2026-12-02: no more review before the end. After P785: one non-UI full run, then 2 new review rounds (each over the full diff since base `4a9850e9f`, fixes of earlier rounds included), then close (P786).
+Code review: round 1 done after P777 (fixed). Owner decision 2026-12-02: no more review before the end. After P791: one non-UI full run, then 2 new review rounds (each over the full diff since base `4a9850e9f`, fixes of earlier rounds included), then close (P792).
 
 Batch (owner request): up to 3 phases run as concurrent streams, see `plans/batch.md`. Batch A: P770,
 P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow as streams free up.
@@ -27,7 +27,13 @@ P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow a
 | P783 | EXPLAIN plans: drop the TypeScript plan parsers (`planParsers/*`, `plan.ts`, `planIssues.ts`, composer in `explain.ts`) and render plans from Go `queryplan` through one bridge call; move fixtures to `queryplan/testdata/` (audit A11, merge into Go) | Not started |
 | P784 | Remove `scripts/docshistory`, the legacy history renderer, with its docs references and tests (audit D6); chapter close stays hand-written | Not started |
 | P785 | Remove mutation testing tooling and its docs, scripts, config and CI wiring (audit D17) | Not started |
-| P786 | Chapter close | Not started |
+| P786 | CLI discovery: merge the three near-duplicate probe stacks (`gitclient/discovery.go`, `githost/github/discovery.go`, `githost/azure/discovery.go`, plus similar runners) into one generic CLI-probe helper, keeping per-CLI behaviour (Xcode shim gate for git, per-org auth for az) (audit C10, simplify) | Not started |
+| P787 | ADE archived tasks: drop the bespoke `AdeArchivedPanel` and render archived tasks in the regular panel in readonly mode; shrink the backend archived read (PR snapshot, stored comment listing) accordingly (audit F13, simplify) | Not started |
+| P788 | Commit search: one engine instead of JS plus Go RE2 dialect translation; drop `gitsearch` dialect/literal translation, the differential runner and their tests; the plan names the engine and checks its license (audit G11, simplify) | Not started |
+| P789 | Remove the dotenv bulk variables editor: `packages/api-core` `dotenv.ts`, `BulkVariablesEditor`, Go `VariablesRepo.ApplyBulk`, partial `variablesForm.ts` and tests (audit G13) | Not started |
+| P790 | Remove the Docker image registry link: Go `imageregistry.go`, `registry.go`, UI lines and tests (audit G15) | Not started |
+| P791 | Two-app seam leftovers in `packages/workbench` and `packages/shared`: collapse factory indirection kept for a second app (optional context fields, `createCoreControl`, `createTerminalsStore`, `createCustomScriptsStore`); keep `createTabsStore` (two instances). The plan measures first and names every collapse (audit G18, simplify) | Not started |
+| P792 | Chapter close | Not started |
 
 ## P769
 
@@ -308,5 +314,53 @@ Owner mark 2026-12-02 in the feature removal audit. Remove `scripts/docshistory`
 Plan: `plans/P785.md` (Opus).
 
 Owner mark 2026-12-02 in the feature removal audit. Remove mutation testing tooling and its docs, scripts, config and CI wiring (audit D17).
+
+### Result
+
+## P786
+
+Plan: `plans/P786.md` (Opus).
+
+Owner mark 2026-12-02 in the feature removal audit. CLI discovery: merge the three near-duplicate probe stacks (`gitclient/discovery.go`, `githost/github/discovery.go`, `githost/azure/discovery.go`, plus similar runners) into one generic CLI-probe helper, keeping per-CLI behaviour (Xcode shim gate for git, per-org auth for az) (audit C10, simplify).
+
+### Result
+
+## P787
+
+Plan: `plans/P787.md` (Opus).
+
+Owner mark 2026-12-02 in the feature removal audit. ADE archived tasks: drop the bespoke `AdeArchivedPanel` and render archived tasks in the regular panel in readonly mode; shrink the backend archived read (PR snapshot, stored comment listing) accordingly (audit F13, simplify).
+
+### Result
+
+## P788
+
+Plan: `plans/P788.md` (Opus).
+
+Owner mark 2026-12-02 in the feature removal audit. Commit search: one engine instead of JS plus Go RE2 dialect translation; drop `gitsearch` dialect/literal translation, the differential runner and their tests; the plan names the engine and checks its license (audit G11, simplify).
+
+### Result
+
+## P789
+
+Plan: `plans/P789.md` (Opus).
+
+Owner mark 2026-12-02 in the feature removal audit. Remove the dotenv bulk variables editor: `packages/api-core` `dotenv.ts`, `BulkVariablesEditor`, Go `VariablesRepo.ApplyBulk`, partial `variablesForm.ts` and tests (audit G13).
+
+### Result
+
+## P790
+
+Plan: `plans/P790.md` (Opus).
+
+Owner mark 2026-12-02 in the feature removal audit. Remove the Docker image registry link: Go `imageregistry.go`, `registry.go`, UI lines and tests (audit G15).
+
+### Result
+
+## P791
+
+Plan: `plans/P791.md` (Opus).
+
+Owner mark 2026-12-02 in the feature removal audit. Two-app seam leftovers in `packages/workbench` and `packages/shared`: collapse factory indirection kept for a second app (optional context fields, `createCoreControl`, `createTerminalsStore`, `createCustomScriptsStore`); keep `createTabsStore` (two instances). The plan measures first and names every collapse (audit G18, simplify).
 
 ### Result
