@@ -369,42 +369,11 @@ func viewTable(ent Entry, argv []string) (View, bool) {
 	if !ok {
 		return View{}, false
 	}
-	masked := slices.Clone(argv)
-	flagAt := map[int][]flagEv{}
-	isVal := map[int]bool{}
-	for i, ev := range sc.evs {
-		switch {
-		case ev.valAt >= 0:
-			val := ev.val
-			switch {
-			case ev.f.Shape == ShapeHeader:
-				val = maskHeader(val)
-			case ev.f.Shape == ShapeKV && r.Binary == "curl":
-				val = maskField(val)
-			case ev.f.Shape == ShapeBody:
-				val = capBody(val)
-			}
-			if val != ev.val {
-				if ev.valAt == ev.at {
-					masked[ev.at] = masked[ev.at][:len(masked[ev.at])-len(ev.val)] + val
-				} else {
-					masked[ev.valAt] = val
-				}
-				sc.evs[i].val = val
-				ev.val = val
-			}
-			if ev.valAt != ev.at {
-				isVal[ev.valAt] = true
-			}
-		}
-		flagAt[ev.at] = append(flagAt[ev.at], sc.evs[i])
-	}
-
+	masked, flagAt, isVal := maskScan(r, &sc, argv)
 	b := &builder{}
 	group, posN := 0, 0
 	innerSeen, afterDD := false, false
-	for i := 0; i < len(masked); i++ {
-		e := masked[i]
+	for i, e := range masked {
 		switch {
 		case i == 0:
 			b.elem(e, []Token{{Text: e, Kind: KindBin}}, elemCtx{part: PartHead}, false)
@@ -428,17 +397,61 @@ func viewTable(ent Entry, argv []string) (View, bool) {
 			innerSeen = true
 			b.elem(e, textParts(e, KindArg), elemCtx{part: PartTail}, false)
 		default:
-			kind, part := KindArg, PartHead
-			if sc.verb.PathArgs {
-				kind = KindPath
-			}
-			if afterDD {
-				part = PartTail
-			}
-			b.elem(e, textParts(e, kind), elemCtx{part: part}, false)
+			b.elem(e, textParts(e, positionalKind(sc.verb)), elemCtx{part: positionalPart(afterDD)}, false)
 		}
 	}
 	return finishView(b, masked)
+}
+
+func positionalKind(v Verb) TokenKind {
+	if v.PathArgs {
+		return KindPath
+	}
+	return KindArg
+}
+
+func positionalPart(afterDD bool) Part {
+	if afterDD {
+		return PartTail
+	}
+	return PartHead
+}
+
+// maskScan masks credential-shaped and oversized flag values in a copy of argv, and indexes the scan's flag
+// events by the element holding the flag and the elements that are separate values.
+func maskScan(r Renderer, sc *scanResult, argv []string) (masked []string, flagAt map[int][]flagEv, isVal map[int]bool) {
+	masked = slices.Clone(argv)
+	flagAt = map[int][]flagEv{}
+	isVal = map[int]bool{}
+	for i, ev := range sc.evs {
+		if ev.valAt >= 0 {
+			if val := maskedValue(r, ev); val != ev.val {
+				if ev.valAt == ev.at {
+					masked[ev.at] = masked[ev.at][:len(masked[ev.at])-len(ev.val)] + val
+				} else {
+					masked[ev.valAt] = val
+				}
+				sc.evs[i].val = val
+			}
+			if ev.valAt != ev.at {
+				isVal[ev.valAt] = true
+			}
+		}
+		flagAt[ev.at] = append(flagAt[ev.at], sc.evs[i])
+	}
+	return masked, flagAt, isVal
+}
+
+func maskedValue(r Renderer, ev flagEv) string {
+	switch {
+	case ev.f.Shape == ShapeHeader:
+		return maskHeader(ev.val)
+	case ev.f.Shape == ShapeKV && r.Binary == "curl":
+		return maskField(ev.val)
+	case ev.f.Shape == ShapeBody:
+		return capBody(ev.val)
+	}
+	return ev.val
 }
 
 // emitTableFlags emits the flag occurrences held in one argv element, and for a separate value its element.
@@ -628,46 +641,44 @@ func OutsideNotes(argv []string) []Note {
 	var out []Note
 	seen := map[string]bool{}
 	for _, n := range slices.Concat(r.Notes, r.OutsideNotes) {
-		if !verbPresent(n.Verbs, argv) {
+		if seen[n.Long] || !verbPresent(n.Verbs, argv) || !noteHits(r, n, argv) {
 			continue
 		}
-		short := n.Short
-		if short == "" {
-			if f, ok := r.flag(n.Long); ok {
-				short = f.Short
-			}
-		}
-		for i := 1; i < len(argv); i++ {
-			e := argv[i]
-			var val string
-			switch {
-			case e == "--":
-				i = len(argv)
-				continue
-			case e == "--"+n.Long:
-				if n.Value != nil && i+1 < len(argv) {
-					val = argv[i+1]
-				}
-			case strings.HasPrefix(e, "--"+n.Long+"="):
-				val = e[len(n.Long)+3:]
-			case short != "" && e == "-"+short:
-				if n.Value != nil && i+1 < len(argv) {
-					val = argv[i+1]
-				}
-			default:
-				continue
-			}
-			if n.Value != nil && !n.Value.MatchString(val) {
-				continue
-			}
-			if !seen[n.Long] {
-				seen[n.Long] = true
-				out = append(out, Note{Flag: "--" + n.Long, Text: n.Text})
-			}
-			break
-		}
+		seen[n.Long] = true
+		out = append(out, Note{Flag: "--" + n.Long, Text: n.Text})
 	}
 	return out
+}
+
+// noteHits reports whether argv spells the note's flag (and, when the note has a value match, a matching value).
+func noteHits(r Renderer, n FlagNote, argv []string) bool {
+	short := n.Short
+	if short == "" {
+		if f, ok := r.flag(n.Long); ok {
+			short = f.Short
+		}
+	}
+	for i := 1; i < len(argv); i++ {
+		e := argv[i]
+		if e == "--" {
+			return false
+		}
+		var val string
+		switch {
+		case e == "--"+n.Long, short != "" && e == "-"+short:
+			if n.Value != nil && i+1 < len(argv) {
+				val = argv[i+1]
+			}
+		case strings.HasPrefix(e, "--"+n.Long+"="):
+			val = e[len(n.Long)+3:]
+		default:
+			continue
+		}
+		if n.Value == nil || n.Value.MatchString(val) {
+			return true
+		}
+	}
+	return false
 }
 
 // verbPresent reports whether every word of one of the verb keys occurs in argv (no keys: always).
