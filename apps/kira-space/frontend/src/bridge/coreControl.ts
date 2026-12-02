@@ -52,7 +52,7 @@ import type { TabRecord } from '../state/tabDomain';
 // Core window, tab, terminal and prompt calls; composed into `control` by index.ts.
 
 /** A drag-out release, in the source window's client coordinates (CSS px). */
-export interface TabDrop {
+interface TabDrop {
   clientX: number;
   clientY: number;
   grabX: number;
@@ -61,7 +61,7 @@ export interface TabDrop {
   innerHeight: number;
 }
 
-export type TabMoveTo = { target: string } | { newWindow: true } | { drop: TabDrop };
+type TabMoveTo = { target: string } | { newWindow: true } | { drop: TabDrop };
 
 /** One tab of a move. */
 export interface TabMoveEntry {
