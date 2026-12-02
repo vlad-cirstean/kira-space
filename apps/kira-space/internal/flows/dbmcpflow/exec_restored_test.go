@@ -99,7 +99,7 @@ func (f *fixture) answerWith(t *testing.T, approve bool, id string, opts map[str
 	}
 }
 
-// heldCall is an api_request whose response waits for the user's review.
+// heldCall is an exec curl whose response waits for the user's review.
 type heldCall struct {
 	pending chan callOutcome
 	req     pendingReq

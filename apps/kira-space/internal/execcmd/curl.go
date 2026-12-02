@@ -33,7 +33,7 @@ var curlRenderer = Renderer{
 	Note: "URL http(s), body JSON unless a non-JSON Content-Type header is given, or form fields, secrets as {{secret.NAME}}. Redirects are not followed without -L",
 }
 
-// HTTPMethods are the methods api_request accepts and curl rules name.
+// HTTPMethods are the methods exec curl accepts and curl rules name.
 var HTTPMethods = []string{"GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"}
 
 func init() {

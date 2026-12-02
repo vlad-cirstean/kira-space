@@ -108,7 +108,7 @@ func (s *Server) keptRunFor(scope string, sc *apiScripts, tool, nothing string) 
 }
 
 // refuseSecretReads is the refusal text for a script that reads or deletes a temporary secret (as plain.x or
-// secret.x; delete secret.x is refused whether or not it is stored), or writes a name as the other kind than it is set as. "" is ok. Secrets are used in api_request as {{secret.x}}.
+// secret.x; delete secret.x is refused whether or not it is stored), or writes a name as the other kind than it is set as. "" is ok. Secrets are used in exec curl as {{secret.x}}.
 func (k *keptRun) refuseSecretReads(tool string) string {
 	for _, stage := range scriptStages {
 		for _, st := range k.sites[stage] {
