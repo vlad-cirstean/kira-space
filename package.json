@@ -84,7 +84,7 @@
     "dedup:go": "git ls-files '*.go' | grep -v -e /page/wire/ -e /gitwire/ | go tool dupl -files -t 100"
   },
   "devDependencies": {
-    "@babel/parser": "8.0.10",
+    "@babel/parser": "8.1.5",
     "@biomejs/biome": "2.6.9",
     "@intlify/message-compiler": "11.4.25",
     "@playwright/test": "1.64.1",
