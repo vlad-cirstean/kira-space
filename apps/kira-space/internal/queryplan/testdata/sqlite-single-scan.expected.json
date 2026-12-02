@@ -1,0 +1,33 @@
+{
+  "kind": "sqlite",
+  "root": {
+    "label": "Query plan",
+    "metrics": [],
+    "issues": [],
+    "children": [
+      {
+        "label": "SCAN t",
+        "relation": "t",
+        "detail": "SCAN t",
+        "metrics": [],
+        "issues": [
+          {
+            "severity": "warn",
+            "code": "full-scan",
+            "message": "SCAN t is a full scan. No index narrowed the read."
+          }
+        ],
+        "children": []
+      }
+    ]
+  },
+  "issues": [
+    {
+      "severity": "warn",
+      "code": "full-scan",
+      "message": "SCAN t is a full scan. No index narrowed the read."
+    }
+  ],
+  "overThreshold": false,
+  "raw": "2\t0\tSCAN t"
+}

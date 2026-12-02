@@ -12,12 +12,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// The five-dialect plan port, against the shared parity fixtures
-// tests/fixtures/studio/explain-plans/*.{input,expected}.json — generated from the TypeScript side first,
-// so this test is what gets pinned to them, never the reverse. A drift in either language's own
-// parser fails a test in that language, on the same bytes.
+// The five-dialect plan parsers, pinned to stored output: testdata/*.{input,expected}.json.
 
-const fixturesDir = "../../tests/fixtures/studio/explain-plans"
+const fixturesDir = "testdata"
 
 type pageSpec struct {
 	Columns []string   `json:"columns"`
@@ -72,7 +69,7 @@ func loadExpectedRaw(t *testing.T, caseName string) []byte {
 }
 
 // buildPages builds real page.Page values out of a fixture's own pages spec, via the same
-// TabularPageBuilder the real adapter path uses — the parity test exercises the real page-parsing
+// TabularPageBuilder the real adapter path uses — the fixture test exercises the real page-parsing
 // glue (page.IsNull/page.CellText/page.IsTruncated), not a shortcut straight to a dialect parser
 // function.
 func buildPages(t *testing.T, spec []pageSpec) []page.Page {
@@ -100,9 +97,7 @@ func buildPages(t *testing.T, spec []pageSpec) []page.Page {
 }
 
 // buildTruncatedPage builds the one-page, one-oversized-cell shape every single-cell dialect's
-// truncated-cell case needs, matching tests/fixtures/studio/explain-plans/loader.ts's own
-// buildTruncatedPage exactly (the same MAX_CELL_BYTES-exceeding synthetic cell), so a real
-// over-the-wire clip is what both languages' truncated-cell fixtures exercise.
+// truncated-cell case needs: a synthetic cell over MAX_CELL_BYTES, as a real over-the-wire clip.
 func buildTruncatedPage(t *testing.T) []page.Page {
 	t.Helper()
 	b := page.NewTabularPageBuilder([]page.ColumnDescriptor{{Name: "QUERY PLAN", DataType: "text", TypeClass: page.TypeClassText, Nullable: true}})
@@ -119,10 +114,8 @@ func buildTruncatedPage(t *testing.T) []page.Page {
 	return []page.Page{b.Finish(page.UnpagedPosition(1))}
 }
 
-// sortMetricsByLabel is already this package's own rule for what parsers emit; normalize
-// applies it recursively so a Plan built here (which — like the TypeScript port's own parser
-// output — is already sorted by construction) is compared against expected.json's own sorted form
-// consistently regardless of which side happens to change first.
+// sortMetricsByLabel is this package's rule for what parsers emit; normalize applies it
+// recursively so a Plan built here is compared against expected.json's sorted form.
 func normalizeNode(n Node) Node {
 	// append(nil, s...) with len(s) == 0 returns nil unchanged (no allocation happens) — silently
 	// turning a genuinely non-nil empty Metrics slice back into nil (which marshals as `null`, not
@@ -144,7 +137,7 @@ func normalizePlan(p Plan) Plan {
 	return p
 }
 
-func TestParityFixtures(t *testing.T) {
+func TestFixtures(t *testing.T) {
 	for _, caseName := range fixtureCases(t) {
 		t.Run(caseName, func(t *testing.T) {
 			input := loadInput(t, caseName)
@@ -198,7 +191,7 @@ func TestParityFixtures(t *testing.T) {
 }
 
 // TestFormatJSNumberMatchesJSToString pins Number.prototype.toString's notation switches (P168
-// Part 6 F19); the TS plan parsers render untyped metrics through String(v).
+// Part 6 F19); expected fixtures were generated from JS String(v) for untyped metrics.
 func TestFormatJSNumberMatchesJSToString(t *testing.T) {
 	cases := map[float64]string{
 		0: "0", 10: "10", -3: "-3", 1234567.5: "1234567.5", 0.00001: "0.00001", 0.000001: "0.000001",

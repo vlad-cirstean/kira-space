@@ -1,0 +1,10 @@
+{
+  "kind": "sqlite",
+  "thresholdRows": 100000,
+  "pages": [
+    {
+      "columns": ["id", "parent", "detail"],
+      "rows": [["2", "0", "SCAN t"]]
+    }
+  ]
+}

@@ -9,7 +9,10 @@ import type { ConnectionKind } from '@shared/domain/connection';
 import { createTabularPageBuilder, type Page } from '@shared/protocol/page';
 import type { PlanNode, QueryPlan } from '../../../../frontend/src/studio/views/console/planModel';
 
-const DIR = dirname(fileURLToPath(import.meta.url));
+const DIR = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '../../../../internal/queryplan/testdata',
+);
 
 export interface PageSpec {
   columns: string[];

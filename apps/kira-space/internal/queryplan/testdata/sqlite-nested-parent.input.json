@@ -1,0 +1,10 @@
+{
+  "kind": "sqlite",
+  "thresholdRows": 100000,
+  "pages": [
+    {
+      "columns": ["id", "parent", "detail"],
+      "rows": [["9", "0", "SCAN c"], ["11", "9", "SEARCH t USING INTEGER PRIMARY KEY (rowid=?)"]]
+    }
+  ]
+}
