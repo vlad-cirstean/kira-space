@@ -42,9 +42,7 @@ func TestExecInput(t *testing.T) {
 		if len(pr.Kept) != 1 || !pr.Kept[0].Pending || pr.Kept[0].ID != "" || !pr.Kept[0].Secret {
 			t.Fatalf("kept = %+v, want one pending secret use with no id", pr.Kept)
 		}
-		opts := []flowharness.ContractOption{
-			flowharness.Mask("createdAt", "expiresAt", "cwd", "environment.id"), flowharness.Replace(srv.URL, "http://127.0.0.1:<port>"),
-		}
+		opts := append([]flowharness.ContractOption{flowharness.Mask("createdAt", "expiresAt", "cwd", "environment.id")}, urlMasks(srv.URL)...)
 		f.app.Contract(t, scenario, "ApprovalsService.List", []approvals.Item{req.Item}, opts...)
 		f.app.Contract(t, scenario, "args:ApprovalsService.Answer", inputAnswer(req.Item.ID, typedSecret))
 

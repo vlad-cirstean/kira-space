@@ -23,6 +23,7 @@
         "effect": "read",
         "outside": false,
         "raw": "",
+        "repo": "",
         "request": {
           "auth": null,
           "body": null,
@@ -158,6 +159,7 @@
         "effect": "read",
         "outside": false,
         "raw": "",
+        "repo": "",
         "request": {
           "auth": null,
           "body": null,

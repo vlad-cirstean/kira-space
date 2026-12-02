@@ -30,9 +30,12 @@ func (f *fixture) execKept(t *testing.T, scope, name, value string) keptvars.Met
 // (contract approvals-exec-kept).
 func TestExecKept(t *testing.T) {
 	const scenario = "approvals-exec-kept"
-	postIDs := func(envID, url string) map[string]any {
-		return execCurlArgs(envID, curlCmd("POST", url, hdr("Content-Type", "application/json"), "--data", sq(`{"ids": {{plain.ids}}, "n": 3}`)))
+	postKind := func(kind string) func(envID, url string) map[string]any {
+		return func(envID, url string) map[string]any {
+			return execCurlArgs(envID, curlCmd("POST", url, hdr("Content-Type", "application/json"), "--data", sq(`{"ids": {{`+kind+`.ids}}, "n": 3}`)))
+		}
 	}
+	postIDs := postKind("plain")
 
 	t.Run("chain", func(t *testing.T) {
 		f := newFixture(t)
@@ -49,7 +52,7 @@ func TestExecKept(t *testing.T) {
 		}
 		f.setExecAsk(t)
 		meta, _ := f.app.W.Kept.Meta(externalScope, "ids")
-		pending := callToolAsync(sess, "exec", postIDs(envID, "{{base_url}}/echo"))
+		pending := callToolAsync(sess, "exec", postKind("secret")(envID, "{{base_url}}/echo"))
 		req := f.pending(t)
 		var pl struct {
 			Request struct {
@@ -62,8 +65,8 @@ func TestExecKept(t *testing.T) {
 		if err := json.Unmarshal(req.Item.Payload, &pl); err != nil {
 			t.Fatal(err)
 		}
-		if k := pl.Request.Kept; len(k) != 1 || k[0].ID != meta.ID || k[0].Type != "array" || k[0].Items != 2 || k[0].Preview != keptIDs {
-			t.Fatalf("kept = %+v, want the ids list", k)
+		if k := pl.Request.Kept; len(k) != 1 || k[0].ID != meta.ID || k[0].Type != "array" || k[0].Items != 2 || k[0].Preview != "" {
+			t.Fatalf("kept = %+v, want the secret ids list without a preview", k)
 		}
 		f.app.Contract(t, scenario, "ApprovalsService.List", []approvals.Item{req.Item}, f.execKeptOpts(srv.URL, meta.ID)...)
 		f.app.Contract(t, scenario, "args:ApprovalsService.Answer", approvals.AnswerArgs{IDs: []string{req.Item.ID}, Approve: true})
@@ -237,5 +240,5 @@ func (f *fixture) setExecAsk(t *testing.T) {
 }
 
 func (f *fixture) execKeptOpts(srvURL, id string) []flowharness.ContractOption {
-	return append(f.e2eOpts(srvURL), flowharness.Replace(id, "kv_ids"))
+	return append(append(f.e2eOpts(srvURL), urlMasks(srvURL)[1]), flowharness.Replace(id, "kv_ids"))
 }

@@ -148,3 +148,10 @@ func (f *fixture) startExecHeldFromQueue(t *testing.T) heldCall {
 	req := f.pending(t)
 	return heldCall{req: req, held: f.pendingResponse(t, req.RequestID)}
 }
+
+// urlMasks replace the test server's address, with and without its scheme, so a contract holds no port.
+func urlMasks(u string) []flowharness.ContractOption {
+	return []flowharness.ContractOption{
+		flowharness.Replace(u, "http://127.0.0.1:<port>"), flowharness.Replace(strings.TrimPrefix(u, "http://"), "127.0.0.1:<port>"),
+	}
+}

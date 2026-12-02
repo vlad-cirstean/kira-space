@@ -225,7 +225,7 @@ func TestExecCurl(t *testing.T) {
 			t.Helper()
 			pending := callToolAsync(sess, "exec", execCurlArgs(envID, command))
 			req := f.pending(t)
-			f.app.Contract(t, scenario, "item#"+key, req.Item, flowharness.Mask("createdAt", "expiresAt", "cwd", "environment.id"), flowharness.Replace(srv.URL, "http://127.0.0.1:<port>"))
+			f.app.Contract(t, scenario, "item#"+key, req.Item, append([]flowharness.ContractOption{flowharness.Mask("createdAt", "expiresAt", "cwd", "environment.id")}, urlMasks(srv.URL)...)...)
 			f.answer(t, false, req.RequestID)
 			if out := wait(t, pending); !out.IsError {
 				t.Fatalf("denied %s = %q, want an error", key, text(out))

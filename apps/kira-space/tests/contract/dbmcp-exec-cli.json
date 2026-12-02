@@ -253,6 +253,8 @@
           "get",
           "describe",
           "logs",
+          "api-resources",
+          "config",
           "top",
           "rollout",
           "apply",
@@ -299,6 +301,8 @@
       "raw": "",
       "repo": "",
       "request": null,
+      "reviewOffered": true,
+      "reviewResult": false,
       "server": "tcp://10.0.0.5:2376",
       "stages": [
         [
@@ -364,6 +368,8 @@
       "raw": "",
       "repo": "",
       "request": null,
+      "reviewOffered": true,
+      "reviewResult": false,
       "server": "unix:///tmp/colima.sock",
       "stages": [
         [
@@ -444,6 +450,8 @@
       "raw": "",
       "repo": "acme/api",
       "request": null,
+      "reviewOffered": true,
+      "reviewResult": false,
       "server": "github.com",
       "stages": [
         [
@@ -516,6 +524,8 @@
       "raw": "",
       "repo": "acme/api",
       "request": null,
+      "reviewOffered": true,
+      "reviewResult": false,
       "server": "github.com",
       "stages": [
         [

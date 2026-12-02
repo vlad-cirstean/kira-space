@@ -22,6 +22,7 @@
       "effect": "destructive",
       "outside": false,
       "raw": "",
+      "repo": "",
       "request": {
         "auth": null,
         "body": null,
@@ -112,6 +113,7 @@
       "effect": "write",
       "outside": false,
       "raw": "",
+      "repo": "",
       "request": {
         "auth": null,
         "body": {
@@ -215,6 +217,7 @@
       "effect": "write",
       "outside": false,
       "raw": "",
+      "repo": "",
       "request": {
         "auth": {
           "display": "Bearer {{token}}",
@@ -330,6 +333,7 @@
       "effect": "write",
       "outside": false,
       "raw": "",
+      "repo": "",
       "request": {
         "auth": null,
         "body": {

@@ -19,7 +19,7 @@ const execReviewScenario = "exec-review"
 
 func (f *fixture) recordExecReview(t *testing.T, key, srvURL string, req pendingReq, held bridge.DbMcpPendingResponse) {
 	t.Helper()
-	opts := []flowharness.ContractOption{flowharness.Mask("createdAt", "expiresAt", "cwd", "environment.id"), flowharness.Replace(srvURL, "http://127.0.0.1:<port>")}
+	opts := append([]flowharness.ContractOption{flowharness.Mask("createdAt", "expiresAt", "cwd", "environment.id")}, urlMasks(srvURL)...)
 	f.app.Contract(t, execReviewScenario, "ApprovalsService.List#"+key, []approvals.Item{req.Item}, opts...)
 	held.Text, held.Raw = stable(held.Text), stable(held.Raw)
 	f.app.Contract(t, execReviewScenario, "DbMcpService.PendingResponse#"+key, held, opts...)
@@ -58,7 +58,7 @@ func TestExecReview(t *testing.T) {
 		if res.IsError || text(res) != h.held.Text {
 			t.Fatalf("result = %s, want exactly the held text", text(res))
 		}
-		f.app.Contract(t, execReviewScenario, "result#curl", stable(text(res)), flowharness.Replace(srv.URL, "http://127.0.0.1:<port>"))
+		f.app.Contract(t, execReviewScenario, "result#curl", stable(text(res)), urlMasks(srv.URL)...)
 	})
 
 	t.Run("curlSelect", func(t *testing.T) {
@@ -162,7 +162,7 @@ func TestExecReview(t *testing.T) {
 		if err := json.Unmarshal(req.Item.Payload, &offer); err != nil || !offer.ReviewOffered || offer.ReviewResult {
 			t.Fatalf("offer = %+v (%v), want review offered and not on", offer, err)
 		}
-		opts := []flowharness.ContractOption{flowharness.Mask("createdAt", "expiresAt", "cwd", "environment.id"), flowharness.Replace(srv.URL, "http://127.0.0.1:<port>")}
+		opts := append([]flowharness.ContractOption{flowharness.Mask("createdAt", "expiresAt", "cwd", "environment.id")}, urlMasks(srv.URL)...)
 		f.app.Contract(t, execReviewScenario, "ApprovalsService.List#reviewOffered", []approvals.Item{req.Item}, opts...)
 		answer := approvals.AnswerArgs{IDs: []string{req.Item.ID}, Approve: true, Options: map[string]json.RawMessage{req.Item.ID: json.RawMessage(`{"reviewResult":true}`)}}
 		f.app.Contract(t, execReviewScenario, "args:ApprovalsService.Answer#reviewOffered", answer)
