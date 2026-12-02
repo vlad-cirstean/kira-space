@@ -4,11 +4,8 @@
  * six-field-OR-plus-sha-prefix semantics is implemented and one place the semantics table is
  * asserted against.
  *
- * `matchCommitFields` is this feature's own conformance ORACLE for the Go tail scan's twin,
- * `apps/kira-space/internal/gitsearch`'s `(*Matcher).MatchFields` — both are asserted against
- * the same `packages/git-core/testdata/searchConformance.json` (this file's own
- * `conformance.spec.ts`, and that package's `conformance_test.go`), so a change to either
- * matcher's semantics adds rows there first, never edits one side alone.
+ * The Go tail scan (`apps/kira-space/internal/gitsearch`) matches the same pattern source with
+ * regexp2 in ECMAScript mode, so both halves share one dialect; no shared corpus exists.
  */
 
 import type { RefRecord } from '../model/ref.ts';
@@ -59,7 +56,8 @@ const NO_FIELDS: readonly SearchField[] = Object.freeze([]);
  * would give is exactly what is ruled out. Returns every field that matched, not a boolean:
  * a hit's `fields` is what the dropdown labels it with, and what the loaded/tail de-duplicator
  * merges on. Allocation-light on the miss path (the common case): `NO_FIELDS`, not
- * a fresh `[]`, when nothing matches.
+ * a fresh `[]`, when nothing matches. Its spec pins the toggle-semantics table; it is not an
+ * oracle for another engine.
  */
 export function matchCommitFields(
   fields: CommitFields,

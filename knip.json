@@ -83,10 +83,7 @@
     "packages/git-core": {
       "entry": [
         // src/index.ts dropped (P94 pass 3 §3.2) — see apps/kira-space/frontend's own note above.
-        "src/**/*.spec.ts",
-        // Invoked via `bun run` against its own absolute path, from a Go test
-        // (apps/kira-space/internal/gitsearch/differential_test.go) — never a static import.
-        "src/search/differentialRunner.ts"
+        "src/**/*.spec.ts"
       ],
       "project": ["src/**/*.ts"]
     },
