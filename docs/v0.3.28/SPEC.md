@@ -22,11 +22,11 @@ P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow a
 | P778 | Exec approval card readability: docker, kubectl, gh (git, curl raw text) cards show the command tokenised, syntax-highlighted and wrapped one flag per line (flags grouped target/behaviour/output) like the SQL and API cards, plus labelled facts (effect, target, key parameters) and engineer-level notes on consequential flags (`--force`, `--privileged`, `--rm`, `-v`, `--squash`, `--grace-period=0`); raw command collapsed by default behind a disclosure on every exec card with a complete structured view, curl included (`outsideSubset` raw cards stay expanded); owner screenshots before and after | Done |
 | P779 | Runs module: plus opens a terminal directly | Done |
 | P780 | Drop faker outside the API module: remove faker (fake-data generation: the library/dependency and every feature built on it) from the Studio module and every other place it is used, except the API module (HTTP request client), where it stays for now; the plan inventories every use (frontend and Go, settings, i18n, docs, tests), removes dependencies that become unused, keeps API-module behaviour intact (with its tests), and drops stored data/settings for removed features only where a migration is needed (minor-bump rule: no legacy code) | Done |
-| P781 | Remove the HTTP request timing timeline: `httpclient/timeline.go`, `TimelinePane.vue` and their tests; keep total duration (audit A13) | Not started |
+| P781 | Remove the HTTP request timing timeline: `httpclient/timeline.go`, `TimelinePane.vue` and their tests; keep total duration (audit A13) | Done |
 | P782 | Cookie jar: swap the forked `httpclient/cookiejar` for stdlib `net/http/cookiejar`, drop `Entries`/`Delete` and the cookie inspector pane; keep clear-jar and the disable-cookie-jar setting (audit A9, simplify) | Not started |
 | P783 | EXPLAIN plans: drop the TypeScript plan parsers (`planParsers/*`, `plan.ts`, `planIssues.ts`, composer in `explain.ts`) and render plans from Go `queryplan` through one bridge call; move fixtures to `queryplan/testdata/` (audit A11, merge into Go) | Not started |
-| P784 | Remove `scripts/docshistory`, the legacy history renderer, with its docs references and tests (audit D6); chapter close stays hand-written | Not started |
-| P785 | Remove mutation testing tooling and its docs, scripts, config and CI wiring (audit D17) | Not started |
+| P784 | Remove `scripts/docshistory`, the legacy history renderer, with its docs references and tests (audit D6); chapter close stays hand-written | Done |
+| P785 | Remove mutation testing tooling and its docs, scripts, config and CI wiring (audit D17) | Done |
 | P786 | CLI discovery: merge the three near-duplicate probe stacks (`gitclient/discovery.go`, `githost/github/discovery.go`, `githost/azure/discovery.go`, plus similar runners) into one generic CLI-probe helper, keeping per-CLI behaviour (Xcode shim gate for git, per-org auth for az) (audit C10, simplify) | Not started |
 | P787 | ADE archived tasks: drop the bespoke `AdeArchivedPanel` and render archived tasks in the regular panel in readonly mode; shrink the backend archived read (PR snapshot, stored comment listing) accordingly (audit F13, simplify) | Not started |
 | P788 | Commit search: one engine instead of JS plus Go RE2 dialect translation; drop `gitsearch` dialect/literal translation, the differential runner and their tests; the plan names the engine and checks its license (audit G11, simplify) | Not started |
@@ -287,6 +287,8 @@ Owner mark 2026-12-02 in the feature removal audit. Remove the HTTP request timi
 
 ### Result
 
+HTTP response Timeline pane removed (`timeline.go`, `TimelinePane.vue`, specs); total duration and redirect caption stay as text. Slim `hops.go` keeps redirect and per-hop cookie capture. Migration 0119 moves saved tabs off the Timeline pane. About 1.5k lines removed. Baseline `http-request-view-at-rest` recorded by CI.
+
 ## P782
 
 Plan: `plans/P782.md` (Opus).
@@ -311,6 +313,8 @@ Owner mark 2026-12-02 in the feature removal audit. Remove `scripts/docshistory`
 
 ### Result
 
+`scripts/docshistory` removed (2.7k lines) with its gitignore and biome entries; CLAUDE.md close procedure and DEV_ENVIRONMENT adjusted. `internal/textloss` kept (`promptsizes` uses it). `docs/HISTORY.md` untouched.
+
 ## P785
 
 Plan: `plans/P785.md` (Opus).
@@ -318,6 +322,8 @@ Plan: `plans/P785.md` (Opus).
 Owner mark 2026-12-02 in the feature removal audit. Remove mutation testing tooling and its docs, scripts, config and CI wiring (audit D17).
 
 ### Result
+
+Mutation testing tooling removed (`scripts/mutation`, `tools/mutation`, DEV_ENVIRONMENT section, biome entry); about 1.2k lines.
 
 ## P786
 
