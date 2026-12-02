@@ -16,11 +16,12 @@ const FieldNone = "-"
 type Field struct {
 	ID     string       `json:"field"`           // camelCase, stable; testids and specs key on it
 	Label  string       `json:"label"`           // English, from fieldLabels
-	Group  string       `json:"group"`           // bucket name: layout role on the card
+	Group  string       `json:"group"`           // rank band: the card's layout role
 	Shape  Shape        `json:"shape,omitempty"` // value structure of the first occurrence
 	Values []FieldValue `json:"values"`
 	head   bool         // action or positional before `--`: Result.Title reads these
-	bucket int
+	rank   Rank
+	order  int // position inside the band: table order, never argv order
 }
 
 // FieldValue is one value of a field in argv order. No parts: a boolean flag that is on.
@@ -28,30 +29,6 @@ type FieldValue struct {
 	Parts []Token `json:"parts"`
 	Note  string  `json:"note,omitempty"`
 	Tone  Tone    `json:"tone,omitempty"` // of Note
-}
-
-// Field order buckets: action, positionals, flags by role, command or paths, redirects.
-const (
-	bucketAction = iota
-	bucketPos
-	bucketTarget
-	bucketBehaviour
-	bucketOutput
-	bucketTail
-	bucketRedirect
-)
-
-// bucketNames is Field.Group by bucket; every positional field is the card's "subject".
-var bucketNames = [...]string{"action", "subject", "target", "behaviour", "output", "tail", "redirect"}
-
-func roleBucket(r Role) int {
-	switch r {
-	case RoleTarget:
-		return bucketTarget
-	case RoleOutput:
-		return bucketOutput
-	}
-	return bucketBehaviour
 }
 
 // camel turns `dry-run` into `dryRun`.
@@ -107,7 +84,7 @@ var fieldLabels = map[string]string{
 	"format": "Format", "since": "Since", "tail": "Last lines", "dryRun": "Dry run", "message": "Message",
 	"delete": "Delete", "verbose": "Verbose", "stat": "Stat", "patch": "Patch", "nameOnly": "Names only",
 	"porcelain": "Porcelain", "short": "Short", "labels": "Labels", "body": "Body", "title": "Title",
-	"method": "Method", "directory": "Directory",
+	"method": "Method",
 	// kubectl
 	"pod": "Pod", "namespace": "Namespace", "selector": "Selector", "output": "Output", "showLabels": "Show labels",
 	"allNamespaces": "All namespaces", "containers": "Per container", "previous": "Previous container",
@@ -213,22 +190,22 @@ func newFieldBuilder(pos []string) *fieldBuilder {
 	return &fieldBuilder{pos: pos, byID: map[string]*Field{}}
 }
 
-// get returns the field id, creating it in bucket; the first bucket keeps it.
-func (b *fieldBuilder) get(id string, bucket int, head bool) *Field {
+// get returns the field id, creating it with rank and order; the first occurrence keeps them.
+func (b *fieldBuilder) get(id string, rank Rank, order int, head bool) *Field {
 	if f, ok := b.byID[id]; ok {
 		return f
 	}
-	f := &Field{ID: id, bucket: bucket, head: head}
+	f := &Field{ID: id, rank: rank, order: order, head: head}
 	b.byID[id] = f
 	b.list = append(b.list, f)
 	return f
 }
 
-func (b *fieldBuilder) add(id string, bucket int, head bool, shape Shape, v FieldValue) {
+func (b *fieldBuilder) add(id string, rank Rank, order int, head bool, shape Shape, v FieldValue) {
 	if id == FieldNone || id == "" {
 		return
 	}
-	f := b.get(id, bucket, head)
+	f := b.get(id, rank, order, head)
 	if f.Shape == "" {
 		f.Shape = shape
 	}
@@ -237,7 +214,7 @@ func (b *fieldBuilder) add(id string, bucket int, head bool, shape Shape, v Fiel
 
 // action adds one verb word to the single action value.
 func (b *fieldBuilder) action(word string) {
-	f := b.get("action", bucketAction, true)
+	f := b.get("action", rankAction, 0, true)
 	p := Token{Text: word, Kind: KindVerb}
 	if len(f.Values) == 0 {
 		f.Values = []FieldValue{{Parts: []Token{p}}}
@@ -260,7 +237,7 @@ func (b *fieldBuilder) positional(text string, kind TokenKind, head bool) {
 	case kind == KindPath:
 		shape = ShapePath
 	}
-	b.add(id, bucketPos, head, shape, FieldValue{Parts: numberize(parts)})
+	b.add(id, RankSubject, b.posN-1, head, shape, FieldValue{Parts: numberize(parts)})
 }
 
 // flag adds one table flag occurrence; val is the masked value.
@@ -273,7 +250,7 @@ func (b *fieldBuilder) flag(r Renderer, f Flag, val, key string) {
 	case !f.isBool():
 		v.Parts = numberize(shapeParts(f.Shape, val))
 	}
-	b.add(fieldID(f), roleBucket(roleOf(f.Role)), false, f.Shape, v)
+	b.add(fieldID(f), f.Rank, slices.IndexFunc(r.Flags, func(x Flag) bool { return x.Long == f.Long }), false, f.Shape, v)
 }
 
 // gitFlag adds one git flag occurrence by canonical name.
@@ -283,12 +260,12 @@ func (b *fieldBuilder) gitFlag(r Renderer, key, canon, val string, valued bool) 
 	if valued {
 		v.Parts = numberize(textParts(val, KindValue))
 	}
-	b.add(gitFieldID(key, canon), roleBucket(gitRole(canon)), false, "", v)
+	b.add(gitFieldID(key, canon), gitRank(key, canon), gitOrder(key, canon), false, "", v)
 }
 
 // cmd adds one word of the command that runs inside (kubectl exec, docker run).
 func (b *fieldBuilder) cmd(word string) {
-	f := b.get("command", bucketTail, false)
+	f := b.get("command", RankInput, -1, false)
 	parts := textParts(word, KindCmd)
 	if q := ShellQuote(word); q != word {
 		parts = []Token{{Text: q, Kind: KindCmd}}
@@ -302,7 +279,7 @@ func (b *fieldBuilder) cmd(word string) {
 
 // path adds one path after git's `--`.
 func (b *fieldBuilder) path(word string) {
-	b.add("paths", bucketTail, false, ShapePath, FieldValue{Parts: textParts(word, KindPath)})
+	b.add("paths", RankSubject, pathsOrder, false, ShapePath, FieldValue{Parts: textParts(word, KindPath)})
 }
 
 // redirectField is the field of one `>` or `>>`.
@@ -314,14 +291,48 @@ func redirectField(rd Redirect) (id string, v FieldValue) {
 	return id, FieldValue{Parts: []Token{{Text: rd.As, Kind: KindPath}}}
 }
 
+// pathsOrder sorts git's paths after the positionals; redirectOrder sorts redirects after the other storage.
+const (
+	pathsOrder    = 1 << 10
+	redirectOrder = 1 << 20
+)
+
+// band is the field's rank band: a scope or option field with an error-tone value moves into effect, so a
+// danger flag sits visible, once, right after the input. Subjects and inputs stay (replicas 0, -X DELETE).
+func (f Field) band() Rank {
+	if f.rank != RankSubject && f.rank != RankInput && f.rank != rankAction && slices.ContainsFunc(f.Values, func(v FieldValue) bool { return v.Tone == ToneError }) {
+		return RankEffect
+	}
+	return f.rank
+}
+
+// cmpFields orders fields: band, valued before valueless (a band's pills end it), then table order.
+func cmpFields(x, y Field) int {
+	if c := x.band().index() - y.band().index(); c != 0 {
+		return c
+	}
+	if vx, vy := x.valued(), y.valued(); vx != vy {
+		if vx {
+			return -1
+		}
+		return 1
+	}
+	return x.order - y.order
+}
+
+// valued reports whether the field has a value to show: a flag that is on shows none.
+func (f Field) valued() bool {
+	return slices.ContainsFunc(f.Values, func(v FieldValue) bool { return len(v.Parts) > 0 })
+}
+
 // fields returns the fields in card order, labelled.
 func (b *fieldBuilder) fields() []Field {
-	slices.SortStableFunc(b.list, func(x, y *Field) int { return x.bucket - y.bucket })
 	out := make([]Field, 0, len(b.list))
 	for _, f := range b.list {
 		f.Label = fieldLabel(f.ID)
-		f.Group = bucketNames[f.bucket]
+		f.Group = string(f.band())
 		out = append(out, *f)
 	}
+	slices.SortStableFunc(out, cmpFields)
 	return out
 }

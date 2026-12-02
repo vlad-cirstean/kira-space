@@ -88,15 +88,28 @@ type RenderCtx struct {
 	Worktree string
 }
 
-// Role orders a flag's field on the approval card: what it points at, how it behaves, how it shapes output.
-// The zero value reads as behaviour.
-type Role string
+// Rank is a flag field's band on the approval card, in card order after the action and positionals: what
+// narrows the target, the main input, what changes the outcome or risk, then the quieter options.
+type Rank string
 
 const (
-	RoleTarget    Role = "target"
-	RoleBehaviour Role = "behaviour"
-	RoleOutput    Role = "output"
+	RankSubject Rank = "subject"     // positionals: what the command acts on
+	RankTarget  Rank = "target"      // flags that select or scope the target
+	RankInput   Rank = "input"       // the main input: inner command, replicas, message, merge method
+	RankEffect  Rank = "effect"      // changes outcome or risk: force, delete, skip a check, dry run
+	RankEnv     Rank = "environment" // networking and environment
+	RankStorage Rank = "storage"     // mounts and redirect files
+	RankOutput  Rank = "output"      // output and display
+	RankMisc    Rank = "misc"        // minor options
 )
+
+// rankAction is the band of the verb words; it is not a flag rank.
+const rankAction Rank = "action"
+
+// rankOrder lists the bands in card order.
+var rankOrder = [...]Rank{rankAction, RankSubject, RankTarget, RankInput, RankEffect, RankEnv, RankStorage, RankOutput, RankMisc}
+
+func (r Rank) index() int { return slices.Index(rankOrder[:], r) }
 
 // Shape says how the card splits a flag's value into tokens; the zero value is one plain value.
 type Shape string
@@ -127,7 +140,7 @@ type Flag struct {
 	Enum        []string
 	Pattern     *regexp.Regexp
 	Repeat      bool
-	Role        Role
+	Rank        Rank
 	Shape       Shape
 	// Field is the card field id the flag fills; empty means camelCase of Long, FieldNone means no field (the
 	// header or another view shows it). Flags sharing an id merge into one field.

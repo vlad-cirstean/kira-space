@@ -105,8 +105,9 @@ func withRedirects(v View, rds []Redirect) View {
 			v.Fields[i].Values = append(v.Fields[i].Values, val)
 			continue
 		}
-		v.Fields = append(v.Fields, Field{ID: id, Label: fieldLabel(id), Group: bucketNames[bucketRedirect], Shape: ShapePath, Values: []FieldValue{val}, bucket: bucketRedirect})
+		v.Fields = append(v.Fields, Field{ID: id, Label: fieldLabel(id), Group: string(RankStorage), Shape: ShapePath, Values: []FieldValue{val}, rank: RankStorage, order: redirectOrder})
 	}
+	slices.SortStableFunc(v.Fields, cmpFields)
 	return v
 }
 
@@ -485,13 +486,6 @@ func noteFor(notes []FlagNote, long, val, key string) FlagNote {
 	return FlagNote{}
 }
 
-func roleOf(r Role) Role {
-	if r == "" {
-		return RoleBehaviour
-	}
-	return r
-}
-
 func viewTable(ent Entry, argv []string) (View, bool) {
 	r := ent.Renderer
 	sc, ok := scanTable(r, argv)
@@ -635,9 +629,6 @@ func viewGit(ent Entry, argv []string) (View, bool) {
 			b.elem(e, []Token{{Text: e, Kind: KindFlag}}, elemFlag)
 			i++
 			b.elem(argv[i], textParts(argv[i], KindPath), elemValue)
-			if f, ok := r.flag("dir"); ok {
-				fb.add(fieldID(f), roleBucket(f.Role), false, ShapePath, FieldValue{Parts: textParts(argv[i], KindPath)})
-			}
 		default:
 			b.elem(e, []Token{{Text: e, Kind: KindFlag}}, elemFlag)
 		}
@@ -702,8 +693,6 @@ func emitGitFlag(b *builder, fb *fieldBuilder, r Renderer, g *GitCmd, key string
 	}
 	return i
 }
-
-func gitRole(canon string) Role { return roleOf(gitRoles[canon]) }
 
 // emitGitOne emits one flag element: the flag token, and when valParts are given an attached `=value`.
 func emitGitOne(b *builder, text, val string, valParts []Token) {

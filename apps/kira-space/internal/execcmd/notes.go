@@ -1,6 +1,9 @@
 package execcmd
 
-import "regexp"
+import (
+	"regexp"
+	"slices"
+)
 
 // Consequence notes shown beside flags on the approval card. English.
 
@@ -77,9 +80,40 @@ var gitOutsideNotes = []FlagNote{
 	{Long: "force", Short: "f", Verbs: []string{"push"}, Text: "Overwrites remote history.", Tone: ToneError},
 }
 
-// gitRoles maps a git flag's canonical name to its role; others read as behaviour.
-var gitRoles = map[string]Role{
-	"dir":   RoleTarget,
-	"quiet": RoleOutput, "verbose": RoleOutput, "stat": RoleOutput, "patch": RoleOutput,
-	"porcelain": RoleOutput, "name-only": RoleOutput,
+// gitRanks maps a git flag's canonical name, or `verb:canon` for one verb, to its card band. Every canon of
+// gitVerbFlags needs an entry (TestFieldLabels).
+var gitRanks = map[string]Rank{
+	"all": RankTarget, "update": RankTarget, "remotes": RankTarget, "no-merged": RankTarget, "contains": RankTarget,
+	"merged": RankTarget, "first-parent": RankTarget, "since": RankTarget, "author": RankTarget, "grep": RankTarget,
+	"cached": RankTarget, "staged": RankTarget, "modified": RankTarget, "others": RankTarget,
+	"exclude-standard": RankTarget, "r": RankTarget, "tags": RankTarget, "L": RankTarget,
+	"include-untracked": RankTarget,
+	"message":           RankInput, "e": RankInput, "source": RankInput, "create": RankInput, "b": RankInput, "move": RankInput,
+	"set-upstream-to": RankInput, "unset-upstream": RankInput, "list": RankInput, "abort": RankInput,
+	"continue": RankInput, "no-ff": RankInput, "squash": RankInput, "ff-only": RankInput,
+	"force": RankEffect, "D": RankEffect, "delete": RankEffect, "x": RankEffect, "d": RankEffect, "dry-run": RankEffect,
+	"short": RankOutput, "branch": RankOutput, "porcelain": RankOutput, "stat": RankOutput, "name-only": RankOutput,
+	"word-diff": RankOutput, "unified": RankOutput, "oneline": RankOutput, "patch": RankOutput, "graph": RankOutput,
+	"max-count": RankOutput, "format": RankOutput, "line-number": RankOutput, "files-with-matches": RankOutput,
+	"abbrev-ref": RankOutput, "show-toplevel": RankOutput, "count": RankOutput, "summary": RankOutput,
+	"numbered": RankOutput, "verbose": RankOutput, "show-current": RankOutput,
+	"ignore-case": RankMisc, "word-regexp": RankMisc, "always": RankMisc, "annotate": RankMisc, "no-edit": RankMisc,
+	"prune": RankMisc, "set-upstream": RankMisc, "rm:cached": RankMisc, "remote:v": RankOutput,
+}
+
+// gitRank is the band of a git flag: the `verb:canon` entry, else the canon's.
+func gitRank(key, canon string) Rank {
+	if r, ok := gitRanks[key+":"+canon]; ok {
+		return r
+	}
+	return gitRanks[canon]
+}
+
+// gitOrder is the flag's position in its verb's table: the order inside a band.
+func gitOrder(key, canon string) int {
+	groups := gitVerbFlags[key].groups
+	if i := slices.IndexFunc(groups, func(g gitGroup) bool { return g.canon == canon }); i >= 0 {
+		return i
+	}
+	return len(groups)
 }

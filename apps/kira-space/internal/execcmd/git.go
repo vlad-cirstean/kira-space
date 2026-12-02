@@ -285,7 +285,7 @@ var gitReadVerbs = []string{"status", "diff", "log", "show", "blame", "grep", "r
 var gitRenderer = Renderer{
 	Binary: "git",
 	Global: []string{"dir"},
-	Flags:  []Flag{{Long: "dir", Short: "C", Meta: "DIR", Role: RoleTarget, Field: "directory"}},
+	Flags:  []Flag{{Long: "dir", Short: "C", Meta: "DIR", Field: FieldNone}},
 	Verbs: slices.Concat(gitReadEntries(), []Verb{
 		{Names: []string{"branch"}, Effect: Read, Args: "[NAME]", Pos: []string{"branch"}, Max: -1},
 		{Names: []string{"tag"}, Effect: Read, Pos: []string{"tag", "revision"}, Max: -1},

@@ -177,8 +177,31 @@ func TestNeedGroupsAllowed(t *testing.T) {
 	}
 }
 
-// Every field id any table emits has a label, and every label names an id some table can emit.
+// Every field id any table emits has a label and a rank, and every label names an id some table can emit.
 func TestFieldLabels(t *testing.T) {
+	for _, e := range Entries() {
+		for _, f := range e.Renderer.Flags {
+			if f.Field == FieldNone {
+				continue
+			}
+			if f.Rank.index() < RankSubject.index() {
+				t.Errorf("%s --%s: no rank", e.Binary, f.Long)
+			}
+		}
+	}
+	for key, tbl := range gitVerbFlags {
+		for _, g := range tbl.groups {
+			if gitRank(key, g.canon) == "" {
+				t.Errorf("git %s --%s: no rank in gitRanks", key, g.canon)
+			}
+		}
+	}
+	for k := range gitFieldIDs {
+		if verb, canon, ok := strings.Cut(k, ":"); ok && gitRank(verb, canon) == "" {
+			t.Errorf("git %s: no rank in gitRanks", k)
+		}
+	}
+
 	ids := FieldIDs()
 	for _, id := range ids {
 		if fieldLabels[id] == "" {
