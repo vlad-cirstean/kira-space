@@ -126,9 +126,6 @@ func (s *Server) listedConnectionOf(c model.ConnectionSummary) listedConnection 
 		v.Can = append(v.Can, "params")
 		v.ParamSyntax = paramSyntaxOf(c.Kind)
 	}
-	if s.scriptsOn() {
-		v.Can = append(v.Can, "scripts")
-	}
 	return v
 }
 

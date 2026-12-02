@@ -765,16 +765,7 @@ var DbmcpInstructions = define(Entry{
 	TitleKey:   "llmPrompts.entry.dbmcpInstructions.title",
 	PurposeKey: "llmPrompts.entry.dbmcpInstructions.description",
 	UsedByKey:  "llmPrompts.entry.dbmcpInstructions.usedBy.body",
-	Default:    "Kira Studio. Start with `list`. A call may wait up to 10 minutes for approval. The user may hold a result for review; a withheld result is an error that says what already ran: never repeat that call. Temporary variables carry values between calls without passing through you: a later call uses {{plain.name}} or {{secret.name}} in `exec`, or `params` in `run_query`.",
-}, NoVars{})
-
-// DbmcpInstructionsScripts follows the instructions while agent scripts are on.
-var DbmcpInstructionsScripts = define(Entry{
-	ID: "dbmcp.instructions.scripts", Kind: KindSuffix, Apps: studioApp, Applies: NextCall,
-	TitleKey:   "llmPrompts.entry.dbmcpInstructionsScripts.title",
-	PurposeKey: "llmPrompts.entry.dbmcpInstructionsScripts.description",
-	UsedByKey:  "llmPrompts.entry.dbmcpInstructionsScripts.usedBy.body",
-	Default:    "A script writes `plain.name = value` (the user can preview it) or `secret.name = value` (never readable, never shown to you); `delete plain.name` removes one; a later script reads `plain.name`. Values are set once the result is final (`tempSet`, `tempDeleted`). Scripts: a JavaScript function body ending in `return`; sandbox with no network, files, timers or `console`; UTC; 2 s, 256 MiB; the user sees it. Names are literal; never declare your own `plain` or `secret`; at most 16 writes per run, 1 MiB each. A script error does not undo a write: never rerun it.",
+	Default:    "Kira Studio. Start with `list`. A call may wait up to 10 minutes for approval. The user may hold a result for review; a withheld result is an error that says what already ran: never repeat that call. Temporary variables carry values between calls without passing through you: a later call uses {{plain.name}} or {{secret.name}} in `exec`, or `params` in `run_query`. `run_query` and `exec` take the same jq `select` and `keep`; SQL cells are text, use `tonumber`.",
 }, NoVars{})
 
 // DbmcpToolList describes the list tool.
@@ -840,7 +831,8 @@ var (
 	_ = arg(DbmcpToolRunQuery.id, "explain", studioApp, NextCall, `Plan only, mode read.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "includeRaw", studioApp, NextCall, `With explain: the raw plan text too.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "params", studioApp, NextCall, `Temporary variable names in placeholder order, never values. Syntax: the connection's paramSyntax in list.`, NoVars{})
-	_ = arg(DbmcpToolRunQuery.id, "script", studioApp, NextCall, `Runs on the result before you get it; it can set values for params. Global result {columns, rows of text cells or null, rowCount, truncated}. You get output (its return value) and input {rowCount, truncated}. SQL numbers are text: use Number() or BigInt().`, NoVars{})
+	_ = arg(DbmcpToolRunQuery.id, "select", studioApp, NextCall, `jq filter on the result JSON {columns, rows, rowCount, truncated}, after masking. Cells are text or null; use tonumber. Returns at most 64 KiB.`, NoVars{})
+	_ = arg(DbmcpToolRunQuery.id, "keep", studioApp, NextCall, `Names to jq filters on the same JSON. Each result is stored as a temporary plain variable for later params; you never see it. At most 8; only when the query succeeds.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "confirm", studioApp, NextCall, `Ask the user to approve anyway; say why.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "exemption", studioApp, NextCall, `Only after a limit refusal; the refusal says how.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "exemption.id", studioApp, NextCall, `From the refusal.`, NoVars{})

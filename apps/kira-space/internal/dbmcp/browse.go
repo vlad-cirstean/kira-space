@@ -481,7 +481,7 @@ func browseCall(args browseTableArgs, preview string) runQueryArgs {
 // allow list, connect, describe, mask state, column rules, exemption claim, EXPLAIN check, limits, one
 // approval, re-check, execute, render, result review.
 func (s *Server) browseTable(ctx context.Context, _ *mcp.CallToolRequest, args browseTableArgs) (*mcp.CallToolResult, any, error) {
-	confirm, msg := confirmText(args.Confirm, queryScriptNothingRan)
+	confirm, msg := confirmText(args.Confirm, queryNothingRan)
 	if msg != "" {
 		return errResult(msg)
 	}

@@ -14,8 +14,8 @@ type exemptionRecord struct {
 	connectionID, mode, path, sql string
 	// params are the kept names bound to the statement, in order.
 	params []string
-	// script is the hash of the result transform the exemption was issued for, "" without one.
-	script    string
+	// filters is the hash of the select and keep the exemption was issued for, "" without either.
+	filters   string
 	hits      []LimitHit
 	expiresAt time.Time
 }

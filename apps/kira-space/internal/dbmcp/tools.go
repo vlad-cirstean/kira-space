@@ -137,8 +137,10 @@ type runQueryArgs struct {
 	Exemption *exemptionArgs `json:"exemption,omitempty"`
 	// Params names kept variables bound to the statement's placeholders, never inserted into its text.
 	Params []string `json:"params,omitempty"`
-	// Script post-processes the result before the agent gets it (a function body, P675 engine).
-	Script string `json:"script,omitempty"`
+	// Select is a jq filter on the rendered result; Keep maps kept variable names to jq filters whose values
+	// are stored as plain variables. Same model as exec.
+	Select string            `json:"select,omitempty"`
+	Keep   map[string]string `json:"keep,omitempty"`
 	// Confirm asks the user to approve the call even when the connection's policy allows it.
 	Confirm string `json:"confirm,omitempty"`
 }
@@ -168,7 +170,7 @@ type exemptionArgs struct {
 // db.exemption approval in place of the db.query one, whatever the mode's verdict. Exec limits wrap the
 // execute step; one that trips refuses with a fresh id.
 func (s *Server) runQuery(ctx context.Context, req *mcp.CallToolRequest, args runQueryArgs) (*mcp.CallToolResult, any, error) {
-	confirm, refusal := confirmText(args.Confirm, queryScriptNothingRan)
+	confirm, refusal := confirmText(args.Confirm, queryNothingRan)
 	if refusal != "" {
 		return errResult(refusal)
 	}
@@ -183,22 +185,20 @@ func (s *Server) runQuery(ctx context.Context, req *mcp.CallToolRequest, args ru
 		if len(args.Params) > 0 {
 			return errResult("explain plans the statement without running it and takes no params; plan a statement with literals")
 		}
-		if args.Script != "" {
-			return errResult("script post-processes query results; it does not apply to explain")
+		if args.Select != "" || len(args.Keep) > 0 {
+			return errResult("select and keep filter query results; they do not apply to explain. " + queryNothingRan)
 		}
 		return s.explainQuery(ctx, req, explainQueryArgs{ConnectionID: args.ConnectionID, SQL: args.SQL, Path: args.Path, IncludeRaw: args.IncludeRaw, Confirm: args.Confirm})
 	}
-	sc, refusal := s.openQueryScript(ctx, args.Script)
-	if refusal != "" {
-		return errResult(refusal)
+	filters, refused := s.openQueryFilters(args)
+	if refused != nil {
+		return refused, nil, nil
 	}
-	// Staged values reach the store only at the final point; every other way out drops them.
-	defer sc.dropKept()
 	rv, res, out, err, done := s.resolveVerdict(ctx, args)
 	if done {
 		return res, out, err
 	}
-	rv.script = sc
+	rv.filters = filters
 
 	if res, out, err, done := s.resolveParams(ctx, args, &rv); done {
 		return res, out, err
@@ -221,19 +221,14 @@ func (s *Server) runQuery(ctx context.Context, req *mcp.CallToolRequest, args ru
 		return res, out, err
 	}
 
-	// The switch may have flipped while the card waited; a script must not run or keep under a setting that is off.
-	if rv.script != nil && !s.scriptsOn() {
-		return errResult(apiScriptsOff + ". " + queryScriptNothingRan)
-	}
-
 	res, out, err, set, executed := s.executeAndRender(ctx, args, rv, rv.plan, ex)
 	if !executed {
 		return res, out, err
 	}
-	var o *queryScriptOutcome
-	if rv.script.hasTransform() && res != nil && !res.IsError && err == nil {
-		o = s.transformQuery(ctx, rv, resultText(res))
-		res, out, err = o.agentResult(nil, nil, nil)
+	var o *queryOutcome
+	if rv.filters != nil && res != nil && !res.IsError && err == nil {
+		o = s.selectQuery(ctx, rv, res)
+		res, out, err = o.agentResult(nil, nil)
 	}
 	return s.deliverQuery(ctx, args, rv, set, res, out, err, o)
 }
@@ -448,16 +443,13 @@ type queryResolution struct {
 	reviewRequested bool
 	// params is set when the call binds kept variables.
 	params *keptParams
-	// script is the result transform, nil without one. Only its Transform and kept binding are used.
-	script *apiScripts
+	// filters are the compiled select and keep, nil without either.
+	filters *queryFilters
 }
 
-// keptUses is every kept variable the call binds or its script reads.
+// keptUses is every kept variable the call binds.
 func (rv queryResolution) keptUses() []agentapi.KeptUse {
-	if rv.script == nil || rv.script.kept == nil {
-		return rv.params.usesOf()
-	}
-	return mergeKept(rv.params.usesOf(), rv.script.kept.uses)
+	return rv.params.usesOf()
 }
 
 // resolveVerdict is runQuery's resolve → check mode → gate → clamp → connect → tighten → tables → column review pipeline.
@@ -626,7 +618,7 @@ func (s *Server) awaitApproval(ctx context.Context, args runQueryArgs, rv *query
 		Target: targetOf(rv.summary, args.Path),
 		Plan:   approvalPlanFrom(plan, rv.threshold), Origin: originFrom(ctx),
 		OfferReview: true, ReviewOn: s.reviewFor(rv.summary, rv.mode, rv.class),
-		Params: rv.params.namesOf(), Placeholders: rv.params.placeholdersOf(), Kept: rv.keptUses(), QueryScript: rv.script,
+		Params: rv.params.namesOf(), Placeholders: rv.params.placeholdersOf(), Kept: rv.keptUses(), QueryFilters: rv.filters,
 	})
 	switch outcome {
 	case ApprovalApproved:

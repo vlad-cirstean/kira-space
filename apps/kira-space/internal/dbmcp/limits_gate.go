@@ -54,11 +54,11 @@ func (s *Server) claimExemption(args runQueryArgs, rv queryResolution) (ex *clai
 	if !ok {
 		return refuse(fmt.Sprintf("exemption %s is unknown, used or expired. Run the statement without exemption; a limit refusal gives a new id.", id))
 	}
-	if rec.connectionID != args.ConnectionID || rec.mode != rv.mode || rec.path != args.Path || rec.sql != args.SQL || !slices.Equal(rec.params, args.Params) || rec.script != scriptHashOf(args.Script) {
+	if rec.connectionID != args.ConnectionID || rec.mode != rv.mode || rec.path != args.Path || rec.sql != args.SQL || !slices.Equal(rec.params, args.Params) || rec.filters != filterHashOf(args.Select, args.Keep) {
 		if args.Mode == modeMasked {
 			return refuse(fmt.Sprintf("exemption %s was issued for a different call. Repeat the refused call exactly: same connectionId, path, columns, filters, order, limit, offset and count.", id))
 		}
-		return refuse(fmt.Sprintf("exemption %s was issued for a different call. Repeat the refused call exactly: same connectionId, sql, path, mode, params and script.", id))
+		return refuse(fmt.Sprintf("exemption %s was issued for a different call. Repeat the refused call exactly: same connectionId, sql, path, mode, params, select and keep.", id))
 	}
 	return &claimedExemption{hits: rec.hits, reason: reason}, nil, nil, nil, false
 }
@@ -131,7 +131,7 @@ func (s *Server) refuseByLimits(summary model.ConnectionSummary, ex *claimedExem
 		hits = mergeHits(ex.hits, hits)
 	}
 	id := s.exemptions.mint(exemptionRecord{
-		connectionID: args.ConnectionID, mode: args.Mode, path: args.Path, sql: args.SQL, params: slices.Clone(args.Params), script: scriptHashOf(args.Script), hits: hits,
+		connectionID: args.ConnectionID, mode: args.Mode, path: args.Path, sql: args.SQL, params: slices.Clone(args.Params), filters: filterHashOf(args.Select, args.Keep), hits: hits,
 	})
 	return errResult((&LimitError{ConnectionName: summary.Name, Hits: hits, ExemptionID: id, Browse: args.Mode == modeMasked}).Error())
 }
@@ -152,7 +152,7 @@ func (s *Server) awaitExemption(ctx context.Context, args runQueryArgs, rv *quer
 		Plan:      approvalPlanFrom(plan, rv.threshold),
 		Exemption: &ApprovalExemption{Reason: ex.reason, Hits: ex.hits}, Origin: originFrom(ctx),
 		OfferReview: true, ReviewOn: s.reviewFor(rv.summary, rv.mode, rv.class),
-		Params: rv.params.namesOf(), Placeholders: rv.params.placeholdersOf(), Kept: rv.keptUses(), QueryScript: rv.script,
+		Params: rv.params.namesOf(), Placeholders: rv.params.placeholdersOf(), Kept: rv.keptUses(), QueryFilters: rv.filters,
 	})
 	switch outcome {
 	case ApprovalApproved:

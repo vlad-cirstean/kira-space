@@ -216,7 +216,7 @@ func (r execRun) curlDelivery(ap agentapi.Planned, raw agentapi.Result, statuses
 			if r.keeps != nil {
 				shown = remask(raw, mask)
 			}
-			return apiAgentResult(nil, apiOutcome{Raw: shown, Inputs: statuses}, saved, failed, nil)
+			return apiAgentResult(shown, statuses, saved, failed)
 		},
 	}
 }
@@ -231,7 +231,6 @@ type apiResponsePayload struct {
 	Status      int            `json:"status"`
 	StatusText  string         `json:"statusText"`
 	IsError     bool           `json:"isError"`
-	Scripted    bool           `json:"scripted"`
 	Bytes       int            `json:"bytes"`
 	RawBytes    int            `json:"rawBytes"`
 	Class       string         `json:"class"`
@@ -260,7 +259,7 @@ func apiResponsePayloadOf(p *agentapi.Planned, held *ApprovalResponse, status in
 	}
 	out := apiResponsePayload{
 		Method: p.Method, URL: p.URL, Host: p.Host, Status: status, StatusText: statusText,
-		IsError: held.IsError, Scripted: held.Script != nil, Bytes: len(held.Text), RawBytes: len(held.Raw),
+		IsError: held.IsError, Bytes: len(held.Text), RawBytes: len(held.Raw),
 		Class: "write", Reason: reason, Masked: maskedNames(p),
 	}
 	prompt := apiPayloadOf(p)

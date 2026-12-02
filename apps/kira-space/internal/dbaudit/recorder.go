@@ -4,9 +4,12 @@
 package dbaudit
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/url"
 	"slices"
 	"strings"
@@ -15,7 +18,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/jsengine"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
@@ -339,8 +341,8 @@ func target(args map[string]any) string {
 	return strings.Join(parts, "/")
 }
 
-// runQuerySummary is the summary of a run_query that binds kept variables or runs a script: the names, the
-// script's hash and size, never a value, the script text or its output.
+// runQuerySummary is the summary of a run_query that binds kept variables or filters its result: the names,
+// the select hash and size, never a value, a filter text or its output.
 func runQuerySummary(args map[string]any) string {
 	out := map[string]any{}
 	list, _ := args["params"].([]any)
@@ -353,9 +355,13 @@ func runQuerySummary(args map[string]any) string {
 	if len(names) > 0 {
 		out["params"] = names
 	}
-	if src, _ := args["script"].(string); src != "" {
-		out["scriptSha256"] = jsengine.SourceHash(src)
-		out["scriptBytes"] = len(src)
+	if src, _ := args["select"].(string); src != "" {
+		sum := sha256.Sum256([]byte(src))
+		out["selectSha256"] = hex.EncodeToString(sum[:])
+		out["selectBytes"] = len(src)
+	}
+	if keep, _ := args["keep"].(map[string]any); len(keep) > 0 {
+		out["keepNames"] = slices.Sorted(maps.Keys(keep))
 	}
 	if len(out) == 0 {
 		return ""

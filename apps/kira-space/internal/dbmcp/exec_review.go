@@ -123,7 +123,7 @@ func (r execRun) deliver(d execDelivery) (*mcp.CallToolResult, any, error) {
 		}
 	}
 	if d.kept != nil && r.ctx.Err() == nil {
-		saved, failed, _ := d.kept.commit(d.keepSrc, d.keepOrigin)
+		saved, failed := d.kept.commit(d.keepSrc, d.keepOrigin)
 		if len(saved)+len(failed) > 0 {
 			return d.build(saved, append(append([]keptFailure{}, d.failedKeeps...), failed...))
 		}

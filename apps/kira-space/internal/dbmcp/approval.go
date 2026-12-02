@@ -176,16 +176,18 @@ const (
 type ApprovalResponse struct {
 	Text    string
 	IsError bool
-	// Bytes is what the held-result caps count: Text, Raw and the script source.
+	// Bytes is what the held-result caps count: Text, Raw and the select expression.
 	Bytes int
 	// Requested says the approver asked for the review on the pre-run item, not a connection setting.
 	Requested bool
-	// Raw is the response the script read, set only when a script produced Text.
+	// Raw is the rendered result select read, set only when select produced Text.
 	Raw string
-	// Script is the script that produced Text from Raw; nil without one.
-	Script *HeldScript
-	// Keep are the values the script will keep once the user sends the result: previews, never the
-	// agent's text. Empty when the script writes no plain or secret value.
+	// Select is the jq filter that produced Text from Raw; Keeps are the names keep will store. Both empty
+	// for an unfiltered result.
+	Select string
+	Keeps  []string
+	// Keep are the values keep will store once the user sends the result: previews, never the
+	// agent's text. Empty without keep.
 	Keep []HeldKeep
 	// staged is the run that holds the values of Keep until the result is sent; only StagedSecret reads them.
 	staged *keptRun
@@ -199,15 +201,6 @@ type HeldKeep struct {
 	Secret           bool
 	Preview          string
 	PreviewTruncated bool
-	// Deleted marks a temporary value the script removes; the other fields describe the value it removes.
-	Deleted bool
-}
-
-// HeldScript is the script a held result came from.
-type HeldScript struct {
-	Source string
-	// Hash is jsengine.SourceHash of Source.
-	Hash string
 }
 
 // ApprovalPlanIssue is one Issue as the dialog renders it — plan evidence, never the whole tree.
@@ -310,8 +303,8 @@ type ApprovalRequest struct {
 	Params       []string
 	Placeholders []string
 	Kept         []agentapi.KeptUse
-	// QueryScript is the result transform of a run_query, shown beside the statement.
-	QueryScript *apiScripts
+	// QueryFilters are the select and keep of a run_query, shown beside the statement.
+	QueryFilters *queryFilters
 	// Exemption is set for the db.exemption subject.
 	Exemption *ApprovalExemption
 	// Inputs are the values the card asks the user to type (api.request); labels only, never values.

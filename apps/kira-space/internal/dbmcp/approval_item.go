@@ -6,7 +6,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/jsengine"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
@@ -77,8 +76,9 @@ type queryPayload struct {
 	Params       []string           `json:"params,omitempty"`
 	Placeholders []string           `json:"placeholders,omitempty"`
 	Kept         []agentapi.KeptUse `json:"kept,omitempty"`
-	// Script is the result transform: its source, hash and the kept names it may write.
-	Script *apiTransformView `json:"script"`
+	// Select and Keeps are the result filters: the jq text and the kept names keep stores, never a keep filter.
+	Select string   `json:"select,omitempty"`
+	Keeps  []string `json:"keeps,omitempty"`
 }
 
 type limitHitPayload struct {
@@ -103,7 +103,8 @@ type exemptionPayload struct {
 	Params        []string           `json:"params,omitempty"`
 	Placeholders  []string           `json:"placeholders,omitempty"`
 	Kept          []agentapi.KeptUse `json:"kept,omitempty"`
-	Script        *apiTransformView  `json:"script"`
+	Select        string             `json:"select,omitempty"`
+	Keeps         []string           `json:"keeps,omitempty"`
 }
 
 func exemptionPayloadOf(r ApprovalRequest) exemptionPayload {
@@ -120,20 +121,23 @@ func exemptionPayloadOf(r ApprovalRequest) exemptionPayload {
 		ConnectionID: r.ConnectionID, Statement: r.Statement, Mode: r.Mode, Detected: string(r.Class),
 		Enforcement: r.Enforcement, Reason: ex.Reason, Limits: limits, Plan: planPayloadOf(r.Plan),
 		ReviewOffered: r.OfferReview, ReviewResult: r.ReviewOn,
-		Params: r.Params, Placeholders: r.Placeholders, Kept: r.Kept, Script: queryScriptView(r.QueryScript),
+		Params: r.Params, Placeholders: r.Placeholders, Kept: r.Kept, Select: r.QueryFilters.selectText(), Keeps: r.QueryFilters.keepNames(),
 	}
 }
 
-// queryScriptView is the transform as the card shows it; nil without one.
-func queryScriptView(sc *apiScripts) *apiTransformView {
-	if !sc.hasTransform() {
+// selectText and keepNames are the filters as a card shows them; empty on a nil receiver.
+func (f *queryFilters) selectText() string {
+	if f == nil {
+		return ""
+	}
+	return f.Select
+}
+
+func (f *queryFilters) keepNames() []string {
+	if f == nil {
 		return nil
 	}
-	out := &apiTransformView{Source: sc.Transform, Hash: jsengine.SourceHash(sc.Transform), MayKeep: []keptMayKeep{}}
-	if sc.kept != nil {
-		out.MayKeep = append(out.MayKeep, sc.kept.mayKeep...)
-	}
-	return out
+	return f.Keeps
 }
 
 type responsePayload struct {
@@ -142,10 +146,13 @@ type responsePayload struct {
 	Statement    string `json:"statement"`
 	IsError      bool   `json:"isError"`
 	Bytes        int    `json:"bytes"`
-	// Scripted says a script produced the held text from the raw result; RawBytes sizes that raw result.
-	Scripted   bool `json:"scripted"`
-	RawBytes   int  `json:"rawBytes"`
-	AlreadyRan bool `json:"alreadyRan"`
+	// Filtered says select or keep ran on the result; RawBytes sizes the raw result select read. Select and
+	// Keeps are the filters, as on the query item.
+	Filtered   bool     `json:"filtered"`
+	Select     string   `json:"select,omitempty"`
+	Keeps      []string `json:"keeps,omitempty"`
+	RawBytes   int      `json:"rawBytes"`
+	AlreadyRan bool     `json:"alreadyRan"`
 	// Mode is the declared mode; Requested says the approver asked for this review rather than a setting.
 	Mode      string `json:"mode"`
 	Requested bool   `json:"requested"`
@@ -222,7 +229,7 @@ func itemOf(r ApprovalRequest) approvals.Item {
 		it.Payload = mustJSON(responsePayload{
 			dbLocation:   dbLocationOf(r.Target),
 			ConnectionID: r.ConnectionID, Statement: r.Statement,
-			IsError: held.IsError, Bytes: len(held.Text), Scripted: held.Script != nil, RawBytes: len(held.Raw),
+			IsError: held.IsError, Bytes: len(held.Text), Filtered: held.Select != "" || len(held.Keeps) > 0, Select: held.Select, Keeps: held.Keeps, RawBytes: len(held.Raw),
 			AlreadyRan: r.Class != adapters.ClassRead,
 			Mode:       r.Mode, Requested: held.Requested,
 			Params: r.Params, Placeholders: r.Placeholders, Kept: r.Kept,
@@ -234,7 +241,7 @@ func itemOf(r ApprovalRequest) approvals.Item {
 			ConnectionID: r.ConnectionID, Statement: r.Statement, Mode: r.Mode, Detected: string(r.Class),
 			Enforcement: r.Enforcement, Explain: r.Explain, Plan: planPayloadOf(r.Plan),
 			ReviewOffered: r.OfferReview, ReviewResult: r.ReviewOn,
-			Params: r.Params, Placeholders: r.Placeholders, Kept: r.Kept, Script: queryScriptView(r.QueryScript),
+			Params: r.Params, Placeholders: r.Placeholders, Kept: r.Kept, Select: r.QueryFilters.selectText(), Keeps: r.QueryFilters.keepNames(),
 		})
 	}
 	return it

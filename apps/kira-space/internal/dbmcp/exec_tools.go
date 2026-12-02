@@ -165,24 +165,25 @@ func execCheckArgs(a execArgs) (intent, confirm string, declared execcmd.Effect,
 	return intent, confirm, declared, nil
 }
 
-// execFilters compiles select and keep before any approval.
-func (s *Server) execFilters(a execArgs) (*gojq.Code, *execKeep, *mcp.CallToolResult) {
+// compileFilters compiles select and keep before any approval; nothing is the "nothing happened" sentence the
+// refusal ends with. Both exec and run_query call it.
+func (s *Server) compileFilters(selectExpr string, keep map[string]string, nothing string) (*gojq.Code, *execKeep, *mcp.CallToolResult) {
 	var sel *gojq.Code
-	if a.Select != "" {
+	if selectExpr != "" {
 		var err error
-		if sel, err = execcmd.CompileSelect(a.Select); err != nil {
-			return nil, nil, refusal(err.Error() + ". " + execNothingRan)
+		if sel, err = execcmd.CompileSelect(selectExpr); err != nil {
+			return nil, nil, refusal(err.Error() + ". " + nothing)
 		}
 	}
-	if len(a.Keep) == 0 {
+	if len(keep) == 0 {
 		return sel, nil, nil
 	}
 	if s.cfg.Kept == nil {
-		return nil, nil, refusal("keep needs the kept variable store, which is not available here. " + execNothingRan)
+		return nil, nil, refusal("keep needs the kept variable store, which is not available here. " + nothing)
 	}
-	keeps, err := compileKeep(a.Keep)
+	keeps, err := compileKeep(keep)
 	if err != nil {
-		return nil, nil, refusal(err.Error() + ". " + execNothingRan)
+		return nil, nil, refusal(err.Error() + ". " + nothing)
 	}
 	return sel, keeps, nil
 }
@@ -267,7 +268,7 @@ func (s *Server) prepareExec(ctx context.Context, a execArgs) (run execRun, isGi
 	case !isGit && !othersOn:
 		return run, isGit, refusal("exec in this session runs git only. " + execNothingRan)
 	}
-	sel, keeps, refused := s.execFilters(a)
+	sel, keeps, refused := s.compileFilters(a.Select, a.Keep, execNothingRan)
 	if refused != nil {
 		return run, isGit, refused
 	}
@@ -649,7 +650,7 @@ type execSelected struct {
 }
 
 // selectResult encodes a filter result after masking it; mask runs on the whole JSON text.
-func selectResult(v execSelected, mask func(string) string) (*mcp.CallToolResult, any, error) {
+func selectResult(v any, mask func(string) string) (*mcp.CallToolResult, any, error) {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return errResult("select output could not be encoded; nothing was returned")

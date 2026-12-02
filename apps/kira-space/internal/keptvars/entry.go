@@ -16,7 +16,7 @@ import (
 type SourceKind string
 
 const (
-	// SourceScript is a value a script kept.
+	// SourceScript is a value a keep filter stored.
 	SourceScript SourceKind = "script"
 	// SourceUser is a value the user supplied.
 	SourceUser SourceKind = "user"
