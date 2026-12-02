@@ -644,7 +644,7 @@ CREATE TABLE "proof_steps" (
   session_id TEXT NOT NULL,
   rev INTEGER NOT NULL CHECK (rev >= 0),
   ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
-  view TEXT NOT NULL CHECK (view IN ('table', 'document', 'keyvalue', 'chart', 'diagram', 'image')),
+  view TEXT NOT NULL CHECK (view IN ('table', 'document', 'keyvalue', 'markdown', 'image')),
   diff TEXT NOT NULL DEFAULT 'added' CHECK (diff IN ('added', 'unchanged', 'changed')),
   payload_bytes INTEGER NOT NULL CHECK (payload_bytes >= 0),
   origin_ordinal INTEGER CHECK (origin_ordinal IS NULL OR origin_ordinal >= 0),
@@ -652,7 +652,8 @@ CREATE TABLE "proof_steps" (
   query TEXT NOT NULL DEFAULT '',
   language TEXT NOT NULL DEFAULT 'text',
   source TEXT NOT NULL DEFAULT '',
-  payload BLOB NOT NULL, step_key TEXT NOT NULL DEFAULT '',
+  payload BLOB NOT NULL,
+  step_key TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (session_id, rev, ordinal),
   FOREIGN KEY (session_id, rev) REFERENCES proof_revisions (session_id, rev) ON DELETE CASCADE
 ) STRICT;
