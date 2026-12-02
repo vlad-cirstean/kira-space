@@ -18,17 +18,6 @@ import (
 
 const settingsAPIKey = "e2e-settings-api"
 
-type reviewOffer struct{ ReviewOffered, ReviewResult bool }
-
-func offerOf(t *testing.T, it approvals.Item) reviewOffer {
-	t.Helper()
-	var o reviewOffer
-	if err := json.Unmarshal(it.Payload, &o); err != nil {
-		t.Fatal(err)
-	}
-	return o
-}
-
 func TestE2ESettingsAPI(t *testing.T) {
 	f := newFixture(t)
 	srv, sess, envID := f.reviewSession(t, "")
