@@ -3,7 +3,7 @@
 Chapter v0.3.28, branch `chapter/v0.3.28`, tag `v0.3.28`. First phase `P769` (highest phase: `P768`,
 in `docs/history/07-v0.3.15.md`, chapter v0.3.27).
 
-Code review at chapter end: 2 rounds. Owner asked on 2026-12-02 to finish the 2 review rounds after P777, then do P778, then close (P781).
+Code review at chapter end: 2 rounds. Owner asked on 2026-12-02 to finish the 2 review rounds after P777, then do P778, then P781-P785 (audit removals), then close (P786).
 
 Batch (owner request): up to 3 phases run as concurrent streams, see `plans/batch.md`. Batch A: P770,
 P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow as streams free up.
@@ -22,7 +22,12 @@ P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow a
 | P778 | Exec approval card readability: docker, kubectl, gh (git, curl raw text) cards show the command tokenised, syntax-highlighted and wrapped one flag per line (flags grouped target/behaviour/output) like the SQL and API cards, plus labelled facts (effect, target, key parameters) and engineer-level notes on consequential flags (`--force`, `--privileged`, `--rm`, `-v`, `--squash`, `--grace-period=0`); raw command collapsed by default behind a disclosure on every exec card with a complete structured view, curl included (`outsideSubset` raw cards stay expanded); owner screenshots before and after | Not started |
 | P779 | Runs module: plus opens a terminal directly | Done |
 | P780 | Drop faker outside the API module: remove faker (fake-data generation: the library/dependency and every feature built on it) from the Studio module and every other place it is used, except the API module (HTTP request client), where it stays for now; the plan inventories every use (frontend and Go, settings, i18n, docs, tests), removes dependencies that become unused, keeps API-module behaviour intact (with its tests), and drops stored data/settings for removed features only where a migration is needed (minor-bump rule: no legacy code) | Done |
-| P781 | Chapter close | Not started |
+| P781 | Remove the HTTP request timing timeline: `httpclient/timeline.go`, `TimelinePane.vue` and their tests; keep total duration (audit A13) | Not started |
+| P782 | Cookie jar: swap the forked `httpclient/cookiejar` for stdlib `net/http/cookiejar`, drop `Entries`/`Delete` and the cookie inspector pane; keep clear-jar and the disable-cookie-jar setting (audit A9, simplify) | Not started |
+| P783 | EXPLAIN plans: drop the TypeScript plan parsers (`planParsers/*`, `plan.ts`, `planIssues.ts`, composer in `explain.ts`) and render plans from Go `queryplan` through one bridge call; move fixtures to `queryplan/testdata/` (audit A11, merge into Go) | Not started |
+| P784 | Remove `scripts/docshistory`, the legacy history renderer, with its docs references and tests (audit D6); chapter close stays hand-written | Not started |
+| P785 | Remove mutation testing tooling and its docs, scripts, config and CI wiring (audit D17) | Not started |
+| P786 | Chapter close | Not started |
 
 ## P769
 
@@ -265,3 +270,43 @@ migration is needed (minor-bump rule: no legacy code).
 ### Result
 
 Studio "Generate data" removed (toolbar wand, chord, dialog, `fakeData/`, store, specs) with the root `@faker-js/faker` dependency. About 2k lines. Faker stays in `packages/api-core` (dynamic values) only; no migration needed. Cell-editor Generate menu kept. Two orphan i18n keys dropped (`common.skip.label`, `studio.grid.previewCommand.title`).
+
+## P781
+
+Plan: `plans/P781.md` (Opus).
+
+Owner mark 2026-12-02 in the feature removal audit. Remove the HTTP request timing timeline: `httpclient/timeline.go`, `TimelinePane.vue` and their tests; keep total duration (audit A13).
+
+### Result
+
+## P782
+
+Plan: `plans/P782.md` (Opus).
+
+Owner mark 2026-12-02 in the feature removal audit. Cookie jar: swap the forked `httpclient/cookiejar` for stdlib `net/http/cookiejar`, drop `Entries`/`Delete` and the cookie inspector pane; keep clear-jar and the disable-cookie-jar setting (audit A9, simplify).
+
+### Result
+
+## P783
+
+Plan: `plans/P783.md` (Opus).
+
+Owner mark 2026-12-02 in the feature removal audit. EXPLAIN plans: drop the TypeScript plan parsers (`planParsers/*`, `plan.ts`, `planIssues.ts`, composer in `explain.ts`) and render plans from Go `queryplan` through one bridge call; move fixtures to `queryplan/testdata/` (audit A11, merge into Go).
+
+### Result
+
+## P784
+
+Plan: `plans/P784.md` (Opus).
+
+Owner mark 2026-12-02 in the feature removal audit. Remove `scripts/docshistory`, the legacy history renderer, with its docs references and tests (audit D6); chapter close stays hand-written.
+
+### Result
+
+## P785
+
+Plan: `plans/P785.md` (Opus).
+
+Owner mark 2026-12-02 in the feature removal audit. Remove mutation testing tooling and its docs, scripts, config and CI wiring (audit D17).
+
+### Result
