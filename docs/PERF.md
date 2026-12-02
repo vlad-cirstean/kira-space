@@ -264,7 +264,7 @@ Measured: Electron's 900×600 first-launch area against Wails' 1280×800 is **1.
 1 024 000 px²), and the floor ratio is **1.21×**. "Cost scales with viewport area" is a projection
 from one 1440×960 harness (`git show 7d8a72ab4a5e:docs/WEBVIEW-SCROLL-MEMORY.md`), not a measurement;
 no megabyte figure exists for the new default. The clamp's effect on a real first launch is unverified
-on any platform here (Wails v3.0.0-beta.16 resolves no primary screen before `Run()`).
+on any platform here (Wails v3.1.0 `app.Screen.GetPrimary()` is nil before `Run()`: the screen cache fills in the macOS app-start handler).
 
 ### 2.1c P22 spike — the SlickGrid A/B, and how to run it on real hardware
 

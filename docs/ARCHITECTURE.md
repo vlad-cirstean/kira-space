@@ -3763,7 +3763,7 @@ was not really an allowlist for a GHES host).
 
 **Whether the `WKWebView` itself is configurable beyond this table — checked, and closed, at P22
 (D5).** `MacWebviewPreferences` (`webview_window_options.go:773-796`) is Wails v3.1.0's
-entire macOS webview surface — ten fields, unchanged since beta.15 — and none is a compositing or
+entire macOS webview surface — ten fields — and none is a compositing or
 tiling knob; the `WKWebViewConfiguration` is built and `autorelease`d inside one cgo block
 (`webview_window_darwin.go:139-197`) with no hook of any kind between "config allocated" and
 "webview created" (the whole options file has exactly one func-typed field, `KeyBindings`).

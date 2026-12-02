@@ -11,8 +11,7 @@ import (
 )
 
 // wailsModulePath is the module debug.ReadBuildInfo reports the pinned Wails runtime dependency
-// under — read from there instead of a hand-copied literal so this can never drift from go.mod's
-// own pin the way the old "v3.0.0-beta.15" string did against beta.16. -trimpath
+// under — read from there so the version cannot drift from go.mod. -trimpath
 // -buildvcs=false (the packaging path's own flags) do not strip module dependency versions from
 // build info, so this works in the packaged binary too.
 const wailsModulePath = "github.com/wailsapp/wails/v3"

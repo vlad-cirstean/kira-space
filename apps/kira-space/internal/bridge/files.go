@@ -64,8 +64,8 @@ type Dialogs interface {
 	// OpenFiles returns no paths for a cancelled dialog.
 	OpenFiles(req OpenFilesRequest) ([]string, error)
 	// OpenDirectory is P25 D13: the same OpenFile panel with CanChooseFiles(false)/
-	// CanChooseDirectories(true) (Wails v3 beta.16's OpenFileDialogStruct already supports this —
-	// no new native mechanism).
+	// CanChooseDirectories(true) (Wails v3's OpenFileDialogStruct already supports this — no new
+	// native mechanism).
 	OpenDirectory(req OpenDirectoryRequest) (string, error)
 }
 
