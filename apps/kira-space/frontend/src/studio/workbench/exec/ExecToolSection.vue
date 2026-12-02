@@ -184,13 +184,6 @@ function openDocs(): void {
       />
     </Field>
     <ExecReviewSwitches :tool="tool" />
-    <FieldDescription
-      v-if="tool.binary === 'curl' && settingsStore.dbMcp.apiApproval === 'never'"
-      data-testid="settings-exec-curl-ask-never"
-      >{{
-        t('studio.settings.exec.curlAskNever.body')
-      }}</FieldDescription
-    >
     <Alert
       v-if="writeDefaults.error.value"
       variant="error"

@@ -39,7 +39,6 @@ const MODE_KEYS: Record<AppMode, true> = {
   studio: true,
   api: true,
   docker: true,
-  kubernetes: true,
 };
 
 /** True for a repository's workspace: not the unscoped slot, the files window or a module's. */

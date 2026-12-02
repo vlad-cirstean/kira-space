@@ -153,16 +153,13 @@ const dbMcpSettingsSchema = /*#__PURE__*/ z.object({
   // Hold each run_query result for the user's review before the AI client gets it.
   previewResponses: z.boolean().default(false),
   focusOnApproval: z.boolean().default(true),
-  // Let agents send API requests with the variables an environment shares with them.
-  apiRequests: z.boolean().default(false),
-  apiApproval: z.enum(['always', 'never']).default('always'),
-  // Rules for every exec CLI (curl, kubectl) and api_request: deny refuses, allow runs without asking, ask always asks.
+  // Rules for every exec CLI (curl, kubectl, ...): deny refuses, allow runs without asking, ask always asks.
   execRules: z.array(execRuleSchema).default([]),
   // Action per tool and effect when no rule matches; a missing tool uses its built-in default.
   execDefaults: z.record(z.string(), execLevelsSchema).default({}),
   // Per tool and effect: hold the output for the user's review before the agent gets it.
   execReview: z.record(z.string(), execReviewSchema).default({}),
-  // Read-only: stored rules or defaults could not be read, so every exec and API request is refused.
+  // Read-only: stored rules or defaults could not be read, so every exec command is refused.
   execRulesInvalid: z.boolean().default(false),
   // Minutes a kept variable lives, fixed when it is stored.
   keptRetentionMinutes: z
@@ -171,15 +168,11 @@ const dbMcpSettingsSchema = /*#__PURE__*/ z.object({
     .min(KEPT_RETENTION_MINUTES_RANGE.min)
     .max(KEPT_RETENTION_MINUTES_RANGE.max)
     .default(KEPT_RETENTION_MINUTES_DEFAULT),
-  // Agents may attach JavaScript to api_request (prepare the request, transform the result).
-  apiScripts: z.boolean().default(true),
-  // Hold each API response for the user's review before the agent gets it.
-  apiReviewResponses: z.boolean().default(false),
-  // Hold each cluster list, describe and logs result for the user's review before the agent gets it.
-  kubeReviewResponses: z.boolean().default(false),
-  // List the exec tool (parsed kubectl and curl commands) to agents.
+  // Agents may attach JavaScript to run_query (prepare the statement, transform the result).
+  scripts: z.boolean().default(true),
+  // List the exec tool (parsed CLI commands) to agents.
   execTool: z.boolean().default(false),
-  // A command outside the kubectl and curl subset: ask raises the card, deny refuses it.
+  // A command outside the command grammar: ask raises the card, deny refuses it.
   execUnknown: z.enum(['ask', 'deny']).default('ask'),
 });
 
@@ -365,16 +358,12 @@ const settingsSchema = /*#__PURE__*/ z.object({
     serverEnabled: false,
     previewResponses: false,
     focusOnApproval: true,
-    apiRequests: false,
-    apiApproval: 'always',
     execRules: [],
     execDefaults: {},
     execReview: {},
     execRulesInvalid: false,
     keptRetentionMinutes: KEPT_RETENTION_MINUTES_DEFAULT,
-    apiScripts: true,
-    apiReviewResponses: false,
-    kubeReviewResponses: false,
+    scripts: true,
     execTool: false,
     execUnknown: 'ask',
   }),
@@ -470,16 +459,12 @@ export const defaultSettings: Settings = {
     serverEnabled: false,
     previewResponses: false,
     focusOnApproval: true,
-    apiRequests: false,
-    apiApproval: 'always',
     execRules: [],
     execDefaults: {},
     execReview: {},
     execRulesInvalid: false,
     keptRetentionMinutes: KEPT_RETENTION_MINUTES_DEFAULT,
-    apiScripts: true,
-    apiReviewResponses: false,
-    kubeReviewResponses: false,
+    scripts: true,
     execTool: false,
     execUnknown: 'ask',
   },

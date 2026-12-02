@@ -28,8 +28,6 @@ export const opKindSchema = /*#__PURE__*/ z.enum([
   'keyTypes',
   // P307: the pre-connect script's startup wait, shown so its progress and timer are visible.
   'preconnect',
-  // P440: a Kubernetes cluster call, from the module or MCP; connectionless like 'http'.
-  'kubernetes',
   // P773: an exec run (kubectl, curl or an unclassified command).
   'exec',
   // P532: the table allow list's catalog probe, a throttled catalog query before an MCP statement runs.

@@ -16270,35 +16270,8 @@
         }
       },
       "dbMcp": {
-        "api": {
-          "count": {
-            "status": "{count} variables shared from {environments} environments"
-          },
-          "description": "Adds the api_request tool to the Studio MCP server. Agents can use only the variables you share per environment.",
-          "label": "Let agents send API requests"
-        },
-        "apiApproval": {
-          "always": {
-            "option": "Ask me for every request"
-          },
-          "label": "API request approval",
-          "never": {
-            "body": "Agents send requests with your shared credentials without asking. Only turn this on for hosts and variables you trust.",
-            "option": "Send without asking"
-          }
-        },
-        "apiExecRules": {
-          "body": "API requests follow the curl exec rules. A rule there decides which hosts and methods agents may reach, and what happens when none matches.",
-          "link": {
-            "label": "Edit curl rules"
-          }
-        },
-        "apiReview": {
-          "description": "Hold each API response for your review before the agent gets it. An environment can override this for reads and writes.",
-          "label": "Review responses"
-        },
-        "apiScripts": {
-          "description": "Agents can attach JavaScript that builds an API request, or reduces an API response or a query result before they see it. Each script shows in the approval card and the op log.",
+        "agentScripts": {
+          "description": "Agents can attach JavaScript that prepares a query or reduces its result before they see it. Each script shows in the approval card and the op log.",
           "label": "Agent scripts"
         },
         "copyCommandAbove": {
@@ -16335,30 +16308,6 @@
         "focus": {
           "description": "When a query or result waits for approval, show the window and switch to its desktop.",
           "label": "Bring Kira Space forward for approvals"
-        },
-        "kube": {
-          "allow": {
-            "status": "Reads straight away"
-          },
-          "empty": {
-            "empty": "No kubeconfig clusters found"
-          },
-          "intro": {
-            "description": "Clusters from your kubeconfig. A cluster stays hidden from agents until you turn it on. Change its description and approval mode with the row’s edit button."
-          },
-          "legend": {
-            "label": "Kubernetes clusters"
-          },
-          "prompt": {
-            "status": "Asks before each read"
-          },
-          "toggle": {
-            "aria": "Expose cluster {name} to agents"
-          }
-        },
-        "kubePreview": {
-          "description": "Holds each list, describe and logs result until you send it on. A cluster’s MCP dialog can override this.",
-          "label": "Review cluster results before the AI gets them"
         },
         "masked": {
           "status": "{count} masked column | {count} masked columns"
@@ -16418,9 +16367,6 @@
       "exec": {
         "allowAny": {
           "body": "An allow rule for any target runs every matching command without asking."
-        },
-        "curlAskNever": {
-          "body": "API request approval is off, so an API request that asks is sent without asking."
         },
         "default": {
           "label": "When no rule matches a {effect} command"

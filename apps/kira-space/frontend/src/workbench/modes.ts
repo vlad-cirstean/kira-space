@@ -11,22 +11,20 @@ import CollectionsPanel from '../studio/api/CollectionsPanel.vue';
 import ProjectPanel from '../studio/workbench/panels/ProjectPanel.vue';
 import StudioStart from '../studio/workbench/panels/StudioStart.vue';
 
-/** Modes whose project panel lists connections (database, API, Docker, Kubernetes). */
+/** Modes whose project panel lists connections (database, API, Docker). */
 export const CONNECTION_PANEL_MODES: ReadonlySet<AppMode> = new Set([
   'studio',
   'api',
   'docker',
-  'kubernetes',
 ]);
 
-// Title-bar order: Space modules, the database, API, Docker and Kubernetes modules, Git last.
+// Title-bar order: Space modules, the database, API and Docker modules, Git last.
 export const MODE_ORDER: AppMode[] = [
   'ade',
   'automations',
   'studio',
   'api',
   'docker',
-  'kubernetes',
   'git',
 ];
 
@@ -83,16 +81,5 @@ export const MODES: ModeRegistry<AppMode> = {
     tabStrip: false,
     panel: defineAsyncComponent(() => import('../studio/docker/DockerPanel.vue')),
     start: defineAsyncComponent(() => import('../studio/docker/DockerView.vue')),
-  },
-  kubernetes: {
-    get label() {
-      return t('common.product.kubernetes.label');
-    },
-    icon: 'type-hierarchy',
-    tabStrip: false,
-    panel: defineAsyncComponent(
-      () => import('../studio/kubernetes/components/KubernetesPanel.vue'),
-    ),
-    start: defineAsyncComponent(() => import('../studio/kubernetes/components/KubernetesView.vue')),
   },
 };

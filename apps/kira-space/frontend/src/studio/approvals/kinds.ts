@@ -2,16 +2,12 @@ import type { ApprovalItem } from '@shared/domain/approvals';
 import type { ConnectionKind } from '@shared/domain/connection';
 import { connectionKindSchema } from '@shared/domain/connection';
 import {
-  apiRequestPayloadSchema,
-  apiResponsePayloadSchema,
   type DbMcpApprovalPlan,
   dbExemptionPayloadSchema,
   dbQueryPayloadSchema,
   dbResponsePayloadSchema,
   execPayloadSchema,
   execResponsePayloadSchema,
-  kubeReadPayloadSchema,
-  kubeResponsePayloadSchema,
 } from '@shared/domain/dbmcp';
 import type { KeptUse } from '@shared/domain/kept';
 import { proofReviewPayloadSchema } from '@shared/domain/proof';
@@ -25,12 +21,7 @@ import type {
 import { formatCount, formatDuration } from '@workbench/behaviour/format';
 import { type FunctionalComponent, h, markRaw } from 'vue';
 import { z } from 'zod';
-import ClusterIcon from '../kubernetes/components/ClusterIcon.vue';
 import EngineIcon from '../theme/EngineIcon.vue';
-import ApiRequestBody from './ApiRequestBody.vue';
-import ApiRequestDetails from './ApiRequestDetails.vue';
-import ApiResponseBody from './ApiResponseBody.vue';
-import ApiResponseDetails from './ApiResponseDetails.vue';
 import DbExemptionBody from './DbExemptionBody.vue';
 import DbExemptionDetails from './DbExemptionDetails.vue';
 import DbQueryBody from './DbQueryBody.vue';
@@ -39,9 +30,6 @@ import DbResponseBody from './DbResponseBody.vue';
 import DbResponseDetails from './DbResponseDetails.vue';
 import ExecBody from './ExecBody.vue';
 import ExecResponseBody from './ExecResponseBody.vue';
-import KubeReadBody from './KubeReadBody.vue';
-import KubeReadDetails from './KubeReadDetails.vue';
-import KubeResponseBody from './KubeResponseBody.vue';
 import ProofOpenWindow from './ProofOpenWindow.vue';
 import ProofReviewBody from './ProofReviewBody.vue';
 import ProofReviewDetails from './ProofReviewDetails.vue';
@@ -55,13 +43,6 @@ const DB_CLASS_LABEL: Record<string, MessageKey> = {
   ddl: 'studio.project.connectionDialog.mcp.ddl.label',
   unknown: 'studio.dbMcp.approval.target.unclassified.label',
 };
-
-const KUBE_OPERATION_LABEL = {
-  discover: 'kubernetes.mcp.discover.label',
-  list: 'kubernetes.mcp.list.label',
-  describe: 'kubernetes.detail.tab.describe.label',
-  logs: 'common.tab.logs.label',
-} as const satisfies Record<string, MessageKey>;
 
 const RANK: Record<string, number> = { read: 0, write: 1, ddl: 2 };
 
@@ -192,76 +173,6 @@ function resultVerdict(read: boolean, ranTooltip: MessageKey): ApprovalVerdict {
 const DbTargetIcon: FunctionalComponent<{ item: ApprovalItem }> = (p) =>
   h(EngineIcon, { kind: p.item.target.kind as ConnectionKind, size: 16 });
 
-function apiVerdict(item: ApprovalItem): ApprovalVerdict {
-  const p = apiRequestPayloadSchema.parse(item.payload);
-  const facts: Fact[] = [];
-  facts.push(
-    ...keptFacts(
-      p.kept.filter((u) => !u.pending),
-      p.script?.transform,
-      'api-approval',
-    ),
-  );
-  // One badge names every secret the request sends that the user did not write: shared secrets, typed inputs
-  // (needed or stored) and {{secret.x}} temporary secrets, deduped by name. The tooltip says where each goes
-  // and where its value comes from. The tooltip names the request host for a temporary secret; the backend
-  // enforces it only for a bound entry (typed, or kept by an api_request script). A secret a SQL or kube
-  // script kept has no origin.
-  const sends = new Map<string, { hosts: string; key: Parameters<typeof t>[0] }>();
-  for (const c of p.credentials) {
-    sends.set(c.name, {
-      hosts: c.hosts.join(', '),
-      key: 'studio.dbMcp.approval.api.sendsEnvironment.label',
-    });
-  }
-  for (const i of p.inputs) {
-    if (sends.has(i.name)) continue;
-    sends.set(i.name, {
-      hosts: i.origin.replace(/^https?:\/\//, ''),
-      key:
-        i.state === 'needed'
-          ? 'studio.dbMcp.approval.api.sendsTyped.label'
-          : 'studio.dbMcp.approval.api.sendsTemporary.label',
-    });
-  }
-  for (const u of p.kept) {
-    if (!u.secret || sends.has(u.name)) continue;
-    sends.set(u.name, { hosts: p.host, key: 'studio.dbMcp.approval.api.sendsTemporary.label' });
-  }
-  if (sends.size > 0) {
-    facts.push({
-      text: t('studio.dbMcp.approval.api.sends.status', { names: [...sends.keys()].join(', ') }),
-      tone: isRead(p.method) ? 'neutral' : 'warn',
-      icon: 'key',
-      tooltip: [...sends].map(([name, s]) => t(s.key, { name, hosts: s.hosts })).join('\n'),
-    });
-  }
-  if (isRead(p.method)) {
-    return {
-      label: t('studio.project.connectionDialog.mcp.read.label'),
-      tone: 'ok',
-      hue: 'read',
-      icon: 'eye',
-      facts,
-    };
-  }
-  if (p.method === 'DELETE') {
-    return {
-      label: t('common.action.delete.label'),
-      tone: 'error',
-      hue: 'delete',
-      icon: 'trash',
-      facts,
-    };
-  }
-  return {
-    label: t('studio.project.connectionDialog.mcp.write.label'),
-    tone: 'warn',
-    hue: 'write',
-    icon: 'edit',
-    facts,
-  };
-}
 const MAX_PLAN_ISSUES = 2;
 
 function dbOperation(item: ApprovalItem): string {
@@ -423,43 +334,6 @@ function keptRisks(kept: readonly KeptUse[], expiresAt: number, prefix: string):
   return [];
 }
 
-function isRead(method: string): boolean {
-  return ['GET', 'HEAD', 'OPTIONS'].includes(method);
-}
-
-function apiRisks(item: ApprovalItem): ApprovalRisk[] {
-  const p = apiRequestPayloadSchema.parse(item.payload);
-  const out: ApprovalRisk[] = [];
-  out.push(
-    ...keptRisks(
-      p.kept.filter((u) => !u.pending),
-      item.expiresAt,
-      'api-approval',
-    ),
-  );
-  if (p.body?.truncated) {
-    out.push({
-      text: t('studio.dbMcp.approval.risk.bodyTruncated.status'),
-      tone: 'warn',
-      testid: 'api-approval-body-truncated',
-    });
-  }
-  return out;
-}
-
-function apiResponseRisks(item: ApprovalItem): ApprovalRisk[] {
-  const p = apiResponsePayloadSchema.parse(item.payload);
-  const out: ApprovalRisk[] = [];
-  if (p.isError) {
-    out.push({
-      text: t('studio.dbMcp.approval.risk.scriptFailed.status'),
-      tone: 'warn',
-      testid: 'api-review-script-failed',
-    });
-  }
-  return out;
-}
-
 // The kept variables a curl request reads; a pending one (a value still to type) has no stored row.
 const execKept = (p: ReturnType<typeof execPayloadSchema.parse>): KeptUse[] =>
   (p.request?.kept ?? []).filter((u) => !u.pending);
@@ -519,7 +393,7 @@ function execVerdict(item: ApprovalItem): ApprovalVerdict {
   };
 }
 
-// The cluster's API server for kubectl, the docker endpoint or gh host, the request host for curl; the context or repository as a chip.
+// The docker endpoint or gh host, the request host for curl; the context or repository as a chip.
 function execWhere(item: ApprovalItem): ApprovalWherePart[] {
   const p = execPayloadSchema.parse(item.payload);
   if (p.request) return [{ text: p.request.host, label: 'host', data: true }];
@@ -528,68 +402,6 @@ function execWhere(item: ApprovalItem): ApprovalWherePart[] {
     ...(p.context ? [{ text: p.context, label: 'context', chip: true }] : []),
     ...(p.repo ? [{ text: p.repo, label: 'repo', chip: true }] : []),
   ];
-}
-
-const KubeTargetIcon: FunctionalComponent = () => h(ClusterIcon, { size: 16 });
-
-// Every cluster read is a GET: one Read badge, a lock for the guarantee, and the kept variables it uses or keeps.
-function kubeVerdict(item: ApprovalItem): ApprovalVerdict {
-  const p = kubeReadPayloadSchema.parse(item.payload);
-  return {
-    label: t('studio.project.connectionDialog.mcp.read.label'),
-    tone: 'ok',
-    hue: 'read',
-    icon: 'eye',
-    lock: true,
-    tooltip: t('studio.dbMcp.approval.kube.readOnly.hint'),
-    facts: keptFacts(p.kept, p.script?.transform, 'kube-approval'),
-  };
-}
-
-function kubeRisks(item: ApprovalItem): ApprovalRisk[] {
-  const p = kubeReadPayloadSchema.parse(item.payload);
-  const out = keptRisks(p.kept, item.expiresAt, 'kube-approval');
-  if (p.operation === 'logs') {
-    out.push({
-      text: t('studio.dbMcp.approval.kube.logsUnmasked.status'),
-      tone: 'neutral',
-      testid: 'kube-approval-logs-unmasked',
-    });
-  }
-  if (p.operation === 'describe' && p.request?.kind === 'v1/secrets') {
-    out.push({
-      text: t('studio.dbMcp.approval.kube.secretBytes.status'),
-      tone: 'neutral',
-      testid: 'kube-approval-secret-bytes',
-    });
-  }
-  return out;
-}
-
-// The cluster's API server (data font), then the namespace as a chip ("All namespaces" without one).
-function kubeWhere(
-  schema: typeof kubeReadPayloadSchema | typeof kubeResponsePayloadSchema,
-): (item: ApprovalItem) => ApprovalWherePart[] {
-  return (item) => {
-    const p = schema.parse(item.payload);
-    return [
-      ...(p.server ? [{ text: p.server, label: 'server', data: true }] : []),
-      {
-        text: p.namespace || t('kubernetes.namespace.all.option'),
-        label: 'namespace',
-        chip: true,
-      },
-    ];
-  };
-}
-
-// The environment as a chip with its colour dot; muted text when the request has none.
-function environmentWhere(
-  environment: { name: string; color: string } | null | undefined,
-): ApprovalWherePart[] {
-  if (!environment)
-    return [{ text: t('studio.api.environments.none.option'), label: 'environment' }];
-  return [{ text: environment.name, label: 'environment', chip: true, color: environment.color }];
 }
 
 // P520: Studio's approval kinds (internal/approvals Kind* constants). Each maps a subject to its
@@ -650,31 +462,6 @@ export function studioApprovalKinds(): ApprovalKinds {
         deny: t('studio.dbMcp.preview.withhold.label'),
       }),
     },
-    'kube.read': {
-      content: markRaw(KubeReadBody),
-      sections: true,
-      details: markRaw(KubeReadDetails),
-      monaco: true,
-      targetIcon: markRaw(KubeTargetIcon),
-      verdict: kubeVerdict,
-      risks: kubeRisks,
-      footerAction: markRaw(ReviewResultOption),
-      operation: (item) =>
-        t(KUBE_OPERATION_LABEL[kubeReadPayloadSchema.parse(item.payload).operation]),
-      where: kubeWhere(kubeReadPayloadSchema),
-    },
-    'kube.response': {
-      content: markRaw(KubeResponseBody),
-      sections: true,
-      monaco: true,
-      operation: () => t('common.field.result.label'),
-      verdict: () => resultVerdict(true, 'studio.dbMcp.approval.verdict.dbWriteResult.hint'),
-      where: kubeWhere(kubeResponsePayloadSchema),
-      labels: () => ({
-        approve: t('studio.dbMcp.preview.send.label'),
-        deny: t('studio.dbMcp.preview.withhold.label'),
-      }),
-    },
     'exec.run': {
       content: markRaw(ExecBody),
       sections: true,
@@ -719,46 +506,6 @@ export function studioApprovalKinds(): ApprovalKinds {
       details: markRaw(ScriptRunDetails),
       operation: () => t('common.run.untitled.title'),
       where: (item) => [{ text: item.target.location, label: 'folder', data: true }],
-    },
-    'api.request': {
-      content: markRaw(ApiRequestBody),
-      sections: true,
-      monaco: true,
-      details: markRaw(ApiRequestDetails),
-      footerAction: markRaw(ReviewResultOption),
-      operation: (item) => apiRequestPayloadSchema.parse(item.payload).method,
-      verdict: apiVerdict,
-      where: (item) => environmentWhere(apiRequestPayloadSchema.parse(item.payload).environment),
-      targetData: true,
-      risks: apiRisks,
-      requiredInputs: (item) =>
-        apiRequestPayloadSchema
-          .parse(item.payload)
-          .inputs.filter((i) => i.state === 'needed')
-          .map((i) => ({ name: i.name, label: i.name })),
-      labels: () => ({
-        approve: t('common.action.send.label'),
-        deny: t('studio.dbMcp.approval.api.dontSend.label'),
-      }),
-    },
-    'api.response': {
-      content: markRaw(ApiResponseBody),
-      sections: true,
-      monaco: true,
-      details: markRaw(ApiResponseDetails),
-      operation: () => t('common.field.result.label'),
-      verdict: (item) =>
-        resultVerdict(
-          apiResponsePayloadSchema.parse(item.payload).class === 'read',
-          'studio.dbMcp.approval.verdict.apiWriteResult.hint',
-        ),
-      where: (item) => environmentWhere(apiResponsePayloadSchema.parse(item.payload).environment),
-      targetData: true,
-      risks: apiResponseRisks,
-      labels: () => ({
-        approve: t('studio.dbMcp.preview.send.label'),
-        deny: t('studio.dbMcp.preview.withhold.label'),
-      }),
     },
     'proof.review': {
       content: markRaw(ProofReviewBody),

@@ -36,7 +36,7 @@ import { lexOptionsFor, sqlDialectFor } from '../studio/views/shared/sqlIdent';
 import { ensureConnectedOnce } from '../studio/views/shared/useConnectionGate';
 
 // The shared OpLogPanel over the one op log: git spawns, agent sessions, in-app MCP calls and every
-// database, API, Docker and Kubernetes op. Origin (module badge + source), subject, fields, steps,
+// database, API and Docker op. Origin (module badge + source), subject, fields, steps,
 // the module and connection facet, and a database row's Reveal tab / Re-run are this app's own.
 const opsStore = useOpsStore();
 const connectionsStore = useConnectionsStore();
@@ -172,7 +172,6 @@ function codeLanguage(record: Row): EditorLanguageId | null {
     !isDb(record) ||
     record.kind === 'http' ||
     record.kind === 'preconnect' ||
-    record.kind === 'kubernetes' ||
     record.kind === 'exec'
   )
     return null;
