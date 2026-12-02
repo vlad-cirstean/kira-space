@@ -808,7 +808,7 @@ export interface ArchivedTask {
   archivedAt: number;
   branches: ArchivedBranch[];
 }
-export interface ArchivedBranch {
+interface ArchivedBranch {
   id: string;
   codeRepoId: string;
   name: string /* '' = never created */;

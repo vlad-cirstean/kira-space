@@ -93,7 +93,7 @@ async function onRestore(): Promise<void> {
 }
 
 const archivedTitle = computed(
-  () => history.value.find((h) => h.taskId === task.value.id)?.title || task.value.title,
+  () => task.value.title || history.value.find((h) => h.taskId === task.value.id)?.title || '',
 );
 const archivedStatus = computed(() =>
   model.value ? statusOf(task.value, model.value.board.statuses) : null,
