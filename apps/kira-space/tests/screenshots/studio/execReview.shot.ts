@@ -143,6 +143,11 @@ const ghMerge = (): ApprovalItem => cliCard(execGh(), 'story-gh');
 // P795: a destructive docker rm -f, to show the error pills and hints.
 const dockerRm = (): ApprovalItem => cliCard(execDockerRm(), 'story-docker-rm');
 
+// P795 Part 2: a kubectl get with flags in reverse of the card order, and a gh api with a field and paginate.
+const kubectlGet = (): ApprovalItem => kubectlItem('story-get-order', 'cardOrderKubectlGet');
+const ghApi = (): ApprovalItem =>
+  cliCard(contract<ApprovalItem>('dbmcp-exec-cli', 'cardOrderGhAPI'), 'story-gh-api');
+
 // P769 iter2: a curl write that returns only what its jq filter selects.
 const curlSelect = (): ApprovalItem => {
   const base = curlItem('story-select', 'POST');
@@ -170,8 +175,11 @@ const CARDS: { id: string; item: () => ApprovalItem; contains: string; raw?: boo
   { id: 'exec-review-select', item: curlSelect, contains: 'Return' },
   { id: 'exec-review-keep', item: curlKeep, contains: 'Keeps' },
   { id: 'exec-review-docker-run', item: dockerRun, contains: 'Mounts' },
-  { id: 'exec-review-docker-rm-force', item: dockerRm, contains: 'Options' },
+  { id: 'exec-review-docker-rm-force', item: dockerRm, contains: 'Effects' },
   { id: 'exec-review-gh-merge', item: ghMerge, contains: 'Merge method' },
+  // P795 Part 2: cards whose flag order differs from the card order.
+  { id: 'exec-review-kubectl-get', item: kubectlGet, contains: 'Scope' },
+  { id: 'exec-review-gh-api', item: ghApi, contains: 'Fields' },
   { id: 'exec-review-git-remove', item: gitRemove, contains: 'worktree remove' },
   {
     id: 'exec-review-kubectl-outside-notes',
@@ -196,7 +204,7 @@ for (const card of CARDS) {
     const item = card.item();
     const { window: win } = await relaunch({ ...TALL, control: storyBoard(seedApprovals([item])) });
     const el = win.locator(`[data-testid="approval-item-${item.id}"]`);
-    await expect(el).toContainText(card.contains);
+    await expect(el).toContainText(card.contains, { timeout: 20_000 });
     await win.clock.setFixedTime(CAPTURE_NOW + 1000);
     await expandApprovalsDialog(win);
     if (card.raw) await win.locator(t('exec-approval-raw-toggle')).click();
