@@ -1,0 +1,210 @@
+{
+  "ApprovalsService.List#curl": [
+    {
+      "agentNote": "flow test",
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "exec.run:<id:1>",
+      "kind": "exec.run",
+      "operation": {
+        "class": "read",
+        "tone": "neutral"
+      },
+      "origin": {
+        "client": "Claude Code 2.1.318",
+        "cwd": "<masked>",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "context": "",
+        "declared": "read",
+        "effect": "read",
+        "outside": false,
+        "raw": "",
+        "repo": "",
+        "request": {
+          "auth": null,
+          "body": null,
+          "credentials": [],
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "followRedirects": false,
+          "headers": [
+            {
+              "masked": false,
+              "name": "X-Pod",
+              "value": "{{secret.pod}}"
+            }
+          ],
+          "host": "127.0.0.1",
+          "inputs": [],
+          "kept": [
+            {
+              "bytes": 7,
+              "createdAt": "<masked>",
+              "expiresAt": "<masked>",
+              "id": "kv_pod",
+              "items": 0,
+              "name": "pod",
+              "preview": "",
+              "previewTruncated": false,
+              "secret": true,
+              "sites": [
+                {
+                  "field": "header",
+                  "from": 0,
+                  "index": 0,
+                  "part": "value",
+                  "to": 14
+                }
+              ],
+              "source": {
+                "client": "Claude Code 2.1.318",
+                "kind": "script",
+                "mcp": "exec",
+                "request": "kubectl get pods -n default --context kind-dev -o json",
+                "tool": "exec"
+              },
+              "type": "string"
+            }
+          ],
+          "method": "GET",
+          "query": [],
+          "reviewOffered": false,
+          "reviewResult": false,
+          "script": null,
+          "timeoutSeconds": 30,
+          "url": "http://127.0.0.1:<port>/echo",
+          "variables": []
+        },
+        "reviewOffered": true,
+        "reviewResult": false,
+        "server": "",
+        "stages": [
+          [
+            {
+              "argv": null,
+              "binary": "curl",
+              "details": [
+                {
+                  "label": "Method",
+                  "value": "GET"
+                },
+                {
+                  "label": "Host",
+                  "value": "127.0.0.1:<port>"
+                },
+                {
+                  "label": "Headers",
+                  "value": "X-Pod"
+                }
+              ],
+              "effect": "read",
+              "summary": "GET 127.0.0.1:<port>"
+            }
+          ]
+        ],
+        "summary": "GET 127.0.0.1:<port>"
+      },
+      "reason": "permission",
+      "target": {
+        "color": "green",
+        "kind": "http",
+        "location": "Dev",
+        "name": "127.0.0.1",
+        "readOnly": false
+      }
+    }
+  ],
+  "ApprovalsService.List#list": [
+    {
+      "agentNote": "flow test",
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "exec.run:<id:1>",
+      "kind": "exec.run",
+      "operation": {
+        "class": "read",
+        "tone": "neutral"
+      },
+      "origin": {
+        "client": "Claude Code 2.1.318",
+        "cwd": "<masked>",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "context": "kind-dev",
+        "declared": "read",
+        "effect": "read",
+        "keeps": [
+          "pod"
+        ],
+        "outside": false,
+        "raw": "",
+        "repo": "",
+        "request": null,
+        "reviewOffered": true,
+        "reviewResult": false,
+        "select": ".items | map(.metadata.name)",
+        "server": "",
+        "stages": [
+          [
+            {
+              "argv": [
+                "kubectl",
+                "get",
+                "pods",
+                "-n",
+                "default",
+                "--context",
+                "kind-dev",
+                "-o",
+                "json"
+              ],
+              "binary": "kubectl",
+              "details": [
+                {
+                  "label": "Context",
+                  "value": "kind-dev"
+                },
+                {
+                  "label": "Namespace",
+                  "value": "default"
+                },
+                {
+                  "label": "Output",
+                  "value": "json"
+                }
+              ],
+              "effect": "read",
+              "summary": "Get pods in default"
+            }
+          ]
+        ],
+        "summary": "Get pods in default"
+      },
+      "reason": "permission",
+      "target": {
+        "color": "",
+        "kind": "kubernetes",
+        "location": "",
+        "name": "kind-dev",
+        "readOnly": false
+      }
+    }
+  ],
+  "args:ApprovalsService.Answer#list": {
+    "approve": true,
+    "ids": [
+      "exec.run:<id:1>"
+    ],
+    "options": null
+  }
+}
