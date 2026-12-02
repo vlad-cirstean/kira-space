@@ -7,8 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// SessionRestoreService is the binding of the one restore dialog at launch (P701): script runs,
-// Docker containers and agents a restart cut, read and restored together.
+// SessionRestoreService is the binding of the one restore dialog at launch: script runs, Docker
+// containers and agents a restart cut, read and restored together.
 type SessionRestoreService struct{ Svc *sessionrestore.Service }
 
 // AdeAgentRestoreError maps an agent restore failure to its wire error, as the task service does.

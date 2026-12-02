@@ -7,7 +7,6 @@ import "github.com/kirathecat/kira-studio/internal/shell"
 // own `link.openExternal` handler (repo/git/hostHandlers.ts) opens through this — the URL is
 // untrusted renderer-visible content already, so this validates only its shape (a well-formed
 // http(s) URL, never a `javascript:`/`file:`/other locally-dangerous scheme) before Browser.
-// OpenURL ever sees it. Kira Studio's own byte-identical copy is gone — it had no real caller.
 type LinkService struct {
 	Browser Browser
 }

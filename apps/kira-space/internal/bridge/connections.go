@@ -67,9 +67,9 @@ func (s *ConnectionsService) Reorder(args ConnectionsReorderArgs) ([]model.Conne
 	return s.Deps.Connections.Reorder(args.IDs)
 }
 
-// ConnectionsRevealArgs is Reveal's own args struct (P14 D6) — it leaves the shared
-// ConnectionsIDArgs above, whose own comment scopes it to methods "that need nothing but a
-// connection id", which is no longer true here.
+// ConnectionsRevealArgs is Reveal's own args struct — it leaves the shared ConnectionsIDArgs
+// above, whose own comment scopes it to methods "that need nothing but a connection id", which is
+// no longer true here.
 type ConnectionsRevealArgs struct {
 	ID string `json:"id"`
 	// Confirmed is honoured ONLY when the backend has itself determined OS authentication is
@@ -79,10 +79,8 @@ type ConnectionsRevealArgs struct {
 	Confirmed bool `json:"confirmed"`
 }
 
-// Reveal never errors (P25 D9) — an undecryptable secret, a declined prompt, or a required
-// confirmation all come back as a RevealResult carrying its own Outcome, not a rejected call. A
-// bare id is reported the same way, rather than as a rejected call, for consistency with that
-// rule.
+// Reveal never errors — an undecryptable secret, a declined prompt, or a required confirmation
+// all come back as a RevealResult carrying its own Outcome, not a rejected call.
 func (s *ConnectionsService) Reveal(args ConnectionsRevealArgs) connections.RevealResult {
 	if args.ID == "" {
 		msg := "id is required"
@@ -114,8 +112,8 @@ func (s *ConnectionsService) Disconnect(args ConnectionsIDArgs) (model.Connectio
 	return s.Deps.Connections.Disconnect(args.ID)
 }
 
-// States is in-memory, not DB-backed (mirrors src/main/connections.ts's own `states` Map),
-// sorted by connection id (P55 §2 D7).
+// States is in-memory, not DB-backed (mirrors src/main/connections.ts's own `states` Map), sorted
+// by connection id.
 func (s *ConnectionsService) States() ([]model.ConnectionState, error) {
 	return s.Deps.Connections.States(), nil
 }
@@ -128,9 +126,9 @@ type SecretStorageStatus struct {
 	Reason           *string `json:"reason"`
 }
 
-// SecretsStatus reports the real Keychain-backed cipher's status (P55 M1). secrets.Status and
-// SecretStorageStatus are field-for-field identical (that struct moved to internal/secrets
-// unchanged, per P55 §1.3) so a plain conversion is exact, not a coincidental shortcut.
+// SecretsStatus reports the real Keychain-backed cipher's status. secrets.Status and
+// SecretStorageStatus are field-for-field identical so a plain conversion is exact, not a
+// coincidental shortcut.
 func (s *ConnectionsService) SecretsStatus() (SecretStorageStatus, error) {
 	return SecretStorageStatus(s.Deps.Connections.SecretsStatus()), nil
 }

@@ -15,9 +15,8 @@ import (
 )
 
 // nativeClientID/nativeLabel identify the native graph's own gitsession.Conn (ClientID/
-// ClientLabel) — used only for attribution (oplog),
-// never for trust: there is no pairing here to trust (docs/HISTORY.md (v1.5 C10)
-// §3.2).
+// ClientLabel) — used only for attribution (oplog), never for trust: there is no pairing here to
+// trust (docs/HISTORY.md (v1.5 C10) ).
 const (
 	nativeClientID = "kira-native"
 	nativeLabel    = "Kira Space"
@@ -102,10 +101,9 @@ func (g *GitWindows) getLocked(key string) *gitWindow {
 	conn.RouteCredentials(func(ctx context.Context, req gitaskpass.Request) (string, bool) {
 		return g.relay.AskFrom(ctx, key, nativeLabel, req)
 	})
-	// Still opted out, but no longer because writes were refused here — a periodic
-	// background `git fetch --prune` is a network write the user never pressed a button for, and
-	// every fetch this phase admits is one they did.
-	// One deleted line whenever someone wants automatic background fetching for this Conn.
+	// Still opted out, but no longer because writes were refused here — a periodic background
+	// `git fetch --prune` is a network write the user never pressed a button for, and every fetch
+	// this phase admits is one they did.
 	conn.DisableAutoFetch()
 	w := &gitWindow{conn: conn, handlers: g.router.ForConn(conn)}
 	conn.SetEmit(func(method string, payload any) {

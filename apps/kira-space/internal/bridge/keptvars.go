@@ -157,7 +157,7 @@ func (s *KeptVarsService) Value(args KeptValueArgs) (KeptValue, error) {
 	return KeptValue{JSON: string(e.Value), Type: e.Type}, nil
 }
 
-// keptRevealReason is the OS prompt text (macOS prefixes it with "Kira Studio wants to").
+// keptRevealReason is the OS prompt text.
 const keptRevealReason = "show a secret temporary value an agent request set."
 
 // KeptRevealArgs names the entry to reveal. Confirmed is honoured only where the OS cannot authenticate.

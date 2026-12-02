@@ -14,7 +14,7 @@ type GitCredentialRelay interface {
 }
 
 // GitCredentialService answers the credential prompts git raised for a socket client or the ADE
-// board — operations with no window of their own, so Kira Space shows them (P178 D3).
+// board — operations with no window of their own, so Kira Space shows them.
 type GitCredentialService struct {
 	Deps  appcore.Deps
 	Relay GitCredentialRelay

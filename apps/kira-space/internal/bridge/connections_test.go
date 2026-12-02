@@ -14,8 +14,7 @@ import (
 // filters.go, which all guard their own connectionId/id args the same way — never checked for an
 // empty id before handing it to internal/connections.Service. Deps.Connections is left nil here on
 // purpose: every method below must reject a bare id before ever touching it, so if a guard were
-// missing or removed, this test would panic on a nil pointer dereference rather than silently
-// pass.
+// missing or removed, this test would panic on a nil pointer dereference rather than silently pass.
 func TestConnectionsServiceRejectsBareID(t *testing.T) {
 	svc := &bridge.ConnectionsService{Deps: appcore.Deps{}}
 

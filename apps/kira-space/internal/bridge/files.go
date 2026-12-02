@@ -43,15 +43,15 @@ type FilesChooseOpenResult struct {
 
 // SaveFileRequest / OpenFileRequest are the platform-neutral asks. FilterPattern is already in
 // Wails' own "*.a;*.b" form (dialogs.go:279's AddFilter doc); an empty FilterName means "no
-// filter", which is how D8's `*` case is expressed.
+// filter", which is how `*` case is expressed.
 type SaveFileRequest struct{ Directory, Filename string }
 type OpenFileRequest struct{ Title, FilterName, FilterPattern string }
 
 // OpenFilesRequest is OpenFileRequest for a multi-select panel.
 type OpenFilesRequest struct{ Title, FilterName, FilterPattern string }
 
-// OpenDirectoryRequest is P25 D13's folder picker — a "no filters" version of OpenFileRequest,
-// its own type since a filter makes no sense for a directory chooser.
+// OpenDirectoryRequest is P25 folder picker — a "no filters" version of OpenFileRequest, its own
+// type since a filter makes no sense for a directory chooser.
 type OpenDirectoryRequest struct{ Title string }
 
 // Dialogs is the native-dialog seam. internal/appshell adapts it over repo-root
@@ -63,7 +63,7 @@ type Dialogs interface {
 	OpenFile(req OpenFileRequest) (string, error)
 	// OpenFiles returns no paths for a cancelled dialog.
 	OpenFiles(req OpenFilesRequest) ([]string, error)
-	// OpenDirectory is P25 D13: the same OpenFile panel with CanChooseFiles(false)/
+	// OpenDirectory is P25 the same OpenFile panel with CanChooseFiles(false)/
 	// CanChooseDirectories(true) (Wails v3's OpenFileDialogStruct already supports this — no new
 	// native mechanism).
 	OpenDirectory(req OpenDirectoryRequest) (string, error)
@@ -75,7 +75,7 @@ type FilesService struct {
 
 // ChooseSave ports src/main/ipc/files.ts:26-36. filepath.Base, not the suggested name verbatim —
 // an S3 key routinely contains '/', which the save panel would otherwise read as a subdirectory
-// path (P56 D9, and files.ts:29-30's own comment).
+// path (, and files.ts:29-30's own comment).
 func (s *FilesService) ChooseSave(args FilesChooseSaveArgs) (FilesChooseSaveResult, error) {
 	if args.DefaultName == "" {
 		return FilesChooseSaveResult{}, ipcerr.Required("defaultName")
@@ -142,8 +142,8 @@ func (s *FilesService) ChooseOpenMany(args FilesChooseOpenArgs) (FilesChooseOpen
 	return FilesChooseOpenManyResult{Files: files}, nil
 }
 
-// FilesChooseFolderArgs / FilesChooseFolderResult are P25 D13's folder picker — ChooseOpen's own
-// "" means cancelled" convention (Path == nil, Canceled == true), the same shape ChooseSave uses.
+// FilesChooseFolderArgs / FilesChooseFolderResult are P25 folder picker — ChooseOpen's own ""
+// means cancelled" convention (Path == nil, Canceled == true), the same shape ChooseSave uses.
 type FilesChooseFolderArgs struct {
 	Title string `json:"title,omitempty"`
 }
@@ -152,10 +152,7 @@ type FilesChooseFolderResult struct {
 	Path     *string `json:"path"`
 }
 
-// ChooseFolder is the picker for a DataGrip project directory. It also accepts a directly
-// typed path (the dialog UI itself validates that path the same way, so this method stays a thin
-// wrapper with no directory-shape validation of its own — Scan's own error is what a bad path
-// surfaces as).
+// ChooseFolder is the picker for a DataGrip project directory.
 func (s *FilesService) ChooseFolder(args FilesChooseFolderArgs) (FilesChooseFolderResult, error) {
 	path, canceled, err := shell.ChooseFolder(func(title string) (string, error) {
 		return s.Dialogs.OpenDirectory(OpenDirectoryRequest{Title: title})
@@ -169,11 +166,9 @@ func (s *FilesService) ChooseFolder(args FilesChooseFolderArgs) (FilesChooseFold
 	return FilesChooseFolderResult{Canceled: false, Path: &path}, nil
 }
 
-// wailsFilter collapses Electron's per-group filter list into the single extension set Wails'
-// macOS open panel applies (dialogs_darwin.go's show() joins every filter's components
-// into one ';' string). Returns ok == false when any extension is "*": Wails has no wildcard —
-// panel:shouldEnableURL: matches on a literal ".<ext>" suffix (dialogs_darwin_delegate.m:29-37) —
-// and an empty allowed-extension list is what means "all files" there.
+// wailsFilter collapses Electron's per-group filter list into the single extension set Wails' macOS
+// open panel applies (dialogs_darwin.go's show() joins every filter's components into one ';'
+// string).
 func wailsFilter(filters []FileFilter) (name, pattern string, ok bool) {
 	if len(filters) == 0 {
 		return "", "", false

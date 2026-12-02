@@ -30,9 +30,8 @@ func wailsVersion() string {
 }
 
 // AppInfo replaces packages/shared/protocol/ipc.ts's AppInfo.electron/.chrome fields with go/wails
-// — there is no Chromium or Electron version to report under Wails, and no Node version
-// either now that there is no vendored runtime to report on. Settings About
-// reads AppVersion and RepoURL through control.appInfo.
+// — there is no Chromium or Electron version to report under Wails, and no Node version either
+// now that there is no vendored runtime to report on.
 type AppInfo struct {
 	AppVersion string `json:"appVersion"`
 	Go         string `json:"go"`

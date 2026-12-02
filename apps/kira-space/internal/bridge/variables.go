@@ -12,7 +12,6 @@ import (
 // VariablesService reads environments and variables from the rows the api config files project to,
 // switches the active environment (app state, not config) and creates an environment file. Names
 // and plain values are edited in the files; the environment order is app state.
-// Reveal/RevealHistory need the Authorizer gate, so they go through Deps.ApiVars.
 type VariablesService struct {
 	Deps  appcore.Deps
 	Files *apifiles.Store
@@ -106,7 +105,7 @@ func (s *VariablesService) DuplicateEnvironment(args VariablesEnvironmentIDArgs)
 	return model.Environment{}, ipcerr.NotFound("environment " + id + " does not exist")
 }
 
-// SetActiveEnvironment's id may be "" — D3: that selects "No environment", the first half of the
+// SetActiveEnvironment's id may be "" — that selects "No environment", the first half of the
 // repo's own transaction alone.
 func (s *VariablesService) SetActiveEnvironment(args VariablesEnvironmentIDArgs) error {
 	if err := s.Deps.Repos.Variables.SetActiveEnvironment(args.ID); err != nil {
@@ -141,7 +140,7 @@ func (s *VariablesService) List(args VariablesScopeArgs) ([]model.Variable, erro
 	return ipcerr.InternalResult(s.Deps.Repos.Variables.List(args.Scope, args.OwnerID))
 }
 
-// ---- history (D13) ----
+// ---- history ----
 
 type VariablesHistoryArgs struct {
 	VariableID string `json:"variableId"`
@@ -154,16 +153,16 @@ func (s *VariablesService) History(args VariablesHistoryArgs) ([]model.VariableH
 	return ipcerr.InternalResult(s.Deps.Repos.Variables.History(args.VariableID))
 }
 
-// ---- the gated reveal (D8/D9) ----
+// ---- the gated reveal ----
 
 type VariablesRevealArgs struct {
 	VariableID string `json:"variableId"`
 	// Confirmed is honoured only when the backend has itself determined OS authentication is
-	// unavailable (mirrors bridge.ConnectionsRevealArgs.Confirmed exactly — P14 D6).
+	// unavailable (mirrors bridge.ConnectionsRevealArgs.Confirmed exactly — ).
 	Confirmed bool `json:"confirmed"`
 }
 
-// Reveal never errors (P25 D9) — see apivars.Service.Reveal's own comment.
+// Reveal never errors — see apivars.Service.Reveal's own comment.
 func (s *VariablesService) Reveal(args VariablesRevealArgs) apivars.RevealResult {
 	if args.VariableID == "" {
 		msg := "variableId is required"

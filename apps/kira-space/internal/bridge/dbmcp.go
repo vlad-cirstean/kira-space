@@ -23,15 +23,13 @@ import (
 // server identity (Implementation.Name, dbmcp/server.go).
 const dbMcpServerName = "kira-studio"
 
-// dbMcpTokenName is mcpauth.PathNamed's own file-name argument — no repo-id slug (M1 §2.2): one DB
-// MCP instance exists per app process per Space home, with no second identity to key several apart
-// by.
+// dbMcpTokenName is mcpauth.PathNamed's own file-name argument — no repo-id slug: one DB MCP
+// instance exists per app process per Space home, with no second identity to key several apart by.
 const dbMcpTokenName = "mcp-db"
 
-// DbMcpService is the Database MCP section's whole surface: Status, SetEnabled,
-// Regenerate, InstallAgent — it owns the embedded *dbmcp.Server's actual lifecycle,
-// constructed and started when the setting turns on (or already is, at boot), stopped when it
-// turns off or the app quits.
+// DbMcpService is the Database MCP section's whole surface: Status, SetEnabled, Regenerate,
+// InstallAgent — it owns the embedded *dbmcp.Server's actual lifecycle, constructed and started
+// when the setting turns on (or already is, at boot), stopped when it turns off or the app quits.
 type DbMcpService struct {
 	Deps      appcore.Deps
 	Installer harness.MCPInstaller
@@ -96,14 +94,12 @@ func NewDbMcpService(deps appcore.Deps, installer harness.MCPInstaller, approval
 			return srv, nil
 		},
 		// Approvals stays usable — a later re-enable within the same app run constructs a fresh
-		// server against it. AbandonAll runs before Close, not after: a run_query
-		// handler mid-flight can be parked in ApprovalBroker.Request waiting on a human
-		// who will never answer once the server is going away. Close's own closeHTTP calls
-		// http.Server.Shutdown, which waits for every in-flight handler to return — closing before
-		// abandoning would have that handler, and Shutdown itself, both wait on each other with
-		// nothing left to break the deadlock but closeHTTP's own backstop timeout. Abandoning first
-		// lets the parked handler return immediately (ApprovalAbandoned), so Shutdown's ordinary
-		// graceful drain finds nothing left in flight.
+		// server against it. AbandonAll runs before Close, not after: a run_query handler
+		// mid-flight can be parked in ApprovalBroker.Request waiting on a human who will never
+		// answer once the server is going away. Close's own closeHTTP calls http.Server.Shutdown,
+		// which waits for every in-flight handler to return — closing before abandoning would
+		// have that handler, and Shutdown itself, both wait on each other with nothing left to
+		// break the deadlock but closeHTTP's own backstop timeout.
 		StopFn: func(srv *dbmcp.Server) {
 			s.Approvals.AbandonExternal()
 			_ = srv.Close()
@@ -216,12 +212,11 @@ func dbMcpTokenProviderFor(home string, mint bool) dbmcp.TokenProvider {
 			}
 			return rec, plain, minted, nil
 		}
-		// A loaded (not minted) record must still have a helper mirror whose plaintext
-		// verifies against it. A missing file (never written on some older run), or a mismatch
-		// (Save succeeded then SaveHelperToken failed on a previous run, or a stale copy left
-		// over some other way), would otherwise leave every client silently 401ing forever — this
-		// app never re-derives a plaintext from a hash. Remint fresh, both files together, rather
-		// than serve a record no client can match.
+		// A loaded (not minted) record must still have a helper mirror whose plaintext verifies
+		// against it. A missing file (never written on some older run), or a mismatch (Save
+		// succeeded then SaveHelperToken failed on a previous run, or a stale copy left over some
+		// other way), would otherwise leave every client silently 401ing forever — this app never
+		// re-derives a plaintext from a hash.
 		if helperTokenMatchesRecord(helperPath, rec) {
 			return rec, plain, minted, nil
 		}
@@ -363,10 +358,9 @@ func (s *DbMcpService) execConfig() *dbmcp.ExecConfig {
 }
 
 // startIfEnabled is main.go's own boot-time call: a failure (a bind conflict) is logged, never
-// fatal — the app boots regardless.
-//
-// Unexported, reached only through StartDbMcpIfEnabled below: Wails binds every exported method of
-// a registered service, and a wire-callable Start would let a stray call bypass the settings leaf.
+// fatal — the app boots regardless. Unexported, reached only through StartDbMcpIfEnabled below:
+// Wails binds every exported method of a registered service, and a wire-callable Start would let a
+// stray call bypass the settings leaf.
 func (s *DbMcpService) startIfEnabled() {
 	s.embedded.StartIfEnabled("dbmcp", func() (bool, error) {
 		settings, err := s.Deps.Repos.Settings.GetAll()
@@ -395,9 +389,7 @@ type DbMcpSetEnabledArgs struct {
 }
 
 // SetEnabled patches the settings leaf and starts or stops the embedded instance in the same call
-// (the toggle bypasses the dialog's draft/Save flow entirely, an instant action). Turning on always
-// mints a fresh token, even if a file already exists for a previous enable — a deliberate, explicit
-// re-enable is exactly the event token rotation ties regeneration to.
+// (the toggle bypasses the dialog's draft/Save flow entirely, an instant action).
 func (s *DbMcpService) SetEnabled(args DbMcpSetEnabledArgs) (DbMcpStatus, error) {
 	merged, err := s.Deps.Repos.Settings.Set(model.SettingsPatch{
 		DbMcp: &model.DbMcpPatch{ServerEnabled: &args.Enabled},
@@ -456,8 +448,7 @@ func toWireDbMcpInstallResult(r harness.InstallResult) DbMcpInstallResult {
 }
 
 // InstallAgent never returns a Go error — MCPInstaller.Install's own contract, following
-// connections.Service.Reveal's own precedent. A no-op result (outcome notFound) when nothing is
-// running: there is nothing to register yet.
+// connections.Service.Reveal's own precedent.
 func (s *DbMcpService) InstallAgent(ctx context.Context) DbMcpInstallResult {
 	// The lock covers only the state check: the spawn below can take up to 30 s and names a fixed
 	// URL and helper path, so holding mu would block Status, the toggle and app quit behind it.

@@ -9,12 +9,10 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// UpdateStatus is the whole wire shape. TargetVersion is the one minor-stepped update on offer,
-// NewestVersion the highest published release (equal when the offer is not stepped). Neither has a
-// v prefix. It deliberately carries no URL and no error string: the
-// renderer never supplies or receives a URL (internal/appupdate's own security note), and a
-// failed poll is silence, not a surface (Check reports one). InstallLogPath is a display path only, read by the
-// in-app dialog on a failed install — never sent back as, or accepted as, a URL.
+// UpdateStatus is the whole wire shape. It deliberately carries no URL and no error string: the
+// renderer never supplies or receives a URL (internal/appupdate's own security note), and a failed
+// poll is silence, not a surface (Check reports one). InstallLogPath is a display path only, read
+// by the in-app dialog on a failed install — never sent back as, or accepted as, a URL.
 type UpdateStatus struct {
 	UpdateAvailable bool   `json:"updateAvailable"`
 	CurrentVersion  string `json:"currentVersion"`
@@ -23,10 +21,10 @@ type UpdateStatus struct {
 	InstallLogPath  string `json:"installLogPath"`
 }
 
-// UpdateService is P119's whole surface: Status (polled by the renderer), Check (the menu's
-// forced check), InstallUpdate (the dialog's Update button) and CancelInstall (its Cancel button
-// while installing) — Kira Studio's own bridge.UpdateService, identical body (Go's internal/ rule
-// keeps this a copy, not a shared type).
+// UpdateService is whole surface: Status (polled by the renderer), Check (the menu's forced check),
+// InstallUpdate (the dialog's Update button) and CancelInstall (its Cancel button while installing)
+// — Kira Studio's own bridge.UpdateService, identical body (Go's internal/ rule keeps this a
+// copy, not a shared type).
 type UpdateService struct {
 	Checker   *appupdate.Checker
 	Installer *appupdate.Installer

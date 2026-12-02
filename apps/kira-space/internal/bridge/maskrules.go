@@ -128,7 +128,7 @@ func (s *MaskRulesService) RegenerateKey(args MaskRulesRegenerateKeyArgs) error 
 	return nil
 }
 
-// Counts is the Settings glance's own backend (§7.5) — every connection id with at least one rule,
+// Counts is the Settings glance's own backend — every connection id with at least one rule,
 // mapped to its rule count.
 func (s *MaskRulesService) Counts() (map[string]int, error) {
 	return ipcerr.InternalResult(s.Deps.MaskRules.Counts())
@@ -136,8 +136,7 @@ func (s *MaskRulesService) Counts() (map[string]int, error) {
 
 // CorrelationKey returns connectionID's own correlation key, hex-encoded ("" when none is needed)
 // — the one seam that sends the raw key to the renderer, for the grid preview's own local tag
-// computation. See maskrules.Service.CorrelationKeyHex's own comment for why it exists and why it
-// is scoped this narrowly.
+// computation.
 func (s *MaskRulesService) CorrelationKey(args MaskRulesListArgs) (string, error) {
 	if args.ConnectionID == "" {
 		return "", ipcerr.Required("connectionId")

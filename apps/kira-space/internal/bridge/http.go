@@ -16,18 +16,15 @@ import (
 )
 
 // HttpService is P2's one new bound service: a single outbound HTTP request run through the
-// *existing* op scheduler the DB adapters already use (D3) — no new scheduler, no new op log,
-// no new cancel path.
+// *existing* op scheduler the DB adapters already use — no new scheduler, no new op log, no new
+// cancel path.
 type HttpService struct {
 	Deps appcore.Deps
 }
 
-// HttpSendArgs carries httpclient.Request's fields plus the op-log addressing every op needs
-// (OpID minted by the renderer, exactly as every data-plane op's already is; TabID so the
-// Operations panel can resolve a tab column for a connectionless op). CollectionID/
-// EnvironmentID are both possibly empty (a scratch tab has no collection; no environment may be
-// selected) and are used for exactly one thing: naming the scope stage 2 resolves secrets
-// against.
+// HttpSendArgs carries httpclient.Request's fields plus the op-log addressing every op needs (OpID
+// minted by the renderer, exactly as every data-plane op's already is; TabID so the Operations
+// panel can resolve a tab column for a connectionless op).
 type HttpSendArgs struct {
 	OpID          string              `json:"opId"`
 	TabID         string              `json:"tabId"`
@@ -41,26 +38,20 @@ type HttpSendArgs struct {
 	// state.ts's send() as tab.state.itemId ?? '' (the tab already knows it, http.ts:208), and used
 	// for exactly one thing, recording a response-history entry under the right scope.
 	ItemID string `json:"itemId"`
-	// Incognito is P71 §4: mirrors ItemID's optional-on-the-TS-side shape (default false on the
-	// zero value). Suppresses the response-history Record call below and rides along on the op
-	// spec so the op log skips persisting this op too (adapterhost/host.go, oplog/wire.go).
+	// Incognito is: mirrors ItemID's optional-on-the-TS-side shape (default false on the zero
+	// value).
 	Incognito bool `json:"incognito"`
 	// Options is P90 item 1: per-request overrides, every field nil for "inherit the global
 	// default". Resolved against the persisted settings below, never used as sent.
 	Options httpclient.Options `json:"options"`
 }
 
-// Send runs one HTTP request through Host.RunOp with ConnectionID: nil (proven safe —
-// both connection-dependent branches in RunOp/CancelOp already self-guard on a nil connection
-// id). ctx is Wails-injected (the method's first parameter is context.Context, bindings.go's
-// needsContext), so closing the window mid-request aborts it via CancelWindowCalls; RunOp derives
-// its own cancellable context from it, which is what the Stop button's opsCancel path (the app's
-// existing cancel mechanism, not Wails' own $CancellablePromise) cancels.
-//
-// A non-2xx response is not a Go error, so RunOp naturally logs it 'ok' — the op is the exchange,
-// and a 404 is what testing an endpoint is for. op.SetCommand carries the human-readable
-// outcome for the Operations panel: the method+URL before send, overwritten with "→ status text"
-// once the response is known.
+// Send runs one HTTP request through Host.RunOp with ConnectionID: nil (proven safe — both
+// connection-dependent branches in RunOp/CancelOp already self-guard on a nil connection id). ctx
+// is Wails-injected (the method's first parameter is context.Context, bindings.go's needsContext),
+// so closing the window mid-request aborts it via CancelWindowCalls; RunOp derives its own
+// cancellable context from it, which is what the Stop button's opsCancel path (the app's existing
+// cancel mechanism, not Wails' own $CancellablePromise) cancels.
 func (s *HttpService) Send(ctx context.Context, args HttpSendArgs) (httpclient.Response, error) {
 	if args.OpID == "" {
 		return httpclient.Response{}, ipcerr.Required("opId")
@@ -69,8 +60,8 @@ func (s *HttpService) Send(ctx context.Context, args HttpSendArgs) (httpclient.R
 		return httpclient.Response{}, ipcerr.Required("tabId")
 	}
 
-	// P90 §2.5: the globals are read once per send, from the same repo the Settings dialog writes
-	// — resolveSendOptions is the whole override rule, a per-request value wins, an absent one
+	// P90: the globals are read once per send, from the same repo the Settings dialog writes —
+	// resolveSendOptions is the whole override rule, a per-request value wins, an absent one
 	// inherits the global.
 	settings, err := s.Deps.Repos.Settings.GetAll()
 	if err != nil {
@@ -83,14 +74,13 @@ func (s *HttpService) Send(ctx context.Context, args HttpSendArgs) (httpclient.R
 
 	_, value, err := s.Deps.Router.Host().RunOp(ctx, spec,
 		func(runCtx context.Context, op *adapters.OpCtx) (any, error) {
-			// op.SetCommand is called with the *unresolved* URL, both times — op_log.
-			// command is a persisted SQLite column rendered in the Operations panel, and a
-			// {{token}} in a URL is exactly the kind of thing a user puts a credential in.
-			// Resolving secrets before this line would write a plaintext credential into
-			// kira.sqlite on every send.
+			// op.SetCommand is called with the *unresolved* URL, both times — op_log. command is
+			// a persisted SQLite column rendered in the Operations panel, and a {{token}} in a URL
+			// is exactly the kind of thing a user puts a credential in. Resolving secrets before
+			// this line would write a plaintext credential into kira.sqlite on every send.
 			op.SetCommand(fmt.Sprintf("%s %s", args.Method, args.URL))
 
-			// Stage 2 (D6): secrets enter here and go no further — resolved.URL/Headers/Body are
+			// Stage 2: secrets enter here and go no further — resolved.URL/Headers/Body are
 			// handed straight to httpclient.Send and never fed back into anything logged.
 			url, headers, body, usedSecrets, resolveErr := s.Deps.ApiVars.ResolveRequest(
 				args.URL, args.Headers, args.Body, args.CollectionID, args.EnvironmentID,
@@ -120,21 +110,18 @@ func (s *HttpService) Send(ctx context.Context, args HttpSendArgs) (httpclient.R
 			}
 			op.SetCommand(fmt.Sprintf("%s %s → %d %s", args.Method, args.URL, resp.Status, resp.StatusText))
 
-			// The rendered exchange and
-			// Redirects/FinalURL are all built from the *resolved* request or a resolved redirect
-			// chain, so every one of them carries a secret's plaintext — the exact situation
-			// already ruled on for a generated curl command (a copyable text surface), and
-			// Redirects[].URL/FinalURL have been persisted to kira.sqlite unmasked. Masked here, at
-			// the point the values are already known, rather than inventing a second reveal gate: a
-			// secret's plaintext must never reach a copyable surface ungated, nor kira.sqlite
-			// outside api_variables.secret_value.
+			// The rendered exchange and Redirects/FinalURL are all built from the *resolved*
+			// request or a resolved redirect chain, so every one of them carries a secret's
+			// plaintext — the exact situation already ruled on for a generated curl command (a
+			// copyable text surface), and Redirects[].URL/FinalURL have been persisted to
+			// kira.sqlite unmasked. Masked here, at the point the values are already known, rather
+			// than inventing a second reveal gate: a secret's plaintext must never reach a copyable
+			// surface ungated, nor kira.sqlite outside api_variables.secret_value.
 			maskSecrets(&resp, usedSecrets)
 
-			// Recorded from args, never from resolved. Best-effort: a
-			// failed insert logs and the send still returns its response — a history feature
-			// must never be the reason a user loses the answer they were waiting for.
-			// Skipped entirely for an incognito tab — nothing about this send reaches
-			// SQLite.
+			// Recorded from args, never from resolved. Best-effort: a failed insert logs and the
+			// send still returns its response — a history feature must never be the reason a user
+			// loses the answer they were waiting for.
 			if !args.Incognito {
 				if err := s.Deps.Repos.ResponseHistory.Record(model.ResponseHistoryRecord{
 					ItemID:        args.ItemID,
@@ -159,9 +146,8 @@ func (s *HttpService) Send(ctx context.Context, args HttpSendArgs) (httpclient.R
 	return resp, nil
 }
 
-// resolveSendOptions is P90's whole override rule: a per-request value wins, an absent one
-// inherits the global. Seven independent leaves, no interaction — which is exactly why this is
-// not a unit test (CLAUDE.md's bar).
+// resolveSendOptions is P90's whole override rule: a per-request value wins, an absent one inherits
+// the global.
 func resolveSendOptions(g model.ApiSettings, o httpclient.Options, incognito bool) httpclient.Options {
 	out := httpclient.Options{
 		HTTPVersion:      orGlobal(o.HTTPVersion, g.HTTPVersion),
@@ -206,8 +192,7 @@ func maskSecrets(resp *httpclient.Response, used []apivars.UsedSecret) {
 		resp.Wire.Request = replacer.Replace(resp.Wire.Request)
 		// The reasoning ("a Location header is a URL too — the most likely place for a
 		// secret-bearing query string to reappear on a redirect") applies identically here:
-		// ResponseHead renders the final hop's own header list. Leaving it unmasked let RawExchangePane.vue's "N secret values
-		// are shown as {{name}}" note claim more than the code did.
+		// ResponseHead renders the final hop's own header list.
 		resp.Wire.ResponseHead = replacer.Replace(resp.Wire.ResponseHead)
 		resp.Wire.MaskedSecrets = apivars.DistinctNames(used)
 	}
@@ -223,8 +208,7 @@ func maskSecrets(resp *httpclient.Response, used []apivars.UsedSecret) {
 // maskSendErr masks herr.Message: classifySendErr's transport-error path (err.Error() wraps the
 // dialed, i.e. resolved, URL) and resolveURL's bad-URL-parse-error path can embed the resolved URL
 // straight into the message net/http or url.Parse produced — exactly the message RunOp's own
-// err.Error() persists verbatim to op_log.error (host.go). A no-op when err is not an
-// *httpclient.Error or no secret was actually substituted.
+// err.Error() persists verbatim to op_log.error (host.go).
 func maskSendErr(err error, used []apivars.UsedSecret) {
 	var herr *httpclient.Error
 	if !errors.As(err, &herr) {

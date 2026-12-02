@@ -140,7 +140,7 @@ const (
 	UnlockConfirmationRequired = "confirmation-required"
 )
 
-// unlockReason is the OS prompt's reason (macOS prefixes it with "Kira Studio wants to").
+// unlockReason is the OS prompt's reason.
 const unlockReason = "unlock a saved variable value."
 
 // ApiUnlockArgs unlocks secret variables: Edits are all op unlock. Confirmed is honoured only where

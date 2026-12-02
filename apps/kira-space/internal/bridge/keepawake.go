@@ -25,8 +25,8 @@ type KeepAwakeService struct {
 	agentOn bool
 }
 
-// KeepAwakeStatus is the wire projection every method below returns, and ChannelKeepAwake's
-// payload — Kira Studio's own KeepAwakeStatus (internal/bridge/keepawake.go), byte-identical shape.
+// KeepAwakeStatus is the wire projection every method below returns, and ChannelKeepAwake's payload
+// — Kira Studio's own KeepAwakeStatus (internal/bridge/keepawake.go), byte-identical shape.
 type KeepAwakeStatus struct {
 	Manual    bool   `json:"manual"`
 	Supported bool   `json:"supported"`
@@ -48,7 +48,7 @@ type KeepAwakeSetManualArgs struct {
 }
 
 // SetManual flips the titlebar toggle and broadcasts the result to every window — Emit, not
-// EmitTo, since the assertion is app-wide by definition (Kira Studio's own §3.2).
+// EmitTo, since the assertion is app-wide by definition.
 func (s *KeepAwakeService) SetManual(args KeepAwakeSetManualArgs) KeepAwakeStatus {
 	st := toKeepAwakeStatus(s.Toggle.SetManual(args.Enabled))
 	s.Emit.Emit(ChannelKeepAwake, st)
@@ -56,16 +56,14 @@ func (s *KeepAwakeService) SetManual(args KeepAwakeSetManualArgs) KeepAwakeStatu
 }
 
 // KeepAwakeSystemDidWake is shell.AttachSystemWake's own trigger — release-then-reacquire while
-// held, a no-op while idle (Controller.Rearm's own guard). Kira Studio's own function of the same
-// name (internal/bridge/keepawake.go).
+// held, a no-op while idle (Controller.Rearm's own guard).
 func KeepAwakeSystemDidWake(s *KeepAwakeService) {
 	s.Toggle.Ctl.Rearm()
 }
 
 // KeepAwakeRecompute applies agent.keepAwakeWithAgents against the live session count and
-// broadcasts the status when the agent reason flips. The setting is read fresh each call: it can
-// change independently of a session starting or ending. A read failure leaves the reason as is.
-// mu spans the reads and Ctl.Set, so interleaved callers cannot apply results out of order.
+// broadcasts the status when the agent reason flips. A read failure leaves the reason as is. mu
+// spans the reads and Ctl.Set, so interleaved callers cannot apply results out of order.
 func KeepAwakeRecompute(s *KeepAwakeService) {
 	s.mu.Lock()
 	settings, err := s.Settings()

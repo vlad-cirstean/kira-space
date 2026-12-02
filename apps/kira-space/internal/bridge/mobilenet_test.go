@@ -78,8 +78,7 @@ func fakeNet(ip string) lannet.Network {
 	}
 }
 
-// TestMobileSupervisor walks the supervisor through every stop reason and back. The fake networks
-// sit on loopback so the real server binds; isLAN is widened to match.
+// TestMobileSupervisor walks the supervisor through every stop reason and back.
 func TestMobileSupervisor(t *testing.T) {
 	db, err := storage.OpenAt(t.TempDir())
 	if err != nil {

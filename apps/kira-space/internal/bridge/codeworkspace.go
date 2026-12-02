@@ -31,7 +31,7 @@ type CodeWorkspaceService struct {
 	// refcounted RepoEntry lifecycle gitsession.Registry owns.
 	Discovery *gitclient.Discovery
 	Runner    gitclient.Runner
-	// Registry is internal/codeworkspace's own per-repo session registry (§2/§12).
+	// Registry is internal/codeworkspace's own per-repo session registry.
 	Registry *codeworkspace.Registry
 	// OnReposChanged fires after a successful repo-list mutation so other windows re-read the list.
 	OnReposChanged func()
@@ -119,8 +119,8 @@ func (s *CodeWorkspaceService) ListRepos() ([]model.CodeRepo, error) {
 }
 
 // CodeRepoHeadsArgs optionally scopes RepoHeads to specific rows — an empty/omitted IDs answers
-// every imported repository. repo/state/repoHeads.ts's refsChanged trigger (P83 plan §12.3) passes
-// one id here to refresh a single repository's entry, the same batched call with a filtered arg.
+// every imported repository. repo/state/repoHeads.ts's refsChanged trigger passes one id here to
+// refresh a single repository's entry, the same batched call with a filtered arg.
 type CodeRepoHeadsArgs struct {
 	IDs []string `json:"ids,omitempty"`
 }
@@ -138,10 +138,8 @@ type CodeRepoHead struct {
 const repoHeadsConcurrency = 4
 
 // RepoHeads answers every imported repository's checked-out branch in one batched call —
-// GitPanel.vue's own repo-row label, one round trip regardless of row count rather than
-// one bound call per row. Reuses gitclient.ResolveHead (repo.go:251) unchanged; no new git-side
-// code. A row whose repository can no longer be read (removed from disk, permission denied)
-// resolves to {Head: nil, Error: …} rather than failing the whole call.
+// GitPanel.vue's own repo-row label, one round trip regardless of row count rather than one bound
+// call per row.
 func (s *CodeWorkspaceService) RepoHeads(ctx context.Context, args CodeRepoHeadsArgs) ([]CodeRepoHead, error) {
 	ctx = filesCtx(ctx)
 	repos, err := s.Deps.Repos.CodeRepos.List()
@@ -200,10 +198,8 @@ type CodeRepoWorktreeLink struct {
 }
 
 // RepoWorktreeLinks groups every imported repository by its `--git-common-dir` and answers each
-// row's anchor — GitPanel.vue's dedup filter: a row with a non-empty ParentID
-// never renders at the top level, only nested under its anchor's twisty. No args: both callers
-// (the panel's onMounted and its records watcher) refresh the whole list, the same shape ListRepos
-// already uses.
+// row's anchor — GitPanel.vue's dedup filter: a row with a non-empty ParentID never renders at
+// the top level, only nested under its anchor's twisty.
 func (s *CodeWorkspaceService) RepoWorktreeLinks(ctx context.Context) ([]CodeRepoWorktreeLink, error) {
 	ctx = filesCtx(ctx)
 	repos, err := s.Deps.Repos.CodeRepos.List()
@@ -216,10 +212,9 @@ func (s *CodeWorkspaceService) RepoWorktreeLinks(ctx context.Context) ([]CodeRep
 		return nil, ipcerr.T(ipcerr.CodeGitUnavailable, "backend.space.gitrpc.gitUnavailable.body", nil)
 	}
 
-	// CodeRepos.List() orders by (sort_order, name), which is not the total order §3's rule-2
-	// tiebreak needs (two rows can share both). Sort explicitly by (SortOrder, CreatedAt, ID) so
-	// anchor selection is deterministic regardless of the storage layer's own order (P84 plan §16
-	// OQ-3).
+	// CodeRepos.List() orders by (sort_order, name), which is not the total order rule-2 tiebreak
+	// needs (two rows can share both). Sort explicitly by (SortOrder, CreatedAt, ID) so anchor
+	// selection is deterministic regardless of the storage layer's own order ( OQ-3).
 	sort.Slice(repos, func(i, j int) bool {
 		if repos[i].SortOrder != repos[j].SortOrder {
 			return repos[i].SortOrder < repos[j].SortOrder
@@ -390,9 +385,9 @@ func (s *CodeWorkspaceService) ReorderRepos(args CodeWorkspaceReorderArgs) ([]mo
 	return ipcerr.InternalResult(list, err)
 }
 
-// RemoveRepo drops the row, its tab rows (CodeReposRepo.Remove's own transaction, §3.1) and stops
-// any session (§3.3) — the renderer closes the workspace's own switcher entry and open tabs on the
-// TS side; this is the storage/session half.
+// RemoveRepo drops the row, its tab rows (CodeReposRepo.Remove's own transaction, ) and stops any
+// session — the renderer closes the workspace's own switcher entry and open tabs on the TS side;
+// this is the storage/session half.
 func (s *CodeWorkspaceService) RemoveRepo(args CodeWorkspaceIDArgs) error {
 	if args.ID == "" {
 		return ipcerr.Required("id")
@@ -405,10 +400,9 @@ func (s *CodeWorkspaceService) RemoveRepo(args CodeWorkspaceIDArgs) error {
 	return nil
 }
 
-// ReadFile validates args.Path against the session's own root (§11) before ever touching disk —
-// every path crossing this boundary is checked for ".." traversal and symlink escape via
-// filepath.EvalSymlinks, since a repository can contain a symlink pointing anywhere on the
-// machine.
+// ReadFile validates args.Path against the session's own root before ever touching disk — every
+// path crossing this boundary is checked for ".." traversal and symlink escape via
+// filepath.EvalSymlinks, since a repository can contain a symlink pointing anywhere on the machine.
 func (s *CodeWorkspaceService) ReadFile(ctx context.Context, args CodeWorkspaceReadFileArgs) (codeworkspace.FileContent, error) {
 	ctx = filesCtx(ctx)
 	if args.ID == "" {
@@ -508,8 +502,7 @@ func (s *CodeWorkspaceService) WriteFile(ctx context.Context, args CodeWorkspace
 	return CodeWorkspaceWriteResult{Hash: hash}, nil
 }
 
-// OpenWorkspace opens args.ID's own session (§2/§12) — the registry entry CloseWorkspace pairs
-// with.
+// OpenWorkspace opens args.ID's own session — the registry entry CloseWorkspace pairs with.
 func (s *CodeWorkspaceService) OpenWorkspace(ctx context.Context, args CodeWorkspaceIDArgs) error {
 	ctx = filesCtx(ctx)
 	if args.ID == "" {
@@ -530,9 +523,9 @@ func (s *CodeWorkspaceService) CloseWorkspace(args CodeWorkspaceIDArgs) error {
 	return nil
 }
 
-// ReadDiff reads args.Path's own HEAD-vs-worktree content (C6 §5) — read-only, like ReadFile: the
-// HEAD side never touches the working tree at all, and the worktree side goes through the same
-// ReadFile classification every other read does.
+// ReadDiff reads args.Path's own HEAD-vs-worktree content — read-only, like ReadFile: the HEAD
+// side never touches the working tree at all, and the worktree side goes through the same ReadFile
+// classification every other read does.
 func (s *CodeWorkspaceService) ReadDiff(ctx context.Context, args CodeWorkspaceReadFileArgs) (codeworkspace.DiffContent, error) {
 	ctx = filesCtx(ctx)
 	if args.ID == "" {
@@ -564,7 +557,7 @@ func (s *CodeWorkspaceService) Shutdown() {
 	s.Registry.CloseAll()
 }
 
-// ---- C7 D7: the coalescing search-results push channel ----
+// ---- C7 the coalescing search-results push channel ----
 
 const (
 	searchCoalesceInterval   = 60 * time.Millisecond
@@ -624,7 +617,7 @@ func newSearchCoalescer(emit appcore.Emitter, windowKey, searchID string) *searc
 func (c *searchCoalescer) push(fm codeworkspace.FileMatches) { c.gen.Push(fm) }
 
 // finish is the terminal flush — always sent, even with nothing pending, so the panel's own
-// "Searching…" state can never strand (D7).
+// "Searching…" state can never strand.
 func (c *searchCoalescer) finish(stats *codeworkspace.SearchStats, errInfo *CodeSearchEventErr) {
 	c.gen.Finish(searchCoalescerFinal{stats: stats, errInfo: errInfo})
 }
@@ -645,13 +638,12 @@ type CodeWorkspaceSearchHandle struct {
 
 // runSearch mints a search id and starts one goroutine running codeworkspace.Search followed by the
 // coalescer's terminal flush. The pattern is already validated (a bad regex is E_BAD_REQUEST on the
-// start call, never a stream error the panel has to render twice). It returns the handle
-// immediately: a full-worktree scan takes far longer than an IPC call may.
+// start call, never a stream error the panel has to render twice).
 func runSearch(emit appcore.Emitter, sess *codeworkspace.Session, windowKey string, req codeworkspace.SearchRequest) CodeWorkspaceSearchHandle {
 	searchID := ids.NewID()
 	coalescer := newSearchCoalescer(emit, windowKey, searchID)
-	// sess.BeginSearch(), not the call's ctx: the search must outlive the bound call;
-	// CancelSearch and Session.Close are the only two ways it ends (D8).
+	// sess.BeginSearch(), not the call's ctx: the search must outlive the bound call; CancelSearch
+	// and Session.Close are the only two ways it ends.
 	searchCtx := sess.BeginSearch()
 
 	go func() {

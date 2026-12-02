@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// SchemaService is the DDL half of P18 (v1.1)'s language service: Get/Set for the schema_ddl text in
-// a connection's file.
+// SchemaService is the DDL half (v1.1)'s language service: Get/Set for the schema_ddl text in a
+// connection's file.
 type SchemaService struct {
 	Deps appcore.Deps
 }

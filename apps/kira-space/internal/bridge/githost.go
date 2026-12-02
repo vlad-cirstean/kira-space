@@ -12,13 +12,12 @@ import (
 )
 
 // GitHostService opens a change request in the OS browser, never in place: a bare `<a href>` under
-// Wails would navigate the app's own window away. The renderer never supplies or receives a raw
-// URL here: it names a change request by number, gitrpc's changeRequest URL call composes the URL
+// Wails would navigate the app's own window away. The renderer never supplies or receives a raw URL
+// here: it names a change request by number, gitrpc's changeRequest URL call composes the URL
 // server-side (gitsession.RepoEntry.ChangeRequestURL), and this service re-validates that URL
-// before Browser.OpenURL ever sees it — scheme, host and path all checked again, server-side trust
-// notwithstanding. Two validations, on both sides of the process boundary, because the boundary is
-// the thing being defended. The host check is each registered provider's own (githost.URLs), so a
-// self-hosted instance the user authenticated against is accepted, and nothing else is.
+// before Browser.OpenURL ever sees it — scheme, host and path all checked again, server-side
+// trust notwithstanding. Two validations, on both sides of the process boundary, because the
+// boundary is the thing being defended.
 type GitHostService struct {
 	Deps    appcore.Deps
 	Browser Browser

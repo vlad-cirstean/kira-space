@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// ApiDataChange names one renderer cache a mutation made stale (P112). Kind is one of the consts
-// below; ItemID is set only for savedRequest, Scope/OwnerID only for variables.
+// ApiDataChange names one renderer cache a mutation made stale. Kind is one of the consts below;
+// ItemID is set only for savedRequest, Scope/OwnerID only for variables.
 type ApiDataChange struct {
 	Kind    string              `json:"kind"`
 	ItemID  string              `json:"itemId,omitempty"`

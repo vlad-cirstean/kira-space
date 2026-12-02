@@ -142,9 +142,8 @@ func (s *CaptureService) Dismiss(_ context.Context, args CaptureWindowArgs) erro
 	return nil
 }
 
-// Confirm adds the item as a task and closes the popup. An error means no task was added: the
-// popup and its item stay, so a retry is safe. A notice means a task exists but lacks its details
-// or branch: the popup stays to show it and the item is dropped, so a repeat Confirm is refused.
+// Confirm adds the item as a task and closes the popup. An error means no task was added: the popup
+// and its item stay, so a retry is safe.
 func (s *CaptureService) Confirm(ctx context.Context, args CaptureConfirmArgs) (CaptureResult, error) {
 	if err := validateAdeItemID(args.WindowKey, "windowKey"); err != nil {
 		return CaptureResult{}, err
@@ -177,9 +176,8 @@ func (s *CaptureService) Confirm(ctx context.Context, args CaptureConfirmArgs) (
 	return res, nil
 }
 
-// add captures a task at the top of Later or of day, adds what the title cannot hold, then fetches a
-// change request's head branch onto the task as a review branch. The steps are not atomic: a
-// failed one leaves the task and returns a notice naming what it lacks.
+// add captures a task at the top of Later or of day, adds what the title cannot hold, then fetches
+// a change request's head branch onto the task as a review branch.
 func (s *CaptureService) add(ctx context.Context, e captureEntry, title string, day *string) (CaptureResult, error) {
 	title = strings.TrimSpace(title)
 	task, err := s.Tasks.CaptureTask(ctx, adewire.CaptureTaskArgs{Title: title, Day: day})

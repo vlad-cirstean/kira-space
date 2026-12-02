@@ -62,9 +62,8 @@ type dbModule struct {
 
 // wireAdapters wires the database module's backbone over the one database: the connections and API
 // config folders, variables, mask rules, the adapter router (backed by enginecache), the preconnect
-// supervisor, the connections and tree services, column review, the op log and the per-launch history
-// sweeps. It fills the module's fields of deps in place and runs after the prompt router and the
-// approval queue exist. A settings read failure is the only error.
+// supervisor, the connections and tree services, column review, the op log and the per-launch
+// history sweeps. A settings read failure is the only error.
 func (w *Wired) wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log) (*dbModule, error) {
 	repositories, db := opts.Repos, opts.DB
 	emitter := w.Emitter
@@ -144,7 +143,7 @@ func (w *Wired) wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log)
 	deps.Connections = connectionsSvc
 	deps.Tree = tree.New(repositories.Connections, repositories.Metadata, router, connectionsSvc)
 
-	// Configure pushes the budget to both caches (§4.9).
+	// Configure pushes the budget to both caches.
 	router.PushCacheConfig(settings)
 
 	// The router's in-process scheduler is the database ops' only event source.
@@ -245,9 +244,7 @@ func (w *Wired) wireEmbedded(deps appcore.Deps, installer harness.MCPInstaller, 
 }
 
 // wireDbServices builds the proof store, the embedded services and the database module's bound
-// services over the full Deps, starts the config folders and registers the teardown. It runs after
-// the script runs service exists and before the task board, which takes the proof store and the DB MCP
-// session pool.
+// services over the full Deps, starts the config folders and registers the teardown.
 func (w *Wired) wireDbServices(dbm *dbModule, opts Options) (*proof.Service, *dbmcp.SessionPool) {
 	deps, repositories, emitter := w.Deps, w.Repos, w.Emitter
 	if err := repositories.DbAudit.ReconcileRunning("app exited"); err != nil {

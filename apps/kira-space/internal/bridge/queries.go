@@ -12,8 +12,7 @@ import (
 
 // QueriesService is 1:1 with src/main/ipc/queries.ts's nine methods, each a typed-struct wrapper
 // over Deps.Repos.SavedQueries / Deps.Repos.FilterHistory with an explicit guard and an ipcerr
-// translation. Name-length validation is not repeated here — it already lives in
-// SavedQueriesRepo.insert/Update via model.ValidSavedQueryName.
+// translation.
 type QueriesService struct{ Deps appcore.Deps }
 
 // SavedQueriesChangedEvent is ChannelSavedQueriesChanged's payload: whose list changed and which
@@ -89,9 +88,8 @@ func (s *QueriesService) SaveConsole(args QueriesSaveConsoleArgs) (model.SavedQu
 	return ipcerr.InternalResult(q, err)
 }
 
-// QueriesExpect is the name and pin state the caller last read. Update refuses
-// with a conflict when the stored query no longer matches, so a second window never overwrites
-// the first unseen.
+// QueriesExpect is the name and pin state the caller last read. Update refuses with a conflict when
+// the stored query no longer matches, so a second window never overwrites the first unseen.
 type QueriesExpect struct {
 	Name   *string `json:"name,omitempty"`
 	Pinned *bool   `json:"pinned,omitempty"`

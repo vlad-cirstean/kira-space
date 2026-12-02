@@ -5,11 +5,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/appevent"
 )
 
-// ChannelAgentUsage is P239's push: a Kira-started session or run reported new limits. Payload
-// is the Snapshot. Space only, not on the phone allowlist.
+// ChannelAgentUsage is push: a Kira-started session or run reported new limits. Payload is the
+// Snapshot. Space only, not on the phone allowlist.
 const ChannelAgentUsage = "kira:agent:usage"
 
-// AgentUsageService is the renderer's read of the agent usage limits (P239).
+// AgentUsageService is the renderer's read of the agent usage limits.
 type AgentUsageService struct{ U *agentusage.Service }
 
 // Get returns the current snapshot; state "off" while agent.usageEnabled is false.

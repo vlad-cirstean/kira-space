@@ -83,7 +83,6 @@ func (g gitWired) Registry() *gitsession.Registry { return g.registry }
 
 // wireTracker constructs and starts the ade.Tracker and the harness.Hooks hub it drives, wired
 // together before any window exists so Compose never races an unset hooks func with a real launch.
-// Rows a previous process life left running are stopped by the task board's Recover.
 func wireTracker(
 	repositories *repos.Repos, registry *terminal.Registry, emitter appevent.Emitter, events *bridge.Events,
 	grace time.Duration, notifier *agentnotify.Notifier, usage *agentusage.Service, agents harness.Selector,
@@ -151,9 +150,8 @@ func liveWork(repositories *repos.Repos, registry *terminal.Registry, scriptsLiv
 	}
 }
 
-// wireAdeTask builds the v2 task board engine (P144): its own Conn, the workflow reader over
-// <home>/config/workflows, and the cached git discovery gating merge-tree checks. It recovers rows a
-// restart left running, then starts the board.
+// wireAdeTask builds the v2 task board engine: its own Conn, the workflow reader over
+// <home>/config/workflows, and the cached git discovery gating merge-tree checks.
 func wireAdeTask(
 	repositories *repos.Repos, events *bridge.Events, git gitWired, tracker *ade.Tracker, closeTerminal func(string) error,
 	closeWindow func(key string) bool, credentials *gitcred.Relay, keepAwake *bridge.KeepAwakeService,
@@ -365,8 +363,8 @@ func wireGit(repositories *repos.Repos, locator cliprobe.Locator, hosts *githost
 	}
 }
 
-// wireTermBroker arbitrates phone-attached agent terminals (P212 Part 2); a phone reaches only a
-// running TUI task session, by ADE session id.
+// wireTermBroker arbitrates phone-attached agent terminals; a phone reaches only a running TUI task
+// session, by ADE session id.
 func wireTermBroker(tracker *ade.Tracker, registry *terminal.Registry, emitter appevent.Emitter) *mobileterm.Broker {
 	return mobileterm.New(mobileterm.Deps{
 		Registry: registry,
@@ -492,9 +490,8 @@ func (w *Wired) revealNote(n agentnotify.Note) {
 	}
 }
 
-// wireRepoConfig builds the repo config store over <home>/config/repos, moves the legacy rows into files
-// once and loads the folder. The change hooks and the watch start in watchRepoConfig, once the git
-// router and the board exist.
+// wireRepoConfig builds the repo config store over <home>/config/repos, moves the legacy rows into
+// files once and loads the folder.
 func wireRepoConfig(repositories *repos.Repos, hosts *githost.Registry) *repocfg.Store {
 	var ids []string
 	if hosts != nil {

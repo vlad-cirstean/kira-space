@@ -6,9 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// GrpcHistoryService is ResponseHistoryService's own gRPC sibling (P11 D11) — same shape, same
-// "no op-log row, a single indexed local read or single-row write" reasoning. Recording itself is
-// not here at all — it is bridge/grpc.go's own recordGrpcHistory call inside Call's RunOp closure.
+// GrpcHistoryService is ResponseHistoryService's own gRPC sibling — same shape, same "no op-log
+// row, a single indexed local read or single-row write" reasoning.
 type GrpcHistoryService struct{ Deps appcore.Deps }
 
 type GrpcHistoryScopeArgs struct {
@@ -52,7 +51,7 @@ type GrpcHistoryAdoptResult struct {
 	Adopted int `json:"adopted"`
 }
 
-// Adopt mirrors ResponseHistoryService's own D14: a scratch tab's entries move onto a newly-saved
+// Adopt mirrors ResponseHistoryService's own a scratch tab's entries move onto a newly-saved
 // request's id.
 func (s *GrpcHistoryService) Adopt(args GrpcHistoryAdoptArgs) (GrpcHistoryAdoptResult, error) {
 	if args.TabID == "" || args.ItemID == "" {

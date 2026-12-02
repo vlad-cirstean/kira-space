@@ -9,7 +9,7 @@ import (
 )
 
 // AgentSessionWire is terminal.AgentSession's own wire projection — AgentSessionsEvent's own list
-// element. Byte-identical shape to Kira Studio's own deleted precedent (P127, d20bc970^).
+// element.
 type AgentSessionWire struct {
 	TerminalID string `json:"terminalId"`
 	Cwd        string `json:"cwd"`
@@ -30,9 +30,9 @@ func toWireAgentSessions(sessions []terminal.AgentSession) []AgentSessionWire {
 	return out
 }
 
-// AgentSessions is the boot-time hydrate for the P127 agent-activity store (§1.1) — a window
-// opened after every currently-live session already started needs a snapshot, since
-// ChannelAgentSessions only fires on change.
+// AgentSessions is the boot-time hydrate for the agent-activity store — a window opened after
+// every currently-live session already started needs a snapshot, since ChannelAgentSessions only
+// fires on change.
 func (s *TerminalService) AgentSessions() AgentSessionsEvent {
 	return AgentSessionsEvent{Sessions: toWireAgentSessions(s.Registry.AgentSessions())}
 }

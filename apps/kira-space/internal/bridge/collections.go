@@ -21,23 +21,16 @@ import (
 )
 
 // CollectionsService is the QueriesService shape (a typed-struct wrapper per method, with an
-// explicit guard and an ipcerr translation). Reads go to Deps.Repos.Collections; every write is an
-// edit of a collection file through Files, which projects the file back into the rows and pushes the
-// change event itself. Import and Export are the two file methods.
-//
-// **Go reads and writes the file.** CHUNK_THRESHOLD is 512 KiB with a serial fetch per chunk and
-// an outright refusal above a 64 MiB assembled body, so a 10-50 MB collection through the
-// renderer would be 20-100 serial round trips and, above the ceiling, an unattributable
-// "assembled body too large". The renderer's whole involvement is a path string from
-// FilesService.ChooseOpen/ChooseSave — the identical shape established for a request body's file.
-//
-// **No op-log row and no new op kind.** The ring-and-Stop machinery ARCHITECTURE.md's ~150 ms
-// invariant refers to is ViewChrome + useRunState(tabId), which is per tab; an import initiated
-// from the left panel has no tab, so joining the op log would buy an Operations-panel row and
-// nothing the user is looking at. Cancelling a single all-or-nothing local transaction has no
-// useful semantics either. The panel's own header action carries a spinner instead, and Wails
-// handles each bound call in its own goroutine, so a long import blocks that call and
-// nothing else.
+// explicit guard and an ipcerr translation). **Go reads and writes the file.** CHUNK_THRESHOLD is
+// 512 KiB with a serial fetch per chunk and an outright refusal above a 64 MiB assembled body, so a
+// 10-50 MB collection through the renderer would be 20-100 serial round trips and, above the
+// ceiling, an unattributable "assembled body too large". **No op-log row and no new op kind.** The
+// ring-and-Stop machinery ARCHITECTURE.md's ~150 ms invariant refers to is ViewChrome +
+// useRunState(tabId), which is per tab; an import initiated from the left panel has no tab, so
+// joining the op log would buy an Operations-panel row and nothing the user is looking at.
+// Cancelling a single all-or-nothing local transaction has no useful semantics either. The panel's
+// own header action carries a spinner instead, and Wails handles each bound call in its own
+// goroutine, so a long import blocks that call and nothing else.
 type CollectionsService struct {
 	Deps  appcore.Deps
 	Files *apifiles.Store
@@ -90,7 +83,7 @@ func (s *CollectionsService) GetRequest(args CollectionsItemArgs) (model.SavedRe
 	return readErr(s.Deps.Repos.Collections.GetRequest(args.ItemID))
 }
 
-// GetGrpcRequest is GetRequest's own gRPC sibling (P11 D12).
+// GetGrpcRequest is GetRequest's own gRPC sibling.
 func (s *CollectionsService) GetGrpcRequest(args CollectionsItemArgs) (model.SavedGrpcRequest, error) {
 	if args.ItemID == "" {
 		return model.SavedGrpcRequest{}, ipcerr.Required("itemId")
@@ -154,7 +147,7 @@ func saveItemErr(err error) error {
 	return apiFilesErr(err)
 }
 
-// SaveGrpcRequest is SaveRequest's own gRPC sibling (P11 D12).
+// SaveGrpcRequest is SaveRequest's own gRPC sibling.
 func (s *CollectionsService) SaveGrpcRequest(args CollectionsSaveGrpcRequestArgs) (ItemSummary, error) {
 	if args.ItemID == "" {
 		return ItemSummary{}, ipcerr.Required("itemId")
@@ -240,8 +233,8 @@ type CollectionsCreateGrpcItemArgs struct {
 	Request      *model.SavedGrpcRequest `json:"request"`
 }
 
-// CreateGrpcItem is CreateItem's own gRPC sibling (P11 D12) — always a request, never a folder (a
-// gRPC request has no folder distinction of its own).
+// CreateGrpcItem is CreateItem's own gRPC sibling — always a request, never a folder (a gRPC
+// request has no folder distinction of its own).
 func (s *CollectionsService) CreateGrpcItem(args CollectionsCreateGrpcItemArgs) (ItemSummary, error) {
 	if args.CollectionID == "" {
 		return ItemSummary{}, ipcerr.Required("collectionId")
@@ -320,9 +313,8 @@ type CollectionsMoveItemsArgs struct {
 	BeforeID     *string  `json:"beforeId"`
 }
 
-// MoveItems moves requests and folders, each with its subtree, under parentId (null is the collection
-// root) of collectionId, before beforeId or last when null. It answers with each moved row id and the
-// row id it has now: a move into another collection file makes new rows.
+// MoveItems moves requests and folders, each with its subtree, under parentId (null is the
+// collection root) of collectionId, before beforeId or last when null.
 func (s *CollectionsService) MoveItems(args CollectionsMoveItemsArgs) (map[string]string, error) {
 	if len(args.ItemIDs) == 0 {
 		return nil, ipcerr.Required("itemIds")
@@ -381,8 +373,7 @@ func apiFilesErr(err error) error {
 }
 
 // ImportWarning is one counted class of "the app quietly did something other than what the file
-// said" (D12). Counted rather than listed per-item: the point is that the user learns it at import
-// time rather than from a confusing 401 or an E_BAD_REQUEST minutes later.
+// said".
 type ImportWarning struct {
 	Kind   string `json:"kind"`
 	Count  int    `json:"count"`
@@ -400,7 +391,7 @@ type ImportReport struct {
 	Warnings     []ImportWarning `json:"warnings"`
 }
 
-// importWarningKinds is D12's order: warnings are reported in this order.
+// importWarningKinds is order: warnings are reported in this order.
 var importWarningKinds = []string{
 	postman.WarnScriptsInert, postman.WarnAuthInert, postman.WarnVariablesInert, postman.WarnVariablesImported,
 	postman.WarnEmptyValues, postman.WarnDisabledVariables, postman.WarnUnnamedVariables,
@@ -408,8 +399,8 @@ var importWarningKinds = []string{
 	postman.WarnInlineFileContent, postman.WarnDisabledBody, postman.WarnMissingRequest, postman.WarnMalformedItem,
 }
 
-// importWarningDetail is D12's table: one sentence per warning kind. The messages live here rather
-// than in internal/postman because they are UI text — that package only knows what it did.
+// importWarningDetail is table: one sentence per warning kind. The messages live here rather than
+// in internal/postman because they are UI text — that package only knows what it did.
 func importWarningDetail(kind string, n int) string {
 	c := strconv.Itoa(n)
 	switch kind {
@@ -476,8 +467,7 @@ type ImportResult struct {
 }
 
 // Import parses each file and writes it: a collection as rows in one transaction, an environment as
-// one environment row. Files are independent — a failed one is reported in its own entry and the
-// rest still import. Only paths cross the bridge, never file bytes (F16).
+// one environment row. Only paths cross the bridge, never file bytes.
 func (s *CollectionsService) Import(args CollectionsImportArgs) (ImportResult, error) {
 	if len(args.Paths) == 0 {
 		return ImportResult{}, ipcerr.Required("paths")
@@ -523,7 +513,7 @@ func importErrorMessage(err error) string {
 }
 
 // importedFile is what one importFile call wrote. treeCommitted stays true when a collection
-// committed and a later step failed, so other windows still see the partial state (P112).
+// committed and a later step failed, so other windows still see the partial state.
 type importedFile struct {
 	collection    *ImportReport
 	environment   *EnvironmentImportReport
@@ -540,8 +530,8 @@ func (s *CollectionsService) importFile(path string) (importedFile, error) {
 
 	parsed, err := postman.ParseFile(f)
 	if err != nil {
-		// A refusal here is about the file's own content (D10's version gate, or JSON that is not
-		// a Postman export at all), which is the user's to fix — not an internal failure.
+		// A refusal here is about the file's own content (version gate, or JSON that is not a
+		// Postman export at all), which is the user's to fix — not an internal failure.
 		return importedFile{}, ipcerr.BadRequest(err.Error())
 	}
 	if parsed.Environment != nil {
@@ -628,9 +618,6 @@ type CollectionsExportArgs struct {
 
 // writeExportFile streams to an atomic fileservice write next to the target and renames it over the
 // target only once write has fully succeeded, so a failed re-export never destroys a good file.
-//
-// A symlinked target is written through, so the link survives. An existing target keeps its mode; a
-// fresh one is private (0600).
 func writeExportFile(path string, write func(io.Writer) error) error {
 	p, err := fileservice.Host().Create(path, fileservice.WriteOptions{Perm: 0o600, KeepPerm: true})
 	if err != nil {
@@ -659,16 +646,9 @@ type ExportReport struct {
 	SkippedGrpc int `json:"skippedGrpc"`
 }
 
-// Export writes the collection at path as Collection v2.1 JSON. The file is written whole rather
-// than streamed: a collection is rows in a local table and the writer needs the tree in memory to
-// rebuild the nested arrays anyway.
-//
-// This used to os.Create(args.Path) directly — truncate-or-create — and
-// stream postman.Write straight into it, so a marshal error, a full disk, or the process dying
-// mid-write left the destination empty or half-written with no cleanup, silently destroying
-// whatever was there before (a re-export is exactly the kind of save people make over last week's
-// file). Now writeExportFile writes a temp file and renames it onto the destination — the
-// destination is only ever replaced by a complete, fully-flushed file.
+// Export writes the collection at path as Collection v2.1 JSON. Now writeExportFile writes a temp
+// file and renames it onto the destination — the destination is only ever replaced by a complete,
+// fully-flushed file.
 func (s *CollectionsService) Export(args CollectionsExportArgs) (ExportReport, error) {
 	if args.CollectionID == "" {
 		return ExportReport{}, ipcerr.Required("collectionId")

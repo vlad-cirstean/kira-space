@@ -18,12 +18,10 @@ import (
 )
 
 // TestMaskGrpcError_MasksMessageAndPartial is the unit-level assertion, mirroring
-// bridge/http_test.go's TestMaskSendErr_MasksMessageForTransportAndBadURLErrors: a *grpcclient.Error's own
-// Message — and, for a partial stream result, its StatusMessage/Header/Trailer values — must be
-// masked back to {{name}} form before mapGrpcError ever turns it into ipcerr.Error.Details, a
-// copyable surface. The full persistence-round-trip case (through a real migrated SQLite
-// database, mirroring TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting) is
-// grpc_history_test.go, once api_grpc_history exists to persist into.
+// bridge/http_test.go's TestMaskSendErr_MasksMessageForTransportAndBadURLErrors: a
+// *grpcclient.Error's own Message — and, for a partial stream result, its
+// StatusMessage/Header/Trailer values — must be masked back to {{name}} form before mapGrpcError
+// ever turns it into ipcerr.Error.Details, a copyable surface.
 func TestMaskGrpcError_MasksMessageAndPartial(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	const masked = "{{apiToken}}"
@@ -64,13 +62,12 @@ func TestMaskGrpcError_NoOpWithNothingUsed(t *testing.T) {
 	}
 }
 
-// TestMaskGrpcResult_MasksStatusMessageAndMetadata is maskGrpcError's own success-path sibling:
-// a *successful* call's
-// StatusMessage/Header/Trailer must be masked exactly as an error's own fields are — this test
-// fails against the pre-fix code, which called no masker at all on the success path, so a
-// substituted secret echoed back by the server (a gateway reflecting a header, a status message
-// quoting the credential it rejected on an otherwise-OK transport) reached both the renderer and
-// api_grpc_history.snapshot_json unmasked.
+// TestMaskGrpcResult_MasksStatusMessageAndMetadata is maskGrpcError's own success-path sibling: a
+// *successful* call's StatusMessage/Header/Trailer must be masked exactly as an error's own fields
+// are — this test fails against the pre-fix code, which called no masker at all on the success
+// path, so a substituted secret echoed back by the server (a gateway reflecting a header, a status
+// message quoting the credential it rejected on an otherwise-OK transport) reached both the
+// renderer and api_grpc_history.snapshot_json unmasked.
 func TestMaskGrpcResult_MasksStatusMessageAndMetadata(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	const masked = "{{apiToken}}"
@@ -137,8 +134,6 @@ func TestGrpcHasAnyReference(t *testing.T) {
 // newGrpcServiceForTest opens a real (tmpfile-backed) SQLite database through the real migrations
 // and wires a *GrpcService against it — mirrors apivars/resolve_test.go's own newResolveService
 // and bridge/http_test.go's own newRepos-backed setup.
-//
-// seedProbes writes a "Probes" collection file whose variables are the given secrets and returns its ID.
 func newGrpcServiceForTest(t *testing.T) (svc *GrpcService, db *storage.DB, seedProbes func(secretVars map[string]string) string) {
 	t.Helper()
 	t.Setenv("KIRA_INSECURE_SECRETS", "1")
@@ -229,7 +224,7 @@ func TestRecordGrpcHistory_NeverPersistsResolvedSecrets(t *testing.T) {
 	}
 
 	// The round trip survives Get too — what a viewer of this history entry actually sees later,
-	// not just what was written (mirrors P10 D14's own check via response_history's Get).
+	// not just what was written (mirrors own check via response_history's Get).
 	snap, err := svc.Deps.Repos.GrpcHistory.Get(entries[0].ID)
 	if err != nil {
 		t.Fatalf("Get: %v", err)
@@ -280,8 +275,8 @@ func TestResolveGrpcCallSource_ResolvesTargetAndMetadataInProtoDescriptorMode(t 
 	}
 }
 
-// usedRendered is this file's own small lookup over []apivars.UsedSecret (P17 D9) — a test still
-// wants "what did this name render to", without caring about entry order.
+// usedRendered is this file's own small lookup over []apivars.UsedSecret — a test still wants
+// "what did this name render to", without caring about entry order.
 func usedRendered(used []apivars.UsedSecret, name string) string {
 	for _, u := range used {
 		if u.Name == name {
@@ -420,17 +415,16 @@ func (r *raceCheckEmitter) EmitTo(windowKey string, name string, data any) {
 }
 func (r *raceCheckEmitter) EmitFocused(name string, data any) {}
 
-// TestRunServerStream_RecordsHistoryBeforeEmittingTerminalEvent: a server-streaming call's
-// renderer is woken by runServerStream's own terminal event, not by Call's return value the way a
-// unary call's renderer is — so if the row is
-// recorded only after that event goes out (the old code: Call's own recordGrpcHistory ran only
-// after runServerStream had already returned), a History pane already open for this tab can
-// immediately re-list in reaction to the event and be answered before the insert lands, dropping
-// the just-finished call from the list until some unrelated later refresh. This swaps in a fake
-// serverStreamFn (no real network round trip needed — the ordering bug is entirely on the Go side)
-// and an emitter that checks, synchronously and at the moment the terminal event fires, whether
-// the row already exists. It fails against the pre-fix ordering and passes once recordGrpcHistory
-// runs before coalescer.finish inside runServerStream itself.
+// TestRunServerStream_RecordsHistoryBeforeEmittingTerminalEvent: a server-streaming call's renderer
+// is woken by runServerStream's own terminal event, not by Call's return value the way a unary
+// call's renderer is — so if the row is recorded only after that event goes out (the old code:
+// Call's own recordGrpcHistory ran only after runServerStream had already returned), a History pane
+// already open for this tab can immediately re-list in reaction to the event and be answered before
+// the insert lands, dropping the just-finished call from the list until some unrelated later
+// refresh. This swaps in a fake serverStreamFn (no real network round trip needed — the ordering
+// bug is entirely on the Go side) and an emitter that checks, synchronously and at the moment the
+// terminal event fires, whether the row already exists. It fails against the pre-fix ordering and
+// passes once recordGrpcHistory runs before coalescer.finish inside runServerStream itself.
 func TestRunServerStream_RecordsHistoryBeforeEmittingTerminalEvent(t *testing.T) {
 	svc, _, _ := newGrpcServiceForTest(t)
 

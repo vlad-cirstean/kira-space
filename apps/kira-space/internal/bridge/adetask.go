@@ -34,7 +34,7 @@ const (
 	adeMaxPathBytes    = 4096
 )
 
-// AdeTaskService is the v2 ADE task surface (P144): board snapshot, task/plan/backlog writes and
+// AdeTaskService is the v2 ADE task surface: board snapshot, task/plan/backlog writes and
 // workflow/repo reads. Run, session and workflow-edit methods land with later waves.
 type AdeTaskService struct {
 	Engine *ade.TaskBoard
@@ -716,7 +716,7 @@ func (s *AdeTaskService) SetQueuedAfter(ctx context.Context, args adewire.SetQue
 	return adeTaskError(s.Engine.SetQueuedAfter(ctx, args))
 }
 
-// --- workflow files and repo config (P145) -------------------------------------------------------
+// --- workflow files and repo config -------------------------------------------------------
 
 func validateAdeYaml(src string) error {
 	if len(src) > adeMaxYamlBytes {
@@ -1002,7 +1002,8 @@ func (s *AdeTaskService) TaskProofs(ctx context.Context, args adewire.TaskArgs) 
 	return adewire.TaskProofsResult{Proofs: rows}, adeTaskError(err)
 }
 
-// DbAudit lists the Kira Studio calls and approvals of a task's agent sessions, newest first. Archived tasks work too.
+// DbAudit lists the Kira Studio calls and approvals of a task's agent sessions, newest first.
+// Archived tasks work too.
 func (s *AdeTaskService) DbAudit(ctx context.Context, args adewire.TaskArgs) (adewire.DbAuditResult, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {

@@ -20,17 +20,14 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 )
 
-// TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting is the security assertion
-// — not a CRUD round trip — the same posture the masking commit took for header/body masking
-// (tests/ui/http-raw.spec.ts's "N secret values are shown as {{name}}" case).
-//
-// Response.Redirects[].URL and Response.FinalURL — resolved URLs — have been persisted to
-// kira.sqlite unmasked. This
-// proves the fix at the exact point it runs (maskSecrets), then proves it end to end through the
-// real path a live send takes: mask, then Record, then read the raw snapshot_json column back out
-// of a real, migrated SQLite database — the secret's plaintext must appear in neither, the same
-// way TestResponseHistoryRecordStripsWireBeforePersisting (response_history_test.go) proves Wire
-// never reaches the column at all.
+// TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting is the security assertion — not a CRUD
+// round trip — the same posture the masking commit took for header/body masking
+// (tests/ui/http-raw.spec.ts's "N secret values are shown as {{name}}" case). This proves the fix
+// at the exact point it runs (maskSecrets), then proves it end to end through the real path a live
+// send takes: mask, then Record, then read the raw snapshot_json column back out of a real,
+// migrated SQLite database — the secret's plaintext must appear in neither, the same way
+// TestResponseHistoryRecordStripsWireBeforePersisting (response_history_test.go) proves Wire never
+// reaches the column at all.
 func TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	const masked = "{{apiKey}}"
@@ -105,11 +102,9 @@ func TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting(t *testing.T) {
 	assertMasked(t, "decoded FinalURL", snap.Response.FinalURL)
 }
 
-// TestMaskSecrets_MasksResponseHeadAndHeaders: maskSecrets masked the redirect chain
-// but never resp.Wire.ResponseHead or resp.Headers — the exact response half RawExchangePane.vue
-// renders and ResponseHistoryRepo.Record persists, under a UI note claiming the whole exchange is
-// masked. The reasoning ("a Location header is a URL too")
-// applies identically to a response header.
+// TestMaskSecrets_MasksResponseHeadAndHeaders: maskSecrets masked the redirect chain but never
+// resp.Wire.ResponseHead or resp.Headers — the exact response half RawExchangePane.vue renders
+// and ResponseHistoryRepo.Record persists, under a UI note claiming the whole exchange is masked.
 func TestMaskSecrets_MasksResponseHeadAndHeaders(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	const masked = "{{apiKey}}"
@@ -271,9 +266,9 @@ func TestHttpSendFailure_OpLogErrorNeverContainsSecret(t *testing.T) {
 	}
 }
 
-// TestMaskSecrets_MasksURLEncodedBodyDespiteQueryEscape: apivars.Replacer used to build
-// its strings.Replacer over each secret's own *plaintext*, but a urlencoded body's rendered wire
-// text (resp.Wire.Request) is the *url.QueryEscape'd* form buildURLEncoded/encodeURLEncodedFields
+// TestMaskSecrets_MasksURLEncodedBodyDespiteQueryEscape: apivars.Replacer used to build its
+// strings.Replacer over each secret's own *plaintext*, but a urlencoded body's rendered wire text
+// (resp.Wire.Request) is the *url.QueryEscape'd* form buildURLEncoded/encodeURLEncodedFields
 // produced — url.QueryEscape rewrites space, '+', '@' (among others), so a secret value
 // containing any of them survived masking in cleartext, right next to the pane's own "N secret
 // values shown as {{name}}" claim. Driven through a real httpclient.Send (a real httptest server),
@@ -387,14 +382,12 @@ func TestMaskSecrets_MasksPathEscapedSecret(t *testing.T) {
 	assertMasked(t, "Wire.Request", resp.Wire.Request)
 }
 
-// TestMaskSecrets_MasksPipedSecretsBase64Form is the worked example: a secret piped
-// through `{{token | base64}}` never puts its plaintext on the wire at all — `UsedSecret.Rendered`
-// is the base64 form apivars.Resolver wrote — so the masking replacer must be built over
-// *that* rendered text, not the secret's plaintext (which would never match anything and leave
-// the base64-encoded credential sitting in every copyable surface, right next to the pane's own
-// "N secret values shown as {{name}}" claim). Every surface maskSecrets exists to cover is
-// exercised, mirroring TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting's own
-// surface list.
+// TestMaskSecrets_MasksPipedSecretsBase64Form is the worked example: a secret piped through
+// `{{token | base64}}` never puts its plaintext on the wire at all — `UsedSecret.Rendered` is the
+// base64 form apivars.Resolver wrote — so the masking replacer must be built over *that* rendered
+// text, not the secret's plaintext (which would never match anything and leave the base64-encoded
+// credential sitting in every copyable surface, right next to the pane's own "N secret values shown
+// as {{name}}" claim).
 func TestMaskSecrets_MasksPipedSecretsBase64Form(t *testing.T) {
 	const plaintext = "sk_live_super_secret_token"
 	rendered := base64.StdEncoding.EncodeToString([]byte(plaintext))
@@ -460,7 +453,7 @@ func TestMaskSecrets_MasksBothPlainAndPipedFormsOfOneSecret(t *testing.T) {
 	if !strings.Contains(resp.Wire.Request, "{{token | base64}}") {
 		t.Errorf("Wire.Request = %q, want the piped form masked to {{token | base64}}", resp.Wire.Request)
 	}
-	// D9(e): two spellings of one secret still count as one secret.
+	// (e): two spellings of one secret still count as one secret.
 	if resp.Wire.MaskedSecrets != 1 {
 		t.Errorf("Wire.MaskedSecrets = %d, want 1 (distinct names, not distinct entries)", resp.Wire.MaskedSecrets)
 	}

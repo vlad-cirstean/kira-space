@@ -7,13 +7,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/metrics"
 )
 
-// ChannelCodeSearch is the push channel — a repository-wide search's coalesced file
-// groups, delivered with EmitTo (one window only). Byte-identical to Kira Studio's
-// own channel of the same name, hoisted to repo-root internal/appevent and re-exported here so no
-// call site in this package has to change.
+// ChannelCodeSearch is the push channel — a repository-wide search's coalesced file groups,
+// delivered with EmitTo (one window only).
 const ChannelCodeSearch = appevent.ChannelCodeSearch
 
-// ChannelMobilePairing, ChannelMobileDevices and ChannelMobileStatus are P212's three desktop-only
+// ChannelMobilePairing, ChannelMobileDevices and ChannelMobileStatus are three desktop-only
 // channels: the phone pairing prompt's queue snapshot, the paired phones list and the server state.
 // None is on the mobileweb event allowlist.
 const (
@@ -30,8 +28,8 @@ const (
 // window) — Kira Studio's channel of the same name.
 const ChannelCustomScriptsChanged = "kira:customScripts:changed"
 
-// ChannelGitCredential is P178's credential relay snapshot (every pending prompt a socket client
-// or the ADE board raised), broadcast to every window.
+// ChannelGitCredential is credential relay snapshot (every pending prompt a socket client or the
+// ADE board raised), broadcast to every window.
 const ChannelGitCredential = "kira:git:credential"
 
 // ChannelSettingsChanged/ChannelLayoutChanged are SettingsService.Set/LayoutService.Set's own
@@ -56,22 +54,20 @@ const (
 	ChannelWindowsChanged = "kira:windows:changed"
 )
 
-// ChannelTerminal is the embedded terminal's own push channel — Kira Studio's own
-// ChannelTerminal (internal/bridge/terminal.go's own coalescer), EmitTo'd to the one window that
-// opened it.
+// ChannelTerminal is the embedded terminal's own push channel — Kira Studio's own ChannelTerminal
+// (internal/bridge/terminal.go's own coalescer), EmitTo'd to the one window that opened it.
 const ChannelTerminal = appevent.ChannelTerminal
 
-// ChannelAgentSessions/ChannelAgentEvent are P127's own two channels, re-exported here — the
-// same "re-export so no call site outside the hoist has to change" precedent every other constant
-// above follows.
+// ChannelAgentSessions/ChannelAgentEvent are own two channels, re-exported here — the same
+// "re-export so no call site outside the hoist has to change" precedent every other constant above
+// follows.
 const (
 	ChannelAgentSessions = appevent.ChannelAgentSessions
 	ChannelAgentEvent    = appevent.ChannelAgentEvent
 )
 
-// ChannelAgentRevealTerminal and ChannelAgentRevealTask are P238's notification-click pushes
-// (EmitTo, one window): show that terminal tab, or that ADE task. Space only, not on the phone
-// allowlist.
+// ChannelAgentRevealTerminal and ChannelAgentRevealTask are notification-click pushes (EmitTo, one
+// window): show that terminal tab, or that ADE task. Space only, not on the phone allowlist.
 const (
 	ChannelAgentRevealTerminal = "kira:agent:revealTerminal"
 	ChannelAgentRevealTask     = "kira:agent:revealTask"
@@ -79,8 +75,8 @@ const (
 	ChannelAgentRevealScriptRun = "kira:agent:revealScriptRun"
 )
 
-// The five below are P116's own window-chrome-parity channels (G1-G5/G7) — Kira Studio's own
-// channels of the same name, hoisted to repo-root internal/appevent.
+// The five below are own window-chrome-parity channels — Kira Studio's own channels of the same
+// name, hoisted to repo-root internal/appevent.
 const (
 	ChannelOpenSettings       = appevent.ChannelOpenSettings
 	ChannelCheckForUpdates    = appevent.ChannelCheckForUpdates
@@ -103,8 +99,7 @@ const (
 	ChannelApiEnvironments = "kira:menu:apiEnvironments"
 )
 
-// P132 Part 2's op log channels, hoisted to internal/appevent (shared with Kira Studio's own
-// bridge).
+// op log channels, hoisted to internal/appevent.
 const (
 	ChannelToggleOperationsPanel = appevent.ChannelToggleOperationsPanel
 	ChannelOpUpdate              = appevent.ChannelOpUpdate
@@ -113,9 +108,7 @@ const (
 
 // Events is the Go->renderer push wrapper every bridge service that emits goes through — Kira
 // Studio's own bridge.Events (internal/bridge/events.go), trimmed: this app has no
-// Connections/Oplog/DbMcp producers to Attach. Signal/SignalTo/Broadcast come entirely from the
-// embedded *appevent.Events core; emit is kept alongside it for AttachMetrics below, the one
-// raw-Emit producer this app has.
+// Connections/Oplog/DbMcp producers to Attach.
 type Events struct {
 	*appevent.Events
 	emit appevent.Emitter

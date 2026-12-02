@@ -104,9 +104,7 @@ type FolderImportResult struct {
 	Imported []string `json:"imported"`
 }
 
-// StepResult is one result a step may report through finish_step. Next is RouteNext, RouteEnd,
-// RouteStop or a step id of the workflow; Loop says the route goes back to the step or an earlier one
-// (a return, counted against the step's MaxReturns).
+// StepResult is one result a step may report through finish_step.
 type StepResult struct {
 	ID          string `json:"id"`
 	OK          bool   `json:"ok"`
@@ -135,7 +133,8 @@ type WorkflowStep struct {
 	Timeout      string   `json:"timeout"`
 	Prompt       string   `json:"prompt"` // agent prompt; manual: first session message
 	AllowedTools []string `json:"allowedTools"`
-	// DbMcp gives the step's agent sessions the Kira Studio tools, for that session only (agent, review, manual session).
+	// DbMcp gives the step's agent sessions the Kira Studio tools, for that session only (agent,
+	// review, manual session).
 	DbMcp bool `json:"dbMcp"`
 	// SmartScript runs the named smart script instead of Prompt; Params are its values per param name.
 	SmartScript string              `json:"smartScript"`
@@ -566,13 +565,8 @@ type BranchPeer struct {
 	Attached bool   `json:"attached"`
 }
 
-// Handover is the text one stage leaves for the next. A draft (State 'draft', ToStepID empty) is open until
-// the task moves; a handed row is one stage move. Step names are snapshots; a step id of 'done' is past
-// the last step. Source is 'agent' (a session's handover call), 'run' (a finished run's summary), 'user',
-// 'orchestrator' (a child's brief: FromStepName is the parent's title), 'pass' (the start of an orchestrator
-// pass) or 'child' (a finished child's handover mirrored into its orchestrator's chain, State 'note',
-// FromTaskID and FromTaskTitle name the child).
-// State 'note' is a user note: Source 'user', FromStep* the stage it was written in, ToStep* empty.
+// Handover is the text one stage leaves for the next. A draft (State 'draft', ToStepID empty) is
+// open until the task moves; a handed row is one stage move.
 type Handover struct {
 	ID           string `json:"id"`
 	TaskID       string `json:"taskId"`
@@ -706,10 +700,9 @@ type TaskStatusDef struct {
 	Color string `json:"color"`
 }
 
-// StatusDefaults names the status of each automatic change; an empty field keeps the current status.
-// New is required: it is the status of a new task and of a task back at its first step with nothing run.
-// Step applies when a step starts that sets no status, Review when a review step without one starts,
-// Finished when the workflow finishes.
+// StatusDefaults names the status of each automatic change; an empty field keeps the current
+// status. Step applies when a step starts that sets no status, Review when a review step without
+// one starts, Finished when the workflow finishes.
 type StatusDefaults struct {
 	New      string `json:"new"`
 	Step     string `json:"step"`
@@ -983,9 +976,8 @@ type TaskPatch struct {
 	StatusID *string `json:"statusId"`
 }
 
-// SaveStatusesArgs rewrites the status set in order and the defaults. A status with an empty ID is new.
-// Reassign maps every removed status id to the id its tasks move to; a defaults field naming a removed
-// status moves there too.
+// SaveStatusesArgs rewrites the status set in order and the defaults. A status with an empty ID is
+// new.
 type SaveStatusesArgs struct {
 	Statuses []TaskStatusDef   `json:"statuses"`
 	Defaults StatusDefaults    `json:"defaults"`
@@ -1182,12 +1174,12 @@ type WindowKeyArgs struct {
 	WindowKey string `json:"windowKey"`
 }
 
-// TaskFilesWindowTarget is the task a Files window shows (P704).
+// TaskFilesWindowTarget is the task a Files window shows.
 type TaskFilesWindowTarget struct {
 	TaskID string `json:"taskId"`
 }
 
-// ReviewWindowTarget is what a review window reviews (P150).
+// ReviewWindowTarget is what a review window reviews.
 type ReviewWindowTarget struct {
 	TaskID     string `json:"taskId"`
 	BranchID   string `json:"branchId"`
@@ -1201,10 +1193,8 @@ type ReviewWindowTarget struct {
 	ChangeRequest int `json:"changeRequest"`
 }
 
-// ReviewWorking is the uncommitted work of a branch's worktree against its HEAD (P384). Worktree
-// is "" when the branch has none, with no Files. Head is "" for an unborn HEAD. Reviews holds each
-// file's uncommitted review status by path (P418); Promoted lists paths whose uncommitted review
-// moved onto a commit during this call.
+// ReviewWorking is the uncommitted work of a branch's worktree against its HEAD. Worktree is ""
+// when the branch has none, with no Files. Head is "" for an unborn HEAD.
 type ReviewWorking struct {
 	Worktree string                                 `json:"worktree"`
 	Head     string                                 `json:"head"`
@@ -1442,9 +1432,8 @@ type SetTaskStepArgs struct {
 	CloseSessions bool `json:"closeSessions,omitempty"`
 }
 
-// NextPassArgs starts the next pass of a finished orchestrator task: it moves back to its first step and
-// starts it. FromStepID, when set, is the step the caller saw (ErrStale otherwise). Notes is an optional
-// message the pass starts with. CloseSessions closes the finished stage's sessions first.
+// NextPassArgs starts the next pass of a finished orchestrator task: it moves back to its first
+// step and starts it. FromStepID, when set, is the step the caller saw (ErrStale otherwise).
 type NextPassArgs struct {
 	TaskID        string  `json:"taskId"`
 	FromStepID    string  `json:"fromStepId,omitempty"`
