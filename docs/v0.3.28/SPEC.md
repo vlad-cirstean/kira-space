@@ -32,7 +32,7 @@ P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow a
 | P788 | Commit search: one engine instead of JS plus Go RE2 dialect translation; drop `gitsearch` dialect/literal translation, the differential runner and their tests; the plan names the engine and checks its license (audit G11, simplify) | Done |
 | P789 | Remove the dotenv bulk variables editor: `packages/api-core` `dotenv.ts`, `BulkVariablesEditor`, Go `VariablesRepo.ApplyBulk`, partial `variablesForm.ts` and tests (audit G13) | Done |
 | P790 | Remove the Docker image registry link: Go `imageregistry.go`, `registry.go`, UI lines and tests (audit G15) | Done |
-| P791 | Two-app seam leftovers in `packages/workbench` and `packages/shared`: collapse factory indirection kept for a second app (optional context fields, `createCoreControl`, `createTerminalsStore`, `createCustomScriptsStore`); keep `createTabsStore` (two instances). The plan measures first and names every collapse (audit G18, simplify) | Not started |
+| P791 | Two-app seam leftovers in `packages/workbench` and `packages/shared`: collapse factory indirection kept for a second app (optional context fields, `createCoreControl`, `createTerminalsStore`, `createCustomScriptsStore`); keep `createTabsStore` (two instances). The plan measures first and names every collapse (audit G18, simplify) | Done |
 | P792 | Exec subset and one-view cards: the command string stays, but the accepted grammar is a strict registry subset (verbs, flags, value shapes) and the card is one structured view with no duplicated info (summary headline and detail rows merge into the typed view); only a one-line agent reason stays; outside-subset keeps its raw card, and the tool text tells the agent to prefer the subset and use raw only when really necessary (owner decision 2026-12-02) | Done |
 | P793 | Chapter close | Not started |
 
@@ -387,6 +387,8 @@ Plan: `plans/P791.md` (Opus).
 Owner mark 2026-12-02 in the feature removal audit. Two-app seam leftovers in `packages/workbench` and `packages/shared`: collapse factory indirection kept for a second app (optional context fields, `createCoreControl`, `createTerminalsStore`, `createCustomScriptsStore`); keep `createTabsStore` (two instances). The plan measures first and names every collapse (audit G18, simplify).
 
 ### Result
+
+Two-app seam leftovers removed: always-on automations context flags dropped; core bridge control (`createCoreControl`) moved into `apps/kira-space/frontend/src/bridge/coreControl.ts`; custom scripts and single-instance stores (settings, layout, mode, keepAwake, appMetrics, terminal tabs) moved to `apps/kira-space/frontend/src/state/`; stale two-app comments and ARCHITECTURE lines fixed. `createTerminalsStore` and `createTabsStore` stay. Net -673 lines (100 files). typecheck, lint, knip, golangci-lint, 2022 unit tests and 76 UI specs pass.
 
 ## P792
 
