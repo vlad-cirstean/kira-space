@@ -41,26 +41,7 @@ func grammarLine(binary string, full bool) string {
 		}
 	}
 	for _, eff := range []Effect{Read, Write, Destructive} {
-		var parts []string
-		for _, v := range r.Verbs {
-			if v.Effect != eff {
-				continue
-			}
-			p := strings.Join(v.Names, "|")
-			if len(v.Subs) > 0 {
-				p += " " + strings.Join(v.Subs, "|")
-			}
-			if v.Args != "" {
-				p += " " + v.Args
-			}
-			for _, fl := range v.Flags {
-				if f, ok := r.flag(fl); ok && (full || !f.Hide) {
-					p += " [" + f.display() + "]"
-				}
-			}
-			parts = append(parts, p)
-		}
-		if len(parts) > 0 {
+		if parts := grammarVerbs(r, eff, full); len(parts) > 0 {
 			b.WriteString(" " + string(eff) + ": " + strings.Join(parts, "; ") + ".")
 		}
 	}
@@ -68,6 +49,30 @@ func grammarLine(binary string, full bool) string {
 		b.WriteString(" " + r.Note + ".")
 	}
 	return b.String()
+}
+
+// grammarVerbs renders each verb of effect eff.
+func grammarVerbs(r Renderer, eff Effect, full bool) []string {
+	var parts []string
+	for _, v := range r.Verbs {
+		if v.Effect != eff {
+			continue
+		}
+		p := strings.Join(v.Names, "|")
+		if len(v.Subs) > 0 {
+			p += " " + strings.Join(v.Subs, "|")
+		}
+		if v.Args != "" {
+			p += " " + v.Args
+		}
+		for _, fl := range v.Flags {
+			if f, ok := r.flag(fl); ok && (full || !f.Hide) {
+				p += " [" + f.display() + "]"
+			}
+		}
+		parts = append(parts, p)
+	}
+	return parts
 }
 
 // Error is the one refusal text agents see: grammar refusals add the binary's grammar and the
