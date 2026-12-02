@@ -53,8 +53,8 @@ func TestSecretOutput(t *testing.T) {
 	}{
 		{"kubectl get secret db --context c", false, "kubectl get secret db --context c", false},
 		{"kubectl get secret db --context c", true, "kubectl get secret db --context c -o json", true},
-		{"kubectl get secret db --context c -o yaml", false, "kubectl get secret db --context c -o yaml -o json", true},
-		{"kubectl get secret db --context c --output=yaml", false, "kubectl get secret db --context c --output=yaml -o json", true},
+		{"kubectl get secret db --context c -o yaml", false, "kubectl get secret db --context c -o json", true},
+		{"kubectl get secret db --context c --output=yaml", false, "kubectl get secret db --context c --output=json", true},
 		{"kubectl get secret db --context c -oyaml", false, "kubectl get secret db --context c -oyaml -o json", true},
 		{"kubectl get secrets --context c -Aoyaml", false, "kubectl get secrets --context c -Aoyaml -o json", true},
 		{"kubectl get secrets --context c -Ao yaml", false, "kubectl get secrets --context c -Ao yaml -o json", true},

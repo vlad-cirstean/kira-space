@@ -12,15 +12,16 @@ import (
 )
 
 var (
-	reCtx   = regexp.MustCompile(`^[A-Za-z0-9@._:/-]+$`)
-	reNS    = regexp.MustCompile(`^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$`)
-	reSel   = regexp.MustCompile(`^[A-Za-z0-9_./=!,() -]+$`)
-	reNum   = regexp.MustCompile(`^[0-9]+$`)
-	reTail  = regexp.MustCompile(`^-?[0-9]+$`)
-	reSince = regexp.MustCompile(`^[0-9]+[smh]$`)
-	reName  = regexp.MustCompile(`^[A-Za-z0-9]([-A-Za-z0-9._:]*[A-Za-z0-9])?$`)
-	reKind  = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9.,-]*$`)
-	reRef   = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9.-]*/[A-Za-z0-9]([-A-Za-z0-9._:]*[A-Za-z0-9])?$`)
+	reCtx     = regexp.MustCompile(`^[A-Za-z0-9@._:/-]+$`)
+	reNS      = regexp.MustCompile(`^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$`)
+	reSel     = regexp.MustCompile(`^[A-Za-z0-9_./=!,() -]+$`)
+	reNum     = regexp.MustCompile(`^[0-9]+$`)
+	reTail    = regexp.MustCompile(`^[1-9][0-9]{0,4}$`)
+	reLogTail = regexp.MustCompile(`^([1-9][0-9]{0,3}|10000)$`)
+	reSince   = regexp.MustCompile(`^[0-9]+[smh]$`)
+	reName    = regexp.MustCompile(`^[A-Za-z0-9]([-A-Za-z0-9._:]*[A-Za-z0-9])?$`)
+	reKind    = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9.,-]*$`)
+	reRef     = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9.-]*/[A-Za-z0-9]([-A-Za-z0-9._:]*[A-Za-z0-9])?$`)
 )
 
 const applyManifestMax = 64 << 10
@@ -33,27 +34,32 @@ var kubectlRenderer = Renderer{
 		{Long: "namespace", Short: "n", Meta: "NS", Pattern: reNS, Role: RoleTarget},
 		{Long: "selector", Short: "l", Meta: "SEL", Pattern: reSel, Role: RoleTarget},
 		{Long: "output", Short: "o", Meta: "FMT", Enum: []string{"wide", "yaml", "json", "name"}, Role: RoleOutput},
+		{Long: "show-labels", Role: RoleOutput},
 		{Long: "all-namespaces", Short: "A", Role: RoleTarget},
 		{Long: "container", Short: "c", Meta: "NAME", Pattern: reName, Role: RoleTarget},
+		{Long: "containers", Role: RoleOutput},
 		{Long: "tail", Meta: "N", Pattern: reTail, Role: RoleOutput},
 		{Long: "since", Meta: "DUR", Pattern: reSince, Role: RoleOutput},
-		{Long: "previous", Role: RoleOutput},
+		{Long: "previous", Short: "p", Role: RoleOutput},
 		{Long: "replicas", Meta: "N", Pattern: reNum},
+		{Long: "to-revision", Meta: "N", Pattern: reNum},
 		{Long: "dry-run", Meta: "MODE", Enum: []string{"client", "server"}},
 		{Long: "filename", Short: "f", Meta: "FILE", Shape: ShapePath},
 		{Long: "kustomize", Short: "k", Meta: "DIR", Shape: ShapePath},
 	},
 	Verbs: []Verb{
-		{Names: []string{"get", "describe"}, Effect: Read, Args: "KIND [NAME...]", Flags: []string{"selector", "output", "all-namespaces"}, Min: 1, Max: -1},
+		{Names: []string{"get"}, Effect: Read, Args: "KIND [NAME...]", Flags: []string{"selector", "output", "all-namespaces", "show-labels"}, Min: 1, Max: -1},
+		{Names: []string{"describe"}, Effect: Read, Args: "KIND [NAME...]", Flags: []string{"selector", "all-namespaces"}, Min: 1, Max: -1},
 		{Names: []string{"logs"}, Effect: Read, Args: "POD", Flags: []string{"container", "tail", "since", "previous"}, Min: 1, Max: 1},
 		{Names: []string{"api-resources"}, Effect: Read, Flags: []string{"output"}, Min: 0, Max: 0},
-		{Names: []string{"config"}, Subs: []string{"get-contexts", "current-context"}, Effect: Read, Flags: []string{"output"}, Min: 0, Max: 0},
-		{Names: []string{"top"}, Effect: Read, Args: "pod|node [NAME]", Flags: []string{"selector", "all-namespaces"}, Min: 1, Max: 2},
+		{Names: []string{"config"}, Subs: []string{"get-contexts", "current-context"}, Effect: Read, Min: 0, Max: 0},
+		{Names: []string{"top"}, Effect: Read, Args: "pod|node [NAME]", Flags: []string{"selector", "all-namespaces", "containers"}, Min: 1, Max: 2},
 		{Names: []string{"rollout"}, Subs: []string{"status", "history"}, Effect: Read, Args: "KIND/NAME", Min: 1, Max: 2},
-		{Names: []string{"apply"}, Effect: Write, Args: "-f FILE|-k DIR", Flags: []string{"filename", "kustomize", "dry-run"}, Min: 0, Max: 0},
-		{Names: []string{"scale"}, Effect: Write, Args: "KIND/NAME --replicas N", Flags: []string{"replicas", "dry-run"}, Min: 1, Max: 2},
-		{Names: []string{"rollout"}, Subs: []string{"restart", "undo", "pause", "resume"}, Effect: Write, Args: "KIND/NAME", Min: 1, Max: 2},
-		{Names: []string{"delete"}, Effect: Destructive, Args: "KIND NAME...|-f FILE", Flags: []string{"filename", "dry-run"}, Min: 0, Max: -1},
+		{Names: []string{"apply"}, Effect: Write, Flags: []string{"filename", "kustomize", "dry-run"}, Need: [][]string{{"filename", "kustomize"}}, Min: 0, Max: 0},
+		{Names: []string{"scale"}, Effect: Write, Args: "KIND/NAME", Flags: []string{"replicas", "dry-run"}, Need: [][]string{{"replicas"}}, Min: 1, Max: 2},
+		{Names: []string{"rollout"}, Subs: []string{"restart", "pause", "resume"}, Effect: Write, Args: "KIND/NAME", Min: 1, Max: 2},
+		{Names: []string{"rollout"}, Subs: []string{"undo"}, Effect: Write, Args: "KIND/NAME", Flags: []string{"to-revision"}, Min: 1, Max: 2},
+		{Names: []string{"delete"}, Effect: Destructive, Args: "KIND NAME... | -f FILE", Flags: []string{"filename", "dry-run"}, Min: 0, Max: -1},
 		{Names: []string{"exec"}, Effect: Write, Args: "POD -- CMD...", Flags: []string{"container"}, Min: 1, Max: 1},
 	},
 	Notes:        kubectlNotes,
@@ -250,10 +256,7 @@ func renderKubeTop(r Renderer, rest []string, where string, res *Result) error {
 }
 
 func renderKubeScale(r Renderer, p Parsed, rest []string, where string, res *Result) error {
-	n, ok := p.Get("replicas")
-	if !ok {
-		return r.deny("scale needs --replicas N")
-	}
+	n, _ := p.Get("replicas")
 	if err := checkTarget(r, rest); err != nil {
 		return err
 	}
@@ -267,11 +270,15 @@ func renderDelete(r Renderer, p Parsed, rc RenderCtx, rest []string, where strin
 		if len(rest) > 0 {
 			return r.deny("delete -f takes no names")
 		}
-		if _, err := fileArg(r, f, rc); err != nil {
+		abs, err := fileArg(r, f, rc)
+		if err != nil {
 			return err
 		}
 		res.Summary = fmt.Sprintf("Delete resources in %s%s", f, where)
 		res.Details = append(res.Details, Detail{"File", f})
+		if kinds := manifestKinds(abs); len(kinds) > 0 {
+			res.Facts = append(res.Facts, Note{Text: "Deletes: " + strings.Join(kinds, ", ") + "."})
+		}
 		return nil
 	}
 	if len(rest) < 2 {
@@ -289,14 +296,10 @@ func renderDelete(r Renderer, p Parsed, rc RenderCtx, rest []string, where strin
 
 func renderApply(r Renderer, p Parsed, rc RenderCtx, where string, res *Result) error {
 	f, hasF := p.Get("filename")
-	k, hasK := p.Get("kustomize")
-	if hasF == hasK {
-		return r.deny("apply needs exactly one of -f FILE or -k DIR")
-	}
-	path := f
-	label := "File"
-	if hasK {
-		path, label = k, "Directory"
+	path, label := f, "File"
+	if !hasF {
+		path, _ = p.Get("kustomize")
+		label = "Directory"
 	}
 	abs, err := fileArg(r, path, rc)
 	if err != nil {
@@ -305,8 +308,9 @@ func renderApply(r Renderer, p Parsed, rc RenderCtx, where string, res *Result) 
 	res.Summary = fmt.Sprintf("Apply %s%s", path, where)
 	res.Details = append(res.Details, Detail{label, path})
 	if hasF {
-		if kinds := manifestKinds(abs); kinds != "" {
-			res.Details = append(res.Details, Detail{"Resources", kinds})
+		if kinds := manifestKinds(abs); len(kinds) > 0 {
+			res.Details = append(res.Details, Detail{"Resources", strings.Join(kinds, ", ")})
+			res.Facts = append(res.Facts, Note{Text: "Creates or updates: " + strings.Join(kinds, ", ") + "."})
 		}
 	}
 	return nil
@@ -327,30 +331,27 @@ func fileArg(r Renderer, path string, rc RenderCtx) (string, error) {
 	return abs, nil
 }
 
-// manifestKinds lists "Kind/name" of each document in a small manifest file; empty on any problem.
-func manifestKinds(abs string) string {
+// manifestKinds lists the distinct kinds of the documents in a small manifest file, in order; nil on any problem.
+func manifestKinds(abs string) []string {
 	st, err := fileservice.Host().Stat(abs)
 	if err != nil || !st.Mode.IsRegular() || st.Size > applyManifestMax {
-		return ""
+		return nil
 	}
 	b, err := fileservice.Host().ReadFile(abs)
 	if err != nil {
-		return ""
+		return nil
 	}
 	var out []string
 	for _, doc := range strings.Split(string(b), "\n---") {
 		var m struct {
-			Kind     string `json:"kind"`
-			Metadata struct {
-				Name string `json:"name"`
-			} `json:"metadata"`
+			Kind string `json:"kind"`
 		}
-		if yaml.Unmarshal([]byte(doc), &m) != nil || m.Kind == "" {
+		if yaml.Unmarshal([]byte(doc), &m) != nil || m.Kind == "" || contains(out, m.Kind) {
 			continue
 		}
-		out = append(out, m.Kind+"/"+m.Metadata.Name)
+		out = append(out, m.Kind)
 	}
-	return strings.Join(out, ", ")
+	return out
 }
 
 func checkKind(r Renderer, s string) error {
@@ -418,8 +419,8 @@ func WithJSONOutput(argv []string) ([]string, bool) {
 	return withOutputJSON(argv), true
 }
 
-// kubectlOutput is the -o format the renderer's own flag parser reads from argv, so clustered and attached
-// forms (-Aoyaml, -Ao yaml, --output=yaml) count. ok is false when the argv does not parse.
+// kubectlOutput is the -o format the renderer's own flag parser reads from argv, so every spelling
+// (-o yaml, --output yaml, --output=yaml) counts. ok is false when the argv does not parse.
 func kubectlOutput(argv []string) (format string, ok bool) {
 	args, _ := splitRemote(argv[1:])
 	p, err := kubectlRenderer.parseFlags(args)
@@ -457,17 +458,37 @@ func secretKinds(arg string) bool {
 	return false
 }
 
-// SecretOutput rewrites a kubectl get of Secrets so values can be redacted: a final -o json overrides
-// -o yaml in any spelling, and force (a select or keep filter reads the output) adds it when no format is
+// SecretOutput rewrites a kubectl get of Secrets so values can be redacted: -o yaml becomes -o json in
+// place (kubectl refuses a repeated -o), and force (a select or keep filter reads the output) adds it when no format is
 // given. The bool says the output is JSON that RedactSecrets must clean; false leaves a table, which holds
 // no values. An argv the parser rejects fails closed as JSON.
 func SecretOutput(argv []string, force bool) ([]string, bool) {
 	f, ok := kubectlOutput(argv)
 	switch {
-	case !ok || f == "yaml" || (f == "" && force):
+	case !ok || (f == "" && force):
 		return withOutputJSON(argv), true
+	case f == "yaml":
+		return replaceOutput(argv, "json"), true
 	case f == "json":
 		return append([]string(nil), argv...), true
 	}
 	return append([]string(nil), argv...), false
+}
+
+// replaceOutput sets the value of the -o flag in place, in whichever spelling argv holds it.
+func replaceOutput(argv []string, format string) []string {
+	out := append([]string(nil), argv...)
+	for i, a := range out {
+		switch {
+		case a == "--":
+			return out
+		case (a == "-o" || a == "--output") && i+1 < len(out):
+			out[i+1] = format
+			return out
+		case strings.HasPrefix(a, "--output="):
+			out[i] = "--output=" + format
+			return out
+		}
+	}
+	return out
 }

@@ -37,15 +37,16 @@ func TestGhAPIMethodAndRefusals(t *testing.T) {
 	if err != nil || res.Effect != Destructive || res.Summary != "API DELETE repos/acme/api/git/refs/heads/x" {
 		t.Fatalf("%+v %v", res, err)
 	}
-	res, err = ghRender(t, "gh api repos/acme/api/issues -f title=x")
+	res, err = ghRender(t, "gh api -X POST repos/acme/api/issues -f title=x")
 	if err != nil || res.Effect != Write {
-		t.Fatalf("inferred POST: %+v %v", res, err)
+		t.Fatalf("POST: %+v %v", res, err)
 	}
 	for line, want := range map[string]string{
 		"gh api graphql -f query=x":                       "graphql",
+		"gh api repos/acme/api/issues -f a=b":             "needs -X METHOD",
 		"gh api repos/{owner}/{repo}/pulls":               "placeholders",
 		"gh api repos/acme/api/issues --input f":          "unknown flag --input",
-		"gh api repos/acme/api/issues -F a=@file":         "read a file",
+		"gh api -X POST repos/acme/api/issues -F a=@file": "read a file",
 		"gh api repos/acme/api/issues -H 'X: y'":          "unknown flag",
 		"gh api repos/acme/api/../../user":                "not accepted",
 		"gh api https://api.github.com/user":              "not accepted",
@@ -54,7 +55,7 @@ func TestGhAPIMethodAndRefusals(t *testing.T) {
 		"gh api -X POST user/repos":                       "only under repos",
 		"gh api repos/acme/api/issues --paginate -X POST": "--paginate needs GET",
 		"gh pr list":                          "-R is required",
-		"gh pr merge 12 -R acme/api":          "needs --merge",
+		"gh pr merge 12 -R acme/api":          "needs one of --merge",
 		"gh pr merge 12 --admin -R acme/api":  "unknown flag --admin",
 		"gh pr comment main -b x -R acme/api": "needs a number",
 		"gh repo delete acme/api":             "not supported",

@@ -61,7 +61,7 @@ func TestDockerRefusals(t *testing.T) {
 		"docker --context c run -v /:/h a":                    "outside the worktree",
 		"docker --context c run --privileged a":               "unknown flag --privileged",
 		"docker --context c run --network host a":             "--network host",
-		"docker --context c logs web":                         "--tail",
+		"docker --context c logs web":                         "needs --tail",
 		"docker --context c logs web --tail 99999":            "--tail",
 		"docker --context c stats":                            "--no-stream",
 		"docker --context c system prune":                     "prune needs -f",

@@ -72,6 +72,7 @@ type Result struct {
 	Effect  Effect     `json:"effect"`
 	Summary string     `json:"summary"`
 	Details []Detail   `json:"details,omitempty"`
+	Facts   []Note     `json:"facts,omitempty"` // consequences derived from the command's inputs
 	Argv    []string   `json:"argv"`
 	Context string     `json:"context,omitempty"`   // kubectl and docker --context
 	Repo    string     `json:"repo,omitempty"`      // gh HOST/OWNER/REPO

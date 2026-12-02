@@ -263,7 +263,7 @@ func TestViewCurlMasks(t *testing.T) {
 		{"curl -H 'X-Api-Key: plainvalue' https://a.test/x", "plainvalue"},
 		{"curl -H 'Cookie: session=s3cr3tval' https://a.test/x", "s3cr3tval"},
 		{"curl -H 'X-Custom: sk-live123456' https://a.test/x", "sk-live123456"},
-		{"curl --data-urlencode 'api_token=hunter2hunter2' https://a.test/x", "hunter2hunter2"},
+		{"curl -X POST --data-urlencode 'api_token=hunter2hunter2' https://a.test/x", "hunter2hunter2"},
 	}
 	for _, tc := range cases {
 		_, v := viewOfLine(t, wt, tc.line)

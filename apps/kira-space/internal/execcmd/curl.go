@@ -16,22 +16,17 @@ var curlRenderer = Renderer{
 	Binary: "curl",
 	Flags: []Flag{
 		{Long: "request", Short: "X", Meta: "METHOD", Enum: HTTPMethods},
-		{Long: "url", Meta: "URL", Role: RoleTarget},
 		{Long: "header", Short: "H", Meta: "'Name: value'", Pattern: reHeader, Repeat: true, Shape: ShapeHeader},
 		{Long: "json", Meta: "JSON", Shape: ShapeBody},
 		{Long: "data", Short: "d", Meta: "JSON", Shape: ShapeBody},
-		{Long: "data-raw", Meta: "JSON", Shape: ShapeBody},
 		{Long: "location", Short: "L"},
 		{Long: "max-time", Meta: "SECONDS", Pattern: reDigits},
 		{Long: "max-filesize", Meta: "BYTES", Pattern: reDigits, Role: RoleOutput},
 		{Long: "data-urlencode", Meta: "name=value", Repeat: true, Shape: ShapeKV},
 		{Long: "form", Short: "F", Meta: "name=value", Repeat: true, Shape: ShapeKV},
-		{Long: "silent", Short: "s", Role: RoleOutput},
-		{Long: "show-error", Short: "S", Role: RoleOutput},
-		{Long: "fail", Short: "f", Role: RoleOutput},
 	},
 	Notes: curlNotes,
-	Note:  "URL http(s), body JSON unless a non-JSON Content-Type header is given, or form fields, secrets as {{secret.NAME}}. Redirects are not followed without -L",
+	Note:  "URL http(s), body JSON unless a non-JSON Content-Type header is given, or form fields, secrets as {{secret.NAME}}. Body and form flags need -X. Redirects are not followed without -L",
 }
 
 // HTTPMethods are the methods exec curl accepts and curl rules name.
@@ -67,27 +62,25 @@ func renderCurl(argv []string, _ RenderCtx) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	rawURL, hasURL := p.Get("url")
-	switch {
-	case hasURL && len(p.Pos) == 0:
-	case !hasURL && len(p.Pos) == 1:
-		rawURL = p.Pos[0]
-	default:
+	if len(p.Pos) != 1 {
 		return Result{}, r.deny("give exactly one URL")
 	}
+	rawURL := p.Pos[0]
 	host, err := checkURL(r, rawURL)
 	if err != nil {
 		return Result{}, err
 	}
-	body, form, bodies, err := curlPayload(r, p)
+	body, form, _, err := curlPayload(r, p)
 	if err != nil {
 		return Result{}, err
 	}
 	method, ok := p.Get("request")
 	if !ok {
 		method = "GET"
-		if bodies == 1 || len(form) > 0 {
-			method = "POST"
+		for _, long := range []string{"json", "data", "data-urlencode", "form"} {
+			if f, _ := r.flag(long); p.Has(long) {
+				return Result{}, r.deny("%q needs -X METHOD", f.name())
+			}
 		}
 	}
 	req := &CurlReq{Method: method, URL: rawURL, Body: body, Form: form, Follow: p.Has("location")}
@@ -125,7 +118,7 @@ func curlPayload(r Renderer, p Parsed) (body string, form []Header, bodies int, 
 			form = append(form, Header{Name: n, Value: val})
 		}
 	}
-	for _, name := range []string{"json", "data", "data-raw"} {
+	for _, name := range []string{"json", "data"} {
 		if v, ok := p.Get(name); ok {
 			bodies++
 			body = v

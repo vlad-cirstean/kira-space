@@ -10,7 +10,6 @@ var kubectlNotes = []FlagNote{
 	{Long: "all-namespaces", Text: "Every namespace the context can reach, not one."},
 	{Long: "dry-run", Text: "Dry run: nothing is changed."},
 	{Long: "replicas", Value: rx(`^0$`), Text: "Scales to zero: every pod of it stops."},
-	{Long: "filename", Verbs: []string{"delete"}, Text: "Deletes every object the file names."},
 }
 
 var kubectlOutsideNotes = []FlagNote{
@@ -39,6 +38,7 @@ var dockerOutsideNotes = []FlagNote{
 	{Long: "privileged", Text: "Full device and kernel access: the container can take over the host."},
 	{Long: "network", Value: rx(`^host$`), Text: "Shares the host's network stack."},
 	{Long: "pid", Value: rx(`^host$`), Text: "Sees and can signal every host process."},
+	{Long: "entrypoint", Text: "Replaces the image's start command."},
 }
 
 var ghNotes = []FlagNote{

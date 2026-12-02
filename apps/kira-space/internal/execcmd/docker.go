@@ -3,7 +3,6 @@ package execcmd
 import (
 	"fmt"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
 
@@ -16,16 +15,12 @@ var (
 	reImage      = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.:/@-]*$`)
 	reFilter     = regexp.MustCompile(`^[A-Za-z0-9_.=!:/@,-]+$`)
 	reEnvKV      = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*=`)
-	reLabelKV    = regexp.MustCompile(`^[A-Za-z0-9_.-]+=[^\n]*$`)
 	reAbsPath    = regexp.MustCompile(`^/[^\x00\n]*$`)
 	reUser       = regexp.MustCompile(`^[A-Za-z0-9_.:-]+$`)
 	rePlatform   = regexp.MustCompile(`^[a-z0-9/._-]+$`)
-	reEntry      = regexp.MustCompile(`^[A-Za-z0-9_./-]+$`)
 	reBuildArg   = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*=[^\n]*$`)
 	rePort       = regexp.MustCompile(`^(([0-9]{1,3}\.){3}[0-9]{1,3}:)?([0-9]{1,5}(-[0-9]{1,5})?:)?[0-9]{1,5}(-[0-9]{1,5})?(/(tcp|udp))?$`)
 )
-
-const dockerPruneNeedsF = "prune needs -f; Kira asks you instead of docker"
 
 var dockerRenderer = Renderer{
 	Binary: "docker",
@@ -33,10 +28,10 @@ var dockerRenderer = Renderer{
 	Flags: []Flag{
 		{Long: "context", Meta: "CTX", Pattern: reCtx, Role: RoleTarget},
 		{Long: "all", Short: "a"},
-		{Long: "filter", Short: "f", Meta: "FILTER", Pattern: reFilter, Repeat: true, Role: RoleTarget},
-		{Long: "format", Meta: "FMT", Enum: []string{"json"}, Role: RoleOutput},
+		{Long: "filter", Short: "f", Meta: "K=V", Pattern: reFilter, Repeat: true, Role: RoleTarget},
+		{Long: "format", Meta: "FMT", Enum: []string{"table", "json"}, Role: RoleOutput},
 		{Long: "last", Short: "n", Meta: "N", Pattern: reNum, Role: RoleOutput},
-		{Long: "tail", Meta: "N", Pattern: reNum, Role: RoleOutput},
+		{Long: "tail", Meta: "N", Pattern: reLogTail, Role: RoleOutput},
 		{Long: "timestamps", Short: "t", Role: RoleOutput},
 		{Long: "since", Meta: "DUR", Pattern: reSince, Role: RoleOutput},
 		{Long: "type", Meta: "T", Enum: []string{"container", "image", "volume", "network"}, Role: RoleOutput},
@@ -52,10 +47,8 @@ var dockerRenderer = Renderer{
 		{Long: "network", Meta: "NAME", Pattern: reDockerName},
 		{Long: "workdir", Short: "w", Meta: "DIR", Pattern: reAbsPath, Shape: ShapePath},
 		{Long: "user", Short: "u", Meta: "USER", Pattern: reUser},
-		{Long: "entrypoint", Meta: "CMD", Pattern: reEntry},
 		{Long: "platform", Meta: "P", Pattern: rePlatform},
 		{Long: "pull", Meta: "MODE", Enum: []string{"missing", "always", "never"}},
-		{Long: "label", Short: "l", Meta: "K=V", Pattern: reLabelKV, Repeat: true, Shape: ShapeKV},
 		{Long: "tag", Short: "t", Meta: "TAG", Pattern: reImage, Repeat: true},
 		{Long: "file", Short: "f", Meta: "FILE", Shape: ShapePath},
 		{Long: "build-arg", Meta: "K=V", Pattern: reBuildArg, Repeat: true, Shape: ShapeKV},
@@ -63,12 +56,12 @@ var dockerRenderer = Renderer{
 		{Long: "no-cache"},
 	},
 	Verbs: []Verb{
-		{Names: []string{"ps"}, Effect: Read, Flags: []string{"all", "filter", "format", "last"}, Max: 0},
-		{Names: []string{"images"}, Effect: Read, Flags: []string{"format"}, Max: 0},
-		{Names: []string{"logs"}, Effect: Read, Args: "CONTAINER", Flags: []string{"tail", "timestamps", "since"}, Min: 1, Max: 1},
-		{Names: []string{"inspect"}, Effect: Read, Args: "NAME...", Flags: []string{"type"}, Min: 1, Max: -1},
+		{Names: []string{"ps"}, Effect: Read, Flags: []string{"all", "last", "format", "filter"}, Max: 0},
+		{Names: []string{"images"}, Effect: Read, Flags: []string{"all", "format", "filter"}, Max: 0},
+		{Names: []string{"logs"}, Effect: Read, Args: "CONTAINER", Flags: []string{"tail", "timestamps", "since"}, Need: [][]string{{"tail"}}, Min: 1, Max: 1},
+		{Names: []string{"inspect"}, Effect: Read, Args: "NAME...", Flags: []string{"type", "format"}, Min: 1, Max: -1},
 		{Names: []string{"top", "port"}, Effect: Read, Args: "CONTAINER", Min: 1, Max: 1},
-		{Names: []string{"stats"}, Effect: Read, Args: "[CONTAINER...]", Flags: []string{"no-stream"}, Min: 0, Max: -1},
+		{Names: []string{"stats"}, Effect: Read, Args: "[CONTAINER...]", Flags: []string{"no-stream", "all"}, Need: [][]string{{"no-stream"}}, Min: 0, Max: -1},
 		{Names: []string{"info", "version"}, Effect: Read, Max: 0},
 		{Names: []string{"volume", "network"}, Subs: []string{"ls", "inspect"}, Effect: Read, Args: "[NAME...]", Min: 0, Max: -1},
 		{Names: []string{"image"}, Subs: []string{"ls", "inspect", "history"}, Effect: Read, Args: "[NAME...]", Min: 0, Max: -1},
@@ -79,18 +72,20 @@ var dockerRenderer = Renderer{
 		{Names: []string{"build"}, Effect: Write, Args: "DIR", PathArgs: true, Flags: []string{"tag", "file", "build-arg", "target", "platform", "no-cache"}, Min: 1, Max: 1},
 		{Names: []string{"volume", "network"}, Subs: []string{"create"}, Effect: Write, Args: "NAME", Min: 1, Max: 1},
 		{Names: []string{"run"}, Effect: Write, Args: "IMAGE [CMD...]", Inner: true,
-			Flags: []string{"detach", "rm", "name", "publish", "env", "volume", "network", "workdir", "user", "entrypoint", "platform", "pull", "label"}, Min: 1, Max: 1},
-		{Names: []string{"exec"}, Effect: Write, Args: "CONTAINER CMD...", Inner: true, Flags: []string{"user", "workdir", "env"}, Min: 1, Max: 1},
+			Flags: []string{"rm", "detach", "name", "env", "volume", "publish", "network", "workdir", "user", "platform", "pull"}, Min: 1, Max: 1},
+		{Names: []string{"exec"}, Effect: Write, Args: "CONTAINER CMD...", Inner: true, Flags: []string{"workdir", "user", "env"}, Min: 1, Max: 1},
 		{Names: []string{"rm"}, Effect: Destructive, Args: "CONTAINER...", Flags: []string{"force", "volumes"}, Min: 1, Max: -1},
 		{Names: []string{"rmi"}, Effect: Destructive, Args: "IMAGE...", Flags: []string{"force"}, Min: 1, Max: -1},
 		{Names: []string{"kill"}, Effect: Destructive, Args: "CONTAINER...", Min: 1, Max: -1},
 		{Names: []string{"volume", "network"}, Subs: []string{"rm"}, Effect: Destructive, Args: "NAME...", Min: 1, Max: -1},
-		{Names: []string{"system", "image", "volume", "network"}, Subs: []string{"prune"}, Effect: Destructive, Flags: []string{"force", "all", "volumes"}, Max: 0},
+		{Names: []string{"system"}, Subs: []string{"prune"}, Effect: Destructive, Flags: []string{"force", "all", "volumes"}, Need: [][]string{{"force"}}, Max: 0},
+		{Names: []string{"image"}, Subs: []string{"prune"}, Effect: Destructive, Flags: []string{"force", "all"}, Need: [][]string{{"force"}}, Max: 0},
+		{Names: []string{"volume", "network"}, Subs: []string{"prune"}, Effect: Destructive, Flags: []string{"force"}, Need: [][]string{{"force"}}, Max: 0},
 	},
 	Notes:        dockerNotes,
 	OutsideNotes: dockerOutsideNotes,
 	Split:        true,
-	Note:         "Needs logs --tail, stats --no-stream, prune -f. Worktree paths only. run and exec always ask",
+	Note:         "--tail 1 to 10000. Worktree paths only. run and exec always ask",
 }
 
 func init() {
@@ -242,9 +237,6 @@ func renderDockerVerb(r Renderer, key string, p Parsed, args, cmd []string, rc R
 	case "rm", "rmi":
 		return renderDockerRm(r, key, p, args, res)
 	case "system prune", "image prune", "volume prune", "network prune":
-		if !p.Has("force") {
-			return r.deny(dockerPruneNeedsF)
-		}
 		res.Summary = dockerPruneSummary(key, p)
 	default:
 		return r.deny("subcommand %q is not supported", key)
@@ -257,18 +249,12 @@ func renderDockerLogs(r Renderer, p Parsed, args []string, res *Result) error {
 		return err
 	}
 	n, _ := p.Get("tail")
-	if v, err := strconv.Atoi(n); n == "" || err != nil || v < 1 || v > 10000 {
-		return r.deny("logs needs --tail N, 1 to 10000")
-	}
 	res.Summary = "Read logs of " + strings.Join(args, " ")
 	res.Details = append(res.Details, Detail{"Tail", n})
 	return nil
 }
 
 func renderDockerStats(r Renderer, p Parsed, args []string, res *Result) error {
-	if !p.Has("no-stream") {
-		return r.deny("stats needs --no-stream")
-	}
 	if err := checkDockerNames(r, reDockerName, args); err != nil {
 		return err
 	}

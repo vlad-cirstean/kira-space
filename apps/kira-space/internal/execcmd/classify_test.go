@@ -51,14 +51,8 @@ func TestClassifyKubectl(t *testing.T) {
 		}
 	}
 	p, _ := classify(t, "kubectl --context dev apply -f d.yaml", wt)
-	var got string
-	for _, d := range p.Stages[0][0].Details {
-		if d.Label == "Resources" {
-			got = d.Value
-		}
-	}
-	if got != "Deployment/api, Service/api" {
-		t.Errorf("manifest kinds = %q", got)
+	if f := p.Stages[0][0].Facts; len(f) != 1 || f[0].Text != "Creates or updates: Deployment, Service." {
+		t.Errorf("facts = %+v", f)
 	}
 }
 
@@ -75,7 +69,7 @@ func TestClassifyRefusals(t *testing.T) {
 		{"kubectl --context dev scale deployment/api", "--replicas"},
 		{"kubectl --context dev apply -f ../x.yaml", "outside the worktree"},
 		{"kubectl --context dev apply -f -", "stdin or a URL"},
-		{"kubectl --context dev apply -f a.yaml -k dir", "exactly one"},
+		{"kubectl --context dev apply -f a.yaml -k dir", "only one of -f, -k"},
 		{"kubectl --context dev exec -it api-1 -- sh", "unknown flag"},
 		{"kubectl --context dev exec api-1", "after --"},
 		{"kubectl --context dev get pods -- x", "only allowed for exec"},
@@ -84,7 +78,8 @@ func TestClassifyRefusals(t *testing.T) {
 		{"curl -o out https://x.test", "unknown flag"},
 		{"curl -u a:b https://x.test", "unknown flag"},
 		{"curl ftp://x.test", "http or https"},
-		{"curl https://x.test -d 'a=b'", "valid JSON"},
+		{"curl -X POST https://x.test -d 'a=b'", "valid JSON"},
+		{"curl https://x.test -d '{}'", "needs -X METHOD"},
 		{"curl", "exactly one URL"},
 		{"podman ps", "not supported"},
 		{"/usr/bin/kubectl get pods", "not supported"},
@@ -114,8 +109,8 @@ func TestClassifyCurl(t *testing.T) {
 		body   string
 	}{
 		{"curl https://api.test/items", Read, "GET", ""},
-		{"curl -s -S -X HEAD --url https://api.test/items", Read, "HEAD", ""},
-		{`curl https://api.test/items -H 'Authorization: Bearer {{secret.tok}}' --json '{"a":1}'`, Write, "POST", `{"a":1}`},
+		{"curl -X HEAD https://api.test/items", Read, "HEAD", ""},
+		{`curl -X POST https://api.test/items -H 'Authorization: Bearer {{secret.tok}}' --json '{"a":1}'`, Write, "POST", `{"a":1}`},
 		{`curl -X PUT https://api.test/items/1 -d '{"a":2}'`, Write, "PUT", `{"a":2}`},
 		{"curl -X DELETE https://api.test/items/1", Destructive, "DELETE", ""},
 		{"curl -X PATCH {{base}}/x -d '[]'", Write, "PATCH", "[]"},
@@ -143,7 +138,7 @@ func TestClassifyCurl(t *testing.T) {
 
 func TestClassifyKubectlReads(t *testing.T) {
 	for src, want := range map[string]string{
-		"kubectl config get-contexts -o name":         "List kube contexts",
+		"kubectl config get-contexts":                 "List kube contexts",
 		"kubectl config current-context":              "Show the current kube context",
 		"kubectl --context dev api-resources -o wide": "List API resource kinds",
 	} {
@@ -181,7 +176,7 @@ func TestClassifyCurlFlags(t *testing.T) {
 	if p.Effect != Read || cr.Method != "OPTIONS" || !cr.Follow || cr.TimeoutSeconds != 5 || cr.MaxResponseBytes != 1000 {
 		t.Errorf("flags = %s %+v", p.Effect, cr)
 	}
-	p, err = classify(t, `curl https://api.test/i --data-urlencode 'a=b c' -F d=e`, "")
+	p, err = classify(t, `curl -X POST https://api.test/i --data-urlencode 'a=b c' -F d=e`, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,16 +184,16 @@ func TestClassifyCurlFlags(t *testing.T) {
 	if p.Effect != Write || cr.Method != "POST" || cr.Follow || len(cr.Form) != 2 || cr.Form[0].Value != "b c" {
 		t.Errorf("form = %s %+v", p.Effect, cr)
 	}
-	p, err = classify(t, `curl https://api.test/i -H 'Content-Type: text/plain' -d 'raw text'`, "")
+	p, err = classify(t, `curl -X POST https://api.test/i -H 'Content-Type: text/plain' -d 'raw text'`, "")
 	if err != nil || p.Stages[0][0].Curl.Body != "raw text" {
 		t.Errorf("non-JSON body with a Content-Type: %v %+v", err, p)
 	}
 	for src, want := range map[string]string{
-		`curl https://api.test/i -F a=@/etc/passwd`:                          "file uploads",
-		`curl https://api.test/i -F nameonly`:                                "name=value",
-		`curl https://api.test/i -F a=b --json '{}'`:                         "not both",
-		`curl https://api.test/i --max-time soon`:                            "not accepted",
-		`curl https://api.test/i -H 'Content-Type: application/json' -d 'x'`: "valid JSON",
+		`curl -X POST https://api.test/i -F a=@/etc/passwd`:                          "file uploads",
+		`curl -X POST https://api.test/i -F nameonly`:                                "name=value",
+		`curl -X POST https://api.test/i -F a=b --json '{}'`:                         "not both",
+		`curl https://api.test/i --max-time soon`:                                    "not accepted",
+		`curl -X POST https://api.test/i -H 'Content-Type: application/json' -d 'x'`: "valid JSON",
 	} {
 		if _, err := classify(t, src, ""); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: %v lacks %q", src, err, want)

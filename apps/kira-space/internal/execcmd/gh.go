@@ -21,6 +21,7 @@ var (
 	reGhWF      = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._ -]*$`)
 	reGhField   = regexp.MustCompile(`^[A-Za-z0-9_.\[\]-]+=`)
 	reGhName    = regexp.MustCompile(`^[A-Za-z0-9_.-]+$`)
+	reGhStatus  = regexp.MustCompile(`^[a-z_]+$`)
 	reGhTag     = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/+-]*$`)
 	reGhAPIPath = regexp.MustCompile(`^/?[A-Za-z0-9._~/-]+(\?[A-Za-z0-9._~=&%,-]*)?$`)
 )
@@ -38,20 +39,24 @@ var ghRenderer = Renderer{
 		{Long: "state", Short: "s", Meta: "STATE", Enum: []string{"open", "closed", "merged", "all"}, Role: RoleTarget},
 		{Long: "limit", Short: "L", Meta: "N", Pattern: reNum, Role: RoleOutput},
 		{Long: "author", Short: "A", Meta: "USER", Pattern: reGhUser, Role: RoleTarget},
+		{Long: "assignee", Short: "a", Meta: "USER", Pattern: reGhUser, Repeat: true, Role: RoleTarget},
 		{Long: "base", Short: "B", Meta: "BRANCH", Pattern: reGhBranch, Role: RoleTarget},
 		{Long: "head", Short: "H", Meta: "BRANCH", Pattern: reGhBranch, Role: RoleTarget},
 		{Long: "label", Short: "l", Meta: "LABEL", Pattern: reGhLabel, Repeat: true, Role: RoleTarget},
 		{Long: "json", Meta: "FIELDS", Pattern: reGhJSON, Role: RoleOutput},
 		{Long: "comments", Short: "c", Role: RoleOutput},
 		{Long: "name-only", Role: RoleOutput},
+		{Long: "log", Role: RoleOutput},
 		{Long: "log-failed", Role: RoleOutput},
-		{Long: "job", Meta: "ID", Pattern: reNum, Role: RoleTarget},
+		{Long: "job", Short: "j", Meta: "ID", Pattern: reNum, Role: RoleTarget},
 		{Long: "branch", Short: "b", Meta: "BRANCH", Pattern: reGhBranch, Role: RoleTarget},
 		{Long: "workflow", Short: "w", Meta: "WF", Pattern: reGhWF, Role: RoleTarget},
+		{Long: "status", Short: "s", Meta: "STATUS", Pattern: reGhStatus, Role: RoleTarget},
 		{Long: "title", Short: "t", Meta: "TITLE"},
-		{Long: "body", Short: "b", Meta: "TEXT"},
+		{Long: "body", Short: "b", Meta: "TEXT", Shape: ShapeBody},
 		{Long: "body-file", Short: "F", Meta: "FILE", Shape: ShapePath},
 		{Long: "draft", Short: "d"},
+		{Long: "reviewer", Short: "r", Meta: "USER", Pattern: reGhUser, Repeat: true},
 		{Long: "add-label", Meta: "LABEL", Pattern: reGhLabel, Repeat: true},
 		{Long: "remove-label", Meta: "LABEL", Pattern: reGhLabel, Repeat: true},
 		{Long: "add-reviewer", Meta: "USER", Pattern: reGhUser, Repeat: true},
@@ -73,28 +78,40 @@ var ghRenderer = Renderer{
 		{Long: "paginate", Role: RoleOutput},
 	},
 	Verbs: []Verb{
-		{Names: []string{"pr", "issue", "run"}, Subs: []string{"list"}, Effect: Read, Flags: []string{"state", "limit", "author", "base", "head", "label", "branch", "workflow", "json"}, Max: 0},
-		{Names: []string{"pr", "issue", "run"}, Subs: []string{"view"}, Effect: Read, Args: "N|ID", Flags: []string{"json", "comments", "log-failed", "job"}, Min: 1, Max: 1},
-		{Names: []string{"pr"}, Subs: []string{"diff", "checks"}, Effect: Read, Args: "N|BRANCH", Flags: []string{"name-only"}, Min: 1, Max: 1},
+		{Names: []string{"pr"}, Subs: []string{"list"}, Effect: Read, Flags: []string{"state", "limit", "base", "head", "author", "label", "json"}, Max: 0},
+		{Names: []string{"issue"}, Subs: []string{"list"}, Effect: Read, Flags: []string{"state", "limit", "author", "assignee", "label", "json"}, Max: 0},
+		{Names: []string{"run"}, Subs: []string{"list"}, Effect: Read, Flags: []string{"limit", "branch", "workflow", "status", "json"}, Max: 0},
+		{Names: []string{"pr", "issue"}, Subs: []string{"view"}, Effect: Read, Args: "N", Flags: []string{"json", "comments"}, Min: 1, Max: 1},
+		{Names: []string{"run"}, Subs: []string{"view"}, Effect: Read, Args: "ID", Flags: []string{"json", "log", "log-failed", "job"}, Min: 1, Max: 1},
+		{Names: []string{"pr"}, Subs: []string{"diff"}, Effect: Read, Args: "N|BRANCH", Flags: []string{"name-only"}, Min: 1, Max: 1},
+		{Names: []string{"pr"}, Subs: []string{"checks"}, Effect: Read, Args: "N|BRANCH", Min: 1, Max: 1},
 		{Names: []string{"workflow"}, Subs: []string{"list"}, Effect: Read, Max: 0},
-		{Names: []string{"release"}, Subs: []string{"list", "view"}, Effect: Read, Args: "[TAG]", Min: 0, Max: 1},
+		{Names: []string{"release"}, Subs: []string{"list"}, Effect: Read, Flags: []string{"limit"}, Max: 0},
+		{Names: []string{"release"}, Subs: []string{"view"}, Effect: Read, Args: "TAG", Flags: []string{"json"}, Min: 0, Max: 1},
 		{Names: []string{"repo"}, Subs: []string{"view"}, Effect: Read, Flags: []string{"json"}, Max: 0},
-		{Names: []string{"api"}, Effect: Read, Args: "ENDPOINT [-X METHOD] [-f K=V]", Flags: []string{"method", "raw-field", "field", "hostname", "paginate"}, Min: 1, Max: 1},
-		{Names: []string{"pr", "issue"}, Subs: []string{"create"}, Effect: Write, Args: "-t T -b B", Flags: []string{"title", "body", "body-file", "base", "head", "draft", "label"}, Max: 0},
-		{Names: []string{"pr", "issue"}, Subs: []string{"comment"}, Effect: Write, Args: "N -b B", Flags: []string{"body"}, Min: 1, Max: 1},
-		{Names: []string{"pr", "issue"}, Subs: []string{"edit"}, Effect: Write, Args: "N [-t T] [-b B]", Flags: []string{"title", "body", "add-label", "remove-label", "add-reviewer"}, Min: 1, Max: 1},
+		{Names: []string{"api"}, Effect: Read, Args: "ENDPOINT", Flags: []string{"method", "raw-field", "field", "paginate", "hostname"}, Min: 1, Max: 1},
+		{Names: []string{"pr"}, Subs: []string{"create"}, Effect: Write, Flags: []string{"title", "body", "body-file", "base", "head", "draft", "label", "reviewer"},
+			Need: [][]string{{"title"}, {"body", "body-file"}}, Max: 0},
+		{Names: []string{"issue"}, Subs: []string{"create"}, Effect: Write, Flags: []string{"title", "body", "body-file", "label", "assignee"},
+			Need: [][]string{{"title"}, {"body", "body-file"}}, Max: 0},
+		{Names: []string{"pr", "issue"}, Subs: []string{"comment"}, Effect: Write, Args: "N", Flags: []string{"body", "body-file"}, Need: [][]string{{"body", "body-file"}}, Min: 1, Max: 1},
+		{Names: []string{"pr"}, Subs: []string{"edit"}, Effect: Write, Args: "N", Flags: []string{"title", "body", "body-file", "add-label", "remove-label", "add-reviewer"}, Min: 1, Max: 1},
+		{Names: []string{"issue"}, Subs: []string{"edit"}, Effect: Write, Args: "N", Flags: []string{"title", "body", "body-file", "add-label", "remove-label"}, Min: 1, Max: 1},
 		{Names: []string{"pr", "issue"}, Subs: []string{"close", "reopen"}, Effect: Write, Args: "N", Min: 1, Max: 1},
 		{Names: []string{"pr"}, Subs: []string{"ready"}, Effect: Write, Args: "N", Min: 1, Max: 1},
-		{Names: []string{"pr"}, Subs: []string{"review"}, Effect: Write, Args: "N --approve|--comment|--request-changes [-b B]", Flags: []string{"approve", "comment", "request-changes", "body"}, Min: 1, Max: 1},
-		{Names: []string{"run"}, Subs: []string{"rerun", "cancel"}, Effect: Write, Args: "ID", Flags: []string{"failed"}, Min: 1, Max: 1},
-		{Names: []string{"workflow"}, Subs: []string{"run"}, Effect: Write, Args: "WF [-f K=V]", Flags: []string{"ref", "raw-field"}, Min: 1, Max: 1},
-		{Names: []string{"pr"}, Subs: []string{"merge"}, Effect: Destructive, Args: "N --merge|--squash|--rebase", Flags: []string{"merge", "squash", "rebase", "delete-branch", "auto"}, Min: 1, Max: 1},
-		{Names: []string{"issue"}, Subs: []string{"delete"}, Effect: Destructive, Args: "N --yes", Flags: []string{"yes"}, Min: 1, Max: 1},
+		{Names: []string{"pr"}, Subs: []string{"review"}, Effect: Write, Args: "N", Flags: []string{"approve", "comment", "request-changes", "body"},
+			Need: [][]string{{"approve", "comment", "request-changes"}}, Min: 1, Max: 1},
+		{Names: []string{"run"}, Subs: []string{"rerun"}, Effect: Write, Args: "ID", Flags: []string{"failed"}, Min: 1, Max: 1},
+		{Names: []string{"run"}, Subs: []string{"cancel"}, Effect: Write, Args: "ID", Min: 1, Max: 1},
+		{Names: []string{"workflow"}, Subs: []string{"run"}, Effect: Write, Args: "WF", Flags: []string{"ref", "raw-field"}, Min: 1, Max: 1},
+		{Names: []string{"pr"}, Subs: []string{"merge"}, Effect: Destructive, Args: "N", Flags: []string{"merge", "squash", "rebase", "delete-branch", "auto"},
+			Need: [][]string{{"merge", "squash", "rebase"}}, Min: 1, Max: 1},
+		{Names: []string{"issue"}, Subs: []string{"delete"}, Effect: Destructive, Args: "N", Flags: []string{"yes"}, Need: [][]string{{"yes"}}, Min: 1, Max: 1},
 	},
 	Notes:        ghNotes,
 	OutsideNotes: ghOutsideNotes,
 	Split:        true,
-	Note:         "list: -s STATE -L N --json FIELDS; view: --json FIELDS. api: no graphql or placeholders. Write verbs take numbers",
+	Note:         "api: no graphql or placeholders; -f and -F need -X",
 }
 
 func init() {
@@ -212,9 +229,6 @@ var ghFixed = map[string]string{
 	"issue delete": "Delete issue {n}",
 }
 
-// ghNeeds maps verbs to the flag they require.
-var ghNeeds = map[string]string{"pr comment": "body", "issue comment": "body", "issue delete": "yes"}
-
 // ghCtx is what one gh verb render shares between its helpers.
 type ghCtx struct {
 	r    Renderer
@@ -228,13 +242,6 @@ type ghCtx struct {
 
 func (c ghCtx) add(label, value string) { c.res.Details = append(c.res.Details, Detail{label, value}) }
 
-func (c ghCtx) need(long string) error {
-	if !c.p.Has(long) {
-		return c.r.deny("%s needs --%s", c.key, long)
-	}
-	return nil
-}
-
 func renderGhVerb(r Renderer, key string, p Parsed, args []string, rc RenderCtx, res *Result) error {
 	word, sub, _ := strings.Cut(key, " ")
 	c := ghCtx{r: r, key: key, sub: sub, noun: ghNoun(word), p: p, res: res}
@@ -244,11 +251,6 @@ func renderGhVerb(r Renderer, key string, p Parsed, args []string, rc RenderCtx,
 	if len(args) == 1 && sub != "list" {
 		if err := ghCheckArg(r, key, word, sub, c.n); err != nil {
 			return err
-		}
-	}
-	for _, f := range []struct{ flag, verbs string }{{"json", "view list"}, {"comments", "view"}, {"name-only", "diff"}} {
-		if p.Has(f.flag) && !strings.Contains(" "+f.verbs+" ", " "+sub+" ") {
-			return r.deny("--%s is not allowed for %s", f.flag, key)
 		}
 	}
 	if err := c.addCommonDetails(rc); err != nil {
@@ -302,11 +304,6 @@ func (c ghCtx) addCommonDetails(rc RenderCtx) error {
 
 func (c ghCtx) summarise() error {
 	if tmpl, ok := ghFixed[c.key]; ok {
-		if f := ghNeeds[c.key]; f != "" {
-			if err := c.need(f); err != nil {
-				return err
-			}
-		}
 		c.res.Summary = strings.NewReplacer("{noun}", c.noun, "{n}", c.n, "{Sub}", capitalize(c.sub)).Replace(tmpl)
 		return nil
 	}
@@ -314,7 +311,7 @@ func (c ghCtx) summarise() error {
 	case "pr create", "issue create":
 		return c.create()
 	case "pr edit", "issue edit":
-		if !c.p.Has("title") && !c.p.Has("body") && !c.p.Has("add-label") && !c.p.Has("remove-label") && !c.p.Has("add-reviewer") {
+		if !c.p.Has("title") && !c.p.Has("body") && !c.p.Has("body-file") && !c.p.Has("add-label") && !c.p.Has("remove-label") && !c.p.Has("add-reviewer") {
 			return c.r.deny("%s needs something to change", c.key)
 		}
 		c.res.Summary = "Edit " + c.noun + " " + c.n
@@ -342,27 +339,16 @@ func (c ghCtx) summarise() error {
 }
 
 func (c ghCtx) create() error {
-	if err := c.need("title"); err != nil {
-		return err
-	}
-	if !c.p.Has("body") && !c.p.Has("body-file") {
-		return c.r.deny("%s needs --body or --body-file", c.key)
-	}
 	t, _ := c.p.Get("title")
 	c.res.Summary = "Create " + c.noun + ": " + ghShown(t)
 	return nil
 }
 
 func (c ghCtx) review() error {
-	kinds := 0
 	for _, k := range []string{"approve", "comment", "request-changes"} {
 		if c.p.Has(k) {
-			kinds++
 			c.add("Review", k)
 		}
-	}
-	if kinds != 1 {
-		return c.r.deny("pr review needs exactly one of --approve, --comment or --request-changes")
 	}
 	c.res.Summary = "Review pull request " + c.n
 	return nil
@@ -372,14 +358,8 @@ func (c ghCtx) merge() error {
 	how := ""
 	for _, k := range []string{"merge", "squash", "rebase"} {
 		if c.p.Has(k) {
-			if how != "" {
-				return c.r.deny("pr merge takes one of --merge, --squash or --rebase")
-			}
 			how = k
 		}
-	}
-	if how == "" {
-		return c.r.deny("pr merge needs --merge, --squash or --rebase")
 	}
 	c.res.Summary = fmt.Sprintf("Merge pull request %s (%s)", c.n, how)
 	c.add("Method", how)
@@ -398,7 +378,7 @@ var ghRepoSecrets = map[string]bool{
 	"rulesets": true, "transfer": true, "invitations": true, "environments": true, "dependabot": true, "codespaces": true,
 }
 
-// renderGhAPI classifies one `gh api` call: method from -X or the fields, target from the endpoint.
+// renderGhAPI classifies one `gh api` call: method from -X, target from the endpoint.
 func renderGhAPI(r Renderer, p Parsed, endpoint string, res *Result) error {
 	if p.Has("repo") {
 		return r.deny("api takes no -R; name the repository in the endpoint")
@@ -419,11 +399,15 @@ func renderGhAPI(r Renderer, p Parsed, endpoint string, res *Result) error {
 		return err
 	}
 	method, ok := p.Get("method")
-	if !ok {
-		method = "GET"
-		if len(fields) > 0 {
-			method = "POST"
+	switch {
+	case !ok && len(fields) > 0:
+		flag := "-F"
+		if p.Has("raw-field") {
+			flag = "-f"
 		}
+		return r.deny("%q needs -X METHOD", flag)
+	case !ok:
+		method = "GET"
 	}
 	if p.Has("paginate") && method != "GET" {
 		return r.deny("--paginate needs GET")
