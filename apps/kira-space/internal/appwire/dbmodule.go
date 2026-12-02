@@ -310,6 +310,7 @@ func (w *Wired) wireDbServices(dbm *dbModule, opts Options) (*proof.Service, *db
 	w.ConnectionConfig = &bridge.ConnectionConfigService{Deps: deps, Files: dbm.connFiles}
 	w.ConnectionFiles = dbm.connFiles
 	w.Tree = &bridge.TreeService{Deps: deps}
+	w.Console = &bridge.ConsoleService{Deps: deps}
 	w.Filters = &bridge.FiltersService{Deps: deps}
 	w.Queries = &bridge.QueriesService{Deps: deps}
 	w.Schema = &bridge.SchemaService{Deps: deps}

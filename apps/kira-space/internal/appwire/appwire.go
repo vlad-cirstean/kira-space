@@ -289,6 +289,7 @@ type Wired struct {
 	// ConnectionFiles is the connections folder behind Connections, Filters, Schema and MaskRules.
 	ConnectionFiles *connfiles.Loader
 	Tree            *bridge.TreeService
+	Console         *bridge.ConsoleService
 	Filters         *bridge.FiltersService
 	Queries         *bridge.QueriesService
 	Schema          *bridge.SchemaService
@@ -729,7 +730,7 @@ func (w *Wired) Bound() []application.Service {
 		application.NewService(w.PromptsSvc), application.NewService(w.ApprovalsSvc), application.NewService(w.LlmPromptsSvc), application.NewService(w.AgentSvc), application.NewService(w.OpenedFilesSvc), application.NewService(w.ConfigSyncSvc),
 		application.NewService(w.FileHandlersSvc), application.NewService(w.Capture), application.NewService(w.AgentContextSvc), application.NewService(w.AgentSettingsSvc), application.NewService(w.AgentPortSvc), application.NewService(w.RepoConfigSvc), application.NewService(w.GitSvc),
 		application.NewService(w.App), application.NewService(w.Connections),
-		application.NewService(w.MaskRules), application.NewService(w.Tree),
+		application.NewService(w.MaskRules), application.NewService(w.Tree), application.NewService(w.Console),
 		application.NewService(w.Filters), application.NewService(w.Queries), application.NewService(w.Schema),
 		application.NewService(w.Http), application.NewService(w.Grpc),
 		application.NewService(w.Collections), application.NewService(w.Variables), application.NewService(w.ApiConfig),

@@ -1,0 +1,255 @@
+{
+  "pg#flagged": {
+    "plans": [
+      {
+        "estimatedRowsRead": 999,
+        "issues": [
+          {
+            "code": "full-scan",
+            "message": "Full table scan on “explain_rows” with a filter. No index was used.",
+            "severity": "warn"
+          },
+          {
+            "code": "wide-scan",
+            "message": "Seq Scan on explain_rows is estimated to read 999 rows.",
+            "severity": "warn"
+          }
+        ],
+        "kind": "postgres",
+        "nativeCost": {
+          "unit": "postgres-planner",
+          "value": 18.5
+        },
+        "overThreshold": true,
+        "raw": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Seq Scan\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Relation Name\": \"explain_rows\",\n      \"Alias\": \"explain_rows\",\n      \"Startup Cost\": 0.00,\n      \"Total Cost\": 18.50,\n      \"Plan Rows\": 999,\n      \"Plan Width\": 11,\n      \"Filter\": \"(label <> 'x'::text)\"\n    }\n  }\n]",
+        "root": {
+          "children": [],
+          "cost": {
+            "startup": 0,
+            "total": 18.5
+          },
+          "detail": "(label <> 'x'::text)",
+          "estimatedRows": 999,
+          "issues": [
+            {
+              "code": "full-scan",
+              "message": "Full table scan on “explain_rows” with a filter. No index was used.",
+              "severity": "warn"
+            },
+            {
+              "code": "wide-scan",
+              "message": "Seq Scan on explain_rows is estimated to read 999 rows.",
+              "severity": "warn"
+            }
+          ],
+          "label": "Seq Scan on explain_rows",
+          "metrics": [
+            {
+              "label": "Alias",
+              "value": "explain_rows"
+            },
+            {
+              "label": "Async Capable",
+              "value": "false"
+            },
+            {
+              "label": "Parallel Aware",
+              "value": "false"
+            },
+            {
+              "label": "Plan Width",
+              "value": "11"
+            }
+          ],
+          "relation": "explain_rows"
+        }
+      }
+    ],
+    "truncated": false
+  },
+  "pg#unflagged": {
+    "plans": [
+      {
+        "estimatedRowsRead": 999,
+        "issues": [
+          {
+            "code": "full-scan",
+            "message": "Full table scan on “explain_rows” with a filter. No index was used.",
+            "severity": "warn"
+          }
+        ],
+        "kind": "postgres",
+        "nativeCost": {
+          "unit": "postgres-planner",
+          "value": 18.5
+        },
+        "overThreshold": false,
+        "raw": "[\n  {\n    \"Plan\": {\n      \"Node Type\": \"Seq Scan\",\n      \"Parallel Aware\": false,\n      \"Async Capable\": false,\n      \"Relation Name\": \"explain_rows\",\n      \"Alias\": \"explain_rows\",\n      \"Startup Cost\": 0.00,\n      \"Total Cost\": 18.50,\n      \"Plan Rows\": 999,\n      \"Plan Width\": 11,\n      \"Filter\": \"(label <> 'x'::text)\"\n    }\n  }\n]",
+        "root": {
+          "children": [],
+          "cost": {
+            "startup": 0,
+            "total": 18.5
+          },
+          "detail": "(label <> 'x'::text)",
+          "estimatedRows": 999,
+          "issues": [
+            {
+              "code": "full-scan",
+              "message": "Full table scan on “explain_rows” with a filter. No index was used.",
+              "severity": "warn"
+            }
+          ],
+          "label": "Seq Scan on explain_rows",
+          "metrics": [
+            {
+              "label": "Alias",
+              "value": "explain_rows"
+            },
+            {
+              "label": "Async Capable",
+              "value": "false"
+            },
+            {
+              "label": "Parallel Aware",
+              "value": "false"
+            },
+            {
+              "label": "Plan Width",
+              "value": "11"
+            }
+          ],
+          "relation": "explain_rows"
+        }
+      }
+    ],
+    "truncated": false
+  },
+  "sqlite#scan": {
+    "plans": [
+      {
+        "issues": [
+          {
+            "code": "full-scan",
+            "message": "SCAN order_items is a full scan. No index narrowed the read.",
+            "severity": "warn"
+          }
+        ],
+        "kind": "sqlite",
+        "overThreshold": false,
+        "raw": "2\t0\tSCAN order_items",
+        "root": {
+          "children": [
+            {
+              "children": [],
+              "detail": "SCAN order_items",
+              "issues": [
+                {
+                  "code": "full-scan",
+                  "message": "SCAN order_items is a full scan. No index narrowed the read.",
+                  "severity": "warn"
+                }
+              ],
+              "label": "SCAN order_items",
+              "metrics": [],
+              "relation": "order_items"
+            }
+          ],
+          "issues": [],
+          "label": "Query plan",
+          "metrics": []
+        }
+      }
+    ],
+    "truncated": false
+  },
+  "sqlite#search": {
+    "plans": [
+      {
+        "issues": [],
+        "kind": "sqlite",
+        "overThreshold": false,
+        "raw": "3\t0\tSEARCH order_items USING INDEX idx_order_items_sku (sku=?)",
+        "root": {
+          "children": [
+            {
+              "children": [],
+              "detail": "SEARCH order_items USING INDEX idx_order_items_sku (sku=?)",
+              "issues": [],
+              "label": "SEARCH order_items USING INDEX idx_order_items_sku (sku=?)",
+              "metrics": [],
+              "relation": "order_items"
+            }
+          ],
+          "issues": [],
+          "label": "Query plan",
+          "metrics": []
+        }
+      }
+    ],
+    "truncated": false
+  },
+  "sqlite#two": {
+    "plans": [
+      {
+        "issues": [
+          {
+            "code": "full-scan",
+            "message": "SCAN order_items is a full scan. No index narrowed the read.",
+            "severity": "warn"
+          }
+        ],
+        "kind": "sqlite",
+        "overThreshold": false,
+        "raw": "2\t0\tSCAN order_items",
+        "root": {
+          "children": [
+            {
+              "children": [],
+              "detail": "SCAN order_items",
+              "issues": [
+                {
+                  "code": "full-scan",
+                  "message": "SCAN order_items is a full scan. No index narrowed the read.",
+                  "severity": "warn"
+                }
+              ],
+              "label": "SCAN order_items",
+              "metrics": [],
+              "relation": "order_items"
+            }
+          ],
+          "issues": [],
+          "label": "Query plan",
+          "metrics": []
+        }
+      },
+      {
+        "issues": [],
+        "kind": "sqlite",
+        "overThreshold": false,
+        "raw": "3\t0\tSEARCH order_items USING INDEX idx_order_items_sku (sku=?)",
+        "root": {
+          "children": [
+            {
+              "children": [],
+              "detail": "SEARCH order_items USING INDEX idx_order_items_sku (sku=?)",
+              "issues": [],
+              "label": "SEARCH order_items USING INDEX idx_order_items_sku (sku=?)",
+              "metrics": [],
+              "relation": "order_items"
+            }
+          ],
+          "issues": [],
+          "label": "Query plan",
+          "metrics": []
+        }
+      }
+    ],
+    "truncated": false
+  },
+  "truncated": {
+    "plans": [],
+    "truncated": true
+  }
+}

@@ -1669,6 +1669,9 @@
         "queryPlan": {
           "label": "Query plan"
         }
+      },
+      "unreadable": {
+        "error": "The query plan couldn’t be read."
       }
     },
     "space": {
