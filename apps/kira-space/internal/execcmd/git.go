@@ -43,12 +43,10 @@ type GitCmd struct {
 	Dir  string // -C
 	Verb string
 	// New is true when switch -c or worktree add -b creates Branch.
-	New     bool
-	Sub     string
-	Op      string
-	Effect  Effect
-	Summary string
-	Details []Detail
+	New    bool
+	Sub    string
+	Op     string
+	Effect Effect
 	// Branch is the branch the command creates, switches to, renames to or pushes; From the rename source
 	// or the start point; Path the worktree path; Remote the remote; Names the branches or tags deleted.
 	Branch, From, Path, Remote string
@@ -343,7 +341,7 @@ func renderGit(argv []string, _ RenderCtx) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	return Result{Binary: "git", Verb: g.Verb, Effect: g.Effect, Summary: g.Summary, Details: g.Details, Argv: argv}, nil
+	return Result{Binary: "git", Verb: g.Verb, Effect: g.Effect, Argv: argv}, nil
 }
 
 // ParseGit classifies one git argv (argv[0] is git).
@@ -428,11 +426,9 @@ func gitDispatch(g *GitCmd, rest []string) error {
 	return gitRefuse("git subcommand %q is not supported. Supported: %s", g.Verb, GrammarLine("git"))
 }
 
-func (g *GitCmd) set(op string, e Effect, summary string) {
-	g.Op, g.Effect, g.Summary = op, e, summary
+func (g *GitCmd) set(op string, e Effect) {
+	g.Op, g.Effect = op, e
 }
-
-func (g *GitCmd) detail(label, value string) { g.Details = append(g.Details, Detail{label, value}) }
 
 // gitName checks what names a branch, tag or remote.
 func gitName(what, s string) error {
@@ -457,7 +453,7 @@ func gitReadGeneric(g *GitCmd, rest []string) error {
 	if l := a.val("L"); l != "" && !reGitLines.MatchString(l) {
 		return gitRefuse("git blame -L takes N,M, got %q", l)
 	}
-	g.set(GitRead, Read, "Run git "+g.Verb)
+	g.set(GitRead, Read)
 	return nil
 }
 
@@ -470,10 +466,7 @@ func gitAdd(g *GitCmd, rest []string) error {
 	if len(paths) == 0 && !a.has("all") && !a.has("update") {
 		return gitRefuse("git add needs a path, -A or -u")
 	}
-	g.set(GitTree, Write, "Stage changes")
-	if len(paths) > 0 {
-		g.detail("Paths", strings.Join(paths, " "))
-	}
+	g.set(GitTree, Write)
 	return nil
 }
 
@@ -486,7 +479,7 @@ func gitRm(g *GitCmd, rest []string) error {
 	if len(paths) == 0 {
 		return gitRefuse("git rm needs a path")
 	}
-	g.set(GitTree, Write, "Remove from the repository: "+strings.Join(paths, " "))
+	g.set(GitTree, Write)
 	return nil
 }
 
@@ -499,7 +492,7 @@ func gitMv(g *GitCmd, rest []string) error {
 	if len(paths) < 2 {
 		return gitRefuse("git mv needs a source and a destination")
 	}
-	g.set(GitTree, Write, "Move "+strings.Join(paths[:len(paths)-1], " ")+" to "+paths[len(paths)-1])
+	g.set(GitTree, Write)
 	return nil
 }
 
@@ -517,7 +510,7 @@ func gitRestore(g *GitCmd, rest []string) error {
 	if len(paths) == 0 {
 		return gitRefuse("git restore needs a path")
 	}
-	g.set(GitTree, Write, "Restore "+strings.Join(paths, " "))
+	g.set(GitTree, Write)
 	return nil
 }
 
@@ -537,16 +530,8 @@ func gitCommit(g *GitCmd, rest []string) error {
 	if !a.has("message") {
 		return gitRefuse("git commit needs -m MESSAGE")
 	}
-	g.set(GitTree, Write, "Commit: "+firstLine(a.val("message")))
+	g.set(GitTree, Write)
 	return nil
-}
-
-func firstLine(s string) string {
-	s, _, _ = strings.Cut(s, "\n")
-	if r := []rune(s); len(r) > 100 {
-		return string(r[:100]) + "..."
-	}
-	return s
 }
 
 func gitSwitch(g *GitCmd, rest []string) error {
@@ -573,7 +558,7 @@ func gitSwitch(g *GitCmd, rest []string) error {
 		if len(a.pos) > 0 || len(a.after) == 0 || newName != "" {
 			return gitRefuse("git checkout -- takes paths only; use git restore --source REV PATH for another revision")
 		}
-		g.set(GitTree, Write, "Discard changes to "+strings.Join(a.after, " "))
+		g.set(GitTree, Write)
 		return nil
 	case len(a.after) > 0:
 		return gitRefuse("git switch takes no paths")
@@ -585,13 +570,12 @@ func gitSwitch(g *GitCmd, rest []string) error {
 			return gitRefuse("git %s %s takes one start point", v, flag)
 		}
 		g.Branch, g.New = newName, true
-		g.set(GitSwitch, Write, "Create branch "+newName)
+		g.set(GitSwitch, Write)
 		if len(a.pos) == 1 {
 			if err := gitRev(a.pos[0]); err != nil {
 				return err
 			}
 			g.From = a.pos[0]
-			g.Summary += " from " + a.pos[0]
 		}
 		return nil
 	case len(a.pos) == 1:
@@ -599,7 +583,7 @@ func gitSwitch(g *GitCmd, rest []string) error {
 			return err
 		}
 		g.Branch = a.pos[0]
-		g.set(GitSwitch, Write, "Switch to branch "+a.pos[0])
+		g.set(GitSwitch, Write)
 		return nil
 	}
 	return gitRefuse("git %s needs one branch, or %s NEW [START]", v, flag)
@@ -624,7 +608,7 @@ func gitMerge(g *GitCmd, rest []string) error {
 		if len(a.pos) > 0 {
 			return gitRefuse("git merge --abort takes no revision")
 		}
-		g.set(GitTree, Write, "Merge: abort")
+		g.set(GitTree, Write)
 		return nil
 	case len(a.pos) == 0 || len(a.after) > 0:
 		return gitRefuse("git merge needs a branch or revision to merge")
@@ -634,7 +618,7 @@ func gitMerge(g *GitCmd, rest []string) error {
 			return err
 		}
 	}
-	g.set(GitTree, Write, "Merge "+strings.Join(a.pos, " ")+" into the current branch")
+	g.set(GitTree, Write)
 	g.Argv = append([]string{"merge", "--no-edit"}, rest...)
 	return nil
 }
@@ -646,7 +630,7 @@ func gitPick(g *GitCmd, rest []string) error {
 		return err
 	}
 	if a.has("continue") || a.has("abort") {
-		g.set(GitTree, Write, capitalize(v)+": continue or abort")
+		g.set(GitTree, Write)
 		g.Argv = append([]string{v}, rest...)
 		return nil
 	}
@@ -658,7 +642,7 @@ func gitPick(g *GitCmd, rest []string) error {
 			return err
 		}
 	}
-	g.set(GitTree, Write, capitalize(v)+" "+strings.Join(a.pos, " "))
+	g.set(GitTree, Write)
 	if v == "revert" && !a.has("no-edit") {
 		g.Argv = append([]string{v, "--no-edit"}, rest...)
 	}
@@ -714,7 +698,7 @@ func gitBranchDelete(g *GitCmd, a gitArgs) error {
 		return err
 	}
 	g.Names = pos
-	g.set(GitBranchDelete, Destructive, "Delete branch "+strings.Join(pos, ", "))
+	g.set(GitBranchDelete, Destructive)
 	return nil
 }
 
@@ -730,7 +714,7 @@ func gitBranchMove(g *GitCmd, a gitArgs) error {
 	if len(pos) == 2 {
 		g.From = pos[0]
 	}
-	g.set(GitBranchRename, Write, "Rename branch "+cmpStr(g.From, "current")+" to "+g.Branch)
+	g.set(GitBranchRename, Write)
 	return nil
 }
 
@@ -746,7 +730,7 @@ func gitBranchUpstream(g *GitCmd, a gitArgs) error {
 	if len(a.pos) == 1 {
 		g.Branch = a.pos[0]
 	}
-	g.set(GitBranchConfig, Write, "Set the upstream of "+cmpStr(g.Branch, "the current branch"))
+	g.set(GitBranchConfig, Write)
 	return nil
 }
 
@@ -754,7 +738,7 @@ func gitBranchList(g *GitCmd, a gitArgs) error {
 	if len(a.pos) > 0 && !a.hasAny("contains", "merged", "no-merged") {
 		return gitRefuse("git branch with a list flag takes no name")
 	}
-	g.set(GitRead, Read, "List branches")
+	g.set(GitRead, Read)
 	return nil
 }
 
@@ -767,13 +751,12 @@ func gitBranchNew(g *GitCmd, a gitArgs) error {
 		return err
 	}
 	g.Branch = pos[0]
-	g.set(GitBranchNew, Write, "Create branch "+pos[0])
+	g.set(GitBranchNew, Write)
 	if len(pos) == 2 {
 		if err := gitRev(pos[1]); err != nil {
 			return err
 		}
 		g.From = pos[1]
-		g.Summary += " from " + pos[1]
 	}
 	return nil
 }
@@ -807,10 +790,10 @@ func gitTag(g *GitCmd, rest []string) error {
 			}
 		}
 		g.Names = pos
-		g.set(GitTagDelete, Destructive, "Delete tag "+strings.Join(pos, ", "))
+		g.set(GitTagDelete, Destructive)
 		return nil
 	case len(pos) == 0 || a.has("list") || a.has("contains") || a.has("merged"):
-		g.set(GitRead, Read, "List tags")
+		g.set(GitRead, Read)
 		return nil
 	}
 	if len(pos) > 2 {
@@ -823,13 +806,12 @@ func gitTag(g *GitCmd, rest []string) error {
 		return gitRefuse("an annotated tag needs both -a and -m MESSAGE")
 	}
 	g.Branch = pos[0]
-	g.set(GitTagNew, Write, "Create tag "+pos[0])
+	g.set(GitTagNew, Write)
 	if len(pos) == 2 {
 		if err := gitRev(pos[1]); err != nil {
 			return err
 		}
 		g.From = pos[1]
-		g.Summary += " at " + pos[1]
 	}
 	return nil
 }
@@ -843,11 +825,11 @@ func gitWorktree(g *GitCmd, rest []string) error {
 	switch g.Sub {
 	case "list":
 		if _, err = gitVerbFlags["worktree list"].parse(g, "worktree list", rest); err == nil {
-			g.set(GitRead, Read, "List worktrees")
+			g.set(GitRead, Read)
 		}
 	case "prune":
 		if _, err = gitVerbFlags["worktree prune"].parse(g, "worktree prune", rest); err == nil {
-			g.set(GitWorktreePrn, Write, "Prune worktree records")
+			g.set(GitWorktreePrn, Write)
 		}
 	case "add":
 		err = gitWorktreeAdd(g, rest)
@@ -891,14 +873,7 @@ func gitWorktreeAdd(g *GitCmd, rest []string) error {
 	} else if g.From != "" {
 		g.Branch = g.From
 	}
-	g.set(GitWorktreeAdd, Write, "Add worktree "+g.Path)
-	if g.Branch != "" && a.has("b") {
-		g.Summary += " on new branch " + g.Branch
-	}
-	if g.From != "" {
-		g.Summary += " from " + g.From
-	}
-	g.detail("Path", g.Path)
+	g.set(GitWorktreeAdd, Write)
 	return nil
 }
 
@@ -911,19 +886,18 @@ func gitWorktreeRemove(g *GitCmd, rest []string) error {
 		return gitRefuse("git worktree remove takes one path")
 	}
 	g.Path = a.pos[0]
-	g.set(GitWorktreeRm, Destructive, "Remove worktree "+g.Path)
-	g.detail("Path", g.Path)
+	g.set(GitWorktreeRm, Destructive)
 	return nil
 }
 
 func gitRemote(g *GitCmd, rest []string) error {
 	if len(rest) == 0 || (len(rest) == 1 && (rest[0] == "-v" || rest[0] == "--verbose")) {
-		g.set(GitRead, Read, "List remotes")
+		g.set(GitRead, Read)
 		return nil
 	}
 	if rest[0] == "show" && len(rest) == 2 && reGitName.MatchString(rest[1]) {
 		g.Sub = "show"
-		g.set(GitRead, Read, "Show remote "+rest[1])
+		g.set(GitRead, Read)
 		return nil
 	}
 	return gitRefuse("git remote supports -v and show NAME only; remote URLs can hold credentials")
@@ -940,12 +914,12 @@ func gitStash(g *GitCmd, rest []string) error {
 		if _, err := gitVerbFlags["stash "+sub].parse(g, "stash "+sub, rest); err != nil {
 			return err
 		}
-		g.set(GitRead, Read, "Show stashes")
+		g.set(GitRead, Read)
 	case "push":
 		if _, err := gitVerbFlags["stash push"].parse(g, "stash push", rest); err != nil {
 			return err
 		}
-		g.set(GitTree, Write, "Stash changes")
+		g.set(GitTree, Write)
 	case "apply", "pop", "drop":
 		a, err := gitVerbFlags["stash "+sub].parse(g, "stash "+sub, rest)
 		if err != nil {
@@ -955,9 +929,9 @@ func gitStash(g *GitCmd, rest []string) error {
 			return gitRefuse("git stash %s takes one stash@{N}", sub)
 		}
 		if sub == "drop" {
-			g.set(GitTree, Destructive, "Drop a stash")
+			g.set(GitTree, Destructive)
 		} else {
-			g.set(GitTree, Write, capitalize(sub)+" a stash")
+			g.set(GitTree, Write)
 		}
 	case "branch":
 		a, err := gitVerbFlags["stash branch"].parse(g, "stash branch", rest)
@@ -971,12 +945,12 @@ func gitStash(g *GitCmd, rest []string) error {
 			return err
 		}
 		g.Branch = a.pos[0]
-		g.set(GitSwitch, Write, "Create branch "+a.pos[0]+" from a stash")
+		g.set(GitSwitch, Write)
 	case "clear":
 		if len(rest) > 0 {
 			return gitRefuse("git stash clear takes no arguments")
 		}
-		g.set(GitTree, Destructive, "Clear all stashes")
+		g.set(GitTree, Destructive)
 	default:
 		return gitRefuse("git stash %s is not supported", sub)
 	}
@@ -991,14 +965,11 @@ func gitClean(g *GitCmd, rest []string) error {
 	}
 	switch {
 	case a.has("dry-run"):
-		g.set(GitRead, Read, "Preview git clean")
+		g.set(GitRead, Read)
 	case a.has("force"):
-		g.set(GitTree, Destructive, "Delete untracked files")
+		g.set(GitTree, Destructive)
 	default:
 		return gitRefuse("git clean needs -n to preview or -f to delete")
-	}
-	if len(a.pos)+len(a.after) > 0 {
-		g.detail("Paths", strings.Join(append(a.pos, a.after...), " "))
 	}
 	return nil
 }
@@ -1020,7 +991,6 @@ func gitRemoteOp(g *GitCmd, rest []string) error {
 	if err != nil {
 		return err
 	}
-	g.detail("Remote", cmpStr(g.Remote, "default"))
 	return nil
 }
 
@@ -1062,7 +1032,7 @@ func gitFetch(g *GitCmd, rest []string) error {
 			return gitRefuse("refspec %q is not accepted", p)
 		}
 	}
-	g.set(GitFetch, Write, "Fetch "+cmpStr(g.Remote, "the default remote"))
+	g.set(GitFetch, Write)
 	return nil
 }
 
@@ -1089,7 +1059,7 @@ func gitPull(g *GitCmd, rest []string) error {
 		}
 		g.Branch = a.pos[1]
 	}
-	g.set(GitPull, Write, "Pull "+cmpStr(g.Remote, "the upstream")+" (fast-forward only)")
+	g.set(GitPull, Write)
 	return nil
 }
 
@@ -1114,16 +1084,13 @@ func gitPush(g *GitCmd, rest []string) error {
 			return gitRefuse("git push --delete takes a bare branch name")
 		}
 		g.Branch = ref
-		g.set(GitPushDelete, Destructive, "Delete "+ref+" on "+g.Remote)
+		g.set(GitPushDelete, Destructive)
 		return nil
 	}
 	src, dst, _ := strings.Cut(ref, ":")
 	g.Branch = src
 	g.From = cmpStr(dst, src)
-	g.set(GitPush, Destructive, "Push "+src+" to "+g.Remote)
-	if dst != "" && dst != src {
-		g.Summary += " as " + dst
-	}
+	g.set(GitPush, Destructive)
 	return nil
 }
 

@@ -1,7 +1,6 @@
 package execcmd
 
 import (
-	"fmt"
 	"regexp"
 	"strings"
 
@@ -141,80 +140,43 @@ func renderKubectl(argv []string, rc RenderCtx) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	ns, _ := p.Get("namespace")
 	res := Result{Binary: "kubectl", Verb: p.Pos[0], Effect: v.Effect, Argv: argv, Context: ctxName}
-	if ctxName != "" {
-		res.Details = append(res.Details, Detail{"Context", ctxName})
-	}
-	if ns != "" {
-		res.Details = append(res.Details, Detail{"Namespace", ns})
-	}
-	if sel, ok := p.Get("selector"); ok {
-		res.Details = append(res.Details, Detail{"Selector", sel})
-	}
-	where := ""
-	if ns != "" {
-		where = " in " + ns
-	} else if p.Has("all-namespaces") {
-		where = " in all namespaces"
-	}
-	if err := renderKubectlVerb(r, p, rc, v.Names[0], rest, remote, where, &res); err != nil {
+	if err := renderKubectlVerb(r, p, rc, v.Names[0], rest, &res); err != nil {
 		return Result{}, err
 	}
-	if o, ok := p.Get("output"); ok {
-		res.Details = append(res.Details, Detail{"Output", o})
-	}
-	if m, ok := p.Get("dry-run"); ok {
+	if _, ok := p.Get("dry-run"); ok {
 		// A dry run changes nothing.
 		res.Effect = Read
 		res.Prompt = false
-		res.Summary += " (dry run " + m + ")"
 	}
 	return res, nil
 }
 
-// renderKubectlVerb fills the summary and details of one verb.
-func renderKubectlVerb(r Renderer, p Parsed, rc RenderCtx, verb string, rest, remote []string, where string, res *Result) error {
+// renderKubectlVerb checks one verb's arguments and sets its facts and prompt.
+func renderKubectlVerb(r Renderer, p Parsed, rc RenderCtx, verb string, rest []string, res *Result) error {
 	switch verb {
-	case "config":
-		res.Summary = "Show the current kube context"
-		if p.Pos[1] == "get-contexts" {
-			res.Summary = "List kube contexts"
-		}
-	case "api-resources":
-		res.Summary = "List API resource kinds"
 	case "get", "describe":
-		return renderKubeGet(r, p, rest, where, res)
+		return renderKubeGet(r, p, rest, res)
 	case "logs":
-		return renderKubeLogs(r, p, rest, where, res)
+		return checkRef(r, rest[0])
 	case "top":
-		return renderKubeTop(r, rest, where, res)
-	case "rollout":
-		if err := checkTarget(r, rest); err != nil {
-			return err
-		}
-		res.Summary = fmt.Sprintf("%s rollout of %s%s", capitalize(p.Pos[1]), strings.ReplaceAll(strings.Join(rest, " "), "/", " "), where)
-	case "scale":
-		return renderKubeScale(r, p, rest, where, res)
+		return renderKubeTop(r, rest)
+	case "rollout", "scale":
+		return checkTarget(r, rest)
 	case "delete":
-		return renderDelete(r, p, rc, rest, where, res)
+		return renderDelete(r, p, rc, rest, res)
 	case "apply":
-		return renderApply(r, p, rc, where, res)
+		return renderApply(r, p, rc, res)
 	case "exec":
 		if err := checkRef(r, rest[0]); err != nil {
 			return err
 		}
-		res.Summary = fmt.Sprintf("Run command in pod %s%s", rest[0], where)
 		res.Prompt = true
-		res.Details = append(res.Details, Detail{"Runs", strings.Join(remote, " ")})
-		if c, ok := p.Get("container"); ok {
-			res.Details = append(res.Details, Detail{"Container", c})
-		}
 	}
 	return nil
 }
 
-func renderKubeGet(r Renderer, p Parsed, rest []string, where string, res *Result) error {
+func renderKubeGet(r Renderer, p Parsed, rest []string, res *Result) error {
 	if err := checkKind(r, rest[0]); err != nil {
 		return err
 	}
@@ -227,45 +189,17 @@ func renderKubeGet(r Renderer, p Parsed, rest []string, where string, res *Resul
 		}
 		res.Secrets = true
 	}
-	res.Summary = fmt.Sprintf("%s %s%s", capitalize(p.Pos[0]), strings.Join(rest, " "), where)
 	return nil
 }
 
-func renderKubeLogs(r Renderer, p Parsed, rest []string, where string, res *Result) error {
-	if err := checkRef(r, rest[0]); err != nil {
-		return err
-	}
-	res.Summary = fmt.Sprintf("Read logs of %s%s", rest[0], where)
-	for _, l := range []string{"container", "tail", "since"} {
-		if x, ok := p.Get(l); ok {
-			res.Details = append(res.Details, Detail{capitalize(l), x})
-		}
-	}
-	return nil
-}
-
-func renderKubeTop(r Renderer, rest []string, where string, res *Result) error {
+func renderKubeTop(r Renderer, rest []string) error {
 	if !contains([]string{"pod", "pods", "node", "nodes"}, rest[0]) {
 		return r.deny("top supports pod or node")
 	}
-	if err := checkNames(r, rest[1:]); err != nil {
-		return err
-	}
-	res.Summary = fmt.Sprintf("Show %s usage%s", rest[0], where)
-	return nil
+	return checkNames(r, rest[1:])
 }
 
-func renderKubeScale(r Renderer, p Parsed, rest []string, where string, res *Result) error {
-	n, _ := p.Get("replicas")
-	if err := checkTarget(r, rest); err != nil {
-		return err
-	}
-	res.Summary = fmt.Sprintf("Scale %s to %s%s", strings.ReplaceAll(strings.Join(rest, " "), "/", " "), n, where)
-	res.Details = append(res.Details, Detail{"Replicas", n})
-	return nil
-}
-
-func renderDelete(r Renderer, p Parsed, rc RenderCtx, rest []string, where string, res *Result) error {
+func renderDelete(r Renderer, p Parsed, rc RenderCtx, rest []string, res *Result) error {
 	if f, ok := p.Get("filename"); ok {
 		if len(rest) > 0 {
 			return r.deny("delete -f takes no names")
@@ -274,8 +208,6 @@ func renderDelete(r Renderer, p Parsed, rc RenderCtx, rest []string, where strin
 		if err != nil {
 			return err
 		}
-		res.Summary = fmt.Sprintf("Delete resources in %s%s", f, where)
-		res.Details = append(res.Details, Detail{"File", f})
 		if kinds := manifestKinds(abs); len(kinds) > 0 {
 			res.Facts = append(res.Facts, Note{Text: "Deletes: " + strings.Join(kinds, ", ") + "."})
 		}
@@ -287,29 +219,21 @@ func renderDelete(r Renderer, p Parsed, rc RenderCtx, rest []string, where strin
 	if err := checkKind(r, rest[0]); err != nil {
 		return err
 	}
-	if err := checkNames(r, rest[1:]); err != nil {
-		return err
-	}
-	res.Summary = fmt.Sprintf("Delete %s %s%s", rest[0], strings.Join(rest[1:], " "), where)
-	return nil
+	return checkNames(r, rest[1:])
 }
 
-func renderApply(r Renderer, p Parsed, rc RenderCtx, where string, res *Result) error {
+func renderApply(r Renderer, p Parsed, rc RenderCtx, res *Result) error {
 	f, hasF := p.Get("filename")
-	path, label := f, "File"
+	path := f
 	if !hasF {
 		path, _ = p.Get("kustomize")
-		label = "Directory"
 	}
 	abs, err := fileArg(r, path, rc)
 	if err != nil {
 		return err
 	}
-	res.Summary = fmt.Sprintf("Apply %s%s", path, where)
-	res.Details = append(res.Details, Detail{label, path})
 	if hasF {
 		if kinds := manifestKinds(abs); len(kinds) > 0 {
-			res.Details = append(res.Details, Detail{"Resources", strings.Join(kinds, ", ")})
 			res.Facts = append(res.Facts, Note{Text: "Creates or updates: " + strings.Join(kinds, ", ") + "."})
 		}
 	}
@@ -389,13 +313,6 @@ func checkTarget(r Renderer, rest []string) error {
 		return err
 	}
 	return checkNames(r, rest[1:])
-}
-
-func capitalize(s string) string {
-	if s == "" {
-		return s
-	}
-	return strings.ToUpper(s[:1]) + s[1:]
 }
 
 func contains(l []string, s string) bool {

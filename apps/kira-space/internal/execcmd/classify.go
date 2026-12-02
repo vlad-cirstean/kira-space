@@ -8,9 +8,8 @@ import (
 
 // Plan is a classified Script.
 type Plan struct {
-	Effect  Effect     `json:"effect"`
-	Summary string     `json:"summary"`
-	Stages  [][]Result `json:"stages"`
+	Effect Effect     `json:"effect"`
+	Stages [][]Result `json:"stages"`
 	// Prompt: ask the owner even when a cluster allows reads without asking.
 	Prompt bool `json:"prompt,omitempty"`
 	// Outside: not classified; the card shows Raw.
@@ -20,10 +19,20 @@ type Plan struct {
 	Notes []Note `json:"notes,omitempty"`
 }
 
+// outsideTitle is the plan title of a command no table covers.
+const outsideTitle = "Run unclassified command"
+
+// Title names the plan for the owner's router line: the command's own title, or outsideTitle.
+func (p Plan) Title() string {
+	if p.Outside || len(p.Stages) == 0 || len(p.Stages[0]) == 0 {
+		return outsideTitle
+	}
+	return p.Stages[0][0].Title()
+}
+
 // Classify renders each command and combines them: the plan's effect is the maximum over stages.
 func Classify(s Script, rc RenderCtx) (Plan, error) {
 	plan := Plan{Effect: Read}
-	var sums []string
 	for _, stage := range s.Stages {
 		var out []Result
 		for _, c := range stage {
@@ -34,11 +43,9 @@ func Classify(s Script, rc RenderCtx) (Plan, error) {
 			out = append(out, res)
 			plan.Effect = MaxEffect(plan.Effect, res.Effect)
 			plan.Prompt = plan.Prompt || res.Prompt
-			sums = append(sums, res.Summary)
 		}
 		plan.Stages = append(plan.Stages, out)
 	}
-	plan.Summary = strings.Join(sums, "; ")
 	return plan, nil
 }
 
@@ -54,7 +61,6 @@ func renderCmd(c Cmd, rc RenderCtx) (Result, error) {
 	for _, rd := range c.Redirects {
 		res.Redirs = append(res.Redirs, rd)
 		res.Effect = MaxEffect(res.Effect, Write)
-		res.Details = append(res.Details, Detail{"Writes file", rd.Path})
 	}
 	return res, nil
 }
@@ -76,7 +82,7 @@ func Outside(s Script, raw string) (Plan, error) {
 			}
 		}
 	}
-	return Plan{Effect: Destructive, Summary: "Run unclassified command", Prompt: true, Outside: true, Raw: raw, Notes: notes}, nil
+	return Plan{Effect: Destructive, Prompt: true, Outside: true, Raw: raw, Notes: notes}, nil
 }
 
 // CheckDeclared refuses a declared effect lower than the classified one. A higher declaration is
@@ -86,7 +92,7 @@ func CheckDeclared(p Plan, declared Effect) error {
 		return &Refusal{Code: "effect_invalid", Msg: fmt.Sprintf("exec refused: effect must be read, write or destructive, got %q", declared)}
 	}
 	if declared.rank() < p.Effect.rank() {
-		return &Refusal{Code: "effect_mismatch", Msg: fmt.Sprintf("exec refused: declared effect %s but this command is %s (%s). Declare the real effect.", declared, p.Effect, p.Summary)}
+		return &Refusal{Code: "effect_mismatch", Msg: fmt.Sprintf("exec refused: declared effect %s but this command is %s (%s). Declare the real effect.", declared, p.Effect, p.Title())}
 	}
 	return nil
 }

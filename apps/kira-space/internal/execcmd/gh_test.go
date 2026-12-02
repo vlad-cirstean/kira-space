@@ -34,7 +34,7 @@ func TestGhTargets(t *testing.T) {
 
 func TestGhAPIMethodAndRefusals(t *testing.T) {
 	res, err := ghRender(t, "gh api -X DELETE repos/acme/api/git/refs/heads/x")
-	if err != nil || res.Effect != Destructive || res.Summary != "API DELETE repos/acme/api/git/refs/heads/x" {
+	if err != nil || res.Effect != Destructive {
 		t.Fatalf("%+v %v", res, err)
 	}
 	res, err = ghRender(t, "gh api -X POST repos/acme/api/issues -f title=x")

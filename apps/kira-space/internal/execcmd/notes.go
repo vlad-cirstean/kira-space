@@ -2,7 +2,7 @@ package execcmd
 
 import "regexp"
 
-// Consequence notes shown beside flags on the approval card. English, like Summary and Detail labels.
+// Consequence notes shown beside flags on the approval card. English.
 
 func rx(s string) *regexp.Regexp { return regexp.MustCompile(s) }
 

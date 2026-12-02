@@ -90,18 +90,11 @@ func renderCurl(argv []string, _ RenderCtx) (Result, error) {
 	if v, ok := p.Get("max-filesize"); ok {
 		req.MaxResponseBytes, _ = strconv.Atoi(v)
 	}
-	var names []string
 	for _, h := range p.All("header") {
 		n, v, _ := strings.Cut(h, ":")
 		req.Headers = append(req.Headers, Header{Name: n, Value: strings.TrimSpace(v)})
-		names = append(names, n)
 	}
-	res := Result{
-		Binary: "curl", Verb: method, Effect: MethodEffect(method), Argv: argv, Host: host, Curl: req,
-		Summary: method + " " + host,
-		Details: curlDetails(method, host, req.Follow, len(form), names),
-	}
-	return res, nil
+	return Result{Binary: "curl", Verb: method, Effect: MethodEffect(method), Argv: argv, Host: host, Curl: req}, nil
 }
 
 // curlPayload reads the body flags and form fields: the body text, the form, and how many body flags came.
@@ -133,21 +126,6 @@ func curlPayload(r Renderer, p Parsed) (body string, form []Header, bodies int, 
 		return "", nil, 0, r.deny("body must be valid JSON")
 	}
 	return body, form, bodies, nil
-}
-
-// curlDetails lists the facts the card shows for a curl request.
-func curlDetails(method, host string, follow bool, formFields int, headerNames []string) []Detail {
-	d := []Detail{{"Method", method}, {"Host", host}}
-	if follow {
-		d = append(d, Detail{"Redirects", "followed"})
-	}
-	if formFields > 0 {
-		d = append(d, Detail{"Form fields", strconv.Itoa(formFields)})
-	}
-	if len(headerNames) > 0 {
-		d = append(d, Detail{"Headers", strings.Join(headerNames, ", ")})
-	}
-	return d
 }
 
 // refSlot is a {{variable}} reference. A bare one stands for any JSON value, so the body is checked with

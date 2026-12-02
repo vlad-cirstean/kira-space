@@ -39,12 +39,6 @@ func MaxEffect(a, b Effect) Effect {
 	return a
 }
 
-// Detail is one labelled line on the approval card.
-type Detail struct {
-	Label string `json:"label"`
-	Value string `json:"value"`
-}
-
 // Header is one curl request header.
 type Header struct {
 	Name  string `json:"name"`
@@ -70,8 +64,6 @@ type Result struct {
 	Binary  string     `json:"binary"`
 	Verb    string     `json:"verb,omitempty"` // kubectl verb word, curl method: the rule verb
 	Effect  Effect     `json:"effect"`
-	Summary string     `json:"summary"`
-	Details []Detail   `json:"details,omitempty"`
 	Facts   []Note     `json:"facts,omitempty"` // consequences derived from the command's inputs
 	Argv    []string   `json:"argv"`
 	Context string     `json:"context,omitempty"`   // kubectl and docker --context

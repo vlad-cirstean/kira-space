@@ -29,6 +29,7 @@ func reduce(code, format string, a ...any) *Refusal {
 type Redirect struct {
 	Op   string // ">", ">>"
 	Path string
+	As   string // the path as written, shown on the card
 }
 
 // Cmd is one command: literal argv plus redirects.
@@ -157,7 +158,7 @@ func (w *walker) redirect(r *syntax.Redirect) (Redirect, error) {
 	if ierr != nil {
 		return Redirect{}, reduce("redirect_outside", "exec refused: redirect %s %q: %v", op, p, ierr)
 	}
-	return Redirect{Op: op, Path: abs}, nil
+	return Redirect{Op: op, Path: abs, As: p}, nil
 }
 
 // InsideWorktree resolves p against worktree and returns the absolute, symlink-resolved path, or

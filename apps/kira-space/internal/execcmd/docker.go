@@ -1,7 +1,6 @@
 package execcmd
 
 import (
-	"fmt"
 	"regexp"
 	"strings"
 	"time"
@@ -148,125 +147,68 @@ func renderDocker(argv []string, rc RenderCtx) (Result, error) {
 		return Result{}, r.deny("--context is required")
 	}
 	res := Result{Binary: "docker", Verb: sp.Word, Effect: sp.Verb.Effect, Argv: argv, Context: ctxName}
-	if hasCtx {
-		res.Details = append(res.Details, Detail{"Context", ctxName})
-	}
 	if err := renderDockerVerb(r, strings.TrimSpace(sp.Word+" "+sp.Sub), p, args, cmd, rc, &res); err != nil {
 		return Result{}, err
 	}
 	return res, nil
 }
 
-// dockerNameVerb is a verb that checks its args against re, then summarises them.
-type dockerNameVerb struct {
-	re      *regexp.Regexp
-	summary func(key string, args []string) string
+// dockerNameVerbs maps the verbs that check their args against one name pattern.
+var dockerNameVerbs = map[string]*regexp.Regexp{
+	"inspect":        reImage,
+	"top":            reDockerName,
+	"port":           reDockerName,
+	"start":          reDockerName,
+	"stop":           reDockerName,
+	"restart":        reDockerName,
+	"kill":           reDockerName,
+	"pull":           reImage,
+	"tag":            reImage,
+	"volume create":  reDockerName,
+	"network create": reDockerName,
+	"volume rm":      reDockerName,
+	"network rm":     reDockerName,
 }
 
-func dockerWords(prefix string) func(string, []string) string {
-	return func(_ string, args []string) string { return prefix + strings.Join(args, " ") }
-}
-
-func dockerKeyWords(key string, args []string) string {
-	return capitalize(key) + " " + strings.Join(args, " ")
-}
-
-func dockerKindWords(verb, suffix string) func(string, []string) string {
-	return func(key string, args []string) string {
-		return verb + strings.Fields(key)[0] + suffix + strings.Join(args, " ")
-	}
-}
-
-var dockerNameVerbs = map[string]dockerNameVerb{
-	"inspect": {reImage, dockerWords("Inspect ")},
-	"top":     {reDockerName, dockerWords("Show processes of ")},
-	"port":    {reDockerName, dockerWords("Show ports of ")},
-	"start":   {reDockerName, dockerKeyWords},
-	"stop":    {reDockerName, dockerKeyWords},
-	"restart": {reDockerName, dockerKeyWords},
-	"kill":    {reDockerName, dockerKeyWords},
-	"pull":    {reImage, dockerWords("Pull ")},
-	"tag": {reImage, func(_ string, args []string) string {
-		return fmt.Sprintf("Tag %s as %s", args[0], args[1])
-	}},
-	"volume create":  {reDockerName, dockerKindWords("Create ", " ")},
-	"network create": {reDockerName, dockerKindWords("Create ", " ")},
-	"volume rm":      {reDockerName, dockerKindWords("Remove ", "s ")},
-	"network rm":     {reDockerName, dockerKindWords("Remove ", "s ")},
-}
-
-// dockerStaticSummary covers the verbs that take no checked argument.
-var dockerStaticSummary = map[string]string{
-	"images":       "List images",
-	"info":         "Show docker info",
-	"version":      "Show docker version",
-	"context ls":   "List docker contexts",
-	"context show": "Show current docker context",
-}
+// dockerNoArgs are the verbs that take no checked argument.
+var dockerNoArgs = map[string]bool{"images": true, "info": true, "version": true, "context ls": true, "context show": true}
 
 func renderDockerVerb(r Renderer, key string, p Parsed, args, cmd []string, rc RenderCtx, res *Result) error {
-	if s, ok := dockerStaticSummary[key]; ok {
-		res.Summary = s
+	if dockerNoArgs[key] {
 		return nil
 	}
-	if v, ok := dockerNameVerbs[key]; ok {
-		if err := checkDockerNames(r, v.re, args); err != nil {
-			return err
-		}
-		res.Summary = v.summary(key, args)
-		return nil
+	if re, ok := dockerNameVerbs[key]; ok {
+		return checkDockerNames(r, re, args)
 	}
 	switch key {
 	case "ps":
-		res.Summary = "List containers"
-		if p.Has("all") {
-			res.Summary = "List all containers"
-		}
 	case "logs":
-		return renderDockerLogs(r, p, args, res)
+		return checkDockerNames(r, reDockerName, args)
 	case "stats":
-		return renderDockerStats(r, p, args, res)
+		return checkDockerNames(r, reDockerName, args)
 	case "volume ls", "network ls", "volume inspect", "network inspect", "image ls", "image inspect", "image history":
-		return renderDockerResource(r, key, args, res)
+		return checkDockerResource(r, key, args)
 	case "build":
-		return renderDockerBuild(r, p, args[0], rc, res)
+		return checkDockerBuild(r, p, args[0], rc)
 	case "run":
-		return renderDockerRun(r, p, args[0], cmd, rc, res)
+		return renderDockerRun(r, p, args[0], rc, res)
 	case "exec":
 		return renderDockerExec(r, args, cmd, res)
 	case "rm", "rmi":
-		return renderDockerRm(r, key, p, args, res)
+		re := reDockerName
+		if key == "rmi" {
+			re = reImage
+		}
+		return checkDockerNames(r, re, args)
 	case "system prune", "image prune", "volume prune", "network prune":
-		res.Summary = dockerPruneSummary(key, p)
 	default:
 		return r.deny("subcommand %q is not supported", key)
 	}
 	return nil
 }
 
-func renderDockerLogs(r Renderer, p Parsed, args []string, res *Result) error {
-	if err := checkDockerNames(r, reDockerName, args); err != nil {
-		return err
-	}
-	n, _ := p.Get("tail")
-	res.Summary = "Read logs of " + strings.Join(args, " ")
-	res.Details = append(res.Details, Detail{"Tail", n})
-	return nil
-}
-
-func renderDockerStats(r Renderer, p Parsed, args []string, res *Result) error {
-	if err := checkDockerNames(r, reDockerName, args); err != nil {
-		return err
-	}
-	res.Summary = "Show container stats"
-	if len(args) > 0 {
-		res.Summary += " of " + strings.Join(args, " ")
-	}
-	return nil
-}
-
-// renderDockerResource renders `<volume|network|image> <ls|inspect|history>`.
-func renderDockerResource(r Renderer, key string, args []string, res *Result) error {
+// checkDockerResource checks `<volume|network|image> <ls|inspect|history>`.
+func checkDockerResource(r Renderer, key string, args []string) error {
 	word, sub, _ := strings.Cut(key, " ")
 	if sub == "ls" && len(args) > 0 {
 		return r.deny("%s ls takes no arguments", word)
@@ -278,19 +220,7 @@ func renderDockerResource(r Renderer, key string, args []string, res *Result) er
 	if word == "image" {
 		re = reImage
 	}
-	if err := checkDockerNames(r, re, args); err != nil {
-		return err
-	}
-	list := strings.Join(args, " ")
-	switch sub {
-	case "ls":
-		res.Summary = "List " + word + "s"
-	case "history":
-		res.Summary = "Show history of " + list
-	default:
-		res.Summary = capitalize(sub) + " " + word + " " + list
-	}
-	return nil
+	return checkDockerNames(r, re, args)
 }
 
 func renderDockerExec(r Renderer, args, cmd []string, res *Result) error {
@@ -301,57 +231,7 @@ func renderDockerExec(r Renderer, args, cmd []string, res *Result) error {
 		return r.deny("exec needs a command after the container")
 	}
 	res.Prompt = true
-	res.Summary = fmt.Sprintf("Exec in %s: %s", args[0], strings.Join(cmd, " "))
-	res.Details = append(res.Details, Detail{"Container", args[0]}, Detail{"Runs", strings.Join(cmd, " ")})
 	return nil
-}
-
-func renderDockerRm(r Renderer, key string, p Parsed, args []string, res *Result) error {
-	re := reDockerName
-	noun := "containers"
-	if key == "rmi" {
-		re, noun = reImage, "images"
-	}
-	if err := checkDockerNames(r, re, args); err != nil {
-		return err
-	}
-	list := strings.Join(args, " ")
-	res.Summary = "Remove " + noun + " " + list
-	if p.Has("force") {
-		res.Summary = "Force-remove " + noun + " " + list
-		force := "removes running containers"
-		if key == "rmi" {
-			force = "removes images in use by stopped containers"
-		}
-		res.Details = append(res.Details, Detail{"Force", force})
-	}
-	if p.Has("volumes") {
-		res.Details = append(res.Details, Detail{"Volumes", "removes anonymous volumes"})
-	}
-	return nil
-}
-
-func dockerPruneSummary(key string, p Parsed) string {
-	all, vols := p.Has("all"), p.Has("volumes")
-	switch key {
-	case "system prune":
-		s := "Prune stopped containers, unused networks and dangling images"
-		if all {
-			s = "Prune stopped containers, unused networks and all unused images"
-		}
-		if vols {
-			s += " and volumes"
-		}
-		return s
-	case "image prune":
-		if all {
-			return "Prune all unused images"
-		}
-		return "Prune dangling images"
-	case "volume prune":
-		return "Prune unused volumes"
-	}
-	return "Prune unused networks"
 }
 
 func checkDockerNames(r Renderer, re *regexp.Regexp, names []string) error {
@@ -363,7 +243,7 @@ func checkDockerNames(r Renderer, re *regexp.Regexp, names []string) error {
 	return nil
 }
 
-func renderDockerBuild(r Renderer, p Parsed, dir string, rc RenderCtx, res *Result) error {
+func checkDockerBuild(r Renderer, p Parsed, dir string, rc RenderCtx) error {
 	abs, err := worktreePath(r, "build context", dir, rc)
 	if err != nil {
 		return err
@@ -371,104 +251,49 @@ func renderDockerBuild(r Renderer, p Parsed, dir string, rc RenderCtx, res *Resu
 	if st, serr := fileservice.Host().Stat(abs); serr != nil || !st.Dir {
 		return r.deny("build context %q is not a directory in the worktree", dir)
 	}
-	res.Summary = "Build " + dir
-	res.Details = append(res.Details, Detail{"Directory", dir})
 	if f, ok := p.Get("file"); ok {
 		if _, err := worktreePath(r, "-f", f, rc); err != nil {
 			return err
 		}
-		res.Details = append(res.Details, Detail{"File", f})
-	}
-	if tags := p.All("tag"); len(tags) > 0 {
-		res.Summary += " as " + strings.Join(tags, ", ")
-		res.Details = append(res.Details, Detail{"Tags", strings.Join(tags, ", ")})
-	}
-	if args := p.All("build-arg"); len(args) > 0 {
-		res.Details = append(res.Details, Detail{"Build args", strings.Join(envNames(args), ", ")})
 	}
 	return nil
 }
 
-func envNames(kvs []string) []string {
-	out := make([]string, len(kvs))
-	for i, kv := range kvs {
-		out[i], _, _ = strings.Cut(kv, "=")
-	}
-	return out
-}
-
-func renderDockerRun(r Renderer, p Parsed, image string, cmd []string, rc RenderCtx, res *Result) error {
+func renderDockerRun(r Renderer, p Parsed, image string, rc RenderCtx, res *Result) error {
 	if !reImage.MatchString(image) {
 		return r.deny("image %q is not accepted", image)
 	}
 	res.Prompt = true
-	res.Summary = "Run " + image
-	if len(cmd) > 0 {
-		res.Summary += " " + strings.Join(cmd, " ")
-	}
-	add := func(label, value string) { res.Details = append(res.Details, Detail{label, value}) }
-	add("Image", image)
-	if len(cmd) > 0 {
-		add("Runs", strings.Join(cmd, " "))
-	}
-	var mounts []string
 	for _, spec := range p.All("volume") {
-		m, err := dockerMount(r, spec, rc)
-		if err != nil {
+		if err := checkDockerMount(r, spec, rc); err != nil {
 			return err
 		}
-		mounts = append(mounts, m)
 	}
-	if len(mounts) > 0 {
-		add("Mounts", strings.Join(mounts, ", "))
-	}
-	if ports := p.All("publish"); len(ports) > 0 {
-		add("Ports", strings.Join(ports, ", "))
-	}
-	if env := p.All("env"); len(env) > 0 {
-		add("Env", strings.Join(envNames(env), ", "))
-	}
-	if n, ok := p.Get("name"); ok {
-		add("Name", n)
-	}
-	if n, ok := p.Get("network"); ok {
-		if n == "host" {
-			return r.deny("--network host is not accepted")
-		}
-		add("Network", n)
-	}
-	if p.Has("detach") {
-		add("Detached", "yes")
+	if n, ok := p.Get("network"); ok && n == "host" {
+		return r.deny("--network host is not accepted")
 	}
 	return nil
 }
 
-// dockerMount checks one -v SRC:DST[:ro]: SRC a named volume or a path inside the worktree.
-func dockerMount(r Renderer, spec string, rc RenderCtx) (string, error) {
+// checkDockerMount checks one -v SRC:DST[:ro]: SRC a named volume or a path inside the worktree.
+func checkDockerMount(r Renderer, spec string, rc RenderCtx) error {
 	parts := strings.Split(spec, ":")
 	if len(parts) < 2 || len(parts) > 3 {
-		return "", r.deny("-v needs SRC:DST[:ro], got %q", spec)
+		return r.deny("-v needs SRC:DST[:ro], got %q", spec)
 	}
-	src, dst, mode := parts[0], parts[1], ""
-	if len(parts) == 3 {
-		if parts[2] != "ro" && parts[2] != "rw" {
-			return "", r.deny("-v mode must be ro or rw")
-		}
-		mode = parts[2]
+	src, dst := parts[0], parts[1]
+	if len(parts) == 3 && parts[2] != "ro" && parts[2] != "rw" {
+		return r.deny("-v mode must be ro or rw")
 	}
 	if !reAbsPath.MatchString(dst) {
-		return "", r.deny("-v destination %q must be an absolute path", dst)
+		return r.deny("-v destination %q must be an absolute path", dst)
 	}
 	if strings.ContainsAny(src, "/.~") || src == "" {
-		if _, err := worktreePath(r, "-v source", src, rc); err != nil {
-			return "", err
-		}
-	} else if !reDockerName.MatchString(src) {
-		return "", r.deny("-v source %q is not accepted", src)
+		_, err := worktreePath(r, "-v source", src, rc)
+		return err
 	}
-	out := src + " -> " + dst
-	if mode == "ro" {
-		out += " (ro)"
+	if !reDockerName.MatchString(src) {
+		return r.deny("-v source %q is not accepted", src)
 	}
-	return out, nil
+	return nil
 }

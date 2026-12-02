@@ -95,7 +95,7 @@ func TestParseGit(t *testing.T) {
 		}
 	}
 	g, err := ParseGit([]string{"git", "commit", "-m", "fix\nbody", "-a"})
-	if err != nil || g.Op != GitTree || g.Summary != "Commit: fix" {
+	if err != nil || g.Op != GitTree {
 		t.Errorf("commit: %+v %v", g, err)
 	}
 	if g, err := ParseGit(strings.Fields("git -C /w/api switch -c fix main")); err != nil || g.Dir != "/w/api" || g.Branch != "fix" || g.From != "main" || strings.Join(g.Argv, " ") != "switch -c fix main" {

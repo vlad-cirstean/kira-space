@@ -23,31 +23,31 @@ func TestClassifyKubectl(t *testing.T) {
 		t.Fatal(err)
 	}
 	cases := []struct {
-		src     string
-		effect  Effect
-		summary string
-		prompt  bool
+		src    string
+		effect Effect
+		title  string
+		prompt bool
 	}{
-		{"kubectl --context dev get pods -n web", Read, "Get pods in web", false},
-		{"kubectl get pods --context dev -A -o wide", Read, "Get pods in all namespaces", false},
-		{"kubectl --context dev describe pod/api-1 -n web", Read, "Describe pod/api-1 in web", false},
-		{"kubectl --context dev logs api-1 -n web --tail=50 --since 5m", Read, "Read logs of api-1 in web", false},
-		{"kubectl --context dev top pod -n web", Read, "Show pod usage in web", false},
-		{"kubectl --context dev rollout status deployment/api -n web", Read, "Status rollout of deployment api in web", false},
-		{"kubectl --context dev rollout restart deployment/api -n web", Write, "Restart rollout of deployment api in web", false},
-		{"kubectl --context dev scale deployment/api --replicas=3 -n web", Write, "Scale deployment api to 3 in web", false},
-		{"kubectl --context dev apply -f d.yaml -n web", Write, "Apply d.yaml in web", false},
-		{"kubectl --context dev delete deployment api -n web", Destructive, "Delete deployment api in web", false},
-		{"kubectl --context dev delete deployment api --dry-run=client -n web", Read, "Delete deployment api in web (dry run client)", false},
-		{"kubectl --context dev exec api-1 -n web -c app -- ls -la /", Write, "Run command in pod api-1 in web", true},
+		{"kubectl --context dev get pods -n web", Read, "kubectl get pods", false},
+		{"kubectl get pods --context dev -A -o wide", Read, "kubectl get pods", false},
+		{"kubectl --context dev describe pod/api-1 -n web", Read, "kubectl describe pod/api-1", false},
+		{"kubectl --context dev logs api-1 -n web --tail=50 --since 5m", Read, "kubectl logs api-1", false},
+		{"kubectl --context dev top pod -n web", Read, "kubectl top pod", false},
+		{"kubectl --context dev rollout status deployment/api -n web", Read, "kubectl rollout status deployment/api", false},
+		{"kubectl --context dev rollout restart deployment/api -n web", Write, "kubectl rollout restart deployment/api", false},
+		{"kubectl --context dev scale deployment/api --replicas=3 -n web", Write, "kubectl scale deployment/api", false},
+		{"kubectl --context dev apply -f d.yaml -n web", Write, "kubectl apply", false},
+		{"kubectl --context dev delete deployment api -n web", Destructive, "kubectl delete deployment api", false},
+		{"kubectl --context dev delete deployment api --dry-run=client -n web", Read, "kubectl delete deployment api", false},
+		{"kubectl --context dev exec api-1 -n web -c app -- ls -la /", Write, "kubectl exec api-1", true},
 	}
 	for _, c := range cases {
 		p, err := classify(t, c.src, wt)
 		if err != nil {
 			t.Fatalf("%q: %v", c.src, err)
 		}
-		if p.Effect != c.effect || p.Summary != c.summary || p.Prompt != c.prompt {
-			t.Errorf("%q: got %s %q prompt=%v, want %s %q prompt=%v", c.src, p.Effect, p.Summary, p.Prompt, c.effect, c.summary, c.prompt)
+		if p.Effect != c.effect || p.Title() != c.title || p.Prompt != c.prompt {
+			t.Errorf("%q: got %s %q prompt=%v, want %s %q prompt=%v", c.src, p.Effect, p.Title(), p.Prompt, c.effect, c.title, c.prompt)
 		}
 	}
 	p, _ := classify(t, "kubectl --context dev apply -f d.yaml", wt)
@@ -129,22 +129,17 @@ func TestClassifyCurl(t *testing.T) {
 	if h := p.Stages[0][0].Curl.Headers; len(h) != 1 || h[0].Name != "Authorization" || h[0].Value != "Bearer {{secret.tok}}" {
 		t.Errorf("headers = %+v", h)
 	}
-	for _, d := range p.Stages[0][0].Details {
-		if strings.Contains(d.Value, "secret") {
-			t.Errorf("detail leaks header value: %+v", d)
-		}
-	}
 }
 
 func TestClassifyKubectlReads(t *testing.T) {
 	for src, want := range map[string]string{
-		"kubectl config get-contexts":                 "List kube contexts",
-		"kubectl config current-context":              "Show the current kube context",
-		"kubectl --context dev api-resources -o wide": "List API resource kinds",
+		"kubectl config get-contexts":                 "kubectl config get-contexts",
+		"kubectl config current-context":              "kubectl config current-context",
+		"kubectl --context dev api-resources -o wide": "kubectl api-resources",
 	} {
 		p, err := classify(t, src, "")
-		if err != nil || p.Effect != Read || p.Summary != want {
-			t.Errorf("%q: %v %s %q", src, err, p.Effect, p.Summary)
+		if err != nil || p.Effect != Read || p.Title() != want {
+			t.Errorf("%q: %v %s %q", src, err, p.Effect, p.Title())
 		}
 	}
 	for _, src := range []string{"kubectl --context dev get secret db", "kubectl --context dev get pods,secrets", "kubectl --context dev get secret/db -o yaml", "kubectl --context dev get Secrets.v1"} {
@@ -219,7 +214,7 @@ func TestClassifyRedirectAndChains(t *testing.T) {
 }
 
 func TestCheckDeclared(t *testing.T) {
-	p := Plan{Effect: Destructive, Summary: "Delete deployment api in web"}
+	p := Plan{Effect: Destructive, Outside: true}
 	if err := CheckDeclared(p, Read); err == nil || !strings.Contains(err.Error(), "declared effect read but this command is destructive") {
 		t.Fatalf("lower declaration: %v", err)
 	}

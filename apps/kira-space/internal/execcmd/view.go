@@ -34,13 +34,15 @@ const (
 	KindBody   TokenKind = "body"
 )
 
-// Part is the line a token belongs to when the card formats the command: head, one line per flag group, tail.
+// Part is the line a token belongs to when the card formats the command: head, one line per flag group, tail,
+// then one line per redirect.
 type Part string
 
 const (
 	PartHead Part = "head"
 	PartFlag Part = "flag"
 	PartTail Part = "tail"
+	PartOut  Part = "out"
 )
 
 // Token is one display token in argv order. Parts of one argv element (`--x=v`, a mount, a header) set Join on
@@ -79,8 +81,13 @@ func ShellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
-// ViewOf builds the command view of an argv a renderer accepted. ok is false when the walk refuses it.
-func ViewOf(argv []string) (View, bool) {
+// redirectNote explains a `>` or `>>` line on the card.
+const redirectNote = "Writes stdout to this worktree file."
+
+// ViewOf builds the command view of a rendered command: its argv, then its redirects. ok is false when the
+// walk refuses the argv.
+func ViewOf(res Result) (View, bool) {
+	argv := res.Argv
 	if len(argv) == 0 {
 		return View{}, false
 	}
@@ -88,10 +95,61 @@ func ViewOf(argv []string) (View, bool) {
 	if !ok {
 		return View{}, false
 	}
+	var v View
 	if argv[0] == "git" {
-		return viewGit(ent, argv)
+		v, ok = viewGit(ent, argv)
+	} else {
+		v, ok = viewTable(ent, argv)
 	}
-	return viewTable(ent, argv)
+	if !ok {
+		return View{}, false
+	}
+	return withRedirects(v, res.Redirs), true
+}
+
+// withRedirects adds one out line per redirect, in a flag group of its own.
+func withRedirects(v View, rds []Redirect) View {
+	group := 0
+	for _, t := range v.Tokens {
+		group = max(group, t.Group)
+	}
+	for _, rd := range rds {
+		group++
+		v.Tokens = append(v.Tokens,
+			Token{Text: rd.Op, Kind: KindFlag, Part: PartOut, Group: group, Role: RoleOutput, Note: redirectNote},
+			Token{Text: ShellQuote(rd.As), Kind: KindPath, Part: PartOut, Group: group, Role: RoleOutput})
+		v.Raw += " " + rd.Op + " " + ShellQuote(rd.As)
+	}
+	return v
+}
+
+// Title is the command's one-line name: curl `METHOD host`, else the view's head (`kubectl get pods`).
+func (r Result) Title() string {
+	if r.Curl != nil {
+		return r.Verb + " " + r.Host
+	}
+	v, ok := ViewOf(r)
+	if !ok {
+		return r.Binary
+	}
+	var b strings.Builder
+	for i := 0; i < len(v.Tokens); i++ {
+		t := v.Tokens[i]
+		if t.Part != PartHead {
+			continue
+		}
+		if t.Kind == KindFlag {
+			if t.Flag == "dir" {
+				i++ // git -C's path is no part of the name
+			}
+			continue
+		}
+		if b.Len() > 0 && !t.Join {
+			b.WriteByte(' ')
+		}
+		b.WriteString(t.Text)
+	}
+	return b.String()
 }
 
 // --- building blocks ---

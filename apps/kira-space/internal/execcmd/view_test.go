@@ -106,7 +106,7 @@ func viewOfLine(t *testing.T, wt, line string) (Result, View) {
 	if err != nil {
 		t.Fatalf("%s: render: %v", line, err)
 	}
-	v, ok := ViewOf(res.Argv)
+	v, ok := ViewOf(res)
 	if !ok {
 		t.Fatalf("%s: no view", line)
 	}
@@ -322,5 +322,36 @@ func TestFlagsOneWord(t *testing.T) {
 		if _, err := ent.Render(s.Stages[0][0].Argv, RenderCtx{Worktree: wt}); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: err %v, want %q", tc.line, err, tc.want)
 		}
+	}
+}
+
+func TestViewOutAndTitle(t *testing.T) {
+	wt := t.TempDir()
+	p, err := classify(t, "kubectl --context dev get pods -n web > out.txt", wt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := p.Stages[0][0]
+	v, ok := ViewOf(res)
+	if !ok || !strings.HasSuffix(v.Raw, " > out.txt") {
+		t.Fatalf("%+v %v", v, ok)
+	}
+	var out []Token
+	for _, tk := range v.Tokens {
+		if tk.Part == PartOut {
+			out = append(out, tk)
+		}
+	}
+	if len(out) != 2 || out[0].Text != ">" || out[0].Note == "" || out[1].Text != "out.txt" || out[0].Group != out[1].Group {
+		t.Fatalf("out tokens %+v", out)
+	}
+	if got := p.Title(); got != "kubectl get pods" {
+		t.Fatalf("title %q", got)
+	}
+	if got := (Plan{Outside: true}).Title(); got != "Run unclassified command" {
+		t.Fatalf("outside title %q", got)
+	}
+	if c, err := classify(t, "curl -X POST https://api.test/x -d '{}'", ""); err != nil || c.Title() != "POST api.test" {
+		t.Fatalf("curl title %q %v", c.Title(), err)
 	}
 }
