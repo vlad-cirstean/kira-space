@@ -4,8 +4,9 @@ Chapter v0.3.29, branch `chapter/v0.3.29`, tag `v0.3.29`. First phase `P801` (hi
 chapter v0.3.28 close). Housekeeping chapter; starts from `chapter/v0.3.28` and rebases onto `main`
 before its PR opens, after the v0.3.28 PR merges.
 
-Owner request 2026-12-02. Phases run in table order unless the owner batches them. P803 starts only
-after v0.3.28 P799 (comment cleanup) has landed on the base, since both sweep comments.
+Owner request 2026-12-02. Phases run in table order unless the owner batches them. P803 supersedes the dropped v0.3.28 P799 (changelog-style comment bloat): it also strips that. Its prior
+plan is kept as input: `plans/P803-prior-v0.3.28-P799.md`. Renumbering: v0.3.28 now ends at `P799`, so
+this chapter's phases shift down by one (P801 becomes P800, etc.) once the running implementers land.
 
 | # | Phase | Status |
 |---|-------|--------|
@@ -41,6 +42,6 @@ Plan: `plans/P802-part2.md` (Opus), written when Part 1 lands.
 
 Plan: `plans/P803.md` (Opus).
 
-Owner request 2026-12-02: sweep comments for concision, clarity and relevance, at least the longer ones and the files with many comments. Runs after v0.3.28 P799. Plan re-measures on the then-current tree and sets a cut target for the longest comments (multi-line blocks to one or two lines) and comment-dense files.
+Owner request 2026-12-02: sweep comments for concision, clarity and relevance, at least the longer ones and the files with many comments. Also removes changelog-style comment bloat (comments narrating phase history, fixes or moves; replaces dropped v0.3.28 P799, see its prior plan). Plan re-measures on the tree and sets a cut target for the longest comments (multi-line blocks to one or two lines) and comment-dense files.
 
 ### Result
