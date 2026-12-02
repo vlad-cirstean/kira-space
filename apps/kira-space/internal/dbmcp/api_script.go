@@ -9,18 +9,6 @@ import (
 )
 
 const (
-	// apiScriptInputBytes bounds script.input, like the request body.
-	apiScriptInputBytes = 1 << 20
-	// transformBodyBytes is the masked body a transform reads; the agent cap applies to what it gets back.
-	transformBodyBytes = agentapi.MaxScriptBodyBytes
-	// transformInputBytes is the engine input budget of a transform: body text, raw json and headers.
-	transformInputBytes = 8 << 20
-	// apiScriptInputDisplay bounds the script input preview in the approval card.
-	apiScriptInputDisplay = 2 << 10
-	maxAPIResultBytes     = 512 << 10
-)
-
-const (
 	apiScriptsOff   = "scripts are turned off in Kira Space's Studio MCP settings"
 	apiScriptEmpty  = "script needs prepare, transform or both"
 	apiScriptNoPrep = "script.input needs script.prepare"

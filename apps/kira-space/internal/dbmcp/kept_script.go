@@ -2,13 +2,11 @@ package dbmcp
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"fmt"
 	"maps"
 	"math"
 	"slices"
-	"strings"
 	"sync"
 	"time"
 
@@ -458,28 +456,6 @@ func (k *keptRun) dropName(name string) bool {
 	return true
 }
 
-// stagedEntries are the values the scripts staged so far, as entries a request can interpolate. Their ids
-// carry stagedIDPrefix; the values are copies.
-func (k *keptRun) stagedEntries() map[string]keptvars.Entry {
-	if k == nil {
-		return nil
-	}
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	if len(k.staged) == 0 {
-		return nil
-	}
-	out := make(map[string]keptvars.Entry, len(k.staged))
-	for name, v := range k.staged {
-		typ, items, size, _ := keptvars.Describe(v)
-		out[name] = keptvars.Entry{
-			Meta:  keptvars.Meta{ID: keptvars.StagedIDPrefix + name, Scope: k.scope, Name: name, Type: typ, Items: items, Bytes: size, Secret: k.secretNames[name]},
-			Value: bytes.Clone(v),
-		}
-	}
-	return out
-}
-
 // stagedViews is what the review card shows under "Will set": a preview per value, none for a secret, and a
 // row per temporary value the script deletes.
 func (k *keptRun) stagedViews() []HeldKeep {
@@ -606,55 +582,6 @@ func (k *keptRun) mask(text string) string {
 	return secrets.NewMasker(forms...).Mask(text)
 }
 
-// checkPrepared refuses a prepare result that holds a {{...}} reference the user could not have read in the
-// script or the agent's request. Without it a temporary value holding "{{token}}" would be resolved as a secret
-// reference once the script copies it into the request. "" is ok. The refusal never quotes the text.
-func (k *keptRun) checkPrepared(orig, merged agentapi.Input, source string) string {
-	if k == nil {
-		return ""
-	}
-	k.mu.Lock()
-	read := k.prepareReads
-	k.mu.Unlock()
-	if !read {
-		return ""
-	}
-	known := source + "\x00" + inputText(orig)
-	for _, span := range referenceSpans(inputText(merged)) {
-		if !strings.Contains(known, span) {
-			return "prepare script returned a {{...}} reference that is neither in its source nor in your request; references built from temporary values are not resolved. Nothing was sent."
-		}
-	}
-	return ""
-}
-
-func inputText(in agentapi.Input) string {
-	parts := []string{in.URL, in.Body, in.ContentType}
-	for _, list := range [][]agentapi.NameValue{in.Headers, in.Query, in.Form} {
-		for _, nv := range list {
-			parts = append(parts, nv.Name, nv.Value)
-		}
-	}
-	return strings.Join(parts, "\x00")
-}
-
-// referenceSpans lists the {{...}} spans of text, same grammar as the request references: `{{` to the next `}}`.
-func referenceSpans(text string) []string {
-	var out []string
-	for {
-		open := strings.Index(text, "{{")
-		if open < 0 {
-			return out
-		}
-		end := strings.Index(text[open+2:], "}}")
-		if end < 0 {
-			return out
-		}
-		out = append(out, text[open:open+2+end+2])
-		text = text[open+2+end+2:]
-	}
-}
-
 // mergeKept adds the script's reads to the request's uses: one row per name, the script's sites joined.
 func mergeKept(uses, script []agentapi.KeptUse) []agentapi.KeptUse {
 	out := slices.Clone(uses)
@@ -667,22 +594,4 @@ func mergeKept(uses, script []agentapi.KeptUse) []agentapi.KeptUse {
 		out[i].Sites = append(slices.Clone(out[i].Sites), su.Sites...)
 	}
 	return out
-}
-
-// keptUsesOf is every kept variable the request and its scripts read.
-func keptUsesOf(plan agentapi.Planned, sc *apiScripts) []agentapi.KeptUse {
-	if sc == nil || sc.kept == nil {
-		return plan.Kept
-	}
-	return mergeKept(plan.Kept, sc.kept.uses)
-}
-
-// keptSource is where a value kept by this request comes from; Request is display text, templates only.
-func keptSourceOf(ctx context.Context, plan agentapi.Planned) keptvars.Source {
-	o := originFrom(ctx)
-	req, _ := capUTF8(plan.Method+" "+plan.URL, 512)
-	return keptvars.Source{
-		Kind: keptvars.SourceScript, MCP: "api", Tool: "api_request", Request: req,
-		Client: o.Client, TaskID: o.TaskID, SessionID: o.SessionID,
-	}
 }

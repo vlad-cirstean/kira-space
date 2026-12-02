@@ -7,30 +7,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 )
 
-// Backend half of tests/ui/studio/e2e-kept-secret.spec.ts (contract e2e-kept-secret): a login script keeps a
-// session token as a secret and the account as a plain value; the user previews the plain one, reveals the
-// secret behind the local-auth gate, and a follow-up request reads both while the agent never sees the token.
-
-const (
-	secretKey = "e2e-kept-secret"
-	loginKeep = `secret.session_token = response.json.token; plain.account_id = response.json.account; return {account: response.json.account, orders: response.json.orders.length};`
-)
-
-type secretCard struct {
-	Script struct {
-		Transform struct {
-			MayKeep []struct {
-				Name   string
-				Secret bool
-			}
-		}
-	}
-	Kept []struct {
-		Name, Preview string
-		Secret        bool
-	}
-}
-
 func TestDbMcpQueryScriptKeepSecret(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)

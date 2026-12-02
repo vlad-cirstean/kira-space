@@ -3,6 +3,7 @@ package dbmcpflow
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -52,7 +53,7 @@ func TestE2EHeldWritesExec(t *testing.T) {
 			t.Fatalf("held keep = %+v, want w as a secret", h.held.Keep)
 		}
 		nothingStored(t)
-		sized := append(opts, flowharness.Mask("rawBytes", "bytes"))
+		sized := slices.Concat(opts, []flowharness.ContractOption{flowharness.Mask("rawBytes", "bytes")})
 		f.app.Contract(t, heldWritesExecKey, "ApprovalsService.List#exec", []approvals.Item{h.req.Item}, sized...)
 		f.app.Contract(t, heldWritesExecKey, "DbMcpService.PendingResponse#exec", stableHeld(h.held), opts...)
 		f.app.Contract(t, heldWritesExecKey, "args:ApprovalsService.Answer#send", approvals.AnswerArgs{IDs: []string{h.req.Item.ID}, Approve: true})

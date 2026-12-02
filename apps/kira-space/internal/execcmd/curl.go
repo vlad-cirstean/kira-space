@@ -78,35 +78,9 @@ func renderCurl(argv []string, _ RenderCtx) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	var body string
-	bodies := 0
-	var form []Header
-	for _, name := range []string{"data-urlencode", "form"} {
-		for _, v := range p.All(name) {
-			n, val, ok := strings.Cut(v, "=")
-			if !ok || n == "" {
-				return Result{}, r.deny("--%s takes name=value", name)
-			}
-			if strings.HasPrefix(val, "@") {
-				return Result{}, r.deny("--%s file uploads are not supported", name)
-			}
-			form = append(form, Header{Name: n, Value: val})
-		}
-	}
-	for _, name := range []string{"json", "data", "data-raw"} {
-		if v, ok := p.Get(name); ok {
-			bodies++
-			body = v
-		}
-	}
-	if bodies > 1 {
-		return Result{}, r.deny("give one body flag")
-	}
-	if bodies > 0 && len(form) > 0 {
-		return Result{}, r.deny("give a body or form fields, not both")
-	}
-	if bodies == 1 && jsonBodyRequired(p.All("header")) && !json.Valid([]byte(refSlot.ReplaceAllString(body, "null"))) {
-		return Result{}, r.deny("body must be valid JSON")
+	body, form, bodies, err := curlPayload(r, p)
+	if err != nil {
+		return Result{}, err
 	}
 	method, ok := p.Get("request")
 	if !ok {
@@ -131,18 +105,55 @@ func renderCurl(argv []string, _ RenderCtx) (Result, error) {
 	res := Result{
 		Binary: "curl", Verb: method, Effect: MethodEffect(method), Argv: argv, Host: host, Curl: req, Alone: true,
 		Summary: method + " " + host,
-		Details: []Detail{{"Method", method}, {"Host", host}},
-	}
-	if req.Follow {
-		res.Details = append(res.Details, Detail{"Redirects", "followed"})
-	}
-	if len(form) > 0 {
-		res.Details = append(res.Details, Detail{"Form fields", strconv.Itoa(len(form))})
-	}
-	if len(names) > 0 {
-		res.Details = append(res.Details, Detail{"Headers", strings.Join(names, ", ")})
+		Details: curlDetails(method, host, req.Follow, len(form), names),
 	}
 	return res, nil
+}
+
+// curlPayload reads the body flags and form fields: the body text, the form, and how many body flags came.
+func curlPayload(r Renderer, p Parsed) (body string, form []Header, bodies int, err error) {
+	for _, name := range []string{"data-urlencode", "form"} {
+		for _, v := range p.All(name) {
+			n, val, ok := strings.Cut(v, "=")
+			if !ok || n == "" {
+				return "", nil, 0, r.deny("--%s takes name=value", name)
+			}
+			if strings.HasPrefix(val, "@") {
+				return "", nil, 0, r.deny("--%s file uploads are not supported", name)
+			}
+			form = append(form, Header{Name: n, Value: val})
+		}
+	}
+	for _, name := range []string{"json", "data", "data-raw"} {
+		if v, ok := p.Get(name); ok {
+			bodies++
+			body = v
+		}
+	}
+	switch {
+	case bodies > 1:
+		return "", nil, 0, r.deny("give one body flag")
+	case bodies > 0 && len(form) > 0:
+		return "", nil, 0, r.deny("give a body or form fields, not both")
+	case bodies == 1 && jsonBodyRequired(p.All("header")) && !json.Valid([]byte(refSlot.ReplaceAllString(body, "null"))):
+		return "", nil, 0, r.deny("body must be valid JSON")
+	}
+	return body, form, bodies, nil
+}
+
+// curlDetails lists the facts the card shows for a curl request.
+func curlDetails(method, host string, follow bool, formFields int, headerNames []string) []Detail {
+	d := []Detail{{"Method", method}, {"Host", host}}
+	if follow {
+		d = append(d, Detail{"Redirects", "followed"})
+	}
+	if formFields > 0 {
+		d = append(d, Detail{"Form fields", strconv.Itoa(formFields)})
+	}
+	if len(headerNames) > 0 {
+		d = append(d, Detail{"Headers", strings.Join(headerNames, ", ")})
+	}
+	return d
 }
 
 // refSlot is a {{variable}} reference. A bare one stands for any JSON value, so the body is checked with

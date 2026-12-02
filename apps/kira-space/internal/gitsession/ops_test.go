@@ -2,14 +2,12 @@ package gitsession
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitops"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 )
@@ -392,23 +390,6 @@ func initMidMergeRepo(t *testing.T) (dir string) {
 	runGitQ(t, dir, "checkout", "-q", "main")
 	gitOutputAllowingFailure(t, dir, "merge", "other")
 	return dir
-}
-
-// failOnArgsRunner wraps a real Runner, injecting a spawn failure for the first argv whose own
-// args[0] matches failOn — every other command (including the OTHER argv in a multi-argv op)
-// reaches the real runner untouched. The regression proof needs exactly one argv in a
-// multi-write op to fail with a genuine Go-level error (not a classified non-zero exit), after an
-// earlier argv in the same op already wrote for real.
-type failOnArgsRunner struct {
-	gitclient.Runner
-	failOn string
-}
-
-func (r failOnArgsRunner) Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error) {
-	if len(spec.Args) > 0 && spec.Args[0] == r.failOn {
-		return nil, fmt.Errorf("failOnArgsRunner: injected failure for %q", r.failOn)
-	}
-	return r.Runner.Start(ctx, gitPath, spec)
 }
 
 // TestRunOp_AutoStashCheckout_SwitchFailureMentionsTheStash is F12's own regression proof (P108

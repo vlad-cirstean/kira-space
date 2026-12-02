@@ -80,18 +80,36 @@ func init() {
 	})
 }
 
-func renderKubectl(argv []string, rc RenderCtx) (Result, error) {
-	r := kubectlRenderer
-	args, remote := argv[1:], []string(nil)
-	// Everything after `--` of `exec` is the remote command, shown verbatim.
-	if len(args) > 0 {
-		for i, a := range args {
-			if a == "--" {
-				args, remote = args[:i], args[i+1:]
-				break
-			}
+// splitRemote cuts the remote command after `--` (kubectl exec) off the args.
+func splitRemote(args []string) (local, remote []string) {
+	for i, a := range args {
+		if a == "--" {
+			return args[:i], args[i+1:]
 		}
 	}
+	return args, nil
+}
+
+// kubectlGuards checks --context and the `--` remote command against the verb.
+func kubectlGuards(r Renderer, p Parsed, v Verb, remote []string) (ctxName string, err error) {
+	isConfig := v.Names[0] == "config"
+	ctxName, ok := p.Get("context")
+	switch {
+	case !ok && !isConfig:
+		return "", r.deny("--context is required")
+	case ok && isConfig:
+		return "", r.deny("config takes no --context; get-contexts lists them")
+	case v.Names[0] == "exec" && len(remote) == 0:
+		return "", r.deny("exec needs a command after --")
+	case v.Names[0] != "exec" && remote != nil:
+		return "", r.deny("-- is only allowed for exec")
+	}
+	return ctxName, nil
+}
+
+func renderKubectl(argv []string, rc RenderCtx) (Result, error) {
+	r := kubectlRenderer
+	args, remote := splitRemote(argv[1:])
 	p, err := r.parseFlags(args)
 	if err != nil {
 		return Result{}, err
@@ -103,20 +121,9 @@ func renderKubectl(argv []string, rc RenderCtx) (Result, error) {
 	if err := r.checkFlags(p, v); err != nil {
 		return Result{}, err
 	}
-	isConfig := v.Names[0] == "config"
-	ctxName, ok := p.Get("context")
-	if !ok && !isConfig {
-		return Result{}, r.deny("--context is required")
-	}
-	if ok && isConfig {
-		return Result{}, r.deny("config takes no --context; get-contexts lists them")
-	}
-	isExec := v.Names[0] == "exec"
-	if isExec && len(remote) == 0 {
-		return Result{}, r.deny("exec needs a command after --")
-	}
-	if !isExec && remote != nil {
-		return Result{}, r.deny("-- is only allowed for exec")
+	ctxName, err := kubectlGuards(r, p, v, remote)
+	if err != nil {
+		return Result{}, err
 	}
 	ns, _ := p.Get("namespace")
 	res := Result{Binary: "kubectl", Verb: p.Pos[0], Effect: v.Effect, Argv: argv, Context: ctxName}
@@ -135,81 +142,8 @@ func renderKubectl(argv []string, rc RenderCtx) (Result, error) {
 	} else if p.Has("all-namespaces") {
 		where = " in all namespaces"
 	}
-	switch v.Names[0] {
-	case "config":
-		if p.Pos[1] == "get-contexts" {
-			res.Summary = "List kube contexts"
-		} else {
-			res.Summary = "Show the current kube context"
-		}
-	case "api-resources":
-		res.Summary = "List API resource kinds"
-	case "get", "describe":
-		if err := checkKind(r, rest[0]); err != nil {
-			return Result{}, err
-		}
-		if err := checkNames(r, rest[1:]); err != nil {
-			return Result{}, err
-		}
-		if names := secretKinds(rest[0]); names {
-			if p.Pos[0] == "describe" {
-				return Result{}, r.deny("describe secret is not supported; get secret -o yaml|json returns the keys with values redacted")
-			}
-			res.Secrets = true
-		}
-		res.Summary = fmt.Sprintf("%s %s%s", capitalize(p.Pos[0]), strings.Join(rest, " "), where)
-	case "logs":
-		if err := checkRef(r, rest[0]); err != nil {
-			return Result{}, err
-		}
-		res.Summary = fmt.Sprintf("Read logs of %s%s", rest[0], where)
-		for _, l := range []string{"container", "tail", "since"} {
-			if x, ok := p.Get(l); ok {
-				res.Details = append(res.Details, Detail{capitalize(l), x})
-			}
-		}
-	case "top":
-		if !contains([]string{"pod", "pods", "node", "nodes"}, rest[0]) {
-			return Result{}, r.deny("top supports pod or node")
-		}
-		if err := checkNames(r, rest[1:]); err != nil {
-			return Result{}, err
-		}
-		res.Summary = fmt.Sprintf("Show %s usage%s", rest[0], where)
-	case "rollout":
-		sub := p.Pos[1]
-		if err := checkTarget(r, rest); err != nil {
-			return Result{}, err
-		}
-		res.Summary = fmt.Sprintf("%s rollout of %s%s", capitalize(sub), strings.ReplaceAll(strings.Join(rest, " "), "/", " "), where)
-	case "scale":
-		n, ok := p.Get("replicas")
-		if !ok {
-			return Result{}, r.deny("scale needs --replicas N")
-		}
-		if err := checkTarget(r, rest); err != nil {
-			return Result{}, err
-		}
-		res.Summary = fmt.Sprintf("Scale %s to %s%s", strings.ReplaceAll(strings.Join(rest, " "), "/", " "), n, where)
-		res.Details = append(res.Details, Detail{"Replicas", n})
-	case "delete":
-		if err := renderDelete(r, p, rc, rest, where, &res); err != nil {
-			return Result{}, err
-		}
-	case "apply":
-		if err := renderApply(r, p, rc, where, &res); err != nil {
-			return Result{}, err
-		}
-	case "exec":
-		if err := checkRef(r, rest[0]); err != nil {
-			return Result{}, err
-		}
-		res.Summary = fmt.Sprintf("Run command in pod %s%s", rest[0], where)
-		res.Prompt = true
-		res.Details = append(res.Details, Detail{"Command", strings.Join(remote, " ")})
-		if c, ok := p.Get("container"); ok {
-			res.Details = append(res.Details, Detail{"Container", c})
-		}
+	if err := renderKubectlVerb(r, p, rc, v.Names[0], rest, remote, where, &res); err != nil {
+		return Result{}, err
 	}
 	if o, ok := p.Get("output"); ok {
 		res.Details = append(res.Details, Detail{"Output", o})
@@ -221,6 +155,101 @@ func renderKubectl(argv []string, rc RenderCtx) (Result, error) {
 		res.Summary += " (dry run " + m + ")"
 	}
 	return res, nil
+}
+
+// renderKubectlVerb fills the summary and details of one verb.
+func renderKubectlVerb(r Renderer, p Parsed, rc RenderCtx, verb string, rest, remote []string, where string, res *Result) error {
+	switch verb {
+	case "config":
+		res.Summary = "Show the current kube context"
+		if p.Pos[1] == "get-contexts" {
+			res.Summary = "List kube contexts"
+		}
+	case "api-resources":
+		res.Summary = "List API resource kinds"
+	case "get", "describe":
+		return renderKubeGet(r, p, rest, where, res)
+	case "logs":
+		return renderKubeLogs(r, p, rest, where, res)
+	case "top":
+		return renderKubeTop(r, rest, where, res)
+	case "rollout":
+		if err := checkTarget(r, rest); err != nil {
+			return err
+		}
+		res.Summary = fmt.Sprintf("%s rollout of %s%s", capitalize(p.Pos[1]), strings.ReplaceAll(strings.Join(rest, " "), "/", " "), where)
+	case "scale":
+		return renderKubeScale(r, p, rest, where, res)
+	case "delete":
+		return renderDelete(r, p, rc, rest, where, res)
+	case "apply":
+		return renderApply(r, p, rc, where, res)
+	case "exec":
+		if err := checkRef(r, rest[0]); err != nil {
+			return err
+		}
+		res.Summary = fmt.Sprintf("Run command in pod %s%s", rest[0], where)
+		res.Prompt = true
+		res.Details = append(res.Details, Detail{"Command", strings.Join(remote, " ")})
+		if c, ok := p.Get("container"); ok {
+			res.Details = append(res.Details, Detail{"Container", c})
+		}
+	}
+	return nil
+}
+
+func renderKubeGet(r Renderer, p Parsed, rest []string, where string, res *Result) error {
+	if err := checkKind(r, rest[0]); err != nil {
+		return err
+	}
+	if err := checkNames(r, rest[1:]); err != nil {
+		return err
+	}
+	if secretKinds(rest[0]) {
+		if p.Pos[0] == "describe" {
+			return r.deny("describe secret is not supported; get secret -o yaml|json returns the keys with values redacted")
+		}
+		res.Secrets = true
+	}
+	res.Summary = fmt.Sprintf("%s %s%s", capitalize(p.Pos[0]), strings.Join(rest, " "), where)
+	return nil
+}
+
+func renderKubeLogs(r Renderer, p Parsed, rest []string, where string, res *Result) error {
+	if err := checkRef(r, rest[0]); err != nil {
+		return err
+	}
+	res.Summary = fmt.Sprintf("Read logs of %s%s", rest[0], where)
+	for _, l := range []string{"container", "tail", "since"} {
+		if x, ok := p.Get(l); ok {
+			res.Details = append(res.Details, Detail{capitalize(l), x})
+		}
+	}
+	return nil
+}
+
+func renderKubeTop(r Renderer, rest []string, where string, res *Result) error {
+	if !contains([]string{"pod", "pods", "node", "nodes"}, rest[0]) {
+		return r.deny("top supports pod or node")
+	}
+	if err := checkNames(r, rest[1:]); err != nil {
+		return err
+	}
+	res.Summary = fmt.Sprintf("Show %s usage%s", rest[0], where)
+	return nil
+}
+
+func renderKubeScale(r Renderer, p Parsed, rest []string, where string, res *Result) error {
+	n, ok := p.Get("replicas")
+	if !ok {
+		return r.deny("scale needs --replicas N")
+	}
+	if err := checkTarget(r, rest); err != nil {
+		return err
+	}
+	res.Summary = fmt.Sprintf("Scale %s to %s%s", strings.ReplaceAll(strings.Join(rest, " "), "/", " "), n, where)
+	res.Details = append(res.Details, Detail{"Replicas", n})
+	return nil
 }
 
 func renderDelete(r Renderer, p Parsed, rc RenderCtx, rest []string, where string, res *Result) error {

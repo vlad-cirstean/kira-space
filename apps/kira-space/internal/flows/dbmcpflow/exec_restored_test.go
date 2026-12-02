@@ -18,7 +18,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/servers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -210,18 +209,6 @@ func noSecret(t *testing.T, what string, parts ...string) {
 	}
 }
 
-func apiArgs(envID, method, url string, headers ...string) map[string]any {
-	args := map[string]any{"environmentId": envID, "method": method, "url": url}
-	var hs []map[string]string
-	for i := 0; i+1 < len(headers); i += 2 {
-		hs = append(hs, map[string]string{"name": headers[i], "value": headers[i+1]})
-	}
-	if hs != nil {
-		args["headers"] = hs
-	}
-	return args
-}
-
 // finish answers the held response and returns the agent's result.
 func (f *fixture) finish(t *testing.T, h heldCall, send bool) *mcp.CallToolResult {
 	t.Helper()
@@ -253,7 +240,6 @@ type responseItem struct {
 	Class       string
 	Reason      string
 }
-
 
 func (f *fixture) keptValue(t *testing.T, name string) (keptvars.Entry, bool) {
 	t.Helper()
@@ -293,17 +279,4 @@ func (f *fixture) apiEnv(t *testing.T, hosts string, autoReads bool) (envID stri
 		t.Fatalf("EnvironmentList = %+v, %v", envs, err)
 	}
 	return envs[0].ID
-}
-
-func (f *fixture) apiSetup(t *testing.T, hosts string, autoReads bool) (*servers.HTTPServer, *mcp.ClientSession, string) {
-	t.Helper()
-	srv := flowharness.HTTP(t)
-	f.base = srv.URL
-	envID := f.apiEnv(t, hosts, autoReads)
-	sess, err := f.connect(t, f.token(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = sess.Close() })
-	return srv, sess, envID
 }

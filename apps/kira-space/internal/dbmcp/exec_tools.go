@@ -114,107 +114,163 @@ func (s *Server) addExecTools(srv *mcp.Server, src llmprompts.Source, scope Scop
 }
 
 func (s *Server) exec(ctx context.Context, _ *mcp.CallToolRequest, a execArgs) (*mcp.CallToolResult, any, error) {
-	id, inSession := SessionFrom(ctx)
-	// Every binary but git needs the user's exec switch and a full-scope server; git needs a task session.
-	othersOn := s.execEnabled() && id.Scope == ScopeFull
-	if !othersOn && !(inSession && s.gitExecOn()) {
-		return errResult(execOff)
+	run, isGit, refused := s.prepareExec(ctx, a)
+	if refused != nil {
+		return refused, nil, nil
 	}
-	intent, msg := confirmText(a.Intent, execNothingRan)
-	if msg != "" {
-		return errResult(strings.Replace(msg, "confirm is", "intent is", 1))
-	}
-	if intent == "" {
-		return errResult("intent is required: one sentence for the user. " + execNothingRan)
-	}
-	confirm, msg := confirmText(a.Confirm, execNothingRan)
-	if msg != "" {
-		return errResult(msg)
-	}
-	declared := execcmd.Effect(a.Effect)
-	if !declared.Valid() {
-		return errResult("effect must be read, write or destructive. " + execNothingRan)
-	}
-	origin := originFrom(ctx)
-	script, err := execcmd.Parse(a.Command, origin.Cwd)
-	if err != nil {
-		return errResult(err.Error())
-	}
-	isGit := len(script.Stages) > 0 && len(script.Stages[0]) > 0 && script.Stages[0][0].Argv[0] == "git"
-	switch {
-	case isGit && !(inSession && s.gitExecOn()):
-		return errResult("git runs only in a Kira Space task session. " + execNothingRan)
-	case !isGit && !othersOn:
-		return errResult("exec in this session runs git only. " + execNothingRan)
-	}
-	if len(script.Stages) != 1 || len(script.Stages[0]) != 1 {
-		return errResult("exec refused: pipes and && are not supported yet; send one command per call. " + execNothingRan)
-	}
-	var sel *gojq.Code
-	if a.Select != "" {
-		if sel, err = execcmd.CompileSelect(a.Select); err != nil {
-			return errResult(err.Error() + ". " + execNothingRan)
-		}
-	}
-	var keeps *execKeep
-	if len(a.Keep) > 0 {
-		if s.cfg.Kept == nil {
-			return errResult("keep needs the kept variable store, which is not available here. " + execNothingRan)
-		}
-		if keeps, err = compileKeep(a.Keep); err != nil {
-			return errResult(err.Error() + ". " + execNothingRan)
-		}
-	}
-	if sel != nil || keeps != nil {
-		if argv, ok := execcmd.WithJSONOutput(script.Stages[0][0].Argv); ok {
-			script.Stages[0][0].Argv = argv
-		}
-	}
-	cmd := script.Stages[0][0]
-	plan, err := execcmd.Classify(script, execcmd.RenderCtx{Worktree: origin.Cwd})
-	if err != nil {
-		var r *execcmd.Refusal
-		if isGit || !a.OutsideSubset || !errors.As(err, &r) || !r.Escapable {
-			return errResult(err.Error())
-		}
-		if plan, err = execcmd.Outside(script, a.Command); err != nil {
-			return errResult(err.Error())
-		}
-	} else if err := execcmd.CheckDeclared(plan, declared); err != nil {
-		return errResult(err.Error())
-	}
-	if (sel != nil || keeps != nil) && plan.Outside {
-		return errResult("select and keep apply to commands in the exec list only. " + execNothingRan)
-	}
-	if a.EnvironmentID != "" && (plan.Outside || plan.Stages[0][0].Curl == nil) {
-		return errResult("environmentId applies to curl only. " + execNothingRan)
-	}
-	if isGit && (sel != nil || keeps != nil || a.EnvironmentID != "") {
-		return errResult("select, keep and environmentId do not apply to git. " + execNothingRan)
-	}
-	if len(a.Inputs) > 0 && (plan.Outside || plan.Stages[0][0].Curl == nil) {
-		return errResult("inputs apply to curl only. " + execNothingRan)
-	}
-	var redact bool
-	if len(plan.Stages) > 0 && plan.Stages[0][0].Secrets {
-		cmd.Argv, redact = execcmd.SecretOutput(cmd.Argv, sel != nil || keeps != nil)
-		plan.Stages[0][0].Argv = cmd.Argv
-	}
-	run := execRun{redact: redact, s: s, ctx: ctx, plan: plan, cmd: cmd, intent: intent, declared: a.Effect, origin: origin, raw: a.Command, environmentID: a.EnvironmentID, inputs: a.Inputs, confirm: confirm, review: a.Review, sel: sel, selectExpr: a.Select, keeps: keeps}
 	switch {
 	case isGit:
 		return run.git()
-	case plan.Outside:
+	case run.plan.Outside:
 		return run.outside()
-	case plan.Stages[0][0].Curl != nil:
+	case run.plan.Stages[0][0].Curl != nil:
 		return run.curl()
 	}
-	if res := plan.Stages[0][0]; res.Binary != "kubectl" {
+	if res := run.plan.Stages[0][0]; res.Binary != "kubectl" {
 		if e, ok := execcmd.Lookup(res.Binary); ok {
 			return run.cli(e)
 		}
 	}
 	return run.kubectl()
+}
+
+// refusal is errResult as the single value prepareExec returns.
+func refusal(text string) *mcp.CallToolResult {
+	res, _, _ := errResult(text)
+	return res
+}
+
+// execCheckArgs validates the free-text arguments and the declared effect.
+func execCheckArgs(a execArgs) (intent, confirm string, declared execcmd.Effect, refused *mcp.CallToolResult) {
+	intent, msg := confirmText(a.Intent, execNothingRan)
+	if msg != "" {
+		return "", "", "", refusal(strings.Replace(msg, "confirm is", "intent is", 1))
+	}
+	if intent == "" {
+		return "", "", "", refusal("intent is required: one sentence for the user. " + execNothingRan)
+	}
+	confirm, msg = confirmText(a.Confirm, execNothingRan)
+	if msg != "" {
+		return "", "", "", refusal(msg)
+	}
+	declared = execcmd.Effect(a.Effect)
+	if !declared.Valid() {
+		return "", "", "", refusal("effect must be read, write or destructive. " + execNothingRan)
+	}
+	return intent, confirm, declared, nil
+}
+
+// execFilters compiles select and keep before any approval.
+func (s *Server) execFilters(a execArgs) (*gojq.Code, *execKeep, *mcp.CallToolResult) {
+	var sel *gojq.Code
+	if a.Select != "" {
+		var err error
+		if sel, err = execcmd.CompileSelect(a.Select); err != nil {
+			return nil, nil, refusal(err.Error() + ". " + execNothingRan)
+		}
+	}
+	if len(a.Keep) == 0 {
+		return sel, nil, nil
+	}
+	if s.cfg.Kept == nil {
+		return nil, nil, refusal("keep needs the kept variable store, which is not available here. " + execNothingRan)
+	}
+	keeps, err := compileKeep(a.Keep)
+	if err != nil {
+		return nil, nil, refusal(err.Error() + ". " + execNothingRan)
+	}
+	return sel, keeps, nil
+}
+
+// execClassify plans the command; an escapable refusal falls back to the raw plan when the agent allowed it.
+func execClassify(a execArgs, script execcmd.Script, declared execcmd.Effect, cwd string, isGit bool) (execcmd.Plan, *mcp.CallToolResult) {
+	plan, err := execcmd.Classify(script, execcmd.RenderCtx{Worktree: cwd})
+	if err == nil {
+		if err := execcmd.CheckDeclared(plan, declared); err != nil {
+			return plan, refusal(err.Error())
+		}
+		return plan, nil
+	}
+	var r *execcmd.Refusal
+	if isGit || !a.OutsideSubset || !errors.As(err, &r) || !r.Escapable {
+		return plan, refusal(err.Error())
+	}
+	if plan, err = execcmd.Outside(script, a.Command); err != nil {
+		return plan, refusal(err.Error())
+	}
+	return plan, nil
+}
+
+// execArgFit refuses arguments the planned command does not take.
+func execArgFit(a execArgs, plan execcmd.Plan, filtered, isGit bool) *mcp.CallToolResult {
+	notCurl := plan.Outside || plan.Stages[0][0].Curl == nil
+	switch {
+	case filtered && plan.Outside:
+		return refusal("select and keep apply to commands in the exec list only. " + execNothingRan)
+	case a.EnvironmentID != "" && notCurl:
+		return refusal("environmentId applies to curl only. " + execNothingRan)
+	case isGit && (filtered || a.EnvironmentID != ""):
+		return refusal("select, keep and environmentId do not apply to git. " + execNothingRan)
+	case len(a.Inputs) > 0 && notCurl:
+		return refusal("inputs apply to curl only. " + execNothingRan)
+	}
+	return nil
+}
+
+// prepareExec runs every check before the call can raise a card: switches, arguments, grammar, filters,
+// classification. A non-nil result ends the call.
+func (s *Server) prepareExec(ctx context.Context, a execArgs) (run execRun, isGit bool, refused *mcp.CallToolResult) {
+	id, inSession := SessionFrom(ctx)
+	// Every binary but git needs the user's exec switch and a full-scope server; git needs a task session.
+	othersOn := s.execEnabled() && id.Scope == ScopeFull
+	gitOn := inSession && s.gitExecOn()
+	if !othersOn && !gitOn {
+		return run, false, refusal(execOff)
+	}
+	intent, confirm, declared, refused := execCheckArgs(a)
+	if refused != nil {
+		return run, false, refused
+	}
+	origin := originFrom(ctx)
+	script, err := execcmd.Parse(a.Command, origin.Cwd)
+	if err != nil {
+		return run, false, refusal(err.Error())
+	}
+	isGit = len(script.Stages) > 0 && len(script.Stages[0]) > 0 && script.Stages[0][0].Argv[0] == "git"
+	switch {
+	case isGit && !gitOn:
+		return run, isGit, refusal("git runs only in a Kira Space task session. " + execNothingRan)
+	case !isGit && !othersOn:
+		return run, isGit, refusal("exec in this session runs git only. " + execNothingRan)
+	}
+	if len(script.Stages) != 1 || len(script.Stages[0]) != 1 {
+		return run, isGit, refusal("exec refused: pipes and && are not supported yet; send one command per call. " + execNothingRan)
+	}
+	sel, keeps, refused := s.execFilters(a)
+	if refused != nil {
+		return run, isGit, refused
+	}
+	filtered := sel != nil || keeps != nil
+	if filtered {
+		if argv, ok := execcmd.WithJSONOutput(script.Stages[0][0].Argv); ok {
+			script.Stages[0][0].Argv = argv
+		}
+	}
+	cmd := script.Stages[0][0]
+	plan, refused := execClassify(a, script, declared, origin.Cwd, isGit)
+	if refused == nil {
+		refused = execArgFit(a, plan, filtered, isGit)
+	}
+	if refused != nil {
+		return run, isGit, refused
+	}
+	var redact bool
+	if len(plan.Stages) > 0 && plan.Stages[0][0].Secrets {
+		cmd.Argv, redact = execcmd.SecretOutput(cmd.Argv, filtered)
+		plan.Stages[0][0].Argv = cmd.Argv
+	}
+	run = execRun{redact: redact, s: s, ctx: ctx, plan: plan, cmd: cmd, intent: intent, declared: a.Effect, origin: origin, raw: a.Command, environmentID: a.EnvironmentID, inputs: a.Inputs, confirm: confirm, review: a.Review, sel: sel, selectExpr: a.Select, keeps: keeps}
+	return run, isGit, nil
 }
 
 // execRun is one exec call past parsing and classification.
@@ -333,8 +389,9 @@ func (r execRun) kubectl() (*mcp.CallToolResult, any, error) {
 
 // execList names the registered exec CLIs.
 func execList() string {
-	var names []string
-	for _, e := range execcmd.Entries() {
+	entries := execcmd.Entries()
+	names := make([]string, 0, len(entries))
+	for _, e := range entries {
 		names = append(names, e.Binary)
 	}
 	return strings.Join(names, ", ")

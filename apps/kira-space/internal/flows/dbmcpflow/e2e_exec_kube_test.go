@@ -1,6 +1,7 @@
 package dbmcpflow
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -55,7 +56,7 @@ func TestE2EExecKubeSelect(t *testing.T) {
 		args := execCurlArgs(envID, curlCmd("GET", srv.URL+"/echo", hdr("X-Pod", "{{secret.pod}}")))
 		pending := callToolAsync(sess, "exec", args)
 		req := k.pending(t)
-		ro := append(opts, flowharness.Replace(k.keptID(t, externalScope, "pod"), "kv_pod"))
+		ro := slices.Concat(opts, []flowharness.ContractOption{flowharness.Replace(k.keptID(t, externalScope, "pod"), "kv_pod")})
 		k.app.Contract(t, execKubeSelectKey, "ApprovalsService.List#curl", []approvals.Item{req.Item}, ro...)
 		k.answerItems(t, true, req.Item.ID)
 		res := wait(t, pending)

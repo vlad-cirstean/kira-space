@@ -128,7 +128,7 @@ func execItemParts(r ApprovalRequest) (approvals.Target, approvals.Operation, []
 		Outside: e.Plan.Outside, Raw: e.Plan.Raw, Server: e.Server, Select: e.Select, Keeps: e.Keeps, Stages: [][]execStagePayload{},
 	}
 	for _, stage := range e.Plan.Stages {
-		out := []execStagePayload{}
+		out := make([]execStagePayload, 0, len(stage))
 		for _, res := range stage {
 			sp := execStagePayload{Binary: res.Binary, Effect: string(res.Effect), Summary: res.Summary, Details: res.Details, Argv: res.Argv}
 			if sp.Details == nil {

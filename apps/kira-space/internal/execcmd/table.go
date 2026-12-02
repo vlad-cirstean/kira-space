@@ -194,93 +194,110 @@ func (r Renderer) parseFlags(args []string) (Parsed, error) {
 	return p, err
 }
 
+// flagScan is the state of one parseUntil run.
+type flagScan struct {
+	r       Renderer
+	p       Parsed
+	byLong  map[string]Flag
+	byShort map[string]Flag
+}
+
+// add records one flag value after checking it against the flag's enum, pattern and repeat rule.
+func (sc *flagScan) add(f Flag, v string) error {
+	if !f.isBool() {
+		if len(f.Enum) > 0 && !slices.Contains(f.Enum, v) {
+			return sc.r.deny("--%s must be one of %s", f.Long, strings.Join(f.Enum, "|"))
+		}
+		if f.Pattern != nil && !f.Pattern.MatchString(v) {
+			return sc.r.deny("--%s value is not accepted", f.Long)
+		}
+	}
+	if !f.Repeat && sc.p.Has(f.Long) {
+		return sc.r.deny("--%s given twice", f.Long)
+	}
+	sc.p.Flags = append(sc.p.Flags, FlagVal{f, v})
+	return nil
+}
+
+// long handles `--name` or `--name=value` at args[i] and returns the index of the last arg it used.
+func (sc *flagScan) long(args []string, i int) (int, error) {
+	name, val, hasVal := strings.Cut(args[i][2:], "=")
+	f, ok := sc.byLong[name]
+	if !ok {
+		return i, sc.r.deny("unknown flag --%s", name)
+	}
+	switch {
+	case f.isBool() && hasVal:
+		return i, sc.r.deny("flag --%s takes no value", name)
+	case !f.isBool() && !hasVal:
+		if i+1 >= len(args) {
+			return i, sc.r.deny("flag --%s needs a value", name)
+		}
+		i++
+		val = args[i]
+	}
+	return i, sc.add(f, val)
+}
+
+// short handles a cluster of short flags such as `-lA` or `-n ns` at args[i] and returns the last index used.
+func (sc *flagScan) short(args []string, i int) (int, error) {
+	cluster := args[i][1:]
+	for j := 0; j < len(cluster); j++ {
+		f, ok := sc.byShort[string(cluster[j])]
+		if !ok {
+			return i, sc.r.deny("unknown flag -%c", cluster[j])
+		}
+		if f.isBool() {
+			if err := sc.add(f, ""); err != nil {
+				return i, err
+			}
+			continue
+		}
+		val := cluster[j+1:]
+		if val == "" {
+			if i+1 >= len(args) {
+				return i, sc.r.deny("flag -%s needs a value", f.Short)
+			}
+			i++
+			val = args[i]
+		}
+		return i, sc.add(f, val)
+	}
+	return i, nil
+}
+
 // parseUntil is parseFlags that stops after the n-th positional and returns the remaining args
 // verbatim (n <= 0 parses everything). `--` ends flag parsing as in parseFlags.
 func (r Renderer) parseUntil(args []string, n int) (Parsed, []string, error) {
-	var p Parsed
-	byLong := map[string]Flag{}
-	byShort := map[string]Flag{}
+	sc := &flagScan{r: r, byLong: map[string]Flag{}, byShort: map[string]Flag{}}
 	for _, f := range r.Flags {
-		byLong[f.Long] = f
+		sc.byLong[f.Long] = f
 		if f.Short != "" {
-			byShort[f.Short] = f
+			sc.byShort[f.Short] = f
 		}
 	}
-	add := func(f Flag, v string) error {
-		if !f.isBool() {
-			if len(f.Enum) > 0 && !slices.Contains(f.Enum, v) {
-				return r.deny("--%s must be one of %s", f.Long, strings.Join(f.Enum, "|"))
-			}
-			if f.Pattern != nil && !f.Pattern.MatchString(v) {
-				return r.deny("--%s value is not accepted", f.Long)
-			}
-		}
-		if !f.Repeat && p.Has(f.Long) {
-			return r.deny("--%s given twice", f.Long)
-		}
-		p.Flags = append(p.Flags, FlagVal{f, v})
-		return nil
-	}
+	var err error
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		switch {
 		case a == "--":
-			p.Pos = append(p.Pos, args[i+1:]...)
-			return p, nil, nil
+			sc.p.Pos = append(sc.p.Pos, args[i+1:]...)
+			return sc.p, nil, nil
 		case strings.HasPrefix(a, "--"):
-			name, val, hasVal := strings.Cut(a[2:], "=")
-			f, ok := byLong[name]
-			if !ok {
-				return p, nil, r.deny("unknown flag --%s", name)
-			}
-			if f.isBool() {
-				if hasVal {
-					return p, nil, r.deny("flag --%s takes no value", name)
-				}
-			} else if !hasVal {
-				if i+1 >= len(args) {
-					return p, nil, r.deny("flag --%s needs a value", name)
-				}
-				i++
-				val = args[i]
-			}
-			if err := add(f, val); err != nil {
-				return p, nil, err
-			}
+			i, err = sc.long(args, i)
 		case len(a) > 1 && a[0] == '-':
-			cluster := a[1:]
-			for j := 0; j < len(cluster); j++ {
-				f, ok := byShort[string(cluster[j])]
-				if !ok {
-					return p, nil, r.deny("unknown flag -%c", cluster[j])
-				}
-				if f.isBool() {
-					if err := add(f, ""); err != nil {
-						return p, nil, err
-					}
-					continue
-				}
-				val := cluster[j+1:]
-				if val == "" {
-					if i+1 >= len(args) {
-						return p, nil, r.deny("flag -%s needs a value", f.Short)
-					}
-					i++
-					val = args[i]
-				}
-				if err := add(f, val); err != nil {
-					return p, nil, err
-				}
-				break
-			}
+			i, err = sc.short(args, i)
 		default:
-			p.Pos = append(p.Pos, a)
-			if n > 0 && len(p.Pos) == n {
-				return p, args[i+1:], nil
+			sc.p.Pos = append(sc.p.Pos, a)
+			if n > 0 && len(sc.p.Pos) == n {
+				return sc.p, args[i+1:], nil
 			}
 		}
+		if err != nil {
+			return sc.p, nil, err
+		}
 	}
-	return p, nil, nil
+	return sc.p, nil, nil
 }
 
 // deny builds a grammar refusal for this binary.

@@ -7,7 +7,6 @@ import (
 	"unicode/utf16"
 	"unicode/utf8"
 
-	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apivars"
 	"github.com/kirathecat/kira-studio/internal/approvals"
@@ -29,30 +28,7 @@ type apiPair struct {
 	Value string `json:"value"`
 }
 
-func pairs(in []apiPair) []agentapi.NameValue {
-	out := make([]agentapi.NameValue, len(in))
-	for i, p := range in {
-		out[i] = agentapi.NameValue(p)
-	}
-	return out
-}
-
 func isReadMethod(m string) bool { return m == "GET" || m == "HEAD" || m == "OPTIONS" }
-
-// pinScriptObject pins script to an object (the generated schema is a nullable object) and returns it.
-func pinScriptObject(sch *jsonschema.Schema) *jsonschema.Schema {
-	script := sch.Properties["script"]
-	script.Type, script.Types = "object", nil
-	return script
-}
-
-// fixScriptSchema pins script to an object and makes script.input any JSON: the generated schemas are a
-// nullable object and a byte array.
-func fixScriptSchema(sch *jsonschema.Schema) {
-	script := pinScriptObject(sch)
-	input := script.Properties["input"]
-	script.Properties["input"] = &jsonschema.Schema{Description: input.Description}
-}
 
 // --- approval item ---
 

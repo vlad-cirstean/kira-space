@@ -432,16 +432,6 @@ func reclassifyStashPop(opErr *OpError, status porcelain.StatusResult, _ *gitpre
 	// generic table caught that is not the untracked remap above) passes through unchanged.
 }
 
-// runWriteArgv spawns one write argv through the repo's exclusive write gate. A cancelled ctx or a
-// genuine spawn failure comes back as a real Go error (propagated by the caller, never folded into
-// an OpResult); a non-zero exit that the process itself completed is classified through
-// gitops.ClassifyOpError and returned as *OpError instead — op.run's own "a git failure
-// is an expected outcome with a rendering" rule.
-func (e *RepoEntry) runWriteArgv(ctx context.Context, argv []string) (*OpError, error) {
-	opErr, _, err := e.runWriteArgvList(ctx, [][]string{argv})
-	return opErr, err
-}
-
 // runWriteArgvList runs every argv in argvList, in order, under ONE e.Repo.Write acquisition
 // — closes the window a per-argv Write left open for another window's own
 // write to interleave between two argvs that are meant to happen as one unit (e.g. the auto-stash

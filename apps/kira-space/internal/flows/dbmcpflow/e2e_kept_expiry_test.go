@@ -58,7 +58,7 @@ func e6ExpiryOf(t *testing.T, it approvals.Item) time.Time {
 	if err := json.Unmarshal(it.Payload, &pl); err != nil {
 		t.Fatal(err)
 	}
-	rows := append(pl.Kept, pl.Request.Kept...)
+	rows := slices.Concat(pl.Kept, pl.Request.Kept)
 	if len(rows) == 0 {
 		t.Fatalf("payload %s, want kept rows", it.Payload)
 	}

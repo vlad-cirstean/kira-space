@@ -29,13 +29,6 @@ func (f *fixture) keep(t *testing.T, scope, name, value string) keptvars.Meta {
 	return m
 }
 
-func jsonPost(envID, url, body string) map[string]any {
-	args := apiArgs(envID, "POST", url)
-	args["body"] = body
-	args["contentType"] = "application/json"
-	return args
-}
-
 // TestKeptVarsChainedRequest: a request names a kept list in its JSON body; the card lists the variable
 // and where it is read, and the send inserts the value. A server that echoes the body back shows the
 // value to the agent: only the request itself is template-only (see Known open items).

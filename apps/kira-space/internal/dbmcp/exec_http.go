@@ -52,11 +52,8 @@ func (s *Server) settleExecInputs(ctx context.Context, in *agentapi.Input, plan 
 	return statuses, next, ""
 }
 
-func (r execRun) curl() (*mcp.CallToolResult, any, error) {
-	s := r.s
-	if s.cfg.API == nil {
-		return errResult("curl needs the API service, which is not available here. " + execNothingRan)
-	}
+// curlInput maps a parsed curl command to the API service input.
+func (r execRun) curlInput() agentapi.Input {
 	cr := r.plan.Stages[0][0].Curl
 	follow := cr.Follow
 	in := agentapi.Input{
@@ -78,31 +75,51 @@ func (r execRun) curl() (*mcp.CallToolResult, any, error) {
 	if r.sel != nil || r.keeps != nil {
 		in.ScriptBodyBytes, in.TailCap = agentapi.MaxScriptBodyBytes, true
 	}
+	return in
+}
+
+// curlApprove raises the card when the rules, a missing input or the agent's confirm ask for one. A non-nil
+// result ends the call.
+func (r execRun) curlApprove(ap agentapi.Planned) (supplied SuppliedInputs, requested bool, res *mcp.CallToolResult) {
+	s := r.s
+	requested = r.review
+	// A missing input forces the card whatever the rules say: the card is the only place the value is typed.
+	policyAsks := curlNeedsApproval(ap) || ap.MissingInputs() > 0
+	if !policyAsks && r.confirm == "" {
+		return supplied, requested, nil
+	}
+	req := r.request(ApprovalRequest{
+		ConnectionName: ap.Host, Kind: "http", Statement: ap.Method + " " + ap.URL,
+		Exec:        &ApprovalExec{Plan: r.plan, Declared: r.declared, API: &ap, Select: r.selectExpr, Keeps: r.keepNames()},
+		OfferReview: true, ReviewOn: s.execReviewSetting("curl", r.plan.Effect, ap.Env),
+		KeepMinutes: s.keepMinutes(), Inputs: approvalInputsOf(ap),
+	})
+	ans, refused := r.ask(req, policyAsks, ap.Kept)
+	if refused != nil {
+		return supplied, requested, withNoValueKept(refused, ap)
+	}
+	// The card may have waited a long time: the switch is read again before anything is sent.
+	if !s.execEnabled() {
+		ans.supplied.Wipe()
+		off, _, _ := errResult(execOff + ". " + execNothingRan)
+		return supplied, requested, withNoValueKept(off, ap)
+	}
+	return ans.supplied, requested || ans.requested, nil
+}
+
+func (r execRun) curl() (*mcp.CallToolResult, any, error) {
+	s := r.s
+	if s.cfg.API == nil {
+		return errResult("curl needs the API service, which is not available here. " + execNothingRan)
+	}
+	in := r.curlInput()
 	ap, err := s.cfg.API.Plan(in)
 	if err != nil {
 		return errResult(err.Error())
 	}
-	var supplied SuppliedInputs
-	requested := r.review
-	// A missing input forces the card whatever the rules say: the card is the only place the value is typed.
-	if policyAsks := curlNeedsApproval(ap) || ap.MissingInputs() > 0; policyAsks || r.confirm != "" {
-		req := r.request(ApprovalRequest{
-			ConnectionName: ap.Host, Kind: "http", Statement: ap.Method + " " + ap.URL,
-			Exec:        &ApprovalExec{Plan: r.plan, Declared: r.declared, API: &ap, Select: r.selectExpr, Keeps: r.keepNames()},
-			OfferReview: true, ReviewOn: s.execReviewSetting("curl", r.plan.Effect, ap.Env),
-			KeepMinutes: s.keepMinutes(), Inputs: approvalInputsOf(ap),
-		})
-		ans, res := r.ask(req, policyAsks, ap.Kept)
-		if res != nil {
-			return withNoValueKept(res, ap), nil, nil
-		}
-		supplied, requested = ans.supplied, requested || ans.requested
-		// The card may have waited a long time: the switch is read again before anything is sent.
-		if !s.execEnabled() {
-			supplied.Wipe()
-			res, _, err := errResult(execOff + ". " + execNothingRan)
-			return withNoValueKept(res, ap), nil, err
-		}
+	supplied, requested, refused := r.curlApprove(ap)
+	if refused != nil {
+		return refused, nil, nil
 	}
 	statuses, ap, refusal := s.settleExecInputs(r.ctx, &in, ap, supplied)
 	if refusal != "" {
@@ -116,11 +133,19 @@ func (r execRun) curl() (*mcp.CallToolResult, any, error) {
 	if fresh, perr := s.cfg.API.Plan(in); perr == nil {
 		ap.Env = fresh.Env
 	}
-	if r.sel != nil || r.keeps != nil {
-		if raw.Binary {
-			return errResult(s.maskText(raw, fmt.Sprintf("select and keep need a text response; this one is binary. The request was sent (HTTP %d).", raw.Status)))
-		}
+	if (r.sel != nil || r.keeps != nil) && raw.Binary {
+		return errResult(s.maskText(raw, fmt.Sprintf("select and keep need a text response; this one is binary. The request was sent (HTTP %d).", raw.Status)))
 	}
+	d := r.curlDelivery(ap, raw, statuses)
+	d.held = curlHeldCall(ap, r.plan.Effect)
+	d.review, d.reason = s.execReviewFor("curl", r.plan.Effect, ap.Env, requested)
+	d.recheck = r.recheckExecHeld(d.held)
+	return r.deliver(d)
+}
+
+// curlDelivery applies keep and select to a sent response and builds what the agent gets.
+func (r execRun) curlDelivery(ap agentapi.Planned, raw agentapi.Result, statuses []agentapi.InputStatus) execDelivery {
+	s := r.s
 	kr := keepResult{mask: noMask}
 	if r.keeps != nil {
 		request, _ := capUTF8(ap.Method+" "+ap.URL, 512)
@@ -135,7 +160,7 @@ func (r execRun) curl() (*mcp.CallToolResult, any, error) {
 			selected = &res
 		}
 	}
-	d := execDelivery{
+	return execDelivery{
 		kept: kr.staged, failedKeeps: kr.failed, keepSrc: kr.src, keepOrigin: kr.origin, api: &ap,
 		meta: execReviewMeta{Status: raw.Status, StatusText: raw.StatusText},
 		build: func(saved []keptSummary, failed []keptFailure) (*mcp.CallToolResult, any, error) {
@@ -152,10 +177,6 @@ func (r execRun) curl() (*mcp.CallToolResult, any, error) {
 			return apiAgentResult(nil, apiOutcome{Raw: shown, Inputs: statuses}, saved, failed, nil)
 		},
 	}
-	d.held = curlHeldCall(ap, r.plan.Effect)
-	d.review, d.reason = s.execReviewFor("curl", r.plan.Effect, ap.Env, requested)
-	d.recheck = r.recheckExecHeld(d.held)
-	return r.deliver(d)
 }
 
 // apiResponsePayload is a curl review item's snapshot payload. It fans out to every Studio window, so it
