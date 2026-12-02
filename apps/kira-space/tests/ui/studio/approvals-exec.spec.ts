@@ -81,6 +81,30 @@ test('contract: a curl with an environment shows the placeholder, never its valu
   await expect(page.locator(t('approval-body'))).not.toContainText('tok-9f2c1d7a-plain');
 });
 
+const curlItem = (key: string) => contract<ApprovalItem>('dbmcp-exec-curl', `item#${key}`);
+
+test('contract: curl bodies and methods show as the masked request', async ({ relaunch }) => {
+  const { window: page } = await relaunch({});
+  await pushApprovals(page, [liveItem(curlItem('json'))]);
+  const box = page.locator(t('exec-approval-box-request'));
+  await expect(box).toContainText('POST');
+  await expect(box).toContainText('"tags"');
+  await expect(box).toContainText('{{token}}');
+  await expect(page.locator(t('exec-approval-argv'))).toHaveCount(0);
+});
+
+test('contract: curl form fields show as pairs', async ({ relaunch }) => {
+  const { window: page } = await relaunch({});
+  await pushApprovals(page, [liveItem(curlItem('form'))]);
+  await expect(page.locator(t('exec-approval-box-request'))).toContainText('grant_type');
+});
+
+test('contract: a curl DELETE shows its method', async ({ relaunch }) => {
+  const { window: page } = await relaunch({});
+  await pushApprovals(page, [liveItem(curlItem('delete'))]);
+  await expect(page.locator(t('exec-approval-box-request'))).toContainText('DELETE');
+});
+
 type Rule = {
   action: 'allow' | 'ask' | 'deny';
   tool: string;
@@ -315,6 +339,36 @@ test('contract: a default select sends the settings the backend enforces', async
     .poll(() => control.log().find((e) => e.channel === IPC.settingsSet)?.args)
     .toEqual(patch);
   await expectOn(page.locator(t('settings-exec-default-kubectl-destructive-deny')));
+});
+
+test('contract: a review switch sends the dbMcp.execReview the backend enforces', async ({
+  relaunch,
+}) => {
+  const list = contract<Tools>('dbmcp-exec', 'cliList');
+  const patch = contract<{ patch: { dbMcp: { execReview: Record<string, unknown> } } }>(
+    'exec-review',
+    'args:SettingsService.Set#review',
+  );
+  const { window: page, control } = await relaunch({
+    control: [
+      settingsWith({}),
+      { channel: IPC.dbMcpExecTools, response: list },
+      {
+        channel: IPC.settingsSet,
+        args: patch,
+        response: {
+          ...defaultSettings,
+          dbMcp: { ...base, execReview: patch.patch.dbMcp.execReview },
+        },
+      },
+    ],
+  });
+  await openExecPane(page);
+  await page.click(t('settings-exec-review-curl-read'));
+  await expect
+    .poll(() => control.log().find((e) => e.channel === IPC.settingsSet)?.args)
+    .toEqual(patch);
+  await expect(page.locator(t('settings-exec-review-curl-read'))).toBeChecked();
 });
 
 test('every effect denied with no allow rule warns that all commands are refused', async ({

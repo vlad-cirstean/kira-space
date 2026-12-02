@@ -8,6 +8,7 @@ import ApprovalDetailItem from '@workbench/approvals/ApprovalDetailItem.vue';
 import ApprovalDetails from '@workbench/approvals/ApprovalDetails.vue';
 import { computed } from 'vue';
 import ApiRequestView from './ApiRequestView.vue';
+import UserInputsPanel from './UserInputsPanel.vue';
 
 // What the agent would run: the command text when it is outside the supported subset, otherwise the
 // stage's rendered facts and, for curl, the masked request. Argv is never shown for curl.
@@ -59,6 +60,9 @@ const quote = (a: string): string => (/^[\w@%+=:,./-]+$/.test(a) ? a : JSON.stri
           :variables="payload.request.variables"
           :kept="payload.request.kept"
         />
+      </ApprovalBox>
+      <ApprovalBox v-if="payload.request?.inputs.length" testid="exec-approval-box-inputs">
+        <UserInputsPanel :item-id="item.id" :inputs="payload.request.inputs" />
       </ApprovalBox>
       <ApprovalBox v-if="payload.select || payload.keeps?.length" testid="exec-approval-box-select">
         <ApprovalDetails>

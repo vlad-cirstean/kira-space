@@ -137,6 +137,13 @@ const execLevelsSchema = /*#__PURE__*/ z.object({
 });
 export type ExecLevels = z.infer<typeof execLevelsSchema>;
 
+const execReviewSchema = /*#__PURE__*/ z.object({
+  read: z.boolean().default(false),
+  write: z.boolean().default(false),
+  destructive: z.boolean().default(false),
+});
+export type ExecReview = z.infer<typeof execReviewSchema>;
+
 // M1 §6.2: one leaf, default false. The embedded DB MCP server instance's own on/off switch
 // (internal/bridge/dbmcp.go owns the actual start/stop side effect; this leaf is only the
 // persisted, cross-restart record of "should it be on"). A section on its own, not folded into
@@ -153,6 +160,8 @@ const dbMcpSettingsSchema = /*#__PURE__*/ z.object({
   execRules: z.array(execRuleSchema).default([]),
   // Action per tool and effect when no rule matches; a missing tool uses its built-in default.
   execDefaults: z.record(z.string(), execLevelsSchema).default({}),
+  // Per tool and effect: hold the output for the user's review before the agent gets it.
+  execReview: z.record(z.string(), execReviewSchema).default({}),
   // Read-only: stored rules or defaults could not be read, so every exec and API request is refused.
   execRulesInvalid: z.boolean().default(false),
   // Minutes a kept variable lives, fixed when it is stored.
@@ -360,6 +369,7 @@ const settingsSchema = /*#__PURE__*/ z.object({
     apiApproval: 'always',
     execRules: [],
     execDefaults: {},
+    execReview: {},
     execRulesInvalid: false,
     keptRetentionMinutes: KEPT_RETENTION_MINUTES_DEFAULT,
     apiScripts: true,
@@ -464,6 +474,7 @@ export const defaultSettings: Settings = {
     apiApproval: 'always',
     execRules: [],
     execDefaults: {},
+    execReview: {},
     execRulesInvalid: false,
     keptRetentionMinutes: KEPT_RETENTION_MINUTES_DEFAULT,
     apiScripts: true,

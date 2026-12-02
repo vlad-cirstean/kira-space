@@ -22,6 +22,7 @@ import { control } from '../../../bridge/control';
 import type { ExecTool } from '../../../state/execToolsDomain';
 import { useSettingsStore } from '../../../state/settings';
 import type { ExecAction, ExecLevels, ExecRule } from '../../../state/settingsDomain';
+import ExecReviewSwitches from '../settings/ExecReviewSwitches.vue';
 import ExecRuleDialog from './ExecRuleDialog.vue';
 import {
   actionLabelKey,
@@ -182,6 +183,7 @@ function openDocs(): void {
         @update:model-value="(v) => setDefault(effect, v)"
       />
     </Field>
+    <ExecReviewSwitches :tool="tool" />
     <FieldDescription
       v-if="tool.binary === 'curl' && settingsStore.dbMcp.apiApproval === 'never'"
       data-testid="settings-exec-curl-ask-never"

@@ -13465,6 +13465,9 @@
             "hint": "Not a command Kira can read. The agent asked you to approve this exact command text.",
             "label": "Outside subset"
           },
+          "reviewResultOn": {
+            "body": "Already on by Kira’s exec review settings."
+          },
           "select": {
             "label": "Return"
           }
@@ -16428,6 +16431,10 @@
         },
         "noAllow": {
           "body": "Every {tool} effect is denied and no rule allows any. Every {tool} command is refused."
+        },
+        "review": {
+          "description": "Hold the output of a {effect} command for you to read before the agent gets it.",
+          "label": "Review {effect} results"
         },
         "rule": {
           "action": {

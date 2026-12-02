@@ -405,6 +405,9 @@ export const execPayloadSchema = /*#__PURE__*/ z.object({
   request: apiRequestPayloadSchema.nullish().transform((v) => v ?? null),
   select: z.string().optional(),
   keeps: z.array(z.string()).optional(),
+  // "Review the result" on the card: offered, and already on by settings.
+  reviewOffered: z.boolean().default(false),
+  reviewResult: z.boolean().default(false),
 });
 export type ExecPayload = z.infer<typeof execPayloadSchema>;
 
@@ -446,6 +449,26 @@ export const apiResponsePayloadSchema = /*#__PURE__*/ z.object({
     .default({ headers: [], body: null, variables: [], kept: [] }),
 });
 export type ApiResponsePayload = z.infer<typeof apiResponsePayloadSchema>;
+
+// exec.response item payload (dbmcp execResponsePayload): no output text; that comes from the
+// pending-response query. curl carries the api.response facts, kubectl its argv.
+export const execResponsePayloadSchema = /*#__PURE__*/ z.object({
+  tool: z.string(),
+  summary: z.string(),
+  effect: z.enum(['read', 'write', 'destructive']),
+  context: z.string(),
+  server: z.string(),
+  command: z.array(z.string()).default([]),
+  select: z.string().optional(),
+  keeps: z.array(z.string()).optional(),
+  isError: z.boolean(),
+  bytes: z.number(),
+  requested: z.boolean(),
+  reason: z.string(),
+  exitCode: z.number().nullable(),
+  response: apiResponsePayloadSchema.nullable(),
+});
+export type ExecResponsePayload = z.infer<typeof execResponsePayloadSchema>;
 
 // agentapi.Result as the review shows it: the masked response a transform read.
 export const agentApiResultSchema = /*#__PURE__*/ z.object({

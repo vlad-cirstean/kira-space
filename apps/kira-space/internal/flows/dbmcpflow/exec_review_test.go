@@ -10,6 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
@@ -104,6 +105,8 @@ func TestExecReview(t *testing.T) {
 		}
 		envID := envs[0].ID
 		f.setExecReview(t, "curl", execcmd.ReviewClasses{Read: true})
+		m := map[string]execcmd.ReviewClasses{"curl": {Read: true}}
+		f.app.Contract(t, execReviewScenario, "args:SettingsService.Set#review", bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecReview: &m}}})
 
 		held := func(args map[string]any) bool {
 			t.Helper()

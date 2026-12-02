@@ -9,6 +9,7 @@ import {
   dbQueryPayloadSchema,
   dbResponsePayloadSchema,
   execPayloadSchema,
+  execResponsePayloadSchema,
   kubeReadPayloadSchema,
   kubeResponsePayloadSchema,
 } from '@shared/domain/dbmcp';
@@ -37,6 +38,7 @@ import DbQueryDetails from './DbQueryDetails.vue';
 import DbResponseBody from './DbResponseBody.vue';
 import DbResponseDetails from './DbResponseDetails.vue';
 import ExecBody from './ExecBody.vue';
+import ExecResponseBody from './ExecResponseBody.vue';
 import KubeReadBody from './KubeReadBody.vue';
 import KubeReadDetails from './KubeReadDetails.vue';
 import KubeResponseBody from './KubeResponseBody.vue';
@@ -668,6 +670,35 @@ export function studioApprovalKinds(): ApprovalKinds {
       operation: () => t('common.field.command.label'),
       where: execWhere,
       targetData: true,
+      footerAction: markRaw(ReviewResultOption),
+      requiredInputs: (item) =>
+        (execPayloadSchema.parse(item.payload).request?.inputs ?? [])
+          .filter((i) => i.state === 'needed')
+          .map((i) => ({ name: i.name, label: i.name })),
+    },
+    'exec.response': {
+      content: markRaw(ExecResponseBody),
+      sections: true,
+      monaco: true,
+      operation: () => t('common.field.result.label'),
+      verdict: (item) =>
+        resultVerdict(
+          execResponsePayloadSchema.parse(item.payload).effect === 'read',
+          'studio.dbMcp.approval.verdict.dbWriteResult.hint',
+        ),
+      where: (item) => {
+        const p = execResponsePayloadSchema.parse(item.payload);
+        if (p.response) return [{ text: p.response.host, label: 'host', data: true }];
+        return [
+          ...(p.server ? [{ text: p.server, label: 'server', data: true }] : []),
+          ...(p.context ? [{ text: p.context, label: 'context', chip: true }] : []),
+        ];
+      },
+      targetData: true,
+      labels: () => ({
+        approve: t('studio.dbMcp.preview.send.label'),
+        deny: t('studio.dbMcp.preview.withhold.label'),
+      }),
     },
     'script.run': {
       content: markRaw(ScriptRunBody),
