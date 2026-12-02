@@ -3,7 +3,7 @@
 Chapter v0.3.28, branch `chapter/v0.3.28`, tag `v0.3.28`. First phase `P769` (highest phase: `P768`,
 in `docs/history/07-v0.3.15.md`, chapter v0.3.27).
 
-Code review: round 1 done after P777 (fixed). Owner decision 2026-12-02: no more review before the end. After P791: one non-UI full run, then 2 new review rounds (each over the full diff since base `4a9850e9f`, fixes of earlier rounds included), then close (P792).
+Code review: round 1 done after P777 (fixed). Owner decision 2026-12-02: no more review before the end. After P792: one non-UI full run, then 2 new review rounds (each over the full diff since base `4a9850e9f`, fixes of earlier rounds included), then close (P793).
 
 Batch (owner request): up to 3 phases run as concurrent streams, see `plans/batch.md`. Batch A: P770,
 P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow as streams free up.
@@ -33,7 +33,8 @@ P771, P772. Batch B (after P771 lands): P773, P774, P775. P776 and P777 follow a
 | P789 | Remove the dotenv bulk variables editor: `packages/api-core` `dotenv.ts`, `BulkVariablesEditor`, Go `VariablesRepo.ApplyBulk`, partial `variablesForm.ts` and tests (audit G13) | Not started |
 | P790 | Remove the Docker image registry link: Go `imageregistry.go`, `registry.go`, UI lines and tests (audit G15) | Not started |
 | P791 | Two-app seam leftovers in `packages/workbench` and `packages/shared`: collapse factory indirection kept for a second app (optional context fields, `createCoreControl`, `createTerminalsStore`, `createCustomScriptsStore`); keep `createTabsStore` (two instances). The plan measures first and names every collapse (audit G18, simplify) | Not started |
-| P792 | Chapter close | Not started |
+| P792 | Exec subset and one-view cards: the command string stays, but the accepted grammar is a strict registry subset (verbs, flags, value shapes) and the card is one structured view with no duplicated info (summary headline and detail rows merge into the typed view); only a one-line agent reason stays; outside-subset keeps its raw card, and the tool text tells the agent to prefer the subset and use raw only when really necessary (owner decision 2026-12-02) | Not started |
+| P793 | Chapter close | Not started |
 
 ## P769
 
@@ -370,5 +371,13 @@ Owner mark 2026-12-02 in the feature removal audit. Remove the Docker image regi
 Plan: `plans/P791.md` (Opus).
 
 Owner mark 2026-12-02 in the feature removal audit. Two-app seam leftovers in `packages/workbench` and `packages/shared`: collapse factory indirection kept for a second app (optional context fields, `createCoreControl`, `createTerminalsStore`, `createCustomScriptsStore`); keep `createTabsStore` (two instances). The plan measures first and names every collapse (audit G18, simplify).
+
+### Result
+
+## P792
+
+Plan: `plans/P792.md` (Opus).
+
+Owner feedback 2026-12-02 on P778 cards: highlighting is a big improvement, but the same info shows twice (headline summary, detail rows, structured command), and the exec tool should behave like the SQL tool, as if no bash is behind it. Decisions: command string stays; strict accepted subset of verbs, flags and value shapes per binary; outside-subset still asks with the raw card, but the tool text instructs the agent to always prefer the accepted subset and resort to raw only when really necessary; keep only a one-line agent reason (no agent-written description beyond it); drop the duplicated summary rows. Plan decides the card layout, how the subset is stated in the tool text (budget.tsv changes deliberately), and which ambiguous inputs move outside the subset.
 
 ### Result
