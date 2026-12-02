@@ -159,139 +159,85 @@ func renderDocker(argv []string, rc RenderCtx) (Result, error) {
 	return res, nil
 }
 
+// dockerNameVerb is a verb that checks its args against re, then summarises them.
+type dockerNameVerb struct {
+	re      *regexp.Regexp
+	summary func(key string, args []string) string
+}
+
+func dockerWords(prefix string) func(string, []string) string {
+	return func(_ string, args []string) string { return prefix + strings.Join(args, " ") }
+}
+
+func dockerKeyWords(key string, args []string) string {
+	return capitalize(key) + " " + strings.Join(args, " ")
+}
+
+func dockerKindWords(verb, suffix string) func(string, []string) string {
+	return func(key string, args []string) string {
+		return verb + strings.Fields(key)[0] + suffix + strings.Join(args, " ")
+	}
+}
+
+var dockerNameVerbs = map[string]dockerNameVerb{
+	"inspect": {reImage, dockerWords("Inspect ")},
+	"top":     {reDockerName, dockerWords("Show processes of ")},
+	"port":    {reDockerName, dockerWords("Show ports of ")},
+	"start":   {reDockerName, dockerKeyWords},
+	"stop":    {reDockerName, dockerKeyWords},
+	"restart": {reDockerName, dockerKeyWords},
+	"kill":    {reDockerName, dockerKeyWords},
+	"pull":    {reImage, dockerWords("Pull ")},
+	"tag": {reImage, func(_ string, args []string) string {
+		return fmt.Sprintf("Tag %s as %s", args[0], args[1])
+	}},
+	"volume create":  {reDockerName, dockerKindWords("Create ", " ")},
+	"network create": {reDockerName, dockerKindWords("Create ", " ")},
+	"volume rm":      {reDockerName, dockerKindWords("Remove ", "s ")},
+	"network rm":     {reDockerName, dockerKindWords("Remove ", "s ")},
+}
+
+// dockerStaticSummary covers the verbs that take no checked argument.
+var dockerStaticSummary = map[string]string{
+	"images":       "List images",
+	"info":         "Show docker info",
+	"version":      "Show docker version",
+	"context ls":   "List docker contexts",
+	"context show": "Show current docker context",
+}
+
 func renderDockerVerb(r Renderer, key string, p Parsed, args, cmd []string, rc RenderCtx, res *Result) error {
-	add := func(label, value string) { res.Details = append(res.Details, Detail{label, value}) }
-	list := strings.Join(args, " ")
+	if s, ok := dockerStaticSummary[key]; ok {
+		res.Summary = s
+		return nil
+	}
+	if v, ok := dockerNameVerbs[key]; ok {
+		if err := checkDockerNames(r, v.re, args); err != nil {
+			return err
+		}
+		res.Summary = v.summary(key, args)
+		return nil
+	}
 	switch key {
 	case "ps":
 		res.Summary = "List containers"
 		if p.Has("all") {
 			res.Summary = "List all containers"
 		}
-	case "images":
-		res.Summary = "List images"
 	case "logs":
-		if err := checkDockerNames(r, reDockerName, args); err != nil {
-			return err
-		}
-		n, _ := p.Get("tail")
-		if v, err := strconv.Atoi(n); n == "" || err != nil || v < 1 || v > 10000 {
-			return r.deny("logs needs --tail N, 1 to 10000")
-		}
-		res.Summary = "Read logs of " + list
-		add("Tail", n)
-	case "inspect":
-		if err := checkDockerNames(r, reImage, args); err != nil {
-			return err
-		}
-		res.Summary = "Inspect " + list
-	case "top", "port":
-		if err := checkDockerNames(r, reDockerName, args); err != nil {
-			return err
-		}
-		res.Summary = map[string]string{"top": "Show processes of ", "port": "Show ports of "}[key] + list
+		return renderDockerLogs(r, p, args, res)
 	case "stats":
-		if !p.Has("no-stream") {
-			return r.deny("stats needs --no-stream")
-		}
-		if err := checkDockerNames(r, reDockerName, args); err != nil {
-			return err
-		}
-		res.Summary = "Show container stats"
-		if len(args) > 0 {
-			res.Summary += " of " + list
-		}
-	case "info":
-		res.Summary = "Show docker info"
-	case "version":
-		res.Summary = "Show docker version"
+		return renderDockerStats(r, p, args, res)
 	case "volume ls", "network ls", "volume inspect", "network inspect", "image ls", "image inspect", "image history":
-		word, sub, _ := strings.Cut(key, " ")
-		if sub == "ls" && len(args) > 0 {
-			return r.deny("%s ls takes no arguments", word)
-		}
-		if sub != "ls" && len(args) == 0 {
-			return r.deny("%s %s needs a name", word, sub)
-		}
-		re := reDockerName
-		if word == "image" {
-			re = reImage
-		}
-		if err := checkDockerNames(r, re, args); err != nil {
-			return err
-		}
-		if sub == "ls" {
-			res.Summary = "List " + word + "s"
-		} else {
-			res.Summary = capitalize(sub) + " " + word + " " + list
-			if sub == "history" {
-				res.Summary = "Show history of " + list
-			}
-		}
-	case "context ls":
-		res.Summary = "List docker contexts"
-	case "context show":
-		res.Summary = "Show current docker context"
-	case "start", "stop", "restart", "kill":
-		if err := checkDockerNames(r, reDockerName, args); err != nil {
-			return err
-		}
-		res.Summary = capitalize(key) + " " + list
-	case "pull":
-		if err := checkDockerNames(r, reImage, args); err != nil {
-			return err
-		}
-		res.Summary = "Pull " + list
-	case "tag":
-		if err := checkDockerNames(r, reImage, args); err != nil {
-			return err
-		}
-		res.Summary = fmt.Sprintf("Tag %s as %s", args[0], args[1])
+		return renderDockerResource(r, key, args, res)
 	case "build":
 		return renderDockerBuild(r, p, args[0], rc, res)
-	case "volume create", "network create":
-		if err := checkDockerNames(r, reDockerName, args); err != nil {
-			return err
-		}
-		res.Summary = "Create " + strings.Fields(key)[0] + " " + list
 	case "run":
 		return renderDockerRun(r, p, args[0], cmd, rc, res)
 	case "exec":
-		if err := checkDockerNames(r, reDockerName, args); err != nil {
-			return err
-		}
-		if len(cmd) == 0 {
-			return r.deny("exec needs a command after the container")
-		}
-		res.Prompt = true
-		res.Summary = fmt.Sprintf("Exec in %s: %s", args[0], strings.Join(cmd, " "))
-		add("Container", args[0])
-		add("Command", strings.Join(cmd, " "))
+		return renderDockerExec(r, args, cmd, res)
 	case "rm", "rmi":
-		re := reDockerName
-		noun := "containers"
-		if key == "rmi" {
-			re, noun = reImage, "images"
-		}
-		if err := checkDockerNames(r, re, args); err != nil {
-			return err
-		}
-		res.Summary = "Remove " + noun + " " + list
-		if p.Has("force") {
-			res.Summary = "Force-remove " + noun + " " + list
-			add("Force", "removes running containers")
-			if key == "rmi" {
-				res.Details[len(res.Details)-1].Value = "removes images in use by stopped containers"
-			}
-		}
-		if p.Has("volumes") {
-			add("Volumes", "removes anonymous volumes")
-		}
-	case "volume rm", "network rm":
-		if err := checkDockerNames(r, reDockerName, args); err != nil {
-			return err
-		}
-		res.Summary = "Remove " + strings.Fields(key)[0] + "s " + list
+		return renderDockerRm(r, key, p, args, res)
 	case "system prune", "image prune", "volume prune", "network prune":
 		if !p.Has("force") {
 			return r.deny(dockerPruneNeedsF)
@@ -299,6 +245,99 @@ func renderDockerVerb(r Renderer, key string, p Parsed, args, cmd []string, rc R
 		res.Summary = dockerPruneSummary(key, p)
 	default:
 		return r.deny("subcommand %q is not supported", key)
+	}
+	return nil
+}
+
+func renderDockerLogs(r Renderer, p Parsed, args []string, res *Result) error {
+	if err := checkDockerNames(r, reDockerName, args); err != nil {
+		return err
+	}
+	n, _ := p.Get("tail")
+	if v, err := strconv.Atoi(n); n == "" || err != nil || v < 1 || v > 10000 {
+		return r.deny("logs needs --tail N, 1 to 10000")
+	}
+	res.Summary = "Read logs of " + strings.Join(args, " ")
+	res.Details = append(res.Details, Detail{"Tail", n})
+	return nil
+}
+
+func renderDockerStats(r Renderer, p Parsed, args []string, res *Result) error {
+	if !p.Has("no-stream") {
+		return r.deny("stats needs --no-stream")
+	}
+	if err := checkDockerNames(r, reDockerName, args); err != nil {
+		return err
+	}
+	res.Summary = "Show container stats"
+	if len(args) > 0 {
+		res.Summary += " of " + strings.Join(args, " ")
+	}
+	return nil
+}
+
+// renderDockerResource renders `<volume|network|image> <ls|inspect|history>`.
+func renderDockerResource(r Renderer, key string, args []string, res *Result) error {
+	word, sub, _ := strings.Cut(key, " ")
+	if sub == "ls" && len(args) > 0 {
+		return r.deny("%s ls takes no arguments", word)
+	}
+	if sub != "ls" && len(args) == 0 {
+		return r.deny("%s %s needs a name", word, sub)
+	}
+	re := reDockerName
+	if word == "image" {
+		re = reImage
+	}
+	if err := checkDockerNames(r, re, args); err != nil {
+		return err
+	}
+	list := strings.Join(args, " ")
+	switch sub {
+	case "ls":
+		res.Summary = "List " + word + "s"
+	case "history":
+		res.Summary = "Show history of " + list
+	default:
+		res.Summary = capitalize(sub) + " " + word + " " + list
+	}
+	return nil
+}
+
+func renderDockerExec(r Renderer, args, cmd []string, res *Result) error {
+	if err := checkDockerNames(r, reDockerName, args); err != nil {
+		return err
+	}
+	if len(cmd) == 0 {
+		return r.deny("exec needs a command after the container")
+	}
+	res.Prompt = true
+	res.Summary = fmt.Sprintf("Exec in %s: %s", args[0], strings.Join(cmd, " "))
+	res.Details = append(res.Details, Detail{"Container", args[0]}, Detail{"Command", strings.Join(cmd, " ")})
+	return nil
+}
+
+func renderDockerRm(r Renderer, key string, p Parsed, args []string, res *Result) error {
+	re := reDockerName
+	noun := "containers"
+	if key == "rmi" {
+		re, noun = reImage, "images"
+	}
+	if err := checkDockerNames(r, re, args); err != nil {
+		return err
+	}
+	list := strings.Join(args, " ")
+	res.Summary = "Remove " + noun + " " + list
+	if p.Has("force") {
+		res.Summary = "Force-remove " + noun + " " + list
+		force := "removes running containers"
+		if key == "rmi" {
+			force = "removes images in use by stopped containers"
+		}
+		res.Details = append(res.Details, Detail{"Force", force})
+	}
+	if p.Has("volumes") {
+		res.Details = append(res.Details, Detail{"Volumes", "removes anonymous volumes"})
 	}
 	return nil
 }
