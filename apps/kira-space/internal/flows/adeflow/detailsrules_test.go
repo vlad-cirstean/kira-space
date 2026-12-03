@@ -9,7 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// Edit approvals by author: an agent's save asks the user only for another agent's content.
+// Edit approvals by author: an agent save asks the user only for another agent's content.
 
 const drScenario = "ade-details-rules"
 

@@ -80,7 +80,7 @@ func TestQueueMergeTree(t *testing.T) {
 		return true
 	})
 
-	// Queue links: feat-b after feat-a; a cycle, a self link and a stranger are refused.
+	// Queue links: feat-b after feat-a; a cycle, a self link or a stranger is refused.
 	a, bb := branches["feat-a"].ID, branches["feat-b"].ID
 	if err := app.W.AdeTask.SetQueuedAfter(ctx, adewire.SetQueuedAfterArgs{BranchID: bb, AfterBranchID: a}); err != nil {
 		t.Fatal(err)
