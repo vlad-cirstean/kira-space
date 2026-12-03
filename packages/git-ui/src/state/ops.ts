@@ -48,7 +48,7 @@ import type { RefsState } from './refs.ts';
 import { RepoScopedReload } from './repoScopedReload.ts';
 import type { RepoSettingsState } from './repoSettings.ts';
 
-/** The subset of `OpResult` and `RemoteOpResult` the `stashAndCarry` route reads; `checkout` and `pull` return different shapes with this much in common. */
+/** The subset of `OpResult` and `RemoteOpResult` the `stashAndCarry` route reads. */
 interface CarryMiddleResult {
   readonly ok: boolean;
   readonly error: { readonly kind: OpErrorKind; readonly message: string } | undefined;
@@ -56,31 +56,35 @@ interface CarryMiddleResult {
   readonly inProgress: InProgressOperation | null;
 }
 
-/** Confirmed `ForcePushDialog.vue` route: `plain` is `--force`, else `--force-with-lease --force-if-includes`.
- *  `confirmToken` is the typed branch name when `PushPreflight.protectedBy` was set; the host re-verifies. */
+/** Confirmed `ForcePushDialog.vue` route: `plain` is `--force`, else `--force-with-lease
+ * --force-if-includes`; `confirmToken` is the typed branch name when
+ * `PushPreflight.protectedBy` was set. */
 export interface ForcePushRoute {
   readonly plain: boolean;
   readonly confirmToken: string | undefined;
 }
 
-/** `ForcePushDialog.vue`'s pending state: the preflight it renders from, plus the remote and branch it opened for (needed again for `RemoteOpParams`). */
+/** `ForcePushDialog.vue`'s pending state: its preflight, plus the remote and branch needed again
+ * for `RemoteOpParams`. */
 export interface PendingForcePush {
   readonly remote: string;
   readonly branch: string;
   readonly preflight: PushPreflight;
 }
 
-/** Resolved pull strategy and provenance for the toolbar picker; set once known (preflight or override) and kept after the op as a record of what ran. */
+/** Resolved pull strategy and provenance for the toolbar picker, kept after the op as a record
+ * of what ran. */
 export interface PullStrategyInfo {
   readonly strategy: PullStrategy;
   readonly source: PullStrategySource;
 }
 
-/** Route for a confirmed `blockedByTracked` checkout: discard local changes, or (when `preflight.routes`
- *  lists it) stash first and pop afterward. The dialog opens only for `"blocked"`. */
+/** Route for a confirmed `blockedByTracked` checkout: discard local changes, or (when
+ * `preflight.routes` lists it) stash first and pop afterward. */
 export type CheckoutRoute = { readonly kind: 'discard' } | { readonly kind: 'stashAndCarry' };
 
-/** `PostCheckoutPullDialog.vue`'s pending state: what it renders ("N commits behind `<upstream>`, pull now?") and needs to run the pull without a second lookup. */
+/** `PostCheckoutPullDialog.vue`'s pending state: what it renders and needs to run the pull
+ * without a second lookup. */
 export interface PostCheckoutPullPrompt {
   readonly branch: string;
   readonly remote: string;
@@ -88,69 +92,72 @@ export interface PostCheckoutPullPrompt {
   readonly behind: number;
 }
 
-/** `RefRow.upstream` is `refs/remotes/<remote>/<name>` or `refs/heads/<name>` (tracking a local branch); only the first has a remote, so `undefined` for the second is deliberate. */
+/** `RefRow.upstream` is a remote ref or a local branch (`refs/heads/<name>`); only the first has
+ * a remote, so `undefined` for the second is deliberate. */
 export function remoteFromUpstreamRef(upstreamRef: string | undefined): string | undefined {
   if (upstreamRef === undefined) return undefined;
   const match = /^refs\/remotes\/([^/]+)\//.exec(upstreamRef);
   return match?.[1];
 }
 
-/** One method per user action: pre-flight, confirm (hazard only), run, refresh/announce. Checkout's hazard sets
- *  `pendingCheckout`; `resolveCheckoutDialog` settles the awaited promise. Every method no-ops while `busy`. */
+/** One method per user action: pre-flight, confirm (hazard only), run, refresh and announce;
+ * every method no-ops while `busy`. */
 export class OpsState {
   readonly busy: ShallowRef<boolean> = shallowRef(false);
   readonly statusSummary: ShallowRef<StatusSummary | undefined> = shallowRef(undefined);
-  /** Why background auto-fetch stopped; `null` while it runs. Fed by `status.get` and `autoFetch.changed`. */
   readonly autoFetch: ShallowRef<AutoFetchStatus | null> = shallowRef(null);
-  /** The latest failure for the visible banner (`FailureBanner.vue`); the live region still announces through `announcement`. Cleared when a later op settles OK. */
+  /** Latest failure for the visible banner; cleared when a later op settles OK. */
   readonly lastFailure: ShallowRef<FailureNotice | undefined> = shallowRef(undefined);
-  /** Set after every action; `App.vue` forwards it to the live region. */
   readonly announcement: Ref<string> = createAnnouncementRef();
 
-  // Each slot backs one confirm dialog; `pendingX` stays the public ref a dialog watches (`#xSlot.pending`).
+  // Each slot backs one confirm dialog; `pendingX` stays the public ref a dialog watches.
   readonly #checkoutSlot = createPendingSlot<CheckoutPreflight, CheckoutRoute | null>();
   readonly pendingCheckout = this.#checkoutSlot.pending;
 
-  // Remote ops stay beside, not inside, `#runSimple`: cancellation and progress differ, and merging would make the local path pay for them.
+  // Remote ops stay beside `#runSimple`: cancellation and progress differ, and merging would burden
+  // the local path.
 
-  /** The `RemoteOpKind` running against this repo, or `undefined`. Toolbar progress and cancel key off this, not `busy` (also true for local ops with no progress bar). */
+  /** The `RemoteOpKind` running against this repo; toolbar progress and cancel key off this, not
+   * `busy` (also true for local ops). */
   readonly activeRemoteOp: ShallowRef<RemoteOpKind | undefined> = shallowRef(undefined);
-  /** Latest throttled `remote.progress`; `undefined` before the first chunk (a small op may emit none; not a stall). */
+  /** Latest throttled `remote.progress`; `undefined` before the first chunk (a small op may emit
+   * none). */
   readonly remoteProgress: ShallowRef<RemoteProgress | undefined> = shallowRef(undefined);
   readonly #forcePushSlot = createPendingSlot<PendingForcePush, ForcePushRoute | null>();
   readonly pendingForcePush = this.#forcePushSlot.pending;
-  /** Set once a strategy is known (preflight response or override) and kept after the pull finishes; see `PullStrategyInfo`. */
   readonly pullStrategy: ShallowRef<PullStrategyInfo | undefined> = shallowRef(undefined);
-  /** `runPull` confirm step for `dirtyNonFastForward`. `PullPreflight.routes` offers only `"stashAndCarry"`, so `resolvePullDialog`'s boolean says whether to take it. */
+  /** `runPull` confirm step for `dirtyNonFastForward`: `PullPreflight.routes` offers only
+   * `"stashAndCarry"`, so `resolvePullDialog`'s boolean says whether to take it. */
   readonly pendingPull: ShallowRef<PullPreflight | undefined> = shallowRef(undefined);
-  /** `PostCheckoutPullDialog.vue`'s pending state; set only after `runCheckout` released `busy`. */
   readonly pendingPostCheckoutPull: ShallowRef<PostCheckoutPullPrompt | undefined> =
     shallowRef(undefined);
 
   readonly #bridge: BridgeClient;
   readonly #refs: RefsState;
-  /** `kiraSpace.checkout.autoStash` read point. Required: omitting it would pin the schema default and ignore the user's opt-out. */
+  /** `kiraSpace.checkout.autoStash` read point; required, since omitting it would pin the schema
+   * default and ignore the user's opt-out. */
   readonly #repoSettings: RepoSettingsState;
   readonly #repo: RepoScopedReload;
   #resolvePull: ((proceed: boolean) => void) | undefined;
   #resolvePostCheckoutPull: ((proceed: boolean) => void) | undefined;
   readonly #unsubscribeProgress: () => void;
   readonly #unsubscribeAutoFetch: () => void;
-  /** The server runs one goroutine per request, so two `refreshStatus` calls in quick succession (two `repo.changed` events) can reply out of order. */
+  /** The server runs one goroutine per request, so two quick `refreshStatus` calls can reply out
+   * of order. */
   readonly #statusRequest = createLatestRequest<StatusSummary>(isCancelledTransport);
 
   constructor(bridge: BridgeClient, refs: RefsState, repoSettings: RepoSettingsState) {
     this.#bridge = bridge;
     this.#refs = refs;
     this.#repoSettings = repoSettings;
-    // Any change (ref write or worktree/index touch) can move `inProgress`, `dirtyPaths` or ahead/behind; unlike `RefsState`, this refreshes on both event kinds.
+    // Any change (ref write or worktree/index touch) can move `inProgress`, `dirtyPaths` or
+    // ahead/behind: refreshes on both event kinds, unlike `RefsState`.
     this.#repo = new RepoScopedReload(bridge, 'gitOps', {
       onChanged: () => {
         this.#repo.fireAndForget(() => this.refreshStatus());
       },
     });
     this.#unsubscribeProgress = bridge.on('remote.progress', (event) => {
-      // Bound replies and events travel apart, so an event can land after the reply.
       if (this.#repo.repoId !== event.repoId || this.activeRemoteOp.value === undefined) return;
       this.remoteProgress.value = event;
     });
@@ -165,7 +172,8 @@ export class OpsState {
     this.activeRemoteOp.value = undefined;
     this.remoteProgress.value = undefined;
     this.pullStrategy.value = undefined;
-    // Abandon confirm dialogs on repo switch, or the old dialog stays over the new repo with `busy` stuck; post-`ask()` guards return and `finally` clears `busy`.
+    // Abandon confirm dialogs on repo switch, or the old dialog stays over the new repo with `busy`
+    // stuck.
     this.#abandonPending();
     this.autoFetch.value = null;
     this.lastFailure.value = undefined;
@@ -176,7 +184,6 @@ export class OpsState {
     this.#repo.fireAndForget(() => this.refreshStatus());
   }
 
-  /** Settles every pending confirm dialog and pull prompt with its cancel value; used by `setRepoId` and `dispose`. */
   #abandonPending(): void {
     this.#checkoutSlot.abandon(null);
     this.#forcePushSlot.abandon(null);
@@ -202,7 +209,7 @@ export class OpsState {
     } else if (outcome.status === 'error') throw new Error(outcome.message);
   }
 
-  /** Announces only the running -> stopped transition, never a status refresh that repeats it. */
+  /** Announces only the running to stopped transition, never a repeating status refresh. */
   #setAutoFetch(next: AutoFetchStatus | null): void {
     const was = this.autoFetch.value;
     this.autoFetch.value = next;
@@ -211,14 +218,16 @@ export class OpsState {
     }
   }
 
-  /** "Review branch changes" from either ref menu. A read, not an op: no pre-flight, hazard, `canRunOp` gate or `op.run`, so it skips `#runSimple`. */
+  /** "Review branch changes" from either ref menu: a read, not an op, so it skips `#runSimple`. */
   async openReview(branch: string): Promise<void> {
     const repoId = this.#repo.repoId;
     if (repoId === undefined) return;
     await this.#bridge.request('review.open', { repoId, branch });
   }
 
-  /** Routing in order: an `inProgressOperation` blocker opens the dialog; `'detachHere'` detaches (with autoStash if both); `'autoStash'` alone runs with autoStash only when `kiraSpace.checkout.autoStash` is on; else the dialog. */
+  /** Routing in order: an `inProgressOperation` blocker opens the dialog; `'detachHere'`
+   * detaches; `'autoStash'` runs only when `kiraSpace.checkout.autoStash` is on, else the
+   * dialog. */
   #resolveAutoCheckoutRoute(
     preflight: CheckoutPreflight,
     requestedMode: 'switch' | 'detach',
@@ -234,7 +243,6 @@ export class OpsState {
     return null;
   }
 
-  /** Path count a pre-flight reported: what an auto-stash's `stash push` sweeps, matching `composeAutoStashAnnouncement`. */
   #blockedPathCount(preflight: CheckoutPreflight): number {
     let n = 0;
     for (const b of preflight.blockers) {
@@ -247,15 +255,16 @@ export class OpsState {
     const repoId = this.#repo.repoId;
     if (repoId === undefined || this.busy.value) return;
     this.busy.value = true;
-    // Capture before any write so the post-checkout pull prompt sees ahead/behind as before the switch; `track` is stale until `repo.changed` reloads.
+    // Capture before any write so the post-checkout pull prompt sees ahead/behind as before the
+    // switch; `track` is stale until `repo.changed` reloads.
     const targetTrack = this.#refs.branches.value.find((b) => b.shortName === target)?.track;
-    // Set where a switch-mode checkout lands on `target` as a branch; never a detach, never `stashAndCarry` (out of scope for the post-checkout pull).
+    // Set where a switch-mode checkout lands on `target` as a branch; never a detach, never
+    // `stashAndCarry`.
     let landedOnBranch = false;
     try {
       const preflight = await this.#bridge.request('preflight.checkout', { repoId, target, mode });
       const auto = this.#resolveAutoCheckoutRoute(preflight, mode);
       if (auto !== null) {
-        // Origin branch, read before the write; tags the auto-stash entry.
         const fromBranch = this.#refs.currentBranchName.value;
         const worktreePath = preflight.blockers.find(
           (b) => b.kind === 'worktreeConflict',
@@ -293,14 +302,16 @@ export class OpsState {
       let discardLocalChanges = false;
       if (preflight.verdict === 'blocked') {
         const route = await this.#checkoutSlot.ask(preflight);
-        // The active repo can change while the dialog is open (e.g. "Open in graph"); `#applyResult` would apply to the wrong one, so abandon the route.
+        // The active repo can change while the dialog is open (e.g. "Open in graph"), so
+        // `#applyResult` would hit the wrong one: abandon the route.
         if (this.#repo.repoId !== repoId) return;
         if (route === null) {
           this.announcement.value = t('git.op.cancelled.checkout.announce');
           return;
         }
         if (route.kind === 'stashAndCarry') {
-          // `stashAndCarry`: `discardLocalChanges: false` since the stash push clears the tree. Inline to share this call's `busy` hold. Never auto-stashes.
+          // `discardLocalChanges: false` since the stash push clears the tree; inline to share this
+          // call's `busy` hold.
           await this.#stashAndCarry(
             repoId,
             () =>
@@ -340,7 +351,8 @@ export class OpsState {
     if (landedOnBranch) await this.#maybePromptPostCheckoutPull(target, targetTrack);
   }
 
-  /** Offers pull after checking out an advanced branch, once `runCheckout` releases `busy`. Remote comes from the branch's `upstream`, not `defaultRemote`. Skips `#stashAndCarry`. */
+  /** Offers pull after checking out an advanced branch, once `runCheckout` releases `busy`;
+   * remote comes from the branch's `upstream`, not `defaultRemote`. */
   async #maybePromptPostCheckoutPull(
     target: string,
     targetTrack: RefRow['track'] | undefined,
@@ -355,7 +367,7 @@ export class OpsState {
       upstreamShortName: upstreamRef.replace(/^refs\/remotes\//, ''),
       behind: targetTrack.behind,
     });
-    // No repoId re-check: `runPull` re-validates with its own `this.#repo.repoId` capture and pulls (or no-ops) against the active repo.
+    // No repoId re-check: `runPull` re-validates with its own `this.#repo.repoId` capture.
     if (!proceed) return;
     await this.runPull(remote, target);
   }
@@ -367,7 +379,6 @@ export class OpsState {
     });
   }
 
-  /** The prompt's Pull now/Not now buttons call this; `false` for Not now. */
   resolvePostCheckoutPullDialog(proceed: boolean): void {
     this.pendingPostCheckoutPull.value = undefined;
     const resolve = this.#resolvePostCheckoutPull;
@@ -375,12 +386,12 @@ export class OpsState {
     resolve?.(proceed);
   }
 
-  /** `CheckoutDialog.vue`'s Discard/Cancel buttons call this; `null` for Cancel, as in the other dialogs. */
   resolveCheckoutDialog(route: CheckoutRoute | null): void {
     this.#checkoutSlot.resolve(route);
   }
 
-  /** The create dialog is the confirm step. Git's `No local changes to save` exits 0, so only a before/after stash-count comparison tells "stashed" from "nothing to stash". */
+  /** Git's `No local changes to save` exits 0, so only a before/after stash-count comparison
+   * tells "stashed" from "nothing to stash". */
   async runStashPush(input: {
     readonly message: string | undefined;
     readonly includeUntracked: boolean;
@@ -417,12 +428,14 @@ export class OpsState {
     }
   }
 
-  /** `apply`: the stash survives any outcome. It accepts a raw sha, so no `stash@{index}` addressing or re-verification. `restoreIndex` defaults to true (`--index`). */
+  /** `apply`: the stash survives any outcome; it accepts a raw sha, so no `stash@{index}`
+   * re-verification. */
   async runStashApply(entry: StashEntry, restoreIndex = true): Promise<OpResult | undefined> {
     return this.#runStashPopLike('apply', entry, restoreIndex);
   }
 
-  /** `pop` refuses a raw sha, so it addresses `stash@{index}`; the service re-verifies that position before writing, and the write removes the entry on success. */
+  /** `pop` refuses a raw sha, so it addresses `stash@{index}`; the service re-verifies that
+   * position before writing. */
   async runStashPop(entry: StashEntry, restoreIndex = true): Promise<OpResult | undefined> {
     return this.#runStashPopLike('pop', entry, restoreIndex);
   }
@@ -459,7 +472,8 @@ export class OpsState {
     }
   }
 
-  /** No pre-flight exists for `stashDrop`, so, like `tagDelete`/`branchDelete`, it runs with no confirm dialog; the announcement stands in. */
+  /** No pre-flight exists for `stashDrop`, so like `tagDelete` it runs with no confirm dialog;
+   * the announcement stands in. */
   async runStashDrop(entry: StashEntry): Promise<OpResult> {
     return this.#runSimple(
       { kind: 'stashDrop', sha: entry.sha, index: entry.index },
@@ -471,7 +485,8 @@ export class OpsState {
     );
   }
 
-  /** `StashDialog.vue`'s branch mode: the live preflight it re-renders as the user types a name. A read, not gated by `busy`. */
+  /** `StashDialog.vue`'s branch mode: the live preflight it re-renders as the user types; a
+   * read, not gated by `busy`. */
   async previewStashBranch(
     entry: StashEntry,
     name: string,
@@ -485,7 +500,8 @@ export class OpsState {
     });
   }
 
-  /** `stash branch` gets no pop prediction (clean by construction) but is non-atomic on mid-way failure; `StashDialog.vue` already confirmed. */
+  /** `stash branch` gets no pop prediction (clean by construction) but is non-atomic on mid-way
+   * failure. */
   async runStashBranch(entry: StashEntry, name: string): Promise<OpResult> {
     return this.#runSimple(
       { kind: 'stashBranch', branch: name, sha: entry.sha, index: entry.index },
@@ -494,8 +510,6 @@ export class OpsState {
       'stashBranch',
     );
   }
-
-  // `#runSimple` one-liners; the dialog already collected and confirmed input.
 
   async runWorktreeAdd(params: {
     readonly path: string;
@@ -510,7 +524,8 @@ export class OpsState {
     );
   }
 
-  /** `confirmToken` only for the dirty route; `force` derives from it and the server re-derives from its own preflight, refusing a stale claim. */
+  /** `confirmToken` only for the dirty route; the server re-derives `force` from its own
+   * preflight, refusing a stale claim. */
   async runWorktreeRemove(path: string, confirmToken?: string): Promise<OpResult> {
     return this.#runSimple(
       { kind: 'worktreeRemove', path, force: confirmToken !== undefined, confirmToken },
@@ -519,14 +534,16 @@ export class OpsState {
     );
   }
 
-  /** `stashAndCarry` for `runCheckout`/`runPull`: push, middle op, pop. A conflicting pop keeps the stash (announced). `repoId` is the caller's captured id, re-checked after each await. */
+  /** `stashAndCarry` for `runCheckout`/`runPull`: push, middle op, pop; a conflicting pop keeps
+   * the stash. `repoId` is re-checked after each await. */
   async #stashAndCarry(
     repoId: string,
     runMiddle: () => Promise<CarryMiddleResult>,
     action: OpAction,
     announceMiddleOk: () => string,
   ): Promise<void> {
-    // An untracked-only tree prints "No local changes to save" and exits 0; compare entry counts, or `entries[0]` would be an unrelated stash that stashPop deletes.
+    // An untracked-only tree prints "No local changes to save" and exits 0: compare entry counts,
+    // or `entries[0]` is an unrelated stash.
     const beforePush = await this.#bridge.request('stash.list', { repoId });
 
     const pushResult = await this.#bridge.request('op.run', {
@@ -552,7 +569,8 @@ export class OpsState {
       this.#announceRejection(action, error, true);
       return;
     }
-    // Same identity guard as #applyResult's, which this write bypasses (`CarryMiddleResult` is not an `OpResult`): a repo switch during runMiddle must not land head/inProgress on another repo.
+    // Same identity guard as `#applyResult`, which this write bypasses: a repo switch during
+    // `runMiddle` must not land head/inProgress on another repo.
     if (this.#repo.repoId === repoId) {
       this.#refs.applyHead(middle.head);
       const current = this.statusSummary.value;
@@ -567,7 +585,8 @@ export class OpsState {
     const { entries } = await this.#bridge.request('stash.list', { repoId });
     const top = entries[0];
     if (top === undefined || entries.length <= beforePush.entries.length) {
-      // `stashPush` was a no-op (clean tree, or untracked-only without `-u`; `top` is an unrelated entry): nothing to carry back or pop.
+      // `stashPush` was a no-op (clean tree, or untracked-only without `-u`): nothing to carry back
+      // or pop.
       this.announcement.value = announceMiddleOk();
       return;
     }
@@ -578,8 +597,8 @@ export class OpsState {
         op: { kind: 'stashPop', sha: top.sha, index: top.index, restoreIndex },
       });
     let popResult = await popWith(true);
-    // The middle step moved HEAD, so staged changes may not apply as staged: retry the refused pop once
-    // without the index and say so.
+    // The middle step moved HEAD, so staged changes may not apply as staged: retry the refused pop
+    // once without the index and say so.
     let indexDropped = false;
     if (!popResult.ok && popResult.error?.kind === 'StashIndexConflict') {
       popResult = await popWith(false);
@@ -593,7 +612,8 @@ export class OpsState {
     } else this.#fail('stashPop', popResult.error, true);
   }
 
-  // Branch/tag mutations and in-progress op controls: no pre-flight; the input dialog is the confirm step.
+  // Branch/tag mutations and in-progress op controls: no pre-flight; the input dialog is the
+  // confirm step.
 
   async branchCreate(req: {
     readonly name: string;
@@ -666,14 +686,12 @@ export class OpsState {
     );
   }
 
-  /** `PullStrategyPicker.vue` read: what the ladder resolves to now with no override. A read, not an op. */
   async previewPullStrategy(branch: string): Promise<PullPreflight | undefined> {
     const repoId = this.#repo.repoId;
     if (repoId === undefined) return undefined;
     return this.#bridge.request('remote.pullPreflight', { repoId, branch });
   }
 
-  /** `--prune` on, `--prune-tags` off (an unpushed tag is user work). Not exposed as a toolbar option. */
   async runFetch(remote: string): Promise<void> {
     await this.#runRemote(
       {
@@ -694,7 +712,9 @@ export class OpsState {
     );
   }
 
-  /** `remote.pullPreflight` first sets `pullStrategy` so the toolbar shows what will run. `explicitStrategy` wins but not the dirty-tree check (blockers use the default); `dirtyNonFastForward` opens `pendingPull`. An override sends `rebaseMerges: false`. */
+  /** `remote.pullPreflight` sets `pullStrategy` first so the toolbar shows what will run;
+   * `explicitStrategy` wins but not the dirty-tree check; an override sends `rebaseMerges:
+   * false`. */
   async runPull(remote: string, branch: string, explicitStrategy?: PullStrategy): Promise<void> {
     try {
       await this.#runPull(remote, branch, explicitStrategy);
@@ -715,12 +735,10 @@ export class OpsState {
     const source: PullStrategySource =
       explicitStrategy !== undefined ? 'explicit' : preflight.source;
     this.pullStrategy.value = { strategy, source };
-    // An explicit pick is a plain strategy choice; only the config ladder carries git's own "merges".
     const rebaseMerges = explicitStrategy === undefined ? preflight.rebaseMerges : false;
 
     if (preflight.blockers.length > 0) {
       const proceed = await this.#confirmPull(preflight);
-      // Active repo can change while the dialog is open; same guard as `runCheckout`.
       if (this.#repo.repoId !== repoId) return;
       if (!proceed) {
         this.announcement.value = t('git.op.cancelled.pull.announce');
@@ -782,7 +800,6 @@ export class OpsState {
     });
   }
 
-  /** `PullDialog.vue`'s own Stash-and-pull/Cancel buttons call this — `false` for Cancel. */
   resolvePullDialog(proceed: boolean): void {
     this.pendingPull.value = undefined;
     const resolve = this.#resolvePull;
@@ -790,7 +807,7 @@ export class OpsState {
     resolve?.(proceed);
   }
 
-  /** Plain push is never gated: no confirm, only the upstream question the preflight answers (`--set-upstream` is offered, not silent). */
+  /** Plain push is never gated: no confirm, only the upstream question the preflight answers. */
   async runPush(remote: string, branch: string): Promise<void> {
     try {
       await this.#runPush(remote, branch);
@@ -827,7 +844,8 @@ export class OpsState {
     );
   }
 
-  /** `ForcePushDialog.vue` entry: preflight shows the remote tip it would overwrite, then the dialog. `expectedRemoteTip` is compared host-side, so a change fails with `LeaseViolation`. */
+  /** Preflight shows the remote tip it would overwrite, then the dialog; `expectedRemoteTip` is
+   * compared host-side, so a change fails with `LeaseViolation`. */
   async runForcePush(remote: string, branch: string): Promise<void> {
     try {
       await this.#runForcePush(remote, branch);
@@ -846,7 +864,6 @@ export class OpsState {
     });
     if (this.#repo.repoId !== repoId) return;
     const route = await this.#forcePushSlot.ask({ remote, branch, preflight });
-    // Active repo can change while the dialog is open; same guard as `runCheckout`.
     if (this.#repo.repoId !== repoId) return;
     if (route === null) {
       this.announcement.value = t('git.op.cancelled.forcePush.announce');
@@ -871,12 +888,12 @@ export class OpsState {
     );
   }
 
-  /** `ForcePushDialog.vue`'s Cancel/confirm buttons call this; `null` for Cancel, as in `resolveCheckoutDialog`. */
   resolveForcePushDialog(route: ForcePushRoute | null): void {
     this.#forcePushSlot.resolve(route);
   }
 
-  /** `remote.cancel`: `false` (never an error) when nothing was cancellable. Leaves `busy`/`activeRemoteOp` alone; `#runRemote` unwinds when `remote.run` settles. */
+  /** `remote.cancel` returns `false` (never an error) when nothing was cancellable; `#runRemote`
+   * unwinds when `remote.run` settles. */
   async cancelRemote(): Promise<boolean> {
     const repoId = this.#repo.repoId;
     if (repoId === undefined) return false;
@@ -911,7 +928,8 @@ export class OpsState {
     }
   }
 
-  /** The remote-op half of `#applyResult`: reconciles `head`/`inProgress` the same way (a conflicting pull lands in the in-progress banner) without touching the op's own result shape. */
+  /** Remote-op half of `#applyResult`: reconciles `head`/`inProgress` the same way (a
+   * conflicting pull lands in the in-progress banner). */
   #applyRemoteResult(result: RemoteOpResult): void {
     if (result.ok) this.lastFailure.value = undefined;
     this.#refs.applyHead(result.head);
@@ -930,14 +948,17 @@ export class OpsState {
         };
   }
 
-  /** A rejected request (reconnect race, socket drop, `E_GIT_UNAVAILABLE`) never becomes an `OpResult` and callers fire-and-forget: announce, never rethrow; a local cancel stays silent. */
+  /** A rejected request (reconnect race, socket drop, `E_GIT_UNAVAILABLE`) never becomes an
+   * `OpResult` and callers fire-and-forget: announce, never rethrow; a local cancel stays
+   * silent. */
   #announceRejection(action: OpAction, error: unknown, stashed = false): void {
     if (error instanceof TransportError && error.code === 'cancelled') return;
     const message = errorText(error);
     this.#fail(action, { kind: 'Unknown', message }, false, stashed);
   }
 
-  /** Failure for the user: live-region text plus banner notice; `logged` says the Operations log recorded it. A cancel announces without a banner. */
+  /** Failure for the user: live-region text plus banner notice; `logged` says the Operations log
+   * recorded it; a cancel announces without a banner. */
   #fail(
     action: OpAction,
     error: OpFailureError | undefined,
@@ -951,13 +972,11 @@ export class OpsState {
     this.#noteFailure(action, error, logged);
   }
 
-  /** The banner half of `#fail`, for outcomes whose announcement text is composed elsewhere. */
   #noteFailure(action: OpAction, error: OpFailureError | undefined, logged: boolean): void {
     if (error?.kind === 'Cancelled') return;
     this.lastFailure.value = composeFailureNotice(action, error, logged);
   }
 
-  /** The `OpResult` a caller reading `.ok` sees when no request completed. Never applied to state; `head`/`inProgress` echo what is displayed. */
   #failedResult(message: string): OpResult {
     return {
       ok: false,
@@ -993,7 +1012,8 @@ export class OpsState {
     }
   }
 
-  /** Synchronous half: applies `head`/`inProgress` before `repo.changed` reconciles. `repoId` is the op's captured id; a stale result would corrupt the displayed repo. */
+  /** Synchronous half: applies `head`/`inProgress` before `repo.changed` reconciles; a stale
+   * result would corrupt the displayed repo. */
   #applyResult(repoId: string, result: OpResult): void {
     if (this.#repo.repoId !== repoId) return;
     if (result.ok) this.lastFailure.value = undefined;
