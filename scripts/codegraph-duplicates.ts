@@ -9,7 +9,6 @@
  *   name   - same symbol name in >=2 files, same language, line-set similarity >= --similarity.
  *   calls  - ordered `calls` edge list, LCS/max >= --lcs with >= --min-callees callees.
  * Every hit is a candidate to read, never a verdict.
- * /
  */
 import { Database } from 'bun:sqlite';
 import { execFileSync } from 'node:child_process';

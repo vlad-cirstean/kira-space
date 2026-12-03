@@ -41,7 +41,6 @@
  * `docs/` is listed in `CSS_FILES_OK` with its reason.
  *
  * No pending list: every hit fails. N6 also fails on any retired-code registry (`Legacy` in Go, `LEGACY_ERROR_CODES` in TS).
- * /
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

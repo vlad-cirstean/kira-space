@@ -227,7 +227,6 @@ const BROWSER_SCRIPT = readFileSync(resolve(__dirname, 'mockStreamBrowser.js'), 
  * request and patches the request's id at `idOffset`, with no page-construction or FlatBuffers knowledge. The socket shim
  * lives in `mockStreamBrowser.js`, a plain uncompiled JS file injected as a string, not `page.addInitScript(fn, arg)`: a
  * typed function does not survive the round trip (a `keepNames` artefact of every esbuild-based TS loader here).
- * /
  */
 export async function installMockStream(
   page: Page,

@@ -106,10 +106,9 @@ export interface ScrollResponseDeltas {
  * Window augmentation; called at the top of `KiraSlickGrid.render()`, after the scheduling hops and scrollRenderThrottling
  * wait), keeping the MutationObserver end signal. If no mark arrives for a step (it is set only once a test defines the
  * hook), workDeltas falls back to the e2e start so the promise still resolves with a sane, if inflated, number.
- * /
- * // One axis parameter, not a second function: budgets.spec.ts and startup.spec.ts must produce numbers with identical
- * // instrumentation. Default 'vertical' keeps the existing call site (scrollTop) unchanged.
  */
+// One axis parameter, not a second function: budgets.spec.ts and startup.spec.ts must produce numbers with identical
+// instrumentation. Default 'vertical' keeps the existing call site (scrollTop) unchanged.
 export function measureScrollResponses(
   page: Page,
   gridSelector: string,
@@ -196,7 +195,6 @@ export interface SustainedScrollResult {
  * the main thread has not rendered, as WebKit's scrolling thread moves the layer independently during momentum scroll)
  * cannot occur here at any velocity. Logged, not gated; a real measurement needs `window.__kiraScrollTrace` on real
  * hardware (views/shared/slick/scrollTrace.ts).
- * /
  */
 export function measureSustainedScroll(
   page: Page,

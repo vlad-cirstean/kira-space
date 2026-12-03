@@ -5,7 +5,6 @@
  * `--fallback <dir>` (CI): copies a missing file from the last-good cache, else switches the site
  * build to placeholders and writes `complete` to $GITHUB_OUTPUT. Exits 0, except under CI=true
  * when a shot still lacks an image: a placeholder there would hide a capture failure, so exit 1.
- * /
  */
 import { appendFileSync, copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';

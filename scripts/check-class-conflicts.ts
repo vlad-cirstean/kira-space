@@ -20,7 +20,6 @@
  * asserted against the real merge functions.
  *
  * Run: `bun scripts/check-class-conflicts.ts`.
- * /
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';

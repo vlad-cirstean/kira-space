@@ -5,7 +5,6 @@
  * scripts. Stateless: reads no ledger, allowlist or baseline.
  *
  *   bun run audit:ui [--channel c1|...|c7] [--out <file>]
- * /
  */
 import { writeFileSync } from 'node:fs';
 import { runClasses } from './classes';

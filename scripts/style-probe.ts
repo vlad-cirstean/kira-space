@@ -5,7 +5,6 @@
  *     the optional rerun of the before build masks run-to-run noise
  *   bun scripts/style-probe.ts site <outDir>                 dumps a running `astro preview` (port 4329)
  * App dumps come from `KIRA_STYLE_PROBE=<dir>` during Playwright runs (testing/ui/styleProbe.ts).
- * /
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
