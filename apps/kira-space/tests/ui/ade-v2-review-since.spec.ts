@@ -248,6 +248,12 @@ const addedBackground = async (relaunch: Relaunch, variant: 'reviewed' | 'unrevi
   const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
   await expect(renderedLine(modified, 'C!')).toHaveCount(1, { timeout: 15_000 });
   await expect(modified.locator('.line-insert')).toHaveCount(1);
+  if (variant === 'reviewed') {
+    // The rail paints once the working file loads, after Monaco renders the diff.
+    await expect(
+      modified.locator('.margin-view-overlays .kira-review-line-reviewed').first(),
+    ).toBeAttached();
+  }
   const ok = await okColor(page);
   const o = await overlays(modified);
   const row = o['C!'];
@@ -318,6 +324,8 @@ reviewTest('an added file colours every line the same, reviewed or not', async (
   await expect(renderedLine(modified, 'three')).toHaveCount(1, { timeout: 15_000 });
   // Monaco also marks the empty line after the final newline.
   await expect(modified.locator('.line-insert')).toHaveCount(4);
+  // The rail paints once the working file loads, after Monaco renders the diff.
+  await expect(modified.locator('.margin-view-overlays .kira-review-line-reviewed')).toHaveCount(2);
   const ok = await okColor(page);
   const o = await overlays(modified);
   const lines = ['one', 'two', 'three'].map((n) => o[n]);
