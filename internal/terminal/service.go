@@ -18,7 +18,6 @@ const (
 	LaunchKindScript = "script"
 )
 
-// ValidLaunchKind reports whether v is "" (LaunchKindShell) or a named kind.
 func ValidLaunchKind(v string) bool {
 	switch v {
 	case "", LaunchKindShell, LaunchKindAgent, LaunchKindScript:
@@ -35,7 +34,6 @@ const MaxDim = 1000
 // instead of an opaque E2BIG.
 const MaxCommandBytes = 64 * 1024
 
-// ValidDim reports whether n is within [1, MaxDim].
 func ValidDim(n int) bool { return n >= 1 && n <= MaxDim }
 
 // DefaultCwd is the user's home for an unscoped launch, "" when unresolvable so a missing home
@@ -137,13 +135,11 @@ type Event struct {
 	Error    string `json:"error,omitempty"`
 }
 
-// outputCoalescerFinal is the payload only the exit flush carries.
 type outputCoalescerFinal struct {
 	exitCode int
 	errMsg   string
 }
 
-// maxHeldBytes caps output buffered while a terminal moves between windows.
 const maxHeldBytes = 1 << 20
 
 // Lock order: Registry.mu, then mu. flush never takes Registry.mu while holding mu.
@@ -151,8 +147,7 @@ type outputCoalescer struct {
 	emit       appevent.Emitter
 	terminalID string
 	gen        *appevent.Coalescer[[]byte, outputCoalescerFinal]
-	// onDone runs outside mu after an exit event was emitted, not held.
-	onDone func()
+	onDone     func()
 
 	mu        sync.Mutex
 	windowKey string // EmitTo target
@@ -175,7 +170,6 @@ func newOutputCoalescer(emit appevent.Emitter, windowKey, terminalID string) *ou
 // push is the session's reader goroutine calling in, one call at a time.
 func (c *outputCoalescer) push(b []byte) { c.gen.Push(b) }
 
-// finish is the terminal flush, sent even with nothing pending.
 func (c *outputCoalescer) finish(exitCode int, errMsg string) {
 	c.gen.Finish(outputCoalescerFinal{exitCode: exitCode, errMsg: errMsg})
 }

@@ -17,8 +17,7 @@ type MenuDeps struct {
 	OnEmit    func(channel string)
 	Quit      func() // Quitter.RequestQuit
 	NewWindow func()
-	// Actions maps an ItemAction's Action to the Go function it runs.
-	Actions map[string]func()
+	Actions   map[string]func()
 }
 
 // BuildMenu renders d.Template. It must be called after application.New, because Wails' own role
@@ -55,8 +54,6 @@ func buildItem(sub *application.Menu, item Item, d MenuDeps) {
 		if item.Accelerator != "" {
 			emitItem.SetAccelerator(item.Accelerator)
 		}
-		// Wails runs menu callbacks on their own goroutine (menuitem.go:270-274), so no
-		// dispatch of our own is needed here.
 		emitItem.OnClick(func(*application.Context) { d.OnEmit(channel) })
 		addItem(sub, emitItem)
 
@@ -99,8 +96,6 @@ func addItem(m *application.Menu, item *application.MenuItem) {
 	m.Append(application.NewMenuFromItems(item))
 }
 
-// EditMenu is both apps' own identical Edit section: undo/redo/cut/copy/paste/
-// select-all, no app ever adds anything to it.
 func EditMenu() []Item {
 	return []Item{
 		{Kind: ItemRole, Role: application.Undo},
@@ -123,7 +118,6 @@ func AppMenuHead() []Item {
 	}
 }
 
-// Electron's role: 'unhide' maps to ShowAll, never Wails' own dead UnHide role.
 func AppMenuTail(appName string) []Item {
 	return []Item{
 		{Kind: ItemRole, Role: application.ServicesMenu},

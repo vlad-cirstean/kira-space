@@ -6,7 +6,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/credshape"
 )
 
-// loc is where a string sits in a native config; it decides which credential rules apply.
 type loc int
 
 const (
@@ -17,7 +16,6 @@ const (
 	locArg                // MCP arg; name is the previous arg
 )
 
-// part is a piece of a classified value: literal text, or a credential to seal.
 type part struct {
 	text   string
 	secret bool
@@ -59,7 +57,6 @@ func classify(l loc, name, value string) []part {
 	return plain
 }
 
-// split keeps a scheme prefix (Bearer, Basic, token) as literal text and seals the rest.
 func split(value string) []part {
 	for _, s := range schemes {
 		if rest, ok := strings.CutPrefix(value, s); ok && rest != "" {
@@ -118,7 +115,6 @@ func urlParts(u string) []part {
 		if i > 0 {
 			out = append(out, part{text: "/"})
 		}
-		// The first segment is the host when a scheme came first.
 		if i > 0 && credshape.Value(seg) {
 			out = append(out, part{text: seg, secret: true})
 			continue

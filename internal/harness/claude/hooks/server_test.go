@@ -81,7 +81,6 @@ func (r *recordingEvents) all() []harness.AgentEvent {
 	return out
 }
 
-// wait polls until n events arrived: OnEvent runs after the reply, so it can trail the response.
 func (r *recordingEvents) wait(t *testing.T, n int) []harness.AgentEvent {
 	t.Helper()
 	deadline := time.Now().Add(2 * time.Second)
@@ -124,7 +123,6 @@ func TestValidRequestDeliversEvent(t *testing.T) {
 	}
 }
 
-// TestWrongTokenRejected: a wrong token is rejected and OnEvent never fires.
 func TestWrongTokenRejected(t *testing.T) {
 	rec := &recordingEvents{}
 	s := newTestServer(t, rec.record)
@@ -140,8 +138,6 @@ func TestWrongTokenRejected(t *testing.T) {
 	}
 }
 
-// TestMissingTerminalHeaderRejected: a missing X-Kira-Terminal is a 400 with no
-// event.
 func TestMissingTerminalHeaderRejected(t *testing.T) {
 	rec := &recordingEvents{}
 	s := newTestServer(t, rec.record)
@@ -157,8 +153,6 @@ func TestMissingTerminalHeaderRejected(t *testing.T) {
 	}
 }
 
-// TestOversizedBodyRejected: a body over maxHookPayloadBytes is a 413 with no
-// event.
 func TestOversizedBodyRejected(t *testing.T) {
 	rec := &recordingEvents{}
 	s := newTestServer(t, rec.record)
@@ -229,8 +223,6 @@ func TestCloseRemovesDirectoryAndSocket(t *testing.T) {
 	}
 }
 
-// TestShellSingleQuoteRefusesUnquotable: shellSingleQuote errors on a path holding a single quote
-// or newline, not a best-effort escape.
 func TestShellSingleQuoteRefusesUnquotable(t *testing.T) {
 	if _, err := shellSingleQuote("/tmp/kira-agent-abc/hook"); err != nil {
 		t.Fatalf("ordinary path should not be refused: %v", err)

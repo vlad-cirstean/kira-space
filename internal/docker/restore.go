@@ -27,7 +27,6 @@ type RestoreEntry struct {
 	StoppedSeenAt    int64  // ms; 0 = running at last tick
 }
 
-// RestoreSnapshot is the last known running set of one engine (keyed by Info.ID).
 type RestoreSnapshot struct {
 	EngineID   string
 	Context    string // display only
@@ -42,7 +41,6 @@ type RestoreSnapshot struct {
 
 type RestoreStore interface {
 	LoadRestore(engineID string) (RestoreSnapshot, bool, error)
-	// SaveRestore replaces the engine's row and entries in one transaction.
 	SaveRestore(s RestoreSnapshot) error
 	PruneRestore(updatedBefore int64) error
 }
@@ -66,7 +64,6 @@ type RestoreItem struct {
 	Error          string `json:"error,omitempty"`
 }
 
-// restoreTiming holds the tracker's clocks; flow tests shrink them.
 type restoreTiming struct {
 	tick       time.Duration
 	grace      time.Duration
@@ -75,7 +72,6 @@ type restoreTiming struct {
 
 var defaultRestoreTiming = restoreTiming{tick: 15 * time.Second, grace: 30 * time.Second, policyWait: 60 * time.Second}
 
-// down is the tick while the engine does not answer.
 func (t restoreTiming) down() time.Duration { return 2 * t.tick }
 
 type obsContainer struct {
@@ -95,8 +91,7 @@ type observation struct {
 	BootID                  string
 	BootAt                  int64
 	Containers              []obsContainer
-	// UnreachableSince is when this session first saw the engine down (ms); 0 = never.
-	UnreachableSince int64
+	UnreachableSince        int64
 }
 
 func (o observation) index() (byID, byName map[string]obsContainer) {

@@ -5,7 +5,6 @@ set -e
 
 cd "$(dirname "$0")/.."
 
-# Byte-wise matching: same result under any locale (the U59 pattern holds a multibyte dash).
 export LC_ALL=C
 
 GNU_GREP=""
@@ -26,7 +25,6 @@ CORE_DIRS="packages/git-core/src packages/git-ipc/src packages/api-core/src"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
-# Guard kind `s` scans only these side-panel files.
 cat >"$TMP/side_panels" <<'PANELS'
 apps/kira-space/frontend/src/studio/workbench/panels/ProjectPanel.vue
 apps/kira-space/frontend/src/studio/api/CollectionsPanel.vue
@@ -69,7 +67,6 @@ packages/workbench/src/components/TreeTwisty.vue
 packages/workbench/src/components/SettingsShell.vue
 PANELS
 
-# "U<n> path # reason": one guard exempt for one file.
 cat >"$TMP/perm" <<'PERMANENT'
 # foundation
 U41 packages/theme/src/wrapSelection.ts # modifier-free typing guard on beforeinput, not a shortcut chord
@@ -395,7 +392,6 @@ while IFS= read -r line; do
   fi
   tr '\0' '\n' <"$TMP/out" | while IFS= read -r f; do
     if [ -z "$f" ]; then continue; fi
-    # The primitives themselves are never scanned (theme is, minus components/ui).
     case "$f" in packages/theme/src/components/ui/*) continue ;; esac
     skip=0
     if [ -n "$exempt" ]; then
@@ -439,7 +435,6 @@ while read -r id f; do
   fi
 done <"$TMP/perm"
 
-# A built-in exempt name that exempts nothing fails; a trailing `!` (blanket dirs) opts out.
 gn=0
 while IFS= read -r line; do
   gn=$((gn + 1))

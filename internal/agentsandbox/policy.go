@@ -27,12 +27,10 @@ type Policy struct {
 	RunID  string
 	Access Access
 	// Write are the delegated worktrees (write access); a rebase run lists its whole stack.
-	Write []string
-	// RunDir is the cwd; Write[0] for worktree runs.
-	RunDir string
-	Read   []string
-	Allow  []string
-	// DenyWrite are files inside an allowed folder that stay read-only: literal write denies.
+	Write     []string
+	RunDir    string
+	Read      []string
+	Allow     []string
 	DenyWrite []string
 	Network   bool
 	Git       []GitLayout
@@ -59,7 +57,6 @@ type GitLayout struct {
 
 func (g GitLayout) Linked() bool { return g.GitDir != g.CommonDir }
 
-// Input is what the caller knows before paths are resolved.
 type Input struct {
 	RunID  string
 	Access Access
@@ -79,8 +76,7 @@ type Input struct {
 	Cache     string
 	// ConfigDir is the folder the run's MCP config files are written to: <run>-<n>.mcp.json and the
 	// app settings files <run>-app.<role>.json.
-	ConfigDir string
-	// ContextDir is the folder of the run's agent context file ("" = none).
+	ConfigDir  string
 	ContextDir string
 	// ReadFiles are launch files outside ConfigDir's run-keyed names; each becomes a literal read
 	// allow.
@@ -98,7 +94,6 @@ type Denial struct {
 	Count int `json:"count"`
 }
 
-// ExpandHome turns "~/x" into home/x; any other path must already be absolute.
 func ExpandHome(p, home string) (string, error) {
 	switch {
 	case p == "~":

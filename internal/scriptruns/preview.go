@@ -50,12 +50,10 @@ type EnvVar struct {
 type Preview struct {
 	Kind    string   `json:"kind"`
 	Missing []string `json:"missing"`
-	// Blocker, when set, says why Run is disabled.
-	Blocker string `json:"blocker"`
+	Blocker string   `json:"blocker"`
 	// SecretIssue says a saved secret could not be read, so the run asks for it.
-	SecretIssue string      `json:"secretIssue"`
-	Dir         scripts.Dir `json:"dir"`
-	// Body is the saved prompt template; a one-off edit starts from it.
+	SecretIssue  string         `json:"secretIssue"`
+	Dir          scripts.Dir    `json:"dir"`
 	Body         string         `json:"body"`
 	Prompt       []scripts.Part `json:"prompt"`
 	Suffix       string         `json:"suffix"`
@@ -91,11 +89,10 @@ type Started struct {
 }
 
 type planned struct {
-	script  scripts.CustomScript
-	dir     scripts.Dir
-	params  []RunParam
-	envList []string
-	// mask hides every secret value the run gets; nil when it has none.
+	script     scripts.CustomScript
+	dir        scripts.Dir
+	params     []RunParam
+	envList    []string
 	mask       *secrets.Masker
 	secretVals []string
 	// sent is the full prompt a smart run sends: resolved body, then suffix.
@@ -103,11 +100,9 @@ type planned struct {
 	smart   scripts.Smart
 	mcp     []string
 	preview Preview
-	// release drops the board's worktree claim a run holds; nil when none.
 	release func()
 	args    RunArgs
 	opts    planOpts
-	// trigger overrides runTrigger when the caller says what started the run.
 	trigger Trigger
 	// resume is the Claude session a resumed smart run continues; resumedFrom is its run.
 	resume, resumedFrom string
@@ -115,8 +110,7 @@ type planned struct {
 	agent    harness.Provider
 	provider string
 	// headless is agent's Headless role, nil without one (the preview carries a blocker).
-	headless harness.Headless
-	// timeout and timeoutText bound a headless normal run.
+	headless    harness.Headless
 	timeout     time.Duration
 	timeoutText string
 	// restored says Restore issued the run, so a terminal launch token lives RestoreLaunchTTL.
