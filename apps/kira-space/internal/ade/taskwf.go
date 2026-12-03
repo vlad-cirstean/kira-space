@@ -15,19 +15,17 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// A task that has not started follows the live workflow file. Its first run, session or step move snapshots
-// the workflow; afterwards it reads the snapshot, so a later edit applies to new work only.
+// Tasks follow the live workflow until their first run, session or step move snapshots it.
 
-// workflowHash hashes the canonical JSON of a workflow, the encoding adeflow.Reader records.
+// workflowHash hashes the canonical JSON adeflow.Reader records.
 func workflowHash(js []byte) string {
 	sum := sha256.Sum256(js)
 	return hex.EncodeToString(sum[:])
 }
 
-// wfMemoCap bounds the decoded snapshots kept: one per distinct snapshot a board shows.
+// wfMemoCap bounds decoded snapshots kept: one per distinct board snapshot.
 const wfMemoCap = 256
 
-// wfMemoEntry is one decoded task snapshot and the hash of its re-marshalled form.
 type wfMemoEntry struct {
 	wf     adewire.Workflow
 	rehash string
@@ -38,16 +36,16 @@ func newWorkflowMemo() *lru.Cache[string, wfMemoEntry] {
 	return c
 }
 
-// workflow returns a copy the caller may reorder or replace steps in. Step fields that hold maps or
-// slices stay shared with the memo: callers read them, none writes into them.
+// workflow returns a copy to reorder or replace steps in; map and slice step fields stay shared,
+// read-only.
 func (e wfMemoEntry) workflow() adewire.Workflow {
 	wf := e.wf
 	wf.Steps = slices.Clone(e.wf.Steps)
 	return wf
 }
 
-// decodedSnapshot decodes a started task's snapshot, memoised by its hash (and length, so a row whose
-// hash disagrees with its JSON never shares an entry). An unreadable snapshot is never memoised.
+// decodedSnapshot decodes a started task's snapshot, memoised by hash and length; unreadable ones
+// are not memoised.
 func (b *TaskBoard) decodedSnapshot(t model.AdeTask) (wfMemoEntry, bool) {
 	key := ""
 	if t.WorkflowHash != "" {
@@ -63,8 +61,7 @@ func (b *TaskBoard) decodedSnapshot(t model.AdeTask) (wfMemoEntry, bool) {
 	}
 	e := wfMemoEntry{wf: wf, rehash: t.WorkflowHash}
 	if js, err := adeflow.SnapshotJSON(wf); err == nil {
-		// Compare the re-marshalled snapshot, so a wire field added since the task started does not
-		// read as an edit of the live file.
+		// Compare re-marshalled, so a wire field added since the task started is no edit.
 		e.rehash = workflowHash(js)
 	}
 	if key != "" {
@@ -73,7 +70,7 @@ func (b *TaskBoard) decodedSnapshot(t model.AdeTask) (wfMemoEntry, bool) {
 	return e, true
 }
 
-// taskWorkflow returns the workflow a task runs: its snapshot when it has started, else the live file.
+// taskWorkflow returns the task's snapshot once started, else the live file.
 func (b *TaskBoard) taskWorkflow(t model.AdeTask) (adewire.Workflow, bool) {
 	if t.WorkflowJSON != "" {
 		e, ok := b.decodedSnapshot(t)
@@ -88,7 +85,7 @@ func (b *TaskBoard) taskWorkflow(t model.AdeTask) (adewire.Workflow, bool) {
 	return b.deps.Workflows.Get(t.WorkflowID)
 }
 
-// snapshotWorkflow stores the effective workflow on a task that has none yet. The task mutex is held.
+// snapshotWorkflow stores the effective workflow on a task without one; task mutex held.
 func (b *TaskBoard) snapshotWorkflow(t *model.AdeTask) error {
 	if t.WorkflowID == "" || t.WorkflowJSON != "" || b.deps.Workflows == nil {
 		return nil
@@ -110,15 +107,13 @@ func (b *TaskBoard) snapshotWorkflow(t *model.AdeTask) error {
 	return nil
 }
 
-// liveInfo is a workflow's live file as a task not yet started sees it: its content hash and the step a
-// new task enters.
+// liveInfo is a live workflow as an unstarted task sees it: content hash and entry step.
 type liveInfo struct {
 	hash, first string
 	ok          bool
 }
 
-// decorateTask fills the wire fields that depend on the workflow. live resolves a workflow id to its live file, memoised by
-// the caller; a task that has not started follows that file, so its entry is the file's first step.
+// decorateTask fills workflow-dependent wire fields; live is the caller's memoised id lookup.
 func (b *TaskBoard) decorateTask(out *adewire.Task, t model.AdeTask, live func(id string) liveInfo) {
 	li := live(t.WorkflowID)
 	if t.WorkflowJSON == "" {
@@ -143,7 +138,7 @@ func (b *TaskBoard) decorateTask(out *adewire.Task, t model.AdeTask, live func(i
 	}
 }
 
-// liveWorkflows returns a memoised id -> live workflow lookup.
+// liveWorkflows returns a memoised id lookup of live workflows.
 func (b *TaskBoard) liveWorkflows() func(id string) liveInfo {
 	seen := map[string]liveInfo{}
 	return func(id string) liveInfo {

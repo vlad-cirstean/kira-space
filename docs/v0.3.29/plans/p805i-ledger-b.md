@@ -24,3 +24,5 @@
 - apps/kira-space/internal/ade/detailssubmit.go:229 state.yaml
 - apps/kira-space/internal/ade/gitintercept.go:473 state.yaml
 - apps/kira-space/internal/ade/gitintercept.go:96 state.yaml
+- apps/kira-space/internal/ade/detailshandlers.go:268 state.yaml
+- apps/kira-space/internal/ade/detailshandlers.go:315 links.yaml
