@@ -9,9 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/configfs"
 )
 
-// Contract api-agent-access, read by tests/ui/api-agent-access.spec.ts: an environment file shares
-// variables with agents through `agent`/`agentHosts`, the overview lists names and hosts only, and
-// a misplaced or missing host list is a file problem with a line.
+// Contract api-agent-access (tests/ui/api-agent-access.spec.ts): an environment file shares
+// variables via `agent`/`agentHosts`; the overview lists names and hosts only.
 func TestApiAgentAccess(t *testing.T) {
 	app := flowharness.New(t)
 	const sc = "api-agent-access"

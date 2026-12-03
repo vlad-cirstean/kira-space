@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/appupdate"
 )
 
-// wailsModulePath is the module debug.ReadBuildInfo reports the pinned Wails dependency under, so the version
-// tracks go.mod. -trimpath and -buildvcs=false do not strip it, so this works in the packaged binary.
+// wailsModulePath is the module debug.ReadBuildInfo reports the pinned Wails dependency under, so
+// the version tracks go.mod; -trimpath and -buildvcs=false keep it.
 const wailsModulePath = "github.com/wailsapp/wails/v3"
 
 func wailsVersion() string {

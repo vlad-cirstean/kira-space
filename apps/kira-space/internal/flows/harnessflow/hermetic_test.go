@@ -15,9 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// TestHermeticOpenCode: a hermetic OpenCode TUI launch sees a redirected config home that links
-// every user config entry but opencode, carries the hermetic env, drops the dir when the terminal
-// closes, and leaves a non-hermetic launch on the real config home.
+// TestHermeticOpenCode: a hermetic OpenCode TUI launch sees a redirected config home, dropped on
+// terminal close; a non-hermetic launch keeps the real one.
 func TestHermeticOpenCode(t *testing.T) {
 	for _, on := range []bool{true, false} {
 		name := "hermetic"

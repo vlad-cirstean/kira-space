@@ -49,7 +49,7 @@ func TestReviewForeignChangeRequest(t *testing.T) {
 	}
 	targetMask := []flowharness.ContractOption{flowharness.Mask("taskId", "branchId", "codeRepoId", "gitRepoId", "worktree")}
 
-	// A fork PR: the task's link names the number, the local branch has no host-side name.
+	// A fork PR: the task's link names the number; the local branch has no host-side name.
 	fork := openTarget("https://github.com/acme/api/pull/12")
 	if fork.Branch != "forker/main" || fork.ChangeRequest != 12 {
 		t.Fatalf("fork target = %+v, want forker/main with change request 12", fork)

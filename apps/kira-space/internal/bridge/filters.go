@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// FiltersService reads and edits the left panel visibility in a connection's file: the file is the
-// source, the tree section its node.
+// FiltersService reads and edits the left panel visibility in a connection's file, the file being
+// the source and the tree section its node.
 type FiltersService struct {
 	Deps appcore.Deps
 }
@@ -36,8 +36,8 @@ type FiltersReplaceArgs struct {
 	Visibility   model.TreeVisibility `json:"visibility"`
 }
 
-// Replace writes the whole visibility set into the file's tree section. A repeated or blank entry is
-// dropped, as the file refuses both.
+// Replace writes the whole visibility set into the file's tree section, dropping repeated or blank
+// entries, which the file refuses.
 func (s *FiltersService) Replace(args FiltersReplaceArgs) (model.TreeVisibility, error) {
 	if args.ConnectionID == "" {
 		return model.TreeVisibility{}, ipcerr.Required("connectionId")

@@ -39,8 +39,8 @@ func (d *recordingDialogs) OpenDirectory(req bridge.OpenDirectoryRequest) (strin
 	return d.openDirRes, d.openDirErr
 }
 
-// Wails' open panel takes one flattened extension set and matches a literal ".<ext>" suffix, so any group
-// containing "*" must produce no filter, not ".*".
+// Wails' open panel takes one flattened extension set matching a literal ".<ext>" suffix, so a
+// group containing "*" must yield no filter.
 func TestWailsFilterTranslation(t *testing.T) {
 	// wailsFilter is unexported; drive it through ChooseOpen and inspect what reached the dialog.
 	tests := []struct {

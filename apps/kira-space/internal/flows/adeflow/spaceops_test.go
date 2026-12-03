@@ -9,7 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend half of an agent stopping its task's git operation through state operation.cancel; UI half: tests/ui/operations.spec.ts. Contract space-ops-agent-cancel.
+// Backend half of an agent stopping its task's git operation via state operation.cancel (UI:
+// tests/ui/operations.spec.ts; contract space-ops-agent-cancel).
 
 func TestAgentCancelsTaskOperation(t *testing.T) {
 	f := newRunFixture(t, []fakeagent.Action{{Name: "done"}},
@@ -37,7 +38,7 @@ func TestAgentCancelsTaskOperation(t *testing.T) {
 		t.Fatalf("state.yaml operations = %v, want only the task's git op %s", ops, mine.ID())
 	}
 
-	// Step two cancels the listed id, then an id of another task's op and of the session op.
+	// Step two cancels the listed id, then another task's op id and the session op's.
 	cancel := func(id string) fakeagent.MCPCall {
 		return stateCall("operation.cancel", map[string]any{"opId": id})
 	}

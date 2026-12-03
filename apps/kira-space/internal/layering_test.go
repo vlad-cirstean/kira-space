@@ -1,5 +1,5 @@
-// layering_test.go guards the Go-side module-boundary rule: internal/bridge is the IPC transport layer, and
-// no domain package below it may import anything under internal/bridge.
+// layering_test.go guards the module-boundary rule: internal/bridge is the IPC transport layer, so
+// no domain package below it imports it.
 package internal_test
 
 import (

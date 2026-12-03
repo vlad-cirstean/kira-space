@@ -50,8 +50,8 @@ func nestedCollection(depth int, payload string) string {
 	return b.String()
 }
 
-// nesting past the cap is refused with a named error; nesting at the cap decodes in one pass,
-// so allocation stays near the payload size instead of payload x depth.
+// nesting past the cap is refused with a named error; at the cap it decodes in one pass, so
+// allocation stays near payload size.
 func TestParse_FolderDepthCapAndSinglePassDecode(t *testing.T) {
 	_, err := postman.Parse(strings.NewReader(nestedCollection(65, "x")))
 	if err == nil || !strings.Contains(err.Error(), "nested deeper than 64") {

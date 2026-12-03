@@ -106,7 +106,7 @@ func TestSaveIsAtomicAndLeavesNoTempFile(t *testing.T) {
 	}
 }
 
-// TestExpiredBoundaryIsInclusive: exactly-at-ExpiresAt must read as expired, not one tick shy of it.
+// TestExpiredBoundaryIsInclusive: exactly at ExpiresAt reads as expired.
 func TestExpiredBoundaryIsInclusive(t *testing.T) {
 	now := time.Now()
 	rec := Record{ExpiresAt: now}

@@ -24,7 +24,7 @@ const (
 	ruleStem   = "The file name without .yaml is the connection id: lowercase letters, digits and -, starting with a letter or digit, up to 60 characters. A file with another name is listed but not used."
 )
 
-// assembleSchema writes the enums and bounds that live in Go, so the schema and the code cannot drift.
+// assembleSchema writes the enums and bounds that live in Go, so schema and code cannot drift.
 func assembleSchema() ([]byte, error) {
 	var root map[string]any
 	if err := json.Unmarshal(connectionSchema, &root); err != nil {
@@ -80,7 +80,7 @@ func newDecoder() (decoder, error) {
 	return decoder{decode: withStem(decode), doc: doc}, nil
 }
 
-// withStem refuses a file whose name is not a valid id, before the content is read.
+// withStem refuses a file whose name is no valid id, before reading content.
 func withStem(decode configfs.DecodeFunc[File]) configfs.DecodeFunc[File] {
 	return func(file string, src []byte) (File, *configfs.Problem) {
 		if !fileNameRe.MatchString(file) {

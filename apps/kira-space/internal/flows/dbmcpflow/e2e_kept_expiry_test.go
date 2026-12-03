@@ -23,7 +23,7 @@ const (
 	e6WriteSQL = "insert into notes (body) select 'x' from json_each(?)"
 )
 
-// e6Put stores a list as a script of the exec tool would, with its own lifetime.
+// e6Put stores a list as an exec-tool script would, with its own lifetime.
 func (f *fixture) e6Put(t *testing.T, name, value string, ttl time.Duration) keptvars.Meta {
 	t.Helper()
 	m, err := f.app.W.Kept.Put(keptvars.Put{Scope: externalScope, Name: name, Value: json.RawMessage(value), TTL: ttl, Source: keptSource})

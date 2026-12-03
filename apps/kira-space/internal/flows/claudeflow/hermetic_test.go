@@ -40,7 +40,7 @@ func saveAgentSettings(t *testing.T, app *flowharness.App, text string) {
 }
 
 // TestHermeticClaude: a hermetic launch reads project and local settings only, drops user config,
-// claude.ai connectors and auto memory, and ticks MCP servers from the app's agent settings.
+// connectors and auto memory, and ticks the app's agent MCP servers.
 func TestHermeticClaude(t *testing.T) {
 	const secret = "hermetic-secret-value"
 	t.Setenv(fakeagent.EnvRecordEnv, "ENABLE_CLAUDEAI_MCP_SERVERS,CLAUDE_CODE_DISABLE_AUTO_MEMORY")
@@ -193,7 +193,7 @@ func TestHermeticClaude(t *testing.T) {
 	})
 }
 
-// launchArgv starts a task step on the repo and returns the argv of the claude TUI it opens.
+// launchArgv starts a task step on the repo and returns the claude TUI argv it opens.
 func launchArgv(t *testing.T, app *flowharness.App, rec model.CodeRepo, flow string) []string {
 	t.Helper()
 	saveWorkflow(t, app, flow, "id: "+flow+"\nname: Flow\nsteps:\n  - id: work\n    name: Work\n    kind: manual\n    status: in-progress\n    session: true\n")

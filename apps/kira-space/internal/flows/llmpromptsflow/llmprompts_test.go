@@ -160,7 +160,7 @@ func TestSaveConflict(t *testing.T) {
 	}
 }
 
-// An override of a prompt a release removed is dropped on load, so sync never meets the unknown id.
+// An override of a prompt a release removed is dropped on load, so sync never meets an unknown id.
 func TestLLMPromptsPruneUnknown(t *testing.T) {
 	app := flowharness.New(t)
 	path := filepath.Join(app.ConfigDir(llmprompts.Folder), llmprompts.File)

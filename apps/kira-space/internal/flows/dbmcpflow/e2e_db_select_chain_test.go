@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// Backend half of tests/ui/studio/e2e-db-select-chain.spec.ts (contract e2e-db-select-chain): select and keep
-// on run_query with review, the class taken from the statement, and an exemption bound to the filters.
+// Backend half of tests/ui/studio/e2e-db-select-chain.spec.ts (contract e2e-db-select-chain):
+// select and keep on run_query with review, class from the statement, exemption bound to filters.
 
 const selectChainKey = "e2e-db-select-chain"
 
@@ -155,7 +155,7 @@ func TestE2EDbSelectChainExemption(t *testing.T) {
 		t.Fatalf("exempted call = %q, want the select output", text(res))
 	}
 
-	// The approved id is spent: the same triple needs a new refusal and a new id.
+	// The approved id is spent: the same triple needs a new refusal and id.
 	if res := callTool(t, sess, "run_query", withExemption(selectA, id)); !res.IsError || !strings.Contains(text(res), "unknown, used or expired") {
 		t.Fatalf("spent id = %q, want an unknown-or-used refusal", text(res))
 	}

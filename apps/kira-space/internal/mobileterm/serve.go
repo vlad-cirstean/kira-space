@@ -133,8 +133,7 @@ func (b *Broker) readLoop(ctx context.Context, ws *websocket.Conn, c *phoneConn)
 	}
 }
 
-// pump streams the ring to the phone from its own offset. A phone that falls out of the window
-// gets a reset and the oldest byte still held; the PTY reader is never blocked.
+// pump streams the ring to the phone from its own offset; the PTY reader never blocks.
 func (b *Broker) pump(ctx context.Context, ws *websocket.Conn, c *phoneConn, from int64, cols, rows int) {
 	off := from
 	if off < 0 || off > c.End() {

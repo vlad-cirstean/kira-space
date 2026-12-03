@@ -111,7 +111,7 @@ func TestRepoScriptPicker(t *testing.T) {
 		t.Fatalf("picking a script = %+v", pick)
 	}
 
-	// Back on the form tab the UI re-decodes the draft; the next edit diffs against that value.
+	// Back on the form tab the UI re-decodes the draft; the next edit diffs against it.
 	call("pick-prepare-view", pick.Text)
 
 	withParams := map[string]any{"script": "Install deps", "params": map[string]any{"mode": "ci", "flags": []string{"a", "b"}}}

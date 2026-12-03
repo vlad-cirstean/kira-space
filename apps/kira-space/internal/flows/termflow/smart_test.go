@@ -52,7 +52,8 @@ func TestSmartScriptSpace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Contract smart: tests/ui/automations-smart.spec.ts "contract: a smart script ..." reads the same fixture.
+	// Contract smart: tests/ui/automations-smart.spec.ts "contract: a smart script ..." reads this
+	// fixture.
 	app.Contract(t, "smart", "CustomScriptsService.Create", rec)
 	app.Contract(t, "smart", "ScriptRunsService.Preview", pv, flowharness.Mask("hash"))
 	app.Contract(t, "smart", "args:ScriptRunsService.Start", scriptruns.StartArgs{RunArgs: args, Hash: pv.Hash}, flowharness.Mask("hash"))

@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// TestRealDataGripProject is the opt-in check for a machine that has DataGrip installed and a real project
-// to point at — never run in CI, never in this sandbox (no display, DataGrip is commercial).
+// TestRealDataGripProject is the opt-in check for a machine with DataGrip and a real project; never
+// run in CI or this sandbox.
 func TestRealDataGripProject(t *testing.T) {
 	dir := os.Getenv("KIRA_DATAGRIP_REAL_PROJECT")
 	if dir == "" {
@@ -31,8 +31,8 @@ func TestRealDataGripProject(t *testing.T) {
 		t.Fatalf("no importable data sources in %s", dir)
 	}
 
-	// recordingCreator (apply_test.go) never actually writes a connection — this test only
-	// exercises the scan/decrypt path, never internal/connections.
+	// recordingCreator (apply_test.go) never writes a connection: this test only exercises scan and
+	// decrypt.
 	report, err := Apply(dir, uuids, true, &recordingCreator{})
 	if err != nil {
 		t.Fatalf("Apply(%s): %v", dir, err)

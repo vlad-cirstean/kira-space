@@ -16,7 +16,7 @@ import (
 )
 
 // Quoting follows the dialect: SQLite and Postgres double the quote only; MySQL, MariaDB and
-// ClickHouse also double the backslash and quote names with backticks.
+// ClickHouse also double the backslash and use backtick names.
 
 type filterCase struct {
 	label string

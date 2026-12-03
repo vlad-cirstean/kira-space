@@ -35,7 +35,7 @@ func (b bearerAuth) RoundTrip(r *http.Request) (*http.Response, error) {
 
 var mcpURLRe = regexp.MustCompile(`"url":"([^"]+)"`)
 
-// J-X-005 and J-RUN-007: one Runs script is a prepare hook, an ADE-bound run, a schedule and an MCP
+// J-X-005 and J-RUN-007: one Runs script serves as prepare hook, ADE-bound run, schedule and MCP
 // tool.
 func TestOneScriptEveryEntryPoint(t *testing.T) {
 	clock := fakeclock.New(scheduleStart)

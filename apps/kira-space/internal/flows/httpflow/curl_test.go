@@ -15,7 +15,7 @@ import (
 )
 
 // Same scenario as tests/ui/http-curl.spec.ts "an imported curl sends as written, and copy-as-curl
-// yields the contract command": both halves read tests/contract/api-curl.json.
+// yields the contract command"; both read tests/contract/api-curl.json.
 func TestCurlReplayMatchesSend(t *testing.T) {
 	if _, err := exec.LookPath("curl"); err != nil {
 		t.Skip("curl binary not installed")
@@ -140,8 +140,8 @@ func TestCurlCopyEveryBodyMode(t *testing.T) {
 	}
 }
 
-// samePartsOf compares two multipart requests part by part: name, filename, part type and bytes.
-// Boundaries differ per request, so the raw bodies never match.
+// samePartsOf compares two multipart requests part by part (name, filename, type, bytes);
+// boundaries differ per request.
 func samePartsOf(t *testing.T, a, b flowharness.Request) bool {
 	t.Helper()
 	parts := func(r flowharness.Request) []string {

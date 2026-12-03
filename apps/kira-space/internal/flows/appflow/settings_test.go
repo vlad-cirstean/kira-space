@@ -35,8 +35,8 @@ func importErr(app *flowharness.App, dir string) error {
 	return err
 }
 
-// Guards Discovery's cache and the settings propagation: one git.gitPath change reaches the git
-// stream, the repo import and the ADE refresh without a restart.
+// Guards Discovery's cache and settings propagation: one git.gitPath change reaches the git stream,
+// repo import and ADE refresh without a restart.
 func TestGitPathSettingEverywhere(t *testing.T) {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
@@ -47,7 +47,8 @@ func TestGitPathSettingEverywhere(t *testing.T) {
 		t.Fatalf("default git status = %+v, want ok", got)
 	}
 
-	// Linux falls back to PATH for a missing file, so an executable that is not git stands in for a bad path.
+	// Linux falls back to PATH for a missing file, so a non-git executable stands in for a bad
+	// path.
 	bad := filepath.Join(app.Work, "not-git")
 	writeExecutable(t, bad, "#!/bin/sh\necho not-git\n")
 	setGitPath(t, app, bad)

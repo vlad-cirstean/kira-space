@@ -13,8 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// The pressure steps (a commit race, a mixed Answer) have no UI surface and are backend only. Run
-// with -race.
+// The pressure steps (a commit race, a mixed Answer) have no UI surface; backend only; run with
+// -race.
 
 const (
 	concurrencyKey = "e2e-concurrency"
@@ -210,7 +210,7 @@ func TestE2EConcurrency(t *testing.T) {
 		if out := wait(t, calls[1]); out.IsError {
 			t.Fatalf("write = %q", text(out))
 		}
-		// The read connection reviews results: the exempted run is held next to the input card.
+		// The read connection reviews results: the exempted run is held beside the input card.
 		var heldID string
 		for _, it := range f.items(t, 2) {
 			if it.Kind == approvals.KindDbResponse {

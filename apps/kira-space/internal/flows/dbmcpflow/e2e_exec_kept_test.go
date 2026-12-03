@@ -31,7 +31,7 @@ func TestE2EExecKept(t *testing.T) {
 		return args
 	}
 	studio, releaseStudio := f.studioGrant(t, "e2e-s1")
-	// A second grant keeps the session server up when S ends, so the answer of S's waiting call is delivered.
+	// A second grant keeps the session server up when S ends, so S's waiting call gets its answer.
 	f.studioGrant(t, "e2e-s2")
 
 	t.Run("A keeps ids from a response", func(t *testing.T) {
@@ -110,8 +110,8 @@ func TestE2EExecKept(t *testing.T) {
 		pending := callToolAsync(studio, "exec", postIDs())
 		f.items(t, 1)
 		releaseStudio()
-		// The session's token is revoked with its grant, so the transport may end the call before the handler's
-		// text reaches the client; when the text does arrive it is the ended-with-the-session refusal.
+		// The session's token is revoked with its grant, so the transport may end the call first;
+		// if text arrives it is the refusal.
 		out := <-pending
 		switch {
 		case out.err != nil:

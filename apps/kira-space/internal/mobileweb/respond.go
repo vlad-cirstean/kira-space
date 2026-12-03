@@ -24,8 +24,8 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	}
 }
 
-// writeError uses the `{code, message}` shape ipcerr.Error marshals to, which the shared
-// toCodedError parses on the phone.
+// writeError uses the `{code, message}` shape ipcerr.Error marshals to, which the phone's
+// toCodedError parses.
 func writeError(w http.ResponseWriter, status int, code, message string) {
 	writeJSON(w, status, errorBody{Code: code, Message: message})
 }
@@ -40,8 +40,8 @@ func writeRateLimited(w http.ResponseWriter) {
 	writeErrorT(w, http.StatusTooManyRequests, codeRateLimited, "backend.space.mobileweb.tooManyRequests.body")
 }
 
-// writeServiceError maps a bridge error to a status. Internal failures are logged and answered
-// with a generic message: the phone never sees paths or driver text.
+// writeServiceError maps a bridge error to a status; internal failures are logged and answered
+// generically, so the phone never sees paths or driver text.
 func writeServiceError(w http.ResponseWriter, err error) {
 	var ie *ipcerr.Error
 	if errors.As(err, &ie) {

@@ -29,7 +29,7 @@ func TestAgentCommitReachesBoard(t *testing.T) {
 	other.Git("push", "-q", "origin", "main")
 	gitOut(t, br.Worktree, "fetch", "-q")
 	gitOut(t, br.Worktree, "rebase", "-q", "origin/main")
-	// Plain git moved the refs: the board snapshot serves until the repo watcher reports them.
+	// Plain git moved the refs: the board snapshot serves until the watcher reports them.
 	testx.WaitUntil(t, waitFor, func() bool {
 		b := branchOf(t, board(t, app), f.taskID, f.repoID)
 		return b.UpstreamAhead == 2 && b.UpstreamBehind == 1
