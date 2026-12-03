@@ -27,7 +27,8 @@ type Session struct {
 	catfile *catfile.Session
 	closed  bool
 
-	// searchCancel is the one-in-flight-per-workspace state (C7): beginSearch cancels the previous search under the same mutex as every other field.
+	// searchCancel holds the one in-flight search: beginSearch cancels the previous one under the
+	// same mutex.
 	searchCancel context.CancelFunc
 
 	closeOnce sync.Once

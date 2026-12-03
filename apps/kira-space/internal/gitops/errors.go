@@ -78,7 +78,8 @@ var classifyOpErrorRules = []classifyRule{
 		return strings.Contains(lower, "local changes to the following files would be overwritten")
 	}},
 	{kind: "DirtyWorktree", match: func(lower string) bool {
-		// `git rebase --onto` refuses a dirty tree with these two stderr strings (G26 probe); reuses DirtyWorktree, same remedy.
+		// `git rebase --onto` refuses a dirty tree with these two strings; same remedy as
+		// DirtyWorktree.
 		return strings.Contains(lower, "cannot rebase: you have unstaged changes") ||
 			strings.Contains(lower, "cannot rebase: your index contains uncommitted changes")
 	}},
@@ -87,8 +88,10 @@ var classifyOpErrorRules = []classifyRule{
 		return strings.Contains(lower, "contains modified or untracked files")
 	}},
 	{kind: "WorktreeLocked", match: func(lower string) bool {
-		// `worktree remove` on a locked worktree (G25 probe M5): "fatal: cannot remove a locked working tree, lock reason: <reason>".
-		// A dedicated kind: LockHeld means another git process holds index.lock (wait and retry), this means unlock the worktree first.
+		// `worktree remove` on a locked tree: "fatal: cannot remove a locked working tree, lock
+		// reason: <reason>".
+		// Own kind: LockHeld means index.lock is held (retry), this means unlock the worktree
+		// first.
 		return strings.Contains(lower, "locked working tree")
 	}},
 	{kind: "OperationInProgress", match: func(lower string) bool {

@@ -26,7 +26,7 @@ type Candidate struct {
 	Reason Reason `json:"reason"`
 }
 
-// RangeState is contract.ts's ReviewRangeState union. CommitCount is present only for "ready" (G4 absent-vs-null rule), as omitempty on a *int gives.
+// RangeState is the review range union. CommitCount is present only for "ready".
 type RangeState struct {
 	Kind        string `json:"kind"` // "ready" | "empty" | "unrelated" | "ask"
 	CommitCount *int   `json:"commitCount,omitempty"`

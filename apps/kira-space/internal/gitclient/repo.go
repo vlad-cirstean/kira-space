@@ -52,7 +52,8 @@ type Repo struct {
 // Runner returns this repo's spawn seam; logsession/catfile spawn long-lived processes outside Read/Write's gate.
 func (r *Repo) Runner() Runner { return r.runner }
 
-// Writing reports whether this repo is inside a Write call: the auto-fetch guardrail (G7) never fetches while another op holds the write queue.
+// Writing reports whether this repo is inside a Write call: auto-fetch never runs while an op holds
+// the write queue.
 func (r *Repo) Writing() bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()

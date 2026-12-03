@@ -74,7 +74,7 @@ func operationOf(kind InProgressKind, in inProgressInput) *InProgressOperation {
 		Kind: kind, OtherSha: in.otherSha, HeadName: in.headName,
 		ConflictedPaths: paths, CanContinue: in.canContinue, CanAbort: in.canAbort,
 		IsSequence: in.isSequence, UnmergedCount: len(paths),
-		// G26 rebase joins cherryPick/revert in offering Skip.
+		// Rebase joins cherryPick/revert in offering Skip.
 		CanSkip: kind == InProgressCherryPick || kind == InProgressRevert || kind == InProgressRebase,
 	}
 }
@@ -95,7 +95,7 @@ func ClassifyInProgress(files InProgressStateFiles, unmergedPaths []string) *InP
 		}
 		return operationOf(InProgressRebase, inProgressInput{
 			otherSha: files.RebaseOnto, headName: files.RebaseHeadName,
-			// G26: canContinue is true (see CanContinue).
+			// canContinue is true (see CanContinue).
 			canContinue: true, canAbort: true, isSequence: files.SequencerDir, unmergedPaths: unmergedPaths,
 		})
 	}

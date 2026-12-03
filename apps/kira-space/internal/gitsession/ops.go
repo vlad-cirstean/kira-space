@@ -358,7 +358,8 @@ func (e *RepoEntry) runWriteArgvList(ctx context.Context, argvList [][]string) (
 		for i, argv := range argvList {
 			res, rerr := gitclient.Run(ctx, e.Repo.Runner(), e.Repo.GitPath(), gitclient.Spec{
 				Dir: repoWorkingDir(e.Summary), Args: argv, ReadOnly: false,
-				// G8: see runWriteArgv.
+				// Setsid: no controlling terminal, so a signing prompt or merge driver cannot hang
+				// Write.
 				Setsid: true,
 			})
 			if ctx.Err() != nil || rerr != nil {

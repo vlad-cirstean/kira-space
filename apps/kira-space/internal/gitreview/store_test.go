@@ -22,7 +22,7 @@ func newTestStore(t *testing.T) *Store {
 	return s
 }
 
-// TestStoreBranches guards the G24 read-only listing of every branch with a stored session for one repo only; it adds no delete path.
+// TestStoreBranches guards the read-only branch listing for one repo; it adds no delete path.
 func TestStoreBranches(t *testing.T) {
 	ctx := context.Background()
 	s := newTestStore(t)

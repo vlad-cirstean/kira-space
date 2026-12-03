@@ -21,7 +21,8 @@ func HeadRefArgs() []string {
 	return []string{"rev-parse", "--symbolic-full-name", "HEAD"}
 }
 
-// RemoteGetURLArgs builds `git remote get-url <name>`, the G24 one-spawn "is this a GitHub repository" check. The caller tolerates exit 128 (no such remote) via runAllowingExit.
+// RemoteGetURLArgs builds `git remote get-url <name>`, the one-spawn GitHub check; callers tolerate
+// exit 128 (no remote).
 func RemoteGetURLArgs(name string) []string {
 	return []string{"remote", "get-url", name}
 }

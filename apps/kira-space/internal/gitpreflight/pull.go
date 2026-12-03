@@ -104,7 +104,7 @@ func ResolveRebaseMerges(strategy PullStrategy, source PullStrategySource, cfg P
 	}
 }
 
-// ResolvePullStrategy is the first-match-wins ladder of preflight/pull.ts:
+// ResolvePullStrategy picks the first match of this ladder:
 //  1. an explicit choice for this invocation
 //  2. settingStrategy, unless "auto" (or "")
 //  3. branch.<name>.rebase

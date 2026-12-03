@@ -51,8 +51,8 @@ type ClassifyCheckoutInput struct {
 	InProgress      *InProgressOperation
 	// CheckedOutIn: the absolute path of the linked worktree (not this session's) that has the target ref checked out (/probe P2).
 	CheckedOutIn *string
-	// StashAvailable: false through G5-G16 — G17 preflightCheckout passes true unconditionally,
-	// which alone is what turns the "stashAndCarry" route on.
+	// StashAvailable is false until preflightCheckout passes true, which turns the "stashAndCarry"
+	// route on.
 	StashAvailable bool
 }
 

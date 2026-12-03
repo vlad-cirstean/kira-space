@@ -548,8 +548,8 @@ func (e *RepoEntry) runPullOp(roCtx, spawnCtx context.Context, conn *Conn, deps 
 
 		res, rerr := gitclient.Run(wctx, e.Repo.Runner(), e.Repo.GitPath(), gitclient.Spec{
 			Dir: repoWorkingDir(e.Summary), Args: integrateArgv, ReadOnly: false,
-			// G8: a local write (merge/rebase), not the fetch: a signing passphrase prompt or merge driver would hang
-			// Repo.Write and block every window's reads on this repository.
+			// Local write, not the fetch: a passphrase prompt or merge driver would hang Repo.Write
+			// for all windows.
 			Setsid: true,
 		})
 		if rerr != nil {
