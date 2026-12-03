@@ -17,7 +17,7 @@ func Run(t *testing.T, modulePrefix string, exempt map[string]bool) {
 	RunAllowing(t, modulePrefix, exempt, nil)
 }
 
-// RunAllowing is Run plus bridge subpackages (a dependency-path suffix, e.g.
+// RunAllowing is Run plus bridge subpackages (a dependency-path suffix such as
 // "/internal/bridge/adewire") domain packages may import: wire-type leaves.
 func RunAllowing(t *testing.T, modulePrefix string, exempt map[string]bool, allowedDeps []string) {
 	t.Helper()
