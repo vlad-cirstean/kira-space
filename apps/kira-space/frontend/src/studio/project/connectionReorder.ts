@@ -9,10 +9,7 @@ const CONNECTION_ROW = '[role="treeitem"][data-kind="connection"]';
 
 export type ConnectionDrop = EdgeDrop;
 
-/**
- * Pointer drag reorder for the virtualized project tree, on the shared tree pointer drag. A drop
- * lands before or after the connection row under the pointer.
- */
+/** Pointer drag reorder for the virtualized project tree, on the shared tree pointer drag: a drop lands before or after the connection row under the pointer. */
 export function useConnectionReorder(opts: {
   container: Ref<HTMLElement | null>;
   ids: () => readonly string[];
