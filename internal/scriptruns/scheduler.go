@@ -10,7 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// Clock is the scheduler's time source; a flow test supplies a fake.
 type Clock interface {
 	Now() time.Time
 	After(d time.Duration) <-chan time.Time
@@ -45,7 +44,6 @@ type Scheduler struct {
 	Clock Clock // nil = the real clock
 	Late  time.Duration
 
-	// fire, list and retire default to the Service paths; the unit test replaces them (no DB).
 	fire   func(scriptID string, due time.Time)
 	list   func() ([]scripts.CustomScript, error)
 	retire func(scriptID, reason string)
@@ -84,7 +82,6 @@ func (s *Scheduler) Start() {
 	})
 }
 
-// Reload re-reads the schedules; call it after any script change.
 func (s *Scheduler) Reload() {
 	if s.wake == nil {
 		return
@@ -116,7 +113,6 @@ func (s *Scheduler) loop() {
 		earliest, ok := s.earliest()
 		if ok {
 			timer = clk.After(min(max(earliest.Sub(clk.Now()), 0), maxWait))
-			// The clock may have moved between the two reads above.
 			if !clk.Now().Before(earliest) {
 				s.tick(clk.Now())
 				continue

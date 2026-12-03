@@ -12,9 +12,7 @@ import (
 
 // QuitGate lets a quit ask first when agents or runs are live.
 type QuitGate interface {
-	// Live counts the work a quit would stop.
 	Live() int
-	// Ask raises the confirmation popup; count is the Live value that triggered it.
 	Ask(count int)
 	// Withdraw drops the popup.
 	Withdraw()
@@ -88,7 +86,6 @@ func (q *Quitter) ConfirmQuit() {
 	q.start()
 }
 
-// CancelQuit drops the popup; a later quit asks again.
 func (q *Quitter) CancelQuit() {
 	if !q.asking.Swap(false) {
 		return
@@ -155,7 +152,6 @@ func (q *Quitter) Flushed(windowKey string) {
 	}
 }
 
-// release closes q.flushed once, however many concurrent Flushed calls empty the pending set.
 func (q *Quitter) release() { q.closeOnce.Do(func() { close(q.flushed) }) }
 
 // Shutdown is OnShutdown, for a signal or Run() error where ShouldQuit never fires; a no-op after
@@ -176,7 +172,6 @@ func (q *Quitter) flushThenQuit() {
 	noWindows := len(q.pending) == 0
 	q.mu.Unlock()
 	if noWindows {
-		// No participants: release at once rather than wait out the timeout.
 		q.release()
 	}
 

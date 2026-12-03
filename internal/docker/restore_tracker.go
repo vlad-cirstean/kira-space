@@ -24,7 +24,6 @@ const (
 // a flow-test seam; "" means no default bridge.
 type BootProbe func(ctx context.Context, cli *client.Client) (id string, at int64, err error)
 
-// BridgeBootProbe is the production boot marker: the default bridge network.
 func BridgeBootProbe(ctx context.Context, cli *client.Client) (string, int64, error) {
 	res, err := cli.NetworkInspect(ctx, "bridge", client.NetworkInspectOptions{})
 	if err != nil {
@@ -113,7 +112,6 @@ func (r *restoreTracker) stop() {
 	}
 }
 
-// kick asks for a tick soon; calls coalesce.
 func (r *restoreTracker) kick() {
 	if r == nil {
 		return
@@ -124,7 +122,6 @@ func (r *restoreTracker) kick() {
 	}
 }
 
-// contextChanged forgets the outage clock of the previous engine and ticks.
 func (r *restoreTracker) contextChanged() {
 	if r == nil {
 		return
@@ -178,8 +175,6 @@ func (r *restoreTracker) tickGated(ctx context.Context) {
 	r.tick(ctx)
 }
 
-// restoreResolveAfter is the failed-tick count after which a fallback-resolved client is
-// re-resolved.
 const restoreResolveAfter = 3
 
 func (r *restoreTracker) markDown() {
@@ -262,7 +257,6 @@ func (r *restoreTracker) save(next RestoreSnapshot) bool {
 	return true
 }
 
-// publish records the engine's wire state and pushes it when it differs from the last push.
 func (r *restoreTracker) publish(s *RestoreSnapshot, o observation, now int64) {
 	r.mu.Lock()
 	st := buildState(s, o, now, r.t)

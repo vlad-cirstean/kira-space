@@ -24,8 +24,7 @@ const ID = "fake"
 type HeadlessCall struct {
 	Model, Prompt, SessionID, Resume string
 	Stage                            harness.StageValues
-	// Context is the bytes of the agent context file the run was given; nil when none.
-	Context []byte
+	Context                          []byte
 	// App is the bytes of the app settings file the run was given and AppEnv its env; nil when
 	// none.
 	App    []byte
@@ -55,7 +54,6 @@ func New() *Provider {
 	return &Provider{base: claude.New()}
 }
 
-// Headless returns the headless runs so far, in order.
 func (p *Provider) Headless() []HeadlessCall {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -100,7 +98,6 @@ func (p *Provider) Available() error {
 	return err
 }
 
-// RunHeadless records the spec, prints one line and ends the step through its MCP grant.
 func (p *Provider) RunHeadless(_ context.Context, s harness.HeadlessSpec, h harness.Handler) (harness.Exit, error) {
 	var ctxBytes []byte
 	if s.ContextFile != "" {
@@ -177,12 +174,10 @@ func sandboxPrefix(sb *harness.SandboxExec) string {
 	return strings.Join(words, " ") + " "
 }
 
-// SettingsSchema: the fake's section holds a model only.
 func (p *Provider) SettingsSchema() []byte {
 	return []byte(`{"type":"object","additionalProperties":false,"properties":{"model":{"type":"string","maxLength":100},"skip_hooks":{"type":"array","items":{"type":"string"}}}}`)
 }
 
-// KiraAdds is one line: the fake adds nothing else.
 func (p *Provider) KiraAdds() []string { return []string{"Kira hooks"} }
 
 // RenderSettings writes the whole AgentSettings as one JSON file, so a test sees exactly what a

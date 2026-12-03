@@ -18,7 +18,6 @@ var LaunchTTL = 60 * time.Second
 // click; a var for flow tests.
 var RestoreLaunchTTL = 30 * time.Minute
 
-// launch is what Start resolved for a normal script, waiting for its terminal tab to open.
 type launch struct {
 	scriptID string
 	dir      scripts.Dir
@@ -66,7 +65,6 @@ func (s *Service) startTerminal(p *planned) (Started, error) {
 	return Started{Terminal: &TerminalStart{Token: token, Cwd: p.dir.Path}}, nil
 }
 
-// takeLaunch consumes a token: it works once, for the script it was made for, within its ttl.
 func (s *Service) takeLaunch(token, scriptID string) (launch, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -151,7 +149,6 @@ func (s *Service) bindAgentRelease(terminalID string, release func()) {
 	s.mu.Unlock()
 }
 
-// releaseAgent removes the settings files of an agent terminal; false when terminalID is not one.
 func (s *Service) releaseAgent(terminalID string) bool {
 	s.mu.Lock()
 	release, ok := s.agentTerms[terminalID]
@@ -163,7 +160,6 @@ func (s *Service) releaseAgent(terminalID string) bool {
 	return ok
 }
 
-// releaseAllAgents removes the files of every launch not released yet (the app is quitting).
 func (s *Service) releaseAllAgents() {
 	s.mu.Lock()
 	all := make([]func(), 0, len(s.agentLaunches)+len(s.agentTerms))

@@ -24,8 +24,7 @@ type Windows interface {
 type Deps struct {
 	Windows Windows
 	// Emit broadcasts the full routed list.
-	Emit func([]Routed)
-	// Reveal tells one window to show prompt id first.
+	Emit   func([]Routed)
 	Reveal func(windowKey, id string)
 	// Reopen opens a window when none is; nil in flow tests.
 	Reopen func()
@@ -74,7 +73,6 @@ func New(d Deps) *Router {
 	return r
 }
 
-// SetSink installs the OS sink; nil drops every notification.
 func (r *Router) SetSink(s desknotify.Sink) {
 	r.mu.Lock()
 	r.sink = s
@@ -195,7 +193,6 @@ func (r *Router) commit(n note) {
 	}
 }
 
-// Open registers a popup; a repeated id is a no-op.
 func (r *Router) Open(p Prompt) {
 	r.mu.Lock()
 	if _, dup := r.entries[p.ID]; dup {
@@ -228,7 +225,6 @@ func (r *Router) Open(p Prompt) {
 	}
 }
 
-// Close withdraws a popup; an absent id is a no-op.
 func (r *Router) Close(id string) {
 	r.mu.Lock()
 	e, ok := r.entries[id]
@@ -265,7 +261,6 @@ func (r *Router) Claim(id, windowKey string) error {
 	return nil
 }
 
-// Reroute republishes the list after the window set changed.
 func (r *Router) Reroute() {
 	r.mu.Lock()
 	r.commit(note{})
@@ -299,7 +294,6 @@ func (r *Router) RevealKind(k Kind) {
 	}
 }
 
-// SendTest posts a test notification, ignoring focus; the setting still gates it.
 func (r *Router) SendTest() {
 	r.mu.Lock()
 	sink := r.sink

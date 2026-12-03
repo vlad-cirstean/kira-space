@@ -48,7 +48,6 @@ func invalid(path, key string, kv ...string) error {
 	return &ValidationError{Path: path, Key: key, Args: args}
 }
 
-// IsCallerError reports a validation failure or unknown id.
 func IsCallerError(err error) bool {
 	var ve *ValidationError
 	return errors.As(err, &ve) || errors.Is(err, sql.ErrNoRows)
@@ -63,7 +62,6 @@ type CustomScript struct {
 	WorkingDir string `json:"workingDir"`
 	DirMode    string `json:"dirMode"`
 	Color      string `json:"color"`
-	// Collection groups the run in the panel; "" is ungrouped.
 	Collection string `json:"collection"`
 	SortOrder  int    `json:"sortOrder"`
 	CreatedAt  string `json:"createdAt"`
@@ -75,13 +73,11 @@ type CustomScript struct {
 	Smart *Smart `json:"smart"`
 	// UseAdeDir runs the script in the task's branch worktree when started from ADE; only Kira
 	// Space shows it.
-	UseAdeDir bool `json:"useAdeDir"`
-	// Schedule is nil for a script that is not recurring.
-	Schedule *Schedule `json:"schedule"`
+	UseAdeDir bool      `json:"useAdeDir"`
+	Schedule  *Schedule `json:"schedule"`
 	// MCP is nil for a script without the mcp block (hidden from agents).
-	MCP *MCPAccess `json:"mcp"`
-	// SavedSecrets names the secret params with a saved value; never the value.
-	SavedSecrets []string `json:"savedSecrets"`
+	MCP          *MCPAccess `json:"mcp"`
+	SavedSecrets []string   `json:"savedSecrets"`
 }
 
 // Collection is one panel group's order row; it exists while a run file names it.
@@ -92,7 +88,6 @@ type Collection struct {
 
 // Snapshot is the whole panel state: List answers it and every change broadcasts it.
 type Snapshot struct {
-	// Dir is the runs folder; the panel shows it.
 	Dir         string         `json:"dir"`
 	Collections []Collection   `json:"collections"`
 	Scripts     []CustomScript `json:"scripts"`
@@ -116,13 +111,11 @@ type CustomScriptFields struct {
 	Command    string `json:"command"`
 	WorkingDir string `json:"workingDir"`
 	// DirMode is one of the DirMode constants; "" means DirModeKira.
-	DirMode string `json:"dirMode"`
-	Color   string `json:"color"`
-	// Collection groups the run in the panel; "" means ungrouped.
-	Collection string `json:"collection"`
-	// Kind is KindScript or KindSmart; "" means KindScript.
-	Kind   string  `json:"kind"`
-	Params []Param `json:"params"`
+	DirMode    string  `json:"dirMode"`
+	Color      string  `json:"color"`
+	Collection string  `json:"collection"`
+	Kind       string  `json:"kind"`
+	Params     []Param `json:"params"`
 	// Smart is required for a smart script (missing fields take defaults), nil otherwise.
 	Smart *Smart `json:"smart"`
 	// UseAdeDir: see CustomScript.

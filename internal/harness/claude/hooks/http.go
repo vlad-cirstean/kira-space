@@ -20,19 +20,18 @@ const maxHookPayloadBytes = 4 * 1024 * 1024
 const maxHookMessageBytes = 200
 
 type hookRequest struct {
-	HookEventName        string `json:"hook_event_name"`
-	SessionID            string `json:"session_id"`
-	Cwd                  string `json:"cwd"`
-	ToolName             string `json:"tool_name"`
-	ToolUseID            string `json:"tool_use_id"`
-	NotificationType     string `json:"notification_type"`
-	Message              string `json:"message"`
-	Source               string `json:"source"`
-	Reason               string `json:"reason"`
-	LastAssistantMessage string `json:"last_assistant_message"`
-	// AgentID is set on a subagent's own events.
-	AgentID         string           `json:"agent_id"`
-	BackgroundTasks []backgroundTask `json:"background_tasks"`
+	HookEventName        string           `json:"hook_event_name"`
+	SessionID            string           `json:"session_id"`
+	Cwd                  string           `json:"cwd"`
+	ToolName             string           `json:"tool_name"`
+	ToolUseID            string           `json:"tool_use_id"`
+	NotificationType     string           `json:"notification_type"`
+	Message              string           `json:"message"`
+	Source               string           `json:"source"`
+	Reason               string           `json:"reason"`
+	LastAssistantMessage string           `json:"last_assistant_message"`
+	AgentID              string           `json:"agent_id"`
+	BackgroundTasks      []backgroundTask `json:"background_tasks"`
 }
 
 // backgroundTask decodes id, type and status only. command and description can carry user text:
@@ -62,7 +61,6 @@ func liveBackground(req hookRequest, kind harness.EventKind) int {
 	return n
 }
 
-// eventKinds maps Claude's hook_event_name to the neutral kind; a name not listed is dropped.
 var eventKinds = map[string]harness.EventKind{
 	"SessionStart":     harness.EventSessionStart,
 	"SessionEnd":       harness.EventSessionEnd,
@@ -78,7 +76,6 @@ var eventKinds = map[string]harness.EventKind{
 // "finished". Mirrors workbench agentActivity.ts WAKE_TOOLS.
 var wakeTools = map[string]bool{"Monitor": true, "ScheduleWakeup": true}
 
-// needsInput: a permission or elicitation prompt, or an untyped message from an older CLI.
 func needsInput(req hookRequest) bool {
 	switch req.NotificationType {
 	case "permission_prompt", "elicitation_dialog":
@@ -151,8 +148,6 @@ func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-// bearerToken extracts the token from "Authorization: Bearer <token>", "" for any other shape,
-// which ConstantTimeCompare rejects (a missing header is no special case).
 func bearerToken(r *http.Request) string {
 	const prefix = "Bearer "
 	h := r.Header.Get("Authorization")
