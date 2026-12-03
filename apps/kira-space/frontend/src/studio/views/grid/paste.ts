@@ -14,21 +14,18 @@ export interface PasteTarget {
   rowAt: (ri: number) => number | undefined;
 }
 
-/** Target resolution: every kind now goes through the same filter/selection-aware mapping `range`
- *  already used — `row` and `cell` used to fall back to plain `startRow + ri` arithmetic, which is
- *  wrong on two counts: for `row`, it ignored which rows were selected (a ctrl-click selection of
- *  rows 2, 7, 9 pasted into 2, 3, 4); for both, `startRow + ri` can land on a row the active
- *  search filter hides, staging an invisible write the user never saw until the filter cleared.
+/** Target resolution: every kind goes through the filter/selection-aware mapping `range` uses.
+ *  Plain `startRow + ri` arithmetic ignored which rows were selected (a ctrl-click selection of
+ *  rows 2, 7, 9 pasted into 2, 3, 4) and could land on a row the active search filter hides,
+ *  staging an invisible write.
  *
- *  `row` kind: clipboard row `ri` maps onto the `ri`-th selected row in ascending order. When the
- *  clipboard has fewer rows than the selection, later selected rows are never reached (the
- *  caller's own loop only ever calls `rowAt` for `ri < pastedRowCount`) — nothing to explicitly
- *  stop. When the clipboard has *more* rows than the selection, the remainder continues into the
- *  insert region right after the last real row, exactly like `range`'s own overflow.
+ *  `row` kind: clipboard row `ri` maps onto the `ri`-th selected row in ascending order. Fewer
+ *  clipboard rows than selected rows leave later ones unreached (the caller only calls `rowAt` for
+ *  `ri < pastedRowCount`); more continue into the insert region after the last real row, as
+ *  `range`'s overflow.
  *
- *  `cell` kind: same filtered walk as `range`, starting from the one anchor cell/row — a multi-row
- *  clipboard pasted from a single cell must skip hidden rows the same way a range paste already
- *  does, not walk past them. */
+ *  `cell` kind: the same filtered walk as `range`, from the one anchor cell/row, so a multi-row
+ *  clipboard pasted from a single cell skips hidden rows. */
 export function resolvePasteTarget(
   sel: Extract<Selection, { kind: 'cell' | 'range' | 'row' }>,
   page: TabularPage,
@@ -103,13 +100,12 @@ function stagePastedRow(
   }
 }
 
-/** Stages every pasted cell (`parsed`, one string[] per clipboard row) at `target`'s rows/
- *  columns — an existing page row via `stageEdit`, a new row (`row >= page.rowCount`) via
- *  `addInsertRow`/`stageInsertValue`. A paste landing on a display row that already has a
- *  staged insert updates that insert's `values` in place rather than always appending a sibling
- *  — `pending.inserts` is positional (`inserts[row - page.rowCount]`). Returns every display row
- *  whose insert (new or already-staged) this call touched — the caller's own render/invalidate
- *  pass needs both (a reused insert's `<input>` needs invalidating too). */
+/** Stages every pasted cell (`parsed`, one string[] per clipboard row) at `target`'s rows/columns:
+ *  an existing page row via `stageEdit`, a new row (`row >= page.rowCount`) via `addInsertRow`/
+ *  `stageInsertValue`. A paste onto a display row with a staged insert updates that insert's
+ *  `values` in place (`pending.inserts` is positional: `inserts[row - page.rowCount]`). Returns
+ *  every display row whose insert (new or reused) this call touched, for the caller's invalidate
+ *  pass (a reused insert's `<input>` needs invalidating too). */
 export function applyPastedCells(
   tabId: string,
   page: TabularPage,

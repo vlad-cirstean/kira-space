@@ -15,12 +15,10 @@ import type { DateFormat, ViewStateStore } from './state/viewState.ts';
 
 export interface MountHandle {
   unmount(): void;
-  /** `false` while backgrounded (host hidden but kept mounted) lets
-   *  `CommitGrid.vue`'s own generation-triggered rebuild defer to a single catch-up on the next
-   *  `true`, instead of paying that cost once per missed bump against a grid nobody can see. Only
-   *  meaningful for `view: "graph"` — a no-op call for a `"review"` mount, which has no
-   *  `CommitGrid.vue` at all. Optional so every existing caller (this
-   *  package's own tests) that never calls it keeps today's always-visible behavior exactly. See
+  /** `false` while backgrounded (host hidden but kept mounted) lets `CommitGrid.vue`'s
+   *  generation-triggered rebuild defer to one catch-up on the next `true`, instead of paying per
+   *  missed bump against a grid nobody sees. Only meaningful for `view: "graph"` (a no-op for a
+   *  `"review"` mount). Optional: callers that never call it keep always-visible behavior. See
    *  `graphVisibility.ts`. */
   setVisible?(visible: boolean): void;
   /** Pushes new `dateFormat`/`repoHead` into the mounted view; an omitted key is left as is. */
@@ -56,13 +54,11 @@ export interface MountOptions {
     action: UiActionKind;
     target?: { repoId: string; sha: string };
   } | null;
-  /** Only meaningful when `view === "graph"` — Kira Space's own app-wide
-   *  `appearance.dateFormat` (`packages/shared/domain/settings.ts`), read once at mount time and
-   *  preferred over `PersistedViewState.dateFormat` when present (`App.vue`'s own `bootstrap()`).
-   *  `undefined`/absent keeps today's behaviour: `PersistedViewState`'s own stored value, or its
-   *  `'relative'` default — the shape every call site (and every test that constructs
-   *  `MountOptions` without this field) already gets for free. The value at mount; a later change
-   *  to the app-wide setting reaches a mounted graph through `MountHandle.update`. */
+  /** Only meaningful when `view === "graph"`: Kira Space's app-wide `appearance.dateFormat`
+   *  (`packages/shared/domain/settings.ts`), read once at mount and preferred over
+   *  `PersistedViewState.dateFormat` when present (`App.vue`'s `bootstrap()`). Absent keeps the
+   *  stored value or its `'relative'` default. A later change to the app-wide setting reaches a
+   *  mounted graph through `MountHandle.update`. */
   readonly dateFormat?: DateFormat;
   /** Only meaningful when `view === "graph"` — opens the host's Operations log. Absent where
    *  the host has none; the failure banner then names it in text instead. */
@@ -75,10 +71,10 @@ export interface MountOptions {
 }
 
 /**
- * Mounts the app shell into `container`, wired to `transport` and `viewState`, Kira Space's mounts
- * call this rather than each owning their own bootstrap. `viewState` keeps
- * scroll/selection/loaded-row state across an unmount. `view` is one build, one entry — the host's
- * own injected initial state says which root this call mounts, never a second bundle.
+ * Mounts the app shell into `container`, wired to `transport` and `viewState`; Kira Space's mounts
+ * call this rather than each owning a bootstrap. `viewState` keeps scroll/selection/loaded-row
+ * state across an unmount. `view` is one build, one entry: the host's injected initial state says
+ * which root this call mounts.
  */
 export function mount(container: Element, opts: MountOptions): MountHandle {
   // §5.1 perf budgets are measured from navigation start (the implicit start of a

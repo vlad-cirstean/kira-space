@@ -22,11 +22,10 @@ import { useTabSelectionStore } from '../state/tabSelection';
 
 // The strip, drag-reorder (vue-draggable-plus), wheel-scroll, keyboard-scroll-into-view and the six
 // generic context-menu items. Extras (the Studio incognito eye glyph, seti file icons) arrive
-// through the host's `iconFor`/`tabIndicator`/`tabBadge` hooks (host.ts) instead of an app import.
-// The trailing "+" new-tab affordance varies by module (the Automations plain-session menu, one
-// repo-root terminal with no menu) — not a lookup a host hook can express cleanly, so it stays a
-// `#new-tab` slot.
-// Read once: a host object is stable for the component's life (the app and ade build it once).
+// through the host's `iconFor`/`tabIndicator`/`tabBadge` hooks (host.ts), not an app import. The
+// trailing "+" new-tab affordance varies by module (the Automations plain-session menu, one
+// repo-root terminal with no menu), which a host hook cannot express cleanly, so it is a
+// `#new-tab` slot. Read once: a host object is stable for the component's life.
 const props = defineProps<{ host?: TabStripHost<string, TabLike> }>();
 const host: TabStripHost<string, TabLike> = props.host ?? useWorkbenchHost();
 const contextMenuStore = useContextMenuStore();
@@ -532,10 +531,8 @@ const tearCount = computed(() => {
           : t('workbench.tabStrip.tearOff.hint')
       }}
     </div>
-    <!-- `.tab-chip`'s hover/attention/close-reveal rules moved into `:class` ternaries
-         above -- `group` on each chip replaces `.tab-chip:hover .tab-close`/`.tab-chip.is-active
-         .tab-close` (`group-hover/tab:opacity-100`, plus the active branch's own `opacity-100`).
-         `.tab-chip` was marker-only (no CSS-class test locator); `.is-active`/`.tab-file-icon`/
+    <!-- `group` on each chip drives the hover/attention/close-reveal `:class` ternaries above.
+         `.tab-chip` is marker-only (no CSS-class test locator); `.is-active`/`.tab-file-icon`/
          `.tab-title`/`.tab-close` stay real classes (slick-grid.spec.ts, budgets.spec.ts,
          repo-workspace.spec.ts, font-roles.spec.ts, multiwindow-real.spec.ts,
          definition.spec.ts). -->

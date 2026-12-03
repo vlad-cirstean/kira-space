@@ -18,12 +18,10 @@ import {
 import { keyValueHost } from './host';
 import { getPage, setPage } from './page';
 
-// Mirrors views/documents/state.ts's DataViewRuntime shape, narrowed further: no expand/collapse
-// memory (still no nesting to remember — a redis key's rows are always flat). `searchOpen`
-// mirrors grid/state.ts's own field — search toggles a per-tab UI flag, not session state.
-//
-// Keyed by `viewKey`, not `tabId` — a real KeyValue tab's own id, or BrowseView.vue's
-// `${tab.id}::preview` for the split's preview pane (host.ts's own seam).
+// Mirrors views/documents/state.ts's DataViewRuntime shape, narrowed: no expand/collapse memory (a
+// redis key's rows are flat). `searchOpen` mirrors grid/state.ts (a per-tab UI flag). Keyed by
+// `viewKey`: a real KeyValue tab's id, or BrowseView.vue's `${tab.id}::preview` for the split's
+// preview pane (host.ts's seam).
 interface KeyValueViewRuntime extends PagedViewRuntime {
   rowCount: number;
   prevToken: string | null;
@@ -67,15 +65,12 @@ export const useKeyValueViewStore = defineStore('keyValueView', () => {
     if (cursor) {
       effectiveCursor = cursor;
     } else {
-      // A hash/set/zset/stream key's page is cursor-paged (redis/read.ts's
-      // readScanFamily/readStream), and an `offset` cursor is neither honoured nor rejected by
-      // either — it falls through and silently restarts the scan from the beginning. So a
-      // no-cursor load (Refresh, a sibling tab's mutation, a post-Save reload) on any page but the
-      // first of a cursor-paged key must ask for page one honestly, by resetting the tab's own
-      // pager to match, rather than sending an offset the server ignores while the pager keeps
-      // claiming a page further in. A list key's own LRANGE offset strategy is unaffected — this
-      // only fires for a page that was already cursor-paged. Mirrors KeyValuePane's own
-      // prevDisabled, which reads the same `position.strategy` to answer the same question.
+      // A hash/set/zset/stream key's page is cursor-paged (redis/read.ts's readScanFamily/
+      // readStream), and an `offset` cursor is neither honoured nor rejected: it silently restarts
+      // the scan. So a no-cursor load (Refresh, a sibling tab's mutation, a post-Save reload) on any
+      // page but the first of such a key must ask for page one and reset the tab's pager to match,
+      // not send an offset the server ignores while the pager claims a later page. A list key's
+      // LRANGE offset strategy is unaffected. Mirrors KeyValuePane's `prevDisabled`.
       const currentPage = getPage(viewKey);
       if (currentPage && currentPage.position.strategy !== 'offset') {
         effectiveCursor = firstPageCursor();
@@ -84,13 +79,11 @@ export const useKeyValueViewStore = defineStore('keyValueView', () => {
         effectiveCursor = pageOffsetCursor(host.pageIndex, host.pageSize);
       }
     }
-    // A load still in flight for this viewKey (the row this preview/tab was
-    // previously showing) must be CANCELLED, not just superseded client-side — runPagedLoad only
-    // stamps a fresh opId, so the stale response gets dropped here (the `rt.opId !== opId` checks),
-    // but the backend read it belongs to (a real Redis/S3 call) kept running to completion
-    // regardless.
-    // Rapidly clicking through N keys used to leave N-1 real backend reads running and discarded.
-    // Mirrors FkPreviewPopover.vue's own opsCancel-on-supersede pattern.
+    // A load in flight for this viewKey (the row it previously showed) must be cancelled, not just
+    // superseded client-side: runPagedLoad only stamps a fresh opId, so the stale response is
+    // dropped (`rt.opId !== opId`) but the backend read (a real Redis/S3 call) kept running.
+    // Clicking through N keys left N-1 discarded backend reads. Mirrors FkPreviewPopover.vue's
+    // opsCancel-on-supersede.
     if (rt.opId) stopOp(rt);
 
     await runPagedLoad({

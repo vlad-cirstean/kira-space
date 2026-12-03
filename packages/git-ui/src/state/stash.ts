@@ -9,20 +9,17 @@ import { isCancelledTransport } from './isCancelled.ts';
 import { RepoScopedReload } from './repoScopedReload.ts';
 
 /**
- * The stash stack as reactive state, mirroring `RefsState`'s own shape closely enough that
- * `StashList.vue` needs nothing bespoke to consume it — a repo's stash stack is exactly as
- * ref-shaped as its branches/tags, addressed by `stash@{index}`/sha instead of a name.
+ * The stash stack as reactive state, shaped like `RefsState` so `StashList.vue` consumes it
+ * directly: a stash is as ref-shaped as branches/tags, addressed by `stash@{index}`/sha.
  *
- * **Refresh.** Reloaded on the same `repo.changed` signal `RefsState` already listens to
- * (`kind === "refsChanged"`), never a bespoke one: every stash mutation (push/apply/pop/drop/
- * branch) writes `refs/stash` like any other ref write, so `watcher.ts`'s existing refs-dir
- * coverage already fires it — `ops.ts`'s stash methods do not additionally call `reload()`
- * themselves.
+ * **Refresh.** Reloaded on the `repo.changed` signal `RefsState` listens to (`kind ===
+ * "refsChanged"`): every stash mutation (push/apply/pop/drop/branch) writes `refs/stash` like any
+ * ref write, so `watcher.ts`'s refs-dir coverage fires it and `ops.ts`'s stash methods do not call
+ * `reload()` themselves.
  *
- * **Selection.** A stash IS selectable like a commit, so this class holds the same
- * "selected sha + its loaded file list" shape `DetailState` holds for a commit, not a
- * derivative of it — the two selections are independent (selecting a stash does not touch
- * `DetailState`, and vice versa; `App.vue` decides which pane wins when both exist).
+ * **Selection.** A stash is selectable like a commit, so this class holds the same "selected sha +
+ * its loaded file list" shape as `DetailState`; the two selections are independent (`App.vue`
+ * decides which pane wins when both exist).
  */
 export class StashState {
   readonly entries: ShallowRef<readonly StashEntry[]> = shallowRef([]);
@@ -40,10 +37,9 @@ export class StashState {
   readonly selected: ComputedRef<StashEntry | undefined>;
 
   // -------------------------------------------------------------------------------------
-  // The detail pane. No more `mode`/`diff`/`diffError` — `StashDetailPane.vue`'s tree opens the
-  // host's native diff editor now (`actions.openInEditor`, with `fallbackSha: entry.untrackedSha`
-  // for the untracked-file case `#requestFileDiff` used to retry), exactly like `DetailState`.
-  // `selectedFile` survives: it still drives the tree's own selected-row highlight and file cursor.
+  // The detail pane. `StashDetailPane.vue`'s tree opens the host's native diff editor
+  // (`actions.openInEditor`, with `fallbackSha: entry.untrackedSha` for the untracked-file retry),
+  // as `DetailState`. `selectedFile` drives the tree's selected-row highlight and file cursor.
   // -------------------------------------------------------------------------------------
   readonly #fileList = new FileListCursor();
   readonly selectedFile = this.#fileList.selectedFile;

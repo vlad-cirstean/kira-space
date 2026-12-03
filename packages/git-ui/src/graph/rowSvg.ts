@@ -14,9 +14,9 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /**
  * One row's input to `buildRowSvg`: the reused `segments` buffer and valid count (`segmentCount`),
- * like `LayoutStore.segmentsInRow` (write by index, return a count, never reallocate), plus lane,
- * colour and shape. `lane` is `undefined` for a row whose layout has not arrived (text lands before
- * lanes): `buildRowSvg` draws an empty, correctly-sized cell rather than guess.
+ * as `LayoutStore.segmentsInRow` (write by index, return a count, never reallocate), plus lane,
+ * colour and shape. `lane` is `undefined` for a row whose layout has not arrived: `buildRowSvg`
+ * draws an empty, correctly-sized cell rather than guess.
  */
 export interface RowSlice {
   readonly row: number;
@@ -159,11 +159,9 @@ export interface NodeShapePlan {
 
 /** The three node shapes: filled circle (ordinary), circle plus unfilled ring (merge,
  *  `store.parentsOf(row).length > 1`), unfilled dashed ring (stash, `decorationAt(row)` has the
- *  `stash` kind). Empty for a row with no layout yet (`slice.lane === undefined`).
- *
- *  `cy` is `nodeCenterY`, not `rowHeight / 2`: a badge line makes the row taller without moving the
- *  subject. `graphColumn.ts` passes `rowHeight - compactRowHeight / 2`, the subject centre in both
- *  regimes. */
+ *  `stash` kind). Empty for a row with no layout yet. `cy` is `nodeCenterY`, not `rowHeight / 2`: a
+ *  badge line makes the row taller without moving the subject; `graphColumn.ts` passes `rowHeight -
+ *  compactRowHeight / 2`, the subject centre in both regimes. */
 export function planNode(slice: RowSlice, nodeCenterY: number): readonly NodeShapePlan[] {
   if (slice.lane === undefined) return [];
   const cx = laneX(slice.lane);
@@ -282,10 +280,9 @@ function buildNodeElement(plan: NodeShapePlan): SVGCircleElement {
 
 /** Builds one row's `<svg>`, sized to `columnWidth()` (the user-resizable `widths.value.graph`, not
  *  `slice.laneCount`: a narrowed column clips lanes instead of overflowing into the message column)
- *  and `rowHeight`. Lane x-coordinates are unchanged. The `clip-path` utility on `graph-svg` cuts a
- *  lane at the column's right edge (`overflow: hidden` cannot: one non-visible axis forces the
- *  other to `auto`) while letting `GEOMETRY.overdraw`'s vertical bleed through. `nodeCenterY` is the
- *  node-anchor y (see `planNode`). */
+ *  and `rowHeight`. The `clip-path` utility on `graph-svg` cuts a lane at the column's right edge
+ *  (`overflow: hidden` cannot: one non-visible axis forces the other to `auto`) while letting
+ *  `GEOMETRY.overdraw`'s vertical bleed through. `nodeCenterY` is the node-anchor y. */
 export function buildRowSvg(
   slice: RowSlice,
   rowHeight: number,

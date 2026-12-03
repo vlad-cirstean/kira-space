@@ -252,12 +252,11 @@ export class OpsState {
   // checkout
   // -------------------------------------------------------------------------------------
 
-  /** Routing table, checked in order:
-   *  1. `inProgressOperation` among `blockers`: fall through to the dialog.
-   *  2. `routes` has `'detachHere'` and `'autoStash'`: `{ mode: 'detach', autoStash: true }`.
-   *  3. `'detachHere'` only: `{ mode: 'detach', autoStash: false }`.
-   *  4. `'autoStash'` only and `kiraSpace.checkout.autoStash` is on: `{ mode: <requested>, autoStash: true }`.
-   *  5. Otherwise the dialog (discard / stashAndCarry / cancel). */
+  /** Routing table, checked in order: (1) `inProgressOperation` among `blockers`: fall through to
+   *  the dialog; (2) `routes` has `'detachHere'` and `'autoStash'`: detach with autoStash; (3)
+   *  `'detachHere'` only: detach, no autoStash; (4) `'autoStash'` only and
+   *  `kiraSpace.checkout.autoStash` is on: the requested mode with autoStash; (5) otherwise the
+   *  dialog (discard / stashAndCarry / cancel). */
   #resolveAutoCheckoutRoute(
     preflight: CheckoutPreflight,
     requestedMode: 'switch' | 'detach',
@@ -587,9 +586,9 @@ export class OpsState {
 
   /**
    * The `stashAndCarry` route shared by `runCheckout` and `runPull`: push, run the middle op, pop. A
-   * conflicting pop keeps the stash and leaves the conflict in the tree; the failure is announced.
-   * `repoId` is the caller's captured id: the active repo may change during the confirm dialog.
-   * Re-checked after each await (`#applyResult`'s guard, explicitly for `runMiddle`).
+   * conflicting pop keeps the stash and leaves the conflict in the tree (announced). `repoId` is the
+   * caller's captured id, as the active repo may change during the confirm dialog; re-checked after
+   * each await (`#applyResult`'s guard, explicitly for `runMiddle`).
    */
   async #stashAndCarry(
     repoId: string,
@@ -773,11 +772,11 @@ export class OpsState {
   }
 
   /**
-   * `remote.pullPreflight` runs first and sets `pullStrategy` before `remote.run`, so the toolbar shows
-   * what will run. `explicitStrategy` wins but not the dirty-tree check: `blockers` uses the
-   * default-resolved strategy (imprecise only when an override changes whether history is rewritten).
-   * A `dirtyNonFastForward` blocker opens `pendingPull`. An explicit override always sends
-   * `rebaseMerges: false`, never derived from `strategy`/`source`.
+   * `remote.pullPreflight` runs first and sets `pullStrategy` before `remote.run`, so the toolbar
+   * shows what will run. `explicitStrategy` wins but not the dirty-tree check: `blockers` uses the
+   * default-resolved strategy (imprecise only when an override changes whether history is
+   * rewritten). A `dirtyNonFastForward` blocker opens `pendingPull`. An explicit override always
+   * sends `rebaseMerges: false`.
    */
   async runPull(remote: string, branch: string, explicitStrategy?: PullStrategy): Promise<void> {
     try {
